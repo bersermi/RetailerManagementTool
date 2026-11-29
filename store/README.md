@@ -167,6 +167,17 @@ false in its `Expo.plist`, its display name and camera question set in `Info.pli
 --deep --sign -`, installed on *iPhone 17 Pro Max* (1320 × 2868) and *iPhone 17* (1206 × 2622) with
 `simctl status_bar … override --time 8:45`; the 6.5-inch file from the large one as above.
 
+⚠️ **All six retaken 2026-11-29 (`11.11-i`), in the new look, for both stores and the site's three** — from the local demo
+pollería (*Pollería y Recaudería La Güera*: `docs/runbooks/demo-polleria.sh <its owner> --local` first, so the day has sales
+up to that minute), signed in as its owner. **Android:** Wera's debug build of `13.4` reading the branch from Metro (its
+`debug_http_host`, `adb reverse` of Metro's port and of the HTTPS proxy's `54443`), `wm size 1080x1920`, SystemUI's demo mode
+(19:45), a session planted in the app's store; *Vender* opened twice, because the first visit of a day shows the tiles in
+name order and the second in the day's. **iPhone:** the Simulator's Release `Wera.app` with the branch's code bundled in
+(`expo export:embed`, `EXUpdatesEnabled` false, `codesign -s -`), on *iPhone 17 Pro Max* and *iPhone 17*, a session and the
+basket written into its store, other screens by a cold `simctl openurl`, and *Lo último*'s *Compras* tab by a probe never
+committed (no taps on the Simulator). The 6.5-inch set from the 6.9 one, as above; the site's from Play's 2–4 at half size.
+⚠️ *Lo último* is on *Compras*: past sixty sales in a day, *Ventas*' heading counts only the sixty it loaded.
+
 ## When something changes
 
 - **A new Android store bundle**: it replaces the one on Play's closed track, and this file's
