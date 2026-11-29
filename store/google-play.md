@@ -5,7 +5,7 @@ Google Play's closed test* says which screen each block goes on. Why each answer
 [`README.md`](README.md), *What each answer stands on*.
 
 **Written for the closed test; the public listing in Mexico since 2026-11-11** (`5R-e`). The
-screenshots are of 2026-10-21; new ones, styled, and the words read again with him are `5R-q`'s.
+screenshots are of 2026-11-29 (`11.11-i`, the new look); styled ones, and the words read again with him, are `5R-q`'s.
 ⚠️ **The first upload is the bundle built with the cow on its icon** (the owner's rulings of 2026-10-13); `store/README.md` says which one.
 ⚠️ **Since `13.1` (2026-11-22) the app name is *Wera Tienda*** — the owner's naming ruling of that day; was *Wera: tu tienda*, changed in Play Console and sent for review that day. The other texts and the feature graphic are rewritten by `13.3` (2026-11-22) — the full description says *Wera Tienda* where the app names itself, and its last line no longer says the app is *en prueba* (it is public); ⚠️ **they reach Play only when the owner pastes them** — Google approved the title on 2026-11-23 (his word; the public listing read *Wera Tienda* that day), and they go with `13.4`'s release, in one visit to Play Console, both apps' listings in the same visit; a release or listing change sent while another is in review moves the app to the back of the queue. The screenshots still show the welcome saying *Wera* until `13.4` retakes them from the build that carries the new words. The release notes of section 8 are history.
 
@@ -86,7 +86,7 @@ Aviso de privacidad: https://tu-wera.com/privacidad/
 |---|---|---|
 | App icon, 512 × 512 PNG | `icono-512.png` | The app's icon since 2026-10-13: a cream cow on a rust square, drawn by `brand/render-icons.sh` |
 | Feature graphic, 1024 × 500 | `grafico-1024x500.jpg` | The mark and the name *Wera Tienda*, in rust on cream (*Wera* until `13.3`). Its source is `grafico.html` |
-| Phone screenshots (2 to 8) | `captura-1-bienvenida.jpg` … `captura-6-productos.jpg`, in that order: the welcome, Inicio, Vender, Números, Lo último, Productos | 1080 × 1920, taken 2026-10-21 after `8g`'s first day, from an Android emulator on an invented shop, *Abarrotes Lupita* (Abarrotes and Cremería, three days of invented sales). No real shop's data. ⚠️ **The first, the welcome, retaken 2026-11-23 (`13.4`)** — it says *Wera Tienda*; it shows no data |
+| Phone screenshots (2 to 8) | `captura-1-bienvenida.jpg` … `captura-6-productos.jpg`, in that order: the welcome, Inicio, Vender, Números, Lo último (on *Compras*), Productos | 1080 × 1920, **retaken 2026-11-29 (`11.11-i`) in the new look**, from the Android emulator on the local demo pollería, *Pollería y Recaudería La Güera* (invented: `docs/runbooks/demo-polleria.sh --local`). No real shop's data. Until his upload, the listing shows 2026-10-21's (*Abarrotes Lupita*) with `13.4`'s welcome |
 
 Leave the tablet, Chromebook and video fields empty.
 

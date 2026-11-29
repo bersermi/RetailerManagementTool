@@ -12,7 +12,7 @@ never shown.
 `ascAppId` there CHANGES THE UPDATE RUNTIME (measured 2026-10-21: iOS `d308ba9f…` → `0588fb66…`,
 Android `5a4a7a5d…` → `1d7f904c…`), so it went in only with 1.1, whose runtime was moving anyway.
 The record, the screenshots and the submission were `5R-d-iv-c` and `5R-e`, after your review
-(`8g`) and the site (`5R-m`); the next screenshots are `5R-q`'s. Sign in with Apple (`5R-k`) is built;
+(`8g`) and the site (`5R-m`); the screenshots in `app-store/` are `11.11-i`'s (2026-11-29, the new look), which go up with Wera Tienda's next version (`11.11-iii`); styled ones are `5R-q`'s. Sign in with Apple (`5R-k`) is built;
 it works on a phone once the steps in the handbook's *Turning on Entrar con Apple* are done. Why
 each answer is what it is: [`README.md`](README.md), *What each answer stands on*.
 
@@ -125,7 +125,7 @@ tienda,punto de venta,abarrotes,ventas,caja,tiendita,negocio,compras,merma,prove
 | Support URL | `https://tu-wera.com/` |
 | Marketing URL | leave empty |
 | Copyright | `2026` and your legal name, as the aviso prints it. **Not written in this repository** |
-| Screenshots | [`app-store/`](app-store/), six per size, in file order — the folder by the box's title: `iphone-6.9/` (1320 × 2868) for *iPhone with Dynamic Island (large display)*, `iphone-6.5/` (1284 × 2778) for *iPhone with Face ID (large display)*, the 6.5-inch box, which is the required one when no 6.9-inch set is given; `iphone-6.3/` (1206 × 2622) for *Dynamic Island (medium display)*. One large set is enough: Apple scales it down. Taken 2026-10-21 on an invented shop; no real shop's data. ⚠️ **The first of each set, the welcome, retaken 2026-11-23 (`13.4`)**: it says *Wera Tienda* (section 10). ⚠️ **The 6.5-inch box refuses 1320 × 2868 as *"File dimensions are invalid"*** (his upload, 2026-10-21), hence `iphone-6.5/`: the large set scaled to 1284 wide and 6 px cut from top and bottom |
+| Screenshots | [`app-store/`](app-store/), six per size, in file order — the folder by the box's title: `iphone-6.9/` (1320 × 2868) for *iPhone with Dynamic Island (large display)*, `iphone-6.5/` (1284 × 2778) for *iPhone with Face ID (large display)*, the 6.5-inch box, which is the required one when no 6.9-inch set is given; `iphone-6.3/` (1206 × 2622) for *Dynamic Island (medium display)*. One large set is enough: Apple scales it down. **Retaken 2026-11-29 (`11.11-i`) in the new look**, on the local demo pollería (*Pollería y Recaudería La Güera*, invented); no real shop's data; *Lo último* on *Compras*. ⚠️ **Not on the App Store yet**: 1.2.0's page shows 2026-10-21's, with `13.4`'s welcome — Apple takes screenshots only while a version is *Prepare for Submission* (its help, *Upload app previews and screenshots*, read 2026-11-29), so these go up with Wera Tienda's next version (`11.11-iii`). ⚠️ **The 6.5-inch box refuses 1320 × 2868 as *"File dimensions are invalid"*** (his upload, 2026-10-21), hence `iphone-6.5/`: the large set scaled to 1284 wide and 6 px cut from top and bottom |
 
 ## 5. Age rating
 
