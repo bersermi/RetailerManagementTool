@@ -148,7 +148,12 @@ jobs:
     # them CANCELLED at the cap with every step green (pull request 343, and `main`
     # after 342). A cancelled job is not a pass, so a cap the job outgrows blocks
     # every merge at random ([[a-cancelled-ci-job-is-not-a-failed-assertion]]).
-    timeout-minutes: 20
+    # ⚠️ 30, NOT 20, SINCE 2026-11-29 (Step 15's pull request 702): the same falsifier copies
+    # `app/src` into every fixture and scans it, and `app/src` grows — on `main` that one step
+    # took 11m50s, 14m12s, 14m22s, 14m48s and 15m10s over the five runs of 2026-11-29 before
+    # it, and 18m10s on 702's second attempt; both attempts were CANCELLED at 20 with every
+    # assertion that ran green. Making that falsifier cheaper is a row of its own.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
