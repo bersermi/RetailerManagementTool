@@ -46,6 +46,19 @@
 # from the one submitted. The other platform is left out and named, the way a
 # platform with no matching build already is.
 #
+# ⚠️ `--ipa <file>` (2026-11-28, the day Apple approved Wera Tienda 1.2.0 (6)).
+# That iPhone build was made ON THIS MAC (`eas build --local`, 2026-11-23: the free
+# plan's iOS builds had run out), and a local build is not on EAS's `build:list` —
+# so step 3 found no iPhone with this runtime and refused the update the plan had
+# waited four days to send. With `--ipa`, an iPhone build missing from the list is
+# read from the file instead: its `Expo.plist` (the channel it asks for updates on)
+# and its `EXUpdates.bundle/fingerprint` (its runtime). It ships only when both
+# match, as a build on the list would. Name the file that went to Apple — the plan
+# records its SHA-256, and this prints the first eight characters of the one read:
+#
+#   bash docs/runbooks/ship-an-update.sh production "…" --only ios \
+#     --ipa ~/RetailerToolDev/wera-builds/wera-tienda-1.2.0-ios.ipa
+#
 # Run it on `main`, after the fix has merged green. The phone downloads the
 # update the next time Wera opens and RUNS it the time after that: close Wera
 # completely (swipe it away) and open it again, twice.
@@ -98,9 +111,10 @@ message="${2:-}"
 mode=""
 only=""
 app="app"
+ipa=""
 
 usage() {
-  echo "usage: bash docs/runbooks/ship-an-update.sh <preview|production> \"<message>\" [--check] [--only ios|android] [--app cocina|itacate]" >&2
+  echo "usage: bash docs/runbooks/ship-an-update.sh <preview|production> \"<message>\" [--check] [--only ios|android] [--app cocina|itacate] [--ipa <file>]" >&2
   exit 2
 }
 [[ "$channel" == "preview" || "$channel" == "production" ]] || usage
@@ -111,11 +125,46 @@ while [[ $# -gt 0 ]]; do
     --check) mode="--check" ;;
     --only) only="${2:-}"; shift ;;
     --app) app="${2:-}"; shift ;;
+    --ipa) ipa="${2:-}"; [[ -n "$ipa" ]] || usage; shift ;;
     *) usage ;;
   esac
   shift
 done
 [[ -z "$only" || "$only" == "ios" || "$only" == "android" ]] || usage
+# The file is named from where the command is typed; the script moves into the app's folder below.
+if [[ -n "$ipa" ]]; then
+  if [[ ! -f "$ipa" ]]; then
+    echo "REFUSED: no build file at $ipa" >&2
+    exit 1
+  fi
+  ipa="$(cd "$(dirname "$ipa")" && pwd)/$(basename "$ipa")"
+fi
+
+# What an iPhone build file carries: its runtime and the channel it asks for updates on,
+# and the first eight characters of its SHA-256. Python's plistlib reads Apple's binary plist.
+ipa_reads() {
+  python3 -I - "$1" <<'PY'
+import hashlib, plistlib, re, sys, zipfile
+path = sys.argv[1]
+try:
+    z = zipfile.ZipFile(path)
+except zipfile.BadZipFile:
+    sys.exit("it is not a zip file, as an .ipa is")
+def only(pattern):
+    hits = [n for n in z.namelist() if re.fullmatch(pattern, n)]
+    if len(hits) != 1:
+        sys.exit("%d files match %s" % (len(hits), pattern))
+    return hits[0]
+expo = plistlib.loads(z.read(only(r"Payload/[^/]+\.app/Expo\.plist")))
+runtime = expo.get("EXUpdatesRuntimeVersion", "")
+if runtime == "file:fingerprint":
+    runtime = z.read(only(r"Payload/[^/]+\.app/EXUpdates\.bundle/fingerprint")).decode().strip()
+channel = (expo.get("EXUpdatesRequestHeaders") or {}).get("expo-channel-name", "")
+with open(path, "rb") as f:
+    sha = hashlib.sha256(f.read()).hexdigest()
+print(runtime or "-", channel or "-", sha[:8])
+PY
+}
 
 # Which app, the values its bundle cannot start without, and its name on a phone.
 case "$app" in
@@ -202,6 +251,18 @@ for platform in ios android; do
   if [[ "$count" -gt 0 ]]; then
     echo "  $platform: runtime $runtime — a finished $channel build has it"
     platforms+=("$platform")
+  elif [[ "$platform" == "ios" && -n "$ipa" ]]; then
+    if ! read_out="$(ipa_reads "$ipa" 2>&1)"; then
+      echo "REFUSED: could not read $ipa as an iPhone build: $read_out" >&2
+      exit 1
+    fi
+    read -r ipa_runtime ipa_channel ipa_sha <<<"$read_out"
+    if [[ "$ipa_runtime" == "$runtime" && "$ipa_channel" == "$channel" ]]; then
+      echo "  ios: runtime $runtime — on no EAS build, but the build file $(basename "$ipa") (sha256 $ipa_sha) carries it on '$channel'"
+      platforms+=("ios")
+    else
+      echo "  ios: runtime $runtime — NO finished $channel build has it, and $(basename "$ipa") (sha256 $ipa_sha) carries $ipa_runtime on '$ipa_channel'; left out"
+    fi
   else
     echo "  $platform: runtime $runtime — NO finished $channel build has it; left out"
   fi
