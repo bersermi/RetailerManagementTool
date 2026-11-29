@@ -50,7 +50,9 @@ case "$args" in
     printf '\nEnvironment: %s\n' "$env"
     cat "$STUB_DIR/env-$env"; exit 0 ;;
   *"expo-updates fingerprint:generate"*) echo '{"hash":"stubruntime"}'; exit 0 ;;
-  *"eas-cli@24 build:list"*) echo '[{"id":"x"}]'; exit 0 ;;
+  *"eas-cli@24 build:list"*)
+    # `--ipa`'s cases: an iPhone build made on a Mac is on no list.
+    if [[ -f "$STUB_DIR/no-builds" ]]; then echo '[]'; else echo '[{"id":"x"}]'; fi; exit 0 ;;
   *"eas-cli@24 update"*) echo "STUB-PUBLISH: $args (in $(basename "$PWD"))"; exit 0 ;;
 esac
 echo "stub npx: unexpected: $args" >&2; exit 97
@@ -87,6 +89,28 @@ two=$'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=k\nEXPO_PUBLIC_SUPABASE_URL=u'
 # missing, `sin_ios` with the iPhone's alone missing.
 four="$three"$'\nGOOGLE_MAPS_ANDROID_API_KEY=a\nGOOGLE_MAPS_IOS_API_KEY=i'
 sin_ios="$three"$'\nGOOGLE_MAPS_ANDROID_API_KEY=a'
+
+# ⚠️ 2026-11-28, `--ipa`: iPhone build files as a local build is laid out — a binary
+# `Expo.plist` naming the channel and `file:fingerprint`, and the fingerprint beside it
+# (read inside Wera Tienda 1.2.0 (6) that day). `stubruntime` is the stub's runtime.
+python3 -I - "$scratch" <<'PY' || { echo "could not make the build files" >&2; exit 2; }
+import plistlib, sys, zipfile
+d = sys.argv[1]
+def ipa(name, runtime, channel):
+    expo = {"EXUpdatesEnabled": True, "EXUpdatesRuntimeVersion": "file:fingerprint",
+            "EXUpdatesRequestHeaders": {"expo-channel-name": channel}}
+    with zipfile.ZipFile("%s/%s.ipa" % (d, name), "w") as z:
+        z.writestr("Payload/WeraTienda.app/Expo.plist", plistlib.dumps(expo, fmt=plistlib.FMT_BINARY))
+        z.writestr("Payload/WeraTienda.app/EXUpdates.bundle/fingerprint", runtime)
+ipa("good", "stubruntime", "production")
+ipa("old", "oldruntime", "production")
+ipa("preview", "stubruntime", "preview")
+open("%s/junk.ipa" % d, "w").write("not a zip")
+PY
+good_ipa="$scratch/good.ipa"
+old_ipa="$scratch/old.ipa"
+preview_ipa="$scratch/preview.ipa"
+junk_ipa="$scratch/junk.ipa"
 
 # One case: the runbook's exit code AND a sentence it printed. Prints `ok` or `FAIL`.
 one() {
@@ -146,6 +170,14 @@ N_ITACATE_THREE="Itacate without the support number is refused"
 N_ITACATE_PROD="Itacate's production publishes from Itacate's folder, its way out built (10.5-iii-b)"
 N_ITACATE_PROD_BARE="Itacate's production without its values is refused, by name, and nothing is sent"
 N_APP_BAD="--app with an app this runbook does not ship is refused"
+N_IPA_NONE="an iPhone build on no EAS list, and no --ipa, reaches no phone: refused, nothing sent"
+N_IPA_SENT="--ipa: the build file carrying the runtime on the channel ships to the iPhone"
+N_IPA_CHECK="--ipa with --check names the file and its SHA-256"
+N_IPA_OLD="--ipa with a file carrying another runtime is left out, and nothing is sent"
+N_IPA_CHANNEL="--ipa with a file asking another channel is left out, and nothing is sent"
+N_IPA_JUNK="--ipa with a file that is no iPhone build is refused"
+N_IPA_MISSING="--ipa naming no file is refused"
+N_IPA_LISTED="with a build on EAS's list, --ipa is not read"
 
 cases() {
   local dir="$1"
@@ -184,6 +216,18 @@ cases() {
   one "$dir" "$N_ITACATE_PROD"  production "--app itacate" "$four" 0 "--channel production --environment production --platform all --message mensaje --clear-cache --non-interactive (in itacate)"
   one "$dir" "$N_ITACATE_PROD_BARE" production "--app itacate" "" 1 "EAS's 'production' environment has no EXPO_PUBLIC_SUPABASE_URL"
   one "$dir" "$N_APP_BAD"      preview    "--app ruta" "$two" 2 "usage:"
+  # ⚠️ 2026-11-28, `--ipa`: Wera Tienda 1.2.0 (6) was built on this Mac and is on no
+  # EAS list, so the iPhone's update was refused the day Apple approved it.
+  one "$dir" "$N_IPA_LISTED"   production "--check --only ios --ipa $junk_ipa" "$three" 0 "ios: runtime stubruntime — a finished production build has it"
+  touch "$scratch/no-builds"
+  one "$dir" "$N_IPA_NONE"     production "--only ios" "$three" 1 "this update would reach no phone"
+  one "$dir" "$N_IPA_SENT"     production "--only ios --ipa $good_ipa" "$three" 0 "--platform ios --message mensaje --clear-cache"
+  one "$dir" "$N_IPA_CHECK"    production "--check --only ios --ipa $good_ipa" "$three" 0 "but the build file good.ipa (sha256 "
+  one "$dir" "$N_IPA_OLD"      production "--only ios --ipa $old_ipa" "$three" 1 "carries oldruntime on 'production'; left out"
+  one "$dir" "$N_IPA_CHANNEL"  production "--only ios --ipa $preview_ipa" "$three" 1 "carries stubruntime on 'preview'; left out"
+  one "$dir" "$N_IPA_JUNK"     production "--only ios --ipa $junk_ipa" "$three" 1 "as an iPhone build: it is not a zip file"
+  one "$dir" "$N_IPA_MISSING"  production "--only ios --ipa $scratch/nowhere.ipa" "$three" 1 "REFUSED: no build file at"
+  rm -f "$scratch/no-builds"
 }
 
 if [[ -z "$mode" ]]; then
@@ -277,6 +321,15 @@ broken "Itacate's list without the Android key" \
 broken "Itacate's list without the iPhone's key" \
   'label="Itacate";     needed="EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_SUPPORT_WHATSAPP GOOGLE_MAPS_ANDROID_API_KEY GOOGLE_MAPS_IOS_API_KEY"' \
   'label="Itacate";     needed="EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_SUPPORT_WHATSAPP GOOGLE_MAPS_ANDROID_API_KEY"' "$N_ITACATE_IOS"
+
+# ⚠️ 2026-11-28, `--ipa`: a file read but not compared would ship an update to an
+# iPhone that cannot run it — or to a channel nobody on that build listens on.
+broken "the build file's runtime never compared" \
+  '"$ipa_runtime" == "$runtime" && ' '' "$N_IPA_OLD"
+broken "the build file's channel never compared" \
+  ' && "$ipa_channel" == "$channel"' '' "$N_IPA_CHANNEL"
+broken "the build file read, and the iPhone left out anyway" \
+  'platforms+=("ios")' 'true' "$N_IPA_SENT"
 
 echo
 if [[ "$bad" -ne 0 ]]; then

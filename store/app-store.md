@@ -248,7 +248,7 @@ camera question, which since 1.1 reads *Wera usa la cámara para tomar fotos de 
 
 ## 10. Version 1.2.0 — *Wera Tienda* (`13.4`)
 
-✅ **Sent for review 2026-11-25** (the owner's word), build 1.2.0 (6), automatic release on approval. The handbook's *Wera 1.2 in both stores* has the steps. App Store Connect copies 1.1's description,
+✅ **Approved 2026-11-28** (the owner's word; the public page read *Wera Tienda*, *Versión 1.2.0* that night). ✅ **Sent for review 2026-11-25** (the owner's word), build 1.2.0 (6), automatic release on approval. The handbook's *Wera 1.2 in both stores* has the steps. App Store Connect copies 1.1's description,
 keywords, promotional text, screenshots and review information into the new version; these change:
 
 | Where | What |
