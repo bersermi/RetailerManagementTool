@@ -1,0 +1,36 @@
+# tablet-watch.tsv — what the tablet work rests on (plan Step 15; read by docs/checks/tablet-watch.sh)
+#
+# One row per SURFACE: a group of screens and the parts they draw with. Four TAB-separated fields:
+#   surface   a name, lower-case, no spaces
+#   seen      the commit at which the tablet work last LOOKED at this surface (12 characters).
+#             Only `tablet-watch.sh --mark` writes it, and only after a session has looked:
+#             re-shot it at tablet width, checked the calls ruled on it and any tablet layout built
+#             on it, and fixed what broke or brought it to the owner.
+#   rests on  what in the lane depends on it: `page` (the 2026-11-28 analysis page's pictures,
+#             https://claude.ai/artifact/7yc3tDXUS6T3t5q3SjNTWR), a call (`T5`) or a row (`15.3`), comma-separated
+#   paths     literal paths, space-separated: a file, or a folder for everything under it
+#
+# Left out on purpose: `src/marca/` but its faces. A drawing's, an icon's or a glyph's art does not move a
+# layout, and the code that sizes it is in `src/ui/` or the screen; the faces (`letras/`, `fuentes.ts`)
+# change every line's measure, so they sit in each app's frame.
+#
+# `@universe` lists the folders every screen and part lives in. A file there that no surface
+# names is reported UNWATCHED: a new screen nobody has looked at on a tablet.
+#
+# ⚠️ `15.1`'s last round re-cuts these surfaces to the rows it writes. Until then every surface
+# rests on the analysis page alone, seen at `main` e82da4d — the commit its 48 pictures were taken at.
+@universe	app/src/app app/src/ui cocina/src/app cocina/src/ui itacate/src/app itacate/src/ui
+wera-marco	e82da4d37025	page	app/app.json app/package.json app/src/app/_layout.tsx app/src/app/(tabs)/_layout.tsx app/src/navigation app/src/theme app/src/marca/letras app/src/marca/fuentes.ts
+wera-piezas	e82da4d37025	page	app/src/ui
+wera-mostrador	e82da4d37025	page	app/src/app/(tabs)/vender.tsx app/src/app/(tabs)/comprar.tsx app/src/app/(tabs)/desperdicio.tsx app/src/cart
+wera-inicio	e82da4d37025	page	app/src/app/(tabs)/index.tsx
+wera-numeros	e82da4d37025	page	app/src/app/numeros.tsx app/src/app/semana.tsx
+wera-productos	e82da4d37025	page	app/src/app/productos.tsx app/src/app/catalogo.tsx app/src/app/producto app/src/app/ficha app/src/app/precios app/src/app/costos
+wera-proveedores	e82da4d37025	page	app/src/app/proveedores.tsx app/src/app/proveedor
+wera-resto	e82da4d37025	page	app/src/app/ajustes.tsx app/src/app/documentos.tsx app/src/app/solicitudes.tsx app/src/app/recorrido.tsx app/src/app/(auth) app/src/app/(onboarding) app/src/app/auth
+cocina-marco	e82da4d37025	page	cocina/app.json cocina/package.json cocina/src/app/_layout.tsx cocina/src/navigation cocina/src/theme cocina/src/marca/letras cocina/src/marca/fuentes.ts
+cocina-piezas	e82da4d37025	page	cocina/src/ui
+cocina-pantallas	e82da4d37025	page	cocina/src/app
+itacate-marco	e82da4d37025	page	itacate/app.json itacate/package.json itacate/src/app/_layout.tsx itacate/src/navigation itacate/src/theme itacate/src/marca/letras itacate/src/marca/fuentes.ts
+itacate-piezas	e82da4d37025	page	itacate/src/ui
+itacate-pantallas	e82da4d37025	page	itacate/src/app

@@ -129,6 +129,11 @@ on:
       # Wera's copies (`src/marca/vacios/`) to `brand/dibujos/png/`, byte for byte, and every place to `dibujos.json`.
       - "brand/dibujos/png/**"
       - "brand/dibujos/dibujos.json"
+      # ⚠️ `15` (2026-11-29): AND THE TABLET LANE'S WATCH. Only its falsifier runs here — it
+      # builds a repository of its own. The watch itself never runs in CI against the real
+      # map: a red there would stop every other lane over a tablet concern (the script's header).
+      - "docs/checks/tablet-watch.sh"
+      - "docs/checks/tablet-watch-falsify.sh"
 
 concurrency:
   group: app-${{ github.ref }}
@@ -143,7 +148,12 @@ jobs:
     # them CANCELLED at the cap with every step green (pull request 343, and `main`
     # after 342). A cancelled job is not a pass, so a cap the job outgrows blocks
     # every merge at random ([[a-cancelled-ci-job-is-not-a-failed-assertion]]).
-    timeout-minutes: 20
+    # ⚠️ 30, NOT 20, SINCE 2026-11-29 (Step 15's pull request 702): the same falsifier copies
+    # `app/src` into every fixture and scans it, and `app/src` grows — on `main` that one step
+    # took 11m50s, 14m12s, 14m22s, 14m48s and 15m10s over the five runs of 2026-11-29 before
+    # it, and 18m10s on 702's second attempt; both attempts were CANCELLED at 20 with every
+    # assertion that ran green. Making that falsifier cheaper is a row of its own.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -300,3 +310,6 @@ jobs:
         run: bash docs/checks/handbook-agreement.sh
       - name: Handbook — can that guard still fail (its own fixtures)
         run: bash docs/checks/handbook-agreement-falsify.sh
+
+      - name: Tablet lane — can its watch still see the phone move (plan Step 15, its own fixtures)
+        run: bash docs/checks/tablet-watch-falsify.sh
