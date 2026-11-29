@@ -23,8 +23,8 @@
 // the header sits on the counter, so `banda` is `fondo`'s grey. The values are
 // `brand/mostrador/paleta.json`'s `itacate` block, measured there by
 // `contraste.mjs` and held to it here — role by role, every ink on every ground at
-// 4.5:1 or more — by `test/palette.test.ts`. B's cream (`#FFFCF6`) stays only in the
-// native launch screen (`app.json`), which `11.11` changes with Wera's.
+// 4.5:1 or more — by `test/palette.test.ts`. B's cream (`#FFFCF6`) is gone from this app since
+// `11.11-ii`, the native launch screen (`app.json`) included: it is `fondo` too.
 // ============================================================================
 
 export const PALETTE = {

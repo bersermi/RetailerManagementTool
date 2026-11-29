@@ -396,9 +396,10 @@ switch `promociones` keeps them off for everyone. The code on
   green (`#1C6B4B`), is the iPhone's icon and Android's launcher icon below Android 8 (Expo 57 draws the
   legacy icon from `icon`); Android 8 and later draw the adaptive icon, Wera's mark files
   (`../app/assets/images/`) on `adaptiveIcon.backgroundColor`, the same green. `assets/images/splash-icon.png`
-  is the cow in this app's green on nothing, so the cream round it is the splash's `backgroundColor` —
-  B's `fondo`, `#FFFCF6`, Wera's launch cream: ⚠️ since `11.7-i` the screens are the counter's grey and this stays cream, held to Wera's
-  `app.json` by `test/icon.test.ts` until `11.11` moves the three apps' launch screens together (a native change, and a look). Both drawn from `brand/wera-mark.svg` by `store/cocina-itacate/render.sh`, beside
+  is the cow in this app's green on nothing, so the ground round it and through it is the splash's `backgroundColor` —
+  the counter's grey, `PALETTE.fondo` (`#E9E8E3`), since `11.11-ii`; B's cream before. `test/icon.test.ts` holds this
+  app's and the neighbours' app's to each one's `fondo`, never to Wera's `app.json`: Wera Tienda's stays cream until its
+  next store version (`11.11-iii`). It is native — a new runtime — so it reaches a phone only in a store build. Both drawn from `brand/wera-mark.svg` by `store/cocina-itacate/render.sh`, beside
   the Play listing's icon, and held by `test/icon.test.ts`: the paths, the icon 1024 square with **no alpha
   channel** (App Store Connect refuses an icon with one — at the first upload, long after the build), and
   each picture's colours read off its pixels. ⚠️ **Both files are hashed into the runtime on both
