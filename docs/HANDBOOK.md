@@ -660,6 +660,8 @@ after you have tried it.
 
 **Since 27 November the plan also carries Step 14, *La vitrina*.** Your ask that day: with one product per row and no aisles, Vender makes her scroll or type a name on every sale. Your approval, as recommended, of https://claude.ai/artifact/Q2P7djctMGK1VrmiigskEa: Vender, Comprar and Merma's *Tirar* become one counter in three colours — the aisles across the top as names, the products as photo tiles three across (two at *Letra grande*) with what sells most first, one tap to add a bunch or a piece, and one pad that reads like the scale (7, 3, 0 is 0.730 kg) and, in Comprar, takes the cost and how it arrived (*2 cajas*). Your answers on the page: the scale; she records what she handed over, never pesos; a best guess for the packs (from SNIIM, the government's wholesale market reports — a starting point each shop corrects at its first delivery); one product sold two ways is not a priority. Like Steps 11 and 12 it runs **beside** the main work, in Wera only, so the siblings' releases do not wait for it; a row is taken with the *Vitrina Prompt*, and you look at each row's screens before it merges. Every row reaches Wera over the air, which you send. The pad comes first, on Vender as it is (`14.1`), because it helps on its own and nothing is ever half-moved; then Vender's counter (`14.2`), Comprar (`14.3`), *Tirar* (`14.4`) and how a product arrives (`14.5`). **`14.1` was done the same morning, with your yes:** Vender's quantity box opens Wera's own pad, read like the scale; merged, and sent by you over the air the same day. **`14.2` was done the same day, with your yes:** Vender is the counter — the aisles as names, the photo tiles with what sells most first, a tap that adds one or opens the pad; merged, and sent by you over the air with `14.1` the same day. Your note after seeing it — the search should cover the whole shop, not the aisle chosen — is ruled and comes with `14.3`. **`14.3` was done the same evening, with your yes:** Comprar is the same counter in its blue — the *Te entrega* card, then the search, the aisles and the tiles with each provider's last cost — and its pad takes what arrived and what it cost; on both counters a letter typed moves the aisles to *Todo*; merged, and sent by you over the air on 28 November. **`14.4` was done on 28 November, with your yes:** *Tirar* is the same counter in Merma's plum, with no prices anywhere and the cause and day on the bar; your word the same hour — no approximate weight per manojo — keeps a write-off in the product's own unit. **`14.5` was done the same evening, with your yes:** Comprar's pad takes a delivery as it comes (*Llegaron 2 cajas · trae cada caja 13 kg*) and records kilos; the product's page says how it arrives; the shops already open took the starter guesses, and the pack's word is one of eight — your two calls. **With it Step 14 is complete.**
 
+**Since 29 November the plan also carries Step 15, the tablet version.** On 28 November we measured today's three apps on an Android tablet and an iPad (https://claude.ai/artifact/7yc3tDXUS6T3t5q3SjNTWR): upright they work like a big phone; lying flat, Wera's counter wastes the screen and the siblings' pictures take it over; Android tablets already open all three full screen, and an iPad shows them as a phone-shaped window. Your ask the next day: a contained plan that moves forward on its own, beside everything else, until the version can be released on both stores. Like Step 14 it runs **beside** the main work, with the *Tablet Prompt*, and no other lane waits for it or is asked to think about tablets. It starts with a grill (`15.1`): rounds of numbered questions — the ones only you can answer asked without a recommendation, the rest with one — your answers written into the plan before the next round goes out, and the last round writing the build rows. **The watch is how the lane notices the phone moving under it:** `bash docs/checks/tablet-watch.sh` lists each part of the three apps that changed since the tablet work last looked at it, with the commits that changed it, and every tablet session runs it first. Its first reading, on 29 November: 11 of 14 parts had changed since the tablet page, all by `11.10-ii`'s drawings, so the page's pictures of those screens are older than the apps. iPad support goes on only in the release's store build: once a version ships with it, Apple does not let an update take it away.
+
 | Job | What | State |
 |---|---|---|
 | **10.4e** | **Wera Cocina — the map fixed before slice 2** | ✅ **Done 2 November, late night**, the same night as your word. **Measured first, as a fonda types**: the same twenty Mexico City addresses, each typed in four steps — half the street, the street, the first digit of the number, the whole number. With the whole number typed, LocationIQ's list opened on the right block 6 times in 20 and **never on the door**; your phone's own search answered with **the door 18 times in 20**, on the right block 12 times on Android and 11 on an iPhone. Before the number, the phone's search did no better than LocationIQ's. **So the list now opens on her door once she has typed the number**, LocationIQ's streets below it while she is still typing the street. **The pin stays in the middle of the map, as Uber does it** — she moves the map under it, or taps her door to bring it to the middle. **What is saved is the middle, only once she has moved the map herself**: right after the map flies to a search answer the pin is grey and hollow and the card says *Mueve el mapa hasta que el pin quede justo donde entregas la comida.* — Apple's and Google's terms forbid keeping their point, so a nudge of hers makes the pin green, and hers. All of it reaches your iPhone's new test build as an update, with nothing to reinstall. What to try: *What only you can judge* → *Wera Cocina → the pin in the middle, and your door in the list* |
@@ -822,6 +824,7 @@ after you have tried it.
 | **14.3** | **Comprar on the counter** — the same tiles with this provider's last cost, the cost in the pad; and on both counters the search covers the whole shop — typing moves to *Todo*, an aisle empties the box (your ruling of 27 November, after seeing `14.2`) | ✅ **Done 27 November** — your yes the same evening (https://claude.ai/artifact/DmuHztB5Lfj2ag7ViMTj3M); merged. There is no database change. **Sent by you over the air on 28 November**, with `11.9`'s (*What is on your phone*): Android now, the iPhones after Apple approves 1.2 |
 | **14.4** | **_Tirar_ on the counter** — the same tiles with no price, the cause and day on the bar | ✅ **Done 28 November** — your yes the same afternoon (https://claude.ai/artifact/JJteMnAM2keUUMtzJarETK); merged. There is no database change. **Its update is yours to send** (*What is on your phone*). Your word the same hour: no approximate weight per manojo — a write-off counts in the product's own unit |
 | **14.5** | **How a product arrives** — *2 cajas* turned into kilos, the packs' best guess in the starter catalog, corrected at a delivery | ✅ **Done 28 November** — your yes and your two calls the same evening (https://claude.ai/artifact/J6wXDQMNygzuyFarwzj8Fc): the shops already open take the guesses, and the pack's word is one of eight. Merged; its database change goes to the live database right after. **Its update is yours to send, only after that** (*What is on your phone*). Comprar's pad takes *2 cajas · trae cada caja 13 kg · $209.30 por caja* and records kilos; the product's page says *Te llega · En caja de 13 kg*, with *Cambiar* for you and a manager. **Step 14 is complete.** |
+| **15.1** | **The tablet version's grill** — every call it needs, round by round: who uses a tablet and where, which apps, the width rule, Wera's counter, the rest of Wera, the siblings, the release | ⏳ **Round 1 sent 29 November** (`T1`–`T8`, in the plan's Step 15, *The round in flight*): six questions only you can answer, and two with a recommendation — Wera Tienda in full on both platforms with the siblings only fitted on Android tablets, and one width rule for the three apps. Paste the *Tablet Prompt* with your answers, or answer in the same chat |
 | **10.9a** | **The frame every service lands on** — Wera Cocina's first run in three steps, the third *¿Qué más quieres usar?* (no first offer inside it); three tabs for every kitchen, *Hoy* growing a tile for each feature she uses; the gentle nudges you ruled (*¿Tienes alguna oferta?* instead of *Tu página · 4 de 5*); *Lo que usas* in *Mi cocina*; *Tu menú* as *Próximamente* and *Cuéntanos cómo necesitas tu menú*; in the database, which features each kitchen uses, and a switch of yours to keep a built feature off for everyone | ✅ **Done 18 November, all three parts** — ✂️ split in three on 17 November, measured too big for one sitting: the database (`10.9a-i`, done that day); her choices in the first run and *Mi cocina* (`10.9a-ii`, done that day); *Hoy*'s tiles and the nudges (`10.9a-iii`, done 18 November) |
 | **10.9a-i** | **The frame's database** — which features each kitchen uses (on, off, or *Me interesa*), kept per kitchen; a switch of yours for each feature, and one for *Próximamente*; Itacate told which services a kitchen uses; *Me interesa* and *Cuéntanos cómo necesitas tu menú* recorded | ✅ **Done 17 November, and on the live database the same night** (every switch read back off there) — tried against a test copy of the database, every write read back. **Nothing on a phone changes**: no screen draws it yet. **What it holds:** for each kitchen and feature — the loyalty card, promotions, her numbers, your menu — whether she uses it, not, or said *Me interesa*, with when; only the kitchen's owner writes it, everyone at the kitchen reads it. **Your switches, all off** until each feature is built: one per feature (off, no fonda is offered it or can turn it on, and no neighbour sees it), and one for every *Próximamente* (*Tu menú*, *Cuéntanos*), for after both stores approve. Turning one on is one line on the live database, which you run — a session writes it out for you, since sessions may not write there. **Itacate** learns which services a kitchen uses — the card and promotions only; never that she reads her numbers — and ignores a name it does not know, so its builds in the field survive the services after it. **Your Discord:** *Una cocina quiere: Tu menú* when a fonda taps *Me interesa*, and *Una cocina nos contó cómo necesita su menú* when she writes — what she wrote stays in the database, never on Discord |
 | **10.9a-ii** | **Her choices** — the first run's third step, *¿Qué más quieres usar?*, in place of the first offer; *Lo que usas* at the top of *Mi cocina*, with *Activar*; *Tu menú · Próximamente* with *Me interesa*; *Cuéntanos cómo necesitas tu menú* at the foot of *Hoy* | ✅ **Done 17 November** — every screen built and walked on a test phone against a test copy of the database, with your switches turned on there. **What a fonda sees today, every switch off on the live database: only that the first run is two steps** — her kitchen, her address, then her page; *Lo que usas*, *Tu menú* and *Cuéntanos* stay hidden. ⚠️ **A feature appears only when your switch is on AND the app carries its screen** — so the day the card is built (`10.9e`) its session adds it to the app and its switch is turned on with it; until then nothing new can be offered by mistake. *Tu menú · Me interesa* and *Cuéntanos* appear with your *Próximamente* switch, after both stores approve |
@@ -1147,6 +1150,82 @@ End every session the same way, so I can read it in twenty seconds:
   - what you decided on my behalf, and what reversing it would cost
   - what is waiting on me — one recommendation with your reasoning, not a menu
   - the next row of Step 14, and whether its gate is met
+```
+
+### The Tablet Prompt — for Step 15, the tablet and iPad version
+
+Use it for a row of Step 15, the tablet and iPad version. Like the Vitrina Prompt, it runs beside the main work and says
+which row to take, so it can run in a second session while another runs the main prompt: you switch to it and back
+whenever you like, and nothing else waits for it. To start one, paste only this line:
+
+```
+Take the next row of Step 15 in docs/PLAN.md, following the Tablet Prompt in docs/HANDBOOK.md.
+```
+
+Name the row instead (*"Take row 15.3 …"*) when you want a particular one. While the grill (`15.1`) is open, the same
+line sends you the round waiting on you — or, once you have answered it, writes your answers into the plan and sends the
+next. What the session follows:
+
+```
+Take ONE row of `## Step 15` in docs/PLAN.md: the one I named, or else the lowest-numbered
+row there that is not done and whose Gate is met. Never a row of another step. One row per
+session, then stop — except the grill, where one session may run several rounds while I
+answer them.
+
+Another session may be working the main plan at the same time, in the same folder. Work in
+a worktree of your own, cut from origin/main. Run `bash docs/checks/plan-handover.sh` first:
+it guards the whole plan. The next task it names is the main plan's; leave it alone, and end
+your status entry with "<that task> IS THE NEXT TASK, UNCHANGED" so the plan stays true. If
+main moves while you work, merge main in — never rebase, because the watch's marks name
+commits — and keep both status entries in time order.
+
+Then run `bash docs/checks/tablet-watch.sh`. It names every part of the three apps that
+changed since the tablet work last looked at it. For each MOVED surface that a ruled call or
+a built row rests on: read the diff it prints, look at that screen again at tablet width, and
+fix it or bring the call back to me — that comes before your row. A surface only the page
+rests on waits for the round or row that next rules on it. Fix a GONE path or an UNWATCHED
+screen in the map. Mark what you looked at (`--mark <surface>`) as your last commit before
+you push, and say in your status entry what moved and what you did about it.
+
+The emulator, the iPhone Simulator and the local Supabase stack are shared. Ask the other
+sessions before you use any of them. The hosted database holds the real shops: read it, and
+never write to it without my OK.
+
+Read first: Step 15's own header in the plan (how it runs, the watch, the calls as I ruled
+them, the round in flight, what is already known) and the tablet page it links; then
+app/CLAUDE.md — and for a row in Wera Cocina or the neighbours' app, cocina/CLAUDE.md or
+itacate/CLAUDE.md, with ~/RetailerToolDev/wera-vision/CLAUDE.md before them (copy nothing
+from it here).
+
+A grill round: if the round in flight has my answers in this chat, write them into "The
+calls, as ruled" first — and into wera-vision's negocio/decisiones.md when one changes the
+ecosystem plan — commit and push, then send the next round. A round is five to nine numbered
+questions on one theme, numbered on from the last (T9, T10 …). Mark each one mine — what only
+someone standing in the shop can know: ask it, with no recommendation — or recommended: one
+recommendation, its reason, and the one honest argument against. Where a screen is involved,
+sketch it in a line or draw it on a page. Write the round under "The round in flight" before
+you send it, and ask me in the chat, never in a dialog. Read a bare "Agree" on a question
+with no recommendation as yes to what it described, and say so in the next message so I can
+correct it. The last round writes the build rows and re-cuts the watch's surfaces to them.
+
+A build row: estimate difficulty first and write down what the estimate found; an M or an L
+is one sitting, split only an XL. Build it for real. A phone must not change: show its screens
+before and after, at both text sizes. Every new rule goes in a pure module with a suite under
+that app's test/. A migration follows CLAUDE.md. iPad support is switched on by the release
+row only — once a version ships with it, Apple does not let an update take it back.
+
+Show me before it merges: every screen the row changes, upright and lying flat, on the Pixel
+Tablet emulator and the iPad simulator, at Normal and Letra grande, beside the phone pictures
+that show nothing moved there, on a page I can open on my phone. Then stop and wait for my
+yes. With my yes, merge; the update to the phones is mine to send.
+
+End every session the same way, so I can read it in twenty seconds:
+  - what shipped, and the check that looked at it, by name
+  - what the watch said, and what you did about each surface that moved
+  - what I must LOOK at, and where, or "nothing to look at"
+  - what you decided on my behalf, and what reversing it would cost
+  - what is waiting on me — one recommendation with your reasoning, not a menu
+  - the next row of Step 15, and whether its gate is met
 ```
 
 ### The Standing Prompt — for a review of where we stand

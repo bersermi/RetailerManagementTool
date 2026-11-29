@@ -129,6 +129,11 @@ on:
       # Wera's copies (`src/marca/vacios/`) to `brand/dibujos/png/`, byte for byte, and every place to `dibujos.json`.
       - "brand/dibujos/png/**"
       - "brand/dibujos/dibujos.json"
+      # ⚠️ `15` (2026-11-29): AND THE TABLET LANE'S WATCH. Only its falsifier runs here — it
+      # builds a repository of its own. The watch itself never runs in CI against the real
+      # map: a red there would stop every other lane over a tablet concern (the script's header).
+      - "docs/checks/tablet-watch.sh"
+      - "docs/checks/tablet-watch-falsify.sh"
 
 concurrency:
   group: app-${{ github.ref }}
@@ -300,3 +305,6 @@ jobs:
         run: bash docs/checks/handbook-agreement.sh
       - name: Handbook — can that guard still fail (its own fixtures)
         run: bash docs/checks/handbook-agreement-falsify.sh
+
+      - name: Tablet lane — can its watch still see the phone move (plan Step 15, its own fixtures)
+        run: bash docs/checks/tablet-watch-falsify.sh
