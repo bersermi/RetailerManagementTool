@@ -1027,7 +1027,7 @@ function Tabla({
         onPick={onGroup}
       />
       {report.rows.length === 0 ? (
-        <Vacio line={ES.numbers.emptyPeriod} dibujo="barras" />
+        <Vacio line={ES.numbers.emptyPeriod} />
       ) : (
         <View
           style={{

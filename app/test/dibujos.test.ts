@@ -3,7 +3,9 @@
 // `11.4`'s *vacíos* (his call 13, ruled as drawn on 2026-11-26): *Lo último*'s
 // receipt in each tab's counter colour, *Números*' chart, *Proveedores*' hand truck
 // and *Solicitudes*' door, each above its sentence, 96 points (120 at *Letra
-// grande*). `brand/dibujos/dibujos.json` names every place.
+// grande*). `brand/dibujos/dibujos.json` names every place. ⚠️ His ruling of
+// 2026-11-28 on this row's page: the chart only for a shop that has never sold —
+// never on a day or a week with no sales (the inventory's `sinDibujo` says why).
 //
 // ⚠️ WHAT THIS CAN AND CANNOT SEE: it reads source and bytes — that every picture is
 // `brand/dibujos/png/`'s, that every place the inventory names draws its drawing in
@@ -78,7 +80,7 @@ describe('each empty screen draws its drawing above its sentence, at the density
   });
 
   it('every place the inventory names for Wera draws its drawing, and still says its sentence', () => {
-    expect(VACIOS.length).toBe(5);
+    expect(VACIOS.length).toBe(4);
     for (const v of VACIOS) {
       const pantalla = code(v.archivo);
       expect(pantalla, v.archivo).toContain(v.busca);
@@ -121,7 +123,7 @@ describe('*Proveedores* draws its hand truck on *nothing yet* only — never loa
     expect(vistos).toBeGreaterThan(0);
   });
 
-  it('and *Números* draws its chart over *todavía no hay ventas que contar* only — `salesNothingYet` beside `salesLine`', () => {
+  it('and *Números* draws its chart over *todavía no hay ventas que contar* only — `salesNothingYet` beside `salesLine`; never on a period with no sales (his ruling, 2026-11-28)', () => {
     const estados: SalesState[] = ['unknown', 'unreadable', 'nothing', 'sales'];
     for (const state of estados) {
       for (const failed of [null, 'offline', 'unknown'] as (ApiMessageKey | null)[]) {
@@ -130,7 +132,12 @@ describe('*Proveedores* draws its hand truck on *nothing yet* only — never loa
         }
       }
     }
-    expect(code(`${APP}/src/app/numeros.tsx`)).toMatch(/<Vacio line=\{line\} dibujo=\{salesNothingYet\(sales\.state\) \? 'barras' : undefined\} \/>/);
+    const numeros = code(`${APP}/src/app/numeros.tsx`);
+    expect(numeros).toMatch(/<Vacio line=\{line\} dibujo=\{salesNothingYet\(sales\.state\) \? 'barras' : undefined\} \/>/);
+    expect(numeros).toContain('<Vacio line={ES.numbers.emptyPeriod} />');
+    expect(numeros.match(/<Vacio\b[^>]*\bdibujo\b/g)).toHaveLength(1);
+    const sinDibujo = (INVENTARIO as unknown as { sinDibujo: { lista: { archivo: string; texto: string }[] } }).sinDibujo.lista;
+    expect(sinDibujo).toContainEqual(expect.objectContaining({ archivo: `${APP}/src/app/numeros.tsx`, texto: 'numbers.emptyPeriod' }));
   });
 
   it('and the screen asks it, beside the line', () => {

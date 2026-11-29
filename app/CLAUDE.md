@@ -40,7 +40,8 @@ npm --prefix app test                     # the test tally — the RUNNER's, nev
 - **A screen with nothing yet draws its drawing above its sentence** (`11.10-ii`): `@/ui/DibujoVacio`, `brand/dibujos/`'s
   pictures (`src/marca/vacios/`, byte for byte, `test/dibujos.test.ts`) at the density's `dibujoSize`, in the screen's
   colour — *Lo último*, *Números*, *Proveedores*, *Solicitudes*. Only on *nothing yet*: the `@/api` function that chose the
-  line says so (`providerNothingYet`), never a route's guess.
+  line says so (`providerNothingYet`, `salesNothingYet`), never a route's guess. *Números* draws its chart for a shop that has
+  never sold, never on a period with no sales (his ruling, 2026-11-28; `brand/dibujos/dibujos.json`'s `sinDibujo`).
 - **A module in `app/src/api/` is a claim about the applied schema**, which is why `db.yml` fires
   on it. Its wire behaviour is proven only by the matching `docs/checks/*-contract.sh` against a
   real PostgREST — never by a typecheck or a Vitest fixture.
