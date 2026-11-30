@@ -8,7 +8,7 @@ import { retirePushToken } from '@/api/calls';
 import { APPLE_PROVIDER, appleOutcome, appleThrown, asksAppleFirst, nameToStore, type AppleReturn } from '@/auth/apple';
 import { FULL_NAME_KEY, checkCredentials, checkSignUp } from '@/auth/credentials';
 import { authErrorKey, authErrorMessage } from '@/auth/errors';
-import { sessionKeyOf, sessionToHold } from '@/auth/held';
+import { heldSession, sessionKeyOf, sessionToHold } from '@/auth/held';
 import { OAUTH_REDIRECT_URI, oauthOutcome } from '@/auth/oauth';
 import { leerToken, olvidarToken } from '@/lib/avisosPush';
 import { newNoncePair } from '@/lib/ids';
@@ -45,6 +45,14 @@ const SESSION_KEY = sessionKeyOf(SUPABASE_URL);
 
 function storedSession(): string | null {
   return readKey(deviceStore(), SESSION_KEY);
+}
+
+/**
+ * ⚠️ `10.5b-vi-a`: the login this phone holds NOW, read from the store and never from React — a read still on
+ * its way when she taps *Cerrar sesión* asks it before it keeps her tickets (`@/api/hooks`' `useApartados`).
+ */
+export function loginGuardado(): string | null {
+  return heldSession(storedSession())?.user.id ?? null;
 }
 
 interface Auth {
@@ -287,6 +295,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       removeKey(deviceStore(), SESSION_KEY);
       setSession(null);
     }
+    // ⚠️ `10.5b-vi-a`: AND AGAIN, NOW THAT THE SESSION IS GONE — a read that landed while the token was being
+    // retired (up to 4 seconds) had kept her tickets again; one landing after this finds no login and keeps nothing.
+    olvidarBoletos(deviceStore());
   }, []);
 
   const value = useMemo<Auth>(
