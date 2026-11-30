@@ -1878,7 +1878,7 @@ export const ES = {
     },
     noSeBorran: 'Tus sellos no se borran.',
     /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes, and with the kitchen at once). */
-    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app.',
+    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app.',
     promesa: (cocina: string, direccion: string | null) =>
       direccion === null ? `La promesa es de ${cocina}.` : `La promesa es de ${cocina}, ${direccion}.`,
   },

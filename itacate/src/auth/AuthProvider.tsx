@@ -290,14 +290,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
       olvidarToken(store);
     }
-    const { error } = await supabase.auth.signOut();
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } catch {
       removeKey(deviceStore(), SESSION_KEY);
       setSession(null);
+    } finally {
+      // ⚠️ `10.5b-vi-a`: AND AGAIN, NOW THAT THE SESSION IS GONE, whatever the library did — a read that landed
+      // while the token was being retired (up to 4 seconds) had kept her tickets again; one landing after this
+      // finds no login and keeps nothing.
+      olvidarBoletos(deviceStore());
     }
-    // ⚠️ `10.5b-vi-a`: AND AGAIN, NOW THAT THE SESSION IS GONE — a read that landed while the token was being
-    // retired (up to 4 seconds) had kept her tickets again; one landing after this finds no login and keeps nothing.
-    olvidarBoletos(deviceStore());
   }, []);
 
   const value = useMemo<Auth>(
