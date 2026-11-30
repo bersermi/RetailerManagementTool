@@ -5,7 +5,7 @@ Paste from here, **once per app**: where the two differ, the field gives both. T
 *Before the two new apps' first builds* is the order of work. Section 7, the App Store's privacy
 answers for Wera Cocina, was added by `10.4g-ii` (2026-11-03) and waits for Wera Cocina's App Store record — **made at `13.1` (2026-11-22): Apple ID `6837963326`**; the neighbours' app's record, named *Wera*, is `6837963460`.
 
-⚠️ **Since `13.1` (2026-11-22) Itacate's app name on Play is *Wera*** — the owner's naming ruling of that day (Itacate becomes Wera); changed in Play Console and sent for review that day. Its descriptions and feature graphic say *Wera* since `13.3` (2026-11-22), and Wera Cocina's description names it so; ✅ **pasted and sent for review on 2026-11-25** (`13.4`'s visit to Play Console, his word), with Wera Cocina's description — Google approved the title on 2026-11-23. Its two screenshots still show the old skeleton's card naming *Itacate*: no build shows that screen any more, and `10.5b-vi` replaces both apps' screenshots from the release builds. The folder, the package and the headings below keep *itacate*.
+⚠️ **Since `13.1` (2026-11-22) Itacate's app name on Play is *Wera*** — the owner's naming ruling of that day (Itacate becomes Wera); changed in Play Console and sent for review that day. Its descriptions and feature graphic say *Wera* since `13.3` (2026-11-22), and Wera Cocina's description names it so; ✅ **pasted and sent for review on 2026-11-25** (`13.4`'s visit to Play Console, his word), with Wera Cocina's description — Google approved the title on 2026-11-23. Its two screenshots of 2026-10-27 showed the old skeleton's card naming *Itacate*; **`11.11-ii` (2026-11-29) replaced both apps' pictures** with the real screens in the new look (the table under *Graphics*) — Play's closed-test listing keeps the old ones until they are uploaded (`10.5b-vi-b` frames them, `10.5b-vi-d` uploads). The folder, the package and the headings below keep *itacate*.
 
 **These are the listings for the CLOSED TESTS.** Only the testers you add see them. **Itacate's
 store version is still the skeleton** — one screen, a map, nothing else — but its test build signs
@@ -16,7 +16,7 @@ BEFORE that update** (*App access* and *Data safety — Itacate*, rewritten by `
 (sign-in, her kitchen with its address — her own point on the map optional since `10.4h` — and
 publishing), so its section 4 answers changed with `10.4b-iv-b` (2026-10-31) and again with `10.4g-ii`
 (2026-11-03), and they go into Play Console **before** the store version that brings sign-in to the
-closed testers (version 5, section 6). The pictures are replaced before production is requested (`10.5b`).
+closed testers (version 5, section 6). The pictures were retaken by `11.11-ii` (2026-11-29) and go up with the release builds (`10.5b-vi-d`).
 
 ⚠️ **The upload in section 6 makes the id permanent**: `mx.wera.cocina` and `mx.wera.vecino`,
 the owner's yes of 2026-10-27.
@@ -132,16 +132,26 @@ Aviso de privacidad: https://tu-wera.com/privacidad/cocina-e-itacate/
 
 **Graphics** — the files are in [`cocina-itacate/`](cocina-itacate/):
 
-| Play asks for | Wera Cocina | Itacate |
+| The store asks for | Wera Cocina | Itacate |
 |---|---|---|
-| App icon, 512 × 512 PNG | `cocina-icono-512.png` | `itacate-icono-512.png` |
-| Feature graphic, 1024 × 500 | `cocina-grafico-1024x500.png` | `itacate-grafico-1024x500.png` |
-| Phone screenshots (2 to 8) | `cocina-captura-1.jpg`, `cocina-captura-2.jpg` | `itacate-captura-1.jpg`, `itacate-captura-2.jpg` |
+| App icon, 512 × 512 PNG (Play) | `cocina-icono-512.png` | `itacate-icono-512.png` |
+| Feature graphic, 1024 × 500 (Play) | `cocina-grafico-1024x500.png` | `itacate-grafico-1024x500.png` |
+| Phone screenshots, Play (2 to 8), 1080 × 1920 | `cocina-captura-1-hoy.jpg` … `cocina-captura-7-pagina.jpg` (seven) | `itacate-captura-1-cerca.jpg` … `itacate-captura-6-mis-cocinas.jpg` (six) |
+| App Store, iPhone 6.9″ (1320 × 2868), 6.5″ (1284 × 2778) and 6.3″ (1206 × 2622) | the same seven in `app-store/iphone-6.9/`, `-6.5/`, `-6.3/` | the same six there |
 
-Wera's cow on each app's own ground (green, blue) — **Wera Cocina's ruled by the owner on 2026-11-02**, as its app icon; Itacate's still provisional. The
-screenshots are each app's `preview` build on the Android emulator, 2026-10-27, its map drawn
-with the real key — the city centre, then panned — cut to 1080 × 2160 (Play refuses a phone
-screenshot more than twice as tall as it is wide). Leave the tablet, Chromebook and video fields empty.
+Wera's cow on each app's own ground (green, blue) — **Wera Cocina's ruled by the owner on 2026-11-02**, as its app icon; Itacate's still provisional.
+**The pictures (`11.11-ii`, 2026-11-29)** are each app's real screens in Step 11's look, from the local stack's invented
+kitchens (`11.5-ii`'s fixtures: *Fonda Doña Mari*, *Tacos El Güero*, *Panadería La Espiga* in Santa María la Ribera, and
+invented neighbours) — no real fonda's or neighbour's data. **Wera Cocina**, as Doña Mari: *Hoy*, her offer repeated on
+*Tu oferta de hoy*, *Apartados*, a code found on *Entregar*, her *Tarjeta de lealtad*, *Tus números*, and her page as the
+neighbours see it. **Wera (the neighbours' app)**, as a neighbour holding a plate: *Cerca de ti*, a kitchen's page, the
+sheet that reserves a dish, her code, her card on the kitchen's page, and *Mis cocinas*. Only what is switched on in the
+hosted database shows (the card and her numbers; no promotion, no *Próximamente*). Play's are the Android emulator at
+`wm size 1080x1920` (Play refuses a long side over twice the short), each app's debug build of the commit on Metro, the
+list pulled over the map on *Cerca* (a local Android build cannot draw Google's map — its key is held to the stores'
+signatures); the App Store's are the iPhone Simulator, each app's Release build with the iPhone map key, which draws the
+map. The 6.5″ set is the 6.9″ one scaled to 1284 wide and cut 6 px top and bottom, as Wera's. `10.5b-vi-b` puts them in a
+frame with a line each; until then Play's closed tests show the old two. Leave the tablet, Chromebook and video fields empty.
 
 ## 3. Store settings — the app's category, and *Store listing contact details*
 

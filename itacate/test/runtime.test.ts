@@ -49,6 +49,12 @@ import { afterAll, describe, expect, it } from 'vitest';
 // test builds before the MVP version, and that build (`10.5b-vi`) carries this runtime —
 // its PR writes the build's id here. Until then the pin holds the tree to the names, and
 // any other native change still turns it red.
+//
+// ⚠️⚠️ `11.11-ii` (2026-11-29) MOVED BOTH AGAIN, ON PURPOSE, WITH NO BUILD: the launch screen's ground
+// (`expo-splash-screen`'s `backgroundColor`, B's cream → the counter's grey `#E9E8E3`) is native — Android
+// `f37239fe` → `1ec51d3b`, the iPhone `22388973` → `265a35bf`, computed on this Mac from a tree with no `ios/` or
+// `android/` folder (the same command, on `main`, still gave `13.2`'s two). Stranded nothing, for `13.2`'s reason:
+// no update reaches the test builds before the release builds (`10.5b-vi-d`), and they carry this runtime.
 // ============================================================================
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -57,19 +63,21 @@ const STAND_IN_KEY = 'clave-de-prueba-10-2a';
 const STAND_IN_IOS_KEY = 'clave-de-prueba-10-5-iv-a-i';
 
 /**
- * ⚠️ `13.2`: the runtime its names give, which no build carries yet — the MVP build's (`10.5b-vi`). Before it, build
+ * ⚠️ `11.11-ii`: the runtime its names and its grey launch screen give, which no build carries yet — the release build's
+ * (`10.5b-vi-d`). Before it, `13.2`'s `f37239fe…` (its names, no build); before that, build
  * `d56bd2cc`'s `09c70ded…`, Itacate's Android test build of `10.9c` — computed on this Mac and by EAS for the
  * build, the same (2026-11-18); and before that, `2b638d21`'s `4de35b0b…`.
  */
-const RUNTIME_DE_SU_BUILD_ANDROID = 'f37239fe6f7f582b0309f2d068a2fcabaaf8d5d9';
+const RUNTIME_DE_SU_BUILD_ANDROID = '1ec51d3b165eaa3e748a6388b9572cdc37171cb0';
 
 /**
- * ⚠️ `13.2`: the runtime its names give, which no build carries yet — the MVP build's (`10.5b-vi`). Before it,
+ * ⚠️ `11.11-ii`: the runtime its names and its grey launch screen give, which no build carries yet — the release build's
+ * (`10.5b-vi-d`). Before it, `13.2`'s `22388973…` (its names, no build); before that,
  * `f3ddd688…`, the runtime of build `de2ae178`, Itacate's iPhone test build of `10.9c` (from `8cf5944`, made by the owner's
  * Terminal on 2026-11-18 — the first try, `ab888164`, stopped at signing: its profile had no Associated Domains,
  * which only an Apple sign-in adds) — read inside it (`EXUpdates.bundle/fingerprint`); and before that, `282cfb7d`'s `a46650e4…`.
  */
-const RUNTIME_DE_SU_BUILD_IOS = '22388973381a5ff68fac0eadf8499f6e6a356f3a';
+const RUNTIME_DE_SU_BUILD_IOS = '265a35bfe8f122db2ef17b6cddd6c4fb7f74f225';
 
 function npx(args: string[], withSecrets: boolean): string {
   const env = { ...process.env };

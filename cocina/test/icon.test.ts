@@ -8,7 +8,8 @@ import { PALETTE } from '@/theme/palette';
 // ============================================================================
 // WERA COCINA'S OWN ICON AND LAUNCH SCREEN. Plan task `10.4d-ii`, the owner's two
 // rulings of 2026-11-02: the icon is Wera's cream cow on this app's green, on both
-// platforms; the launch screen, the same cow in this app's green on the cream.
+// platforms; the launch screen, the same cow in this app's green on the cream —
+// on the counter's grey since `11.11-ii` (`PALETTE.fondo`, the neighbours' app's too).
 //
 // Both are this app's own files (`assets/images/`, drawn by
 // `store/cocina-itacate/render.sh` from `brand/wera-mark.svg`), nothing in Wera's
@@ -114,21 +115,26 @@ describe('the icon', () => {
 });
 
 describe('the launch screen', () => {
-  it('is this app’s own cow, on Wera’s launch cream — which `11.11` moves, for the three apps at once', () => {
+  it('is this app’s own cow on the counter’s grey — and the neighbours’ app’s launch screen is the same grey', () => {
     expect(splash?.image).toBe('./assets/images/splash-icon.png');
-    // ⚠️ `11.7-i`: THE SCREENS ARE THE COUNTER'S GREY SINCE THEN (`PALETTE.fondo`) AND THIS STAYS B'S CREAM, ON
-    // PURPOSE. The launch screen is native — a new runtime — and Wera's keeps the same cream since `11.6` for the
-    // same reason; `11.11` sets all three apps' together, a look the owner sees first. So a cold start shows the
-    // cream, then the opening on the grey, as Wera's does. Held to Wera's value, so the two cannot drift.
-    const wera = JSON.parse(readFileSync(new URL('../../app/app.json', import.meta.url), 'utf8')).expo;
-    const weraSplash = (wera.plugins as unknown[]).find(
+    // ⚠️ `11.11-ii`: THE NATIVE LAUNCH SCREEN IS THE COUNTER'S GREY, AS EVERY SCREEN AFTER IT HAS BEEN SINCE `11.7-i`.
+    // Until then it was B's cream, held to Wera's `app.json` so the three apps moved together; `11.11` split that
+    // (2026-11-29): the two siblings' change rides their release builds (`10.5b-vi-d`), and Wera Tienda's alone waits
+    // for its next store version (`11.11-iii`) — so this is held to each app's own `fondo`, never to Wera's value.
+    // It is native — a new runtime — so a build reaches a phone only from a store build, never an update.
+    expect(splash?.backgroundColor).toBe(PALETTE.fondo);
+    const vecino = JSON.parse(readFileSync(new URL('../../itacate/app.json', import.meta.url), 'utf8')).expo;
+    const vecinoSplash = (vecino.plugins as unknown[]).find(
       (p): p is [string, { backgroundColor: string }] => Array.isArray(p) && p[0] === 'expo-splash-screen',
     );
-    expect(splash?.backgroundColor).toBe(weraSplash?.[1].backgroundColor);
-    expect(splash?.backgroundColor, 'the launch screen moved: `11.11`’s, with the other two apps').not.toBe(PALETTE.fondo);
+    const vecinoFondo = /^\s*fondo: '(#[0-9A-F]{6})',$/m.exec(
+      readFileSync(new URL('../../itacate/src/theme/palette.ts', import.meta.url), 'utf8'),
+    )?.[1];
+    expect(vecinoFondo).toBe(PALETTE.fondo);
+    expect(vecinoSplash?.[1].backgroundColor).toBe(vecinoFondo);
   });
 
-  it('is the cow in this app’s green on nothing, so the cream shows round it and through it', () => {
+  it('is the cow in this app’s green on nothing, so the grey shows round it and through it', () => {
     const cow = readPng(splash!.image);
     expect(cow.channels).toBe(4);
     expect(cow.pixels[3]).toBe(0); // the corner is transparent
