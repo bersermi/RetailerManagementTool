@@ -378,9 +378,15 @@ export const ES = {
     antes: {
       titulo: 'Antes de tu primer apartado',
       comoFunciona:
-        'Apartas sin pagar por adelantado. Para que eso funcione, las cocinas te califican con 👍 o 👎 cuando pasas por tu comida, o si no pasas.',
+        'Apartas sin pagar por adelantado. Para que eso funcione, las cocinas te califican con 👍 o 👎 cuando pasas por tu comida, o si no pasas. Si nadie marca que la recogiste y la cocina no te califica en las 24 horas después de su horario, cuenta como 👎.',
       queVen:
-        'Las cocinas donde apartas ven tu nombre y tu porcentaje. Algunas apartan solo a quien tiene cierto porcentaje. Tú lo ves en Tú, sin saber quién te calificó.',
+        'Las cocinas donde apartas ven tu nombre y tu porcentaje. Algunas apartan solo a quien tiene cierto porcentaje. Tú lo ves en Tú, sin saber quién te calificó. La app también usa tus apartados y lo que marcan las cocinas para decidir cuántos puedes tener a la vez.',
+      /**
+       * ⚠️ `10.5b-vi-a`: WHAT HER TAP ACCEPTS, SAID ABOVE IT — the aviso calls the score shown to kitchens a transfer
+       * she accepts here (LFPDPPP Art. 35), and the terms were two links beside *Acepto y sigo* with nothing saying
+       * so. With the two sentences above — the clock's 👎 and the limit — the sheet says all the aviso says of it.
+       */
+      alTocar: 'Al tocar, aceptas que las cocinas te califiquen y vean tu nombre y tu calificación, y aceptas los Términos de uso.',
       asiTeVeran: 'Así te verán hoy',
       aviso: 'Aviso de privacidad',
       /**
@@ -854,8 +860,8 @@ export const ES = {
       return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
     },
     noSeBorran: 'Tus sellos no se borran.',
-    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes). */
-    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios.',
+    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes, and with the kitchen at once). */
+    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app.',
     promesa: (cocina: string, direccion: string | null) =>
       direccion === null ? `La promesa es de ${cocina}.` : `La promesa es de ${cocina}, ${direccion}.`,
   },

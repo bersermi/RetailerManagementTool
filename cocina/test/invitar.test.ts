@@ -243,14 +243,14 @@ describe('the screens, read', () => {
     expect(empezar).toContain('<Salidas openKitchenId={null} />');
   });
 
-  it('⚠️ `10.5b-vi-a`: both ways accept the terms and the aviso first, each with its link — before anything is published', () => {
+  it('⚠️ `10.5b-vi-a`: both ways accept the terms first, with the aviso beside them, each with its link — before anything is published', () => {
     const empezar = fuente('app/(onboarding)/empezar.tsx');
     expect(empezar).toContain('<Enlace texto={ES.empezar.terminos} url={TERMINOS_URL} />');
     expect(empezar).toContain('<Enlace texto={ES.empezar.aviso} url={AVISO_URL} />');
     expect(empezar).toMatch(/WebBrowser\.openBrowserAsync\(url\)/);
-    const { aceptasLead, terminos, aceptasY, aviso, aceptasFin } = ES.empezar;
-    expect(`${aceptasLead}${terminos}${aceptasY}${aviso}${aceptasFin}`).toBe(
-      'Al registrar tu cocina o unirte a una, aceptas los Términos de uso y el Aviso de privacidad.',
+    const { aceptasLead, terminos, comoUsamos, aviso, punto } = ES.empezar;
+    expect(`${aceptasLead}${terminos}${comoUsamos}${aviso}${punto}`).toBe(
+      'Al registrar tu cocina o unirte a una, aceptas los Términos de uso. Cómo usamos tus datos está en el Aviso de privacidad.',
     );
     // Under the two ways and above the way out: read before either is tapped.
     expect(empezar.indexOf('a="/unirme"')).toBeLessThan(empezar.indexOf('ES.empezar.aceptasLead'));

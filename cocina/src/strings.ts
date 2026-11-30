@@ -1079,9 +1079,10 @@ export const ES = {
      */
     aceptasLead: 'Al registrar tu cocina o unirte a una, aceptas los ',
     terminos: 'Términos de uso',
-    aceptasY: ' y el ',
+    /** Accepting is the terms' alone; how her data is used is the aviso's to say (the hostile read, NMX-COE-001 5.2.2). */
+    comoUsamos: '. Cómo usamos tus datos está en el ',
     aviso: 'Aviso de privacidad',
-    aceptasFin: '.',
+    punto: '.',
   },
   unirme: {
     antetitulo: 'Wera Cocina',
@@ -1876,8 +1877,8 @@ export const ES = {
       return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
     },
     noSeBorran: 'Tus sellos no se borran.',
-    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes). */
-    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios.',
+    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes, and with the kitchen at once). */
+    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app.',
     promesa: (cocina: string, direccion: string | null) =>
       direccion === null ? `La promesa es de ${cocina}.` : `La promesa es de ${cocina}, ${direccion}.`,
   },

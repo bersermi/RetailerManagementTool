@@ -51,9 +51,9 @@ export default function Empezar() {
         <Text style={{ fontSize: SIZE.smallSize, lineHeight: 20, color: PALETTE.tintaApagada }}>
           {ES.empezar.aceptasLead}
           <Enlace texto={ES.empezar.terminos} url={TERMINOS_URL} />
-          {ES.empezar.aceptasY}
+          {ES.empezar.comoUsamos}
           <Enlace texto={ES.empezar.aviso} url={AVISO_URL} />
-          {ES.empezar.aceptasFin}
+          {ES.empezar.punto}
         </Text>
         <Salidas openKitchenId={null} />
       </ScrollView>

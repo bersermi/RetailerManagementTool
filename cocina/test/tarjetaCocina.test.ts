@@ -127,9 +127,9 @@ describe('the setup — on one screen, nothing pre-chosen (G34)', () => {
   it('the conditions name the kitchen as the one who promises, with its address (G12, G41)', () => {
     expect(condicionesDe('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera', 8, 'Una comida corrida', 30)).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. ' +
-        'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+        'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
-    expect(condicionesDe('Fonda Doña Mari', null, 6, 'Un café', 0)).toContain('Tus sellos no se borran. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari.');
+    expect(condicionesDe('Fonda Doña Mari', null, 6, 'Un café', 0)).toContain('Tus sellos no se borran. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app. La promesa es de Fonda Doña Mari.');
     expect(direccionCorta({ street: ' Sabino ', number: '52', colonia: 'Santa María la Ribera' })).toBe('Sabino 52, Santa María la Ribera');
     expect(direccionCorta({ street: '', number: '', colonia: 'X' })).toBeNull();
   });
@@ -524,7 +524,7 @@ describe('the counter poster (G35) — her kitchen’s, its QR her address on tu
 describe('her condition — discreet and fully optional (`10.9m`, the owner’s approval of 2026-11-27)', () => {
   const ANTES =
     'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. ' +
-    'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.';
+    'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.';
 
   it('the words, as approved: one quiet line, Condición with Quitar, a grey hint that is never a value', () => {
     expect(ES.prepararTarjeta.agregarCondicion).toBe('+ Agregar una condición');
@@ -546,7 +546,7 @@ describe('her condition — discreet and fully optional (`10.9m`, the owner’s 
   it('with one, ONE sentence after *Un sello por visita, uno al día.* — her words with a first capital and a full stop', () => {
     expect(condicionesDe('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera', 8, 'Una comida corrida', 30, 'compra mínima de $80')).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. ' +
-        'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+        'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. Si deja Wera, se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(enOracion('compra mínima de $80')).toBe('Compra mínima de $80.');
     expect(enOracion(' Solo en efectivo. ')).toBe('Solo en efectivo.');
