@@ -193,7 +193,7 @@ both are still collected.
 
 **Notes** (English, for the reviewer):
 
-<!-- max:4000 -->
+<!-- max-bytes:4000 -->
 ```
 Wera Tienda is a point-of-sale and stock-record app for small shops in Mexico. The interface is in Spanish.
 
