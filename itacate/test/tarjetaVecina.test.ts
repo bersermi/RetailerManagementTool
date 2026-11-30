@@ -175,7 +175,7 @@ describe('the invitation and its conditions (G12): the kitchen promises, with it
   it('from the door, before her first stamp — Wera Cocina’s words', () => {
     const k = kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null } });
     expect(condicionesDeCocina(k)).toBe(
-      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Un pan', sellos: 6, dias: 0, condicion: null } }))).toContain('Tus sellos no se borran.');
     expect(condicionesDeCocina(kitchen())).toBeNull();
@@ -183,7 +183,7 @@ describe('the invitation and its conditions (G12): the kitchen promises, with it
 
   it('a card she holds: ITS terms, the address from the door when it sends it, else none named', () => {
     expect(condicionesDeSuTarjeta(card({ of: 10, reward: 'Tacos', expiry_days: null }), kitchen())).toBe(
-      'Junta 10 sellos en Fonda Doña Mari y te dan tacos. Un sello por visita, uno al día. Tus sellos no se borran. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 10 sellos en Fonda Doña Mari y te dan tacos. Un sello por visita, uno al día. Tus sellos no se borran. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(condicionesDeSuTarjeta(card(), null)).toMatch(/La promesa es de Fonda Doña Mari\.$/);
   });
@@ -428,10 +428,10 @@ describe('her condition (`10.9m`, the owner’s approval of 2026-11-27) — one 
 
   it('the invitation’s conditions carry the kitchen’s, one sentence after *Un sello por visita, uno al día.*; none, the words as before', () => {
     expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: CON } }))).toBe(
-      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. Tus sellos se borran si pasa un mes sin que vengas. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null } }))).toBe(
-      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
   });
 

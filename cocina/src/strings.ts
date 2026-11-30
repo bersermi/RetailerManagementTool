@@ -1071,6 +1071,17 @@ export const ES = {
     registrarDetalle: 'Tu cocina, tu página y tus ofertas',
     unirme: 'Unirme a una cocina',
     unirmeDetalle: 'Con el código que te dio la cocina',
+    /**
+     * ⚠️ `10.5b-vi-a`: THE TERMS, ACCEPTED BEFORE ANYTHING IS PUBLISHED — Google asks that they are before anyone
+     * creates what others see, and a kitchen publishes before its first thumb (`ES.terminos`). Here and not on the
+     * sign-up: one login serves the three apps, so whoever made hers in Wera Tienda never meets this app's sign-up —
+     * and everyone with no kitchen lands here (`@/auth/guard`), the owner and the helper alike.
+     */
+    aceptasLead: 'Al registrar tu cocina o unirte a una, aceptas los ',
+    terminos: 'Términos de uso',
+    aceptasY: ' y el ',
+    aviso: 'Aviso de privacidad',
+    aceptasFin: '.',
   },
   unirme: {
     antetitulo: 'Wera Cocina',
@@ -1865,6 +1876,8 @@ export const ES = {
       return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
     },
     noSeBorran: 'Tus sellos no se borran.',
+    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes). */
+    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios.',
     promesa: (cocina: string, direccion: string | null) =>
       direccion === null ? `La promesa es de ${cocina}.` : `La promesa es de ${cocina}, ${direccion}.`,
   },

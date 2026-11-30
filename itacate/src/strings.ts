@@ -751,7 +751,6 @@ export const ES = {
     ayudaMensaje: 'Hola, necesito ayuda con Wera.',
     ayudaMensajeConCorreo: (email: string) => `Hola, necesito ayuda con Wera. Mi correo es ${email}`,
     deWera: 'Wera',
-    version: 'Estás probando una versión temprana de Wera: la iremos llenando con actualizaciones.',
     /**
      * ⚠️ `10.5b-iii-a`: HER SCORE, the final design of 2026-11-10 — the share of thumbs up among
      * her last 20 from any kitchen, from her third, each label's count, never which kitchen or
@@ -855,6 +854,8 @@ export const ES = {
       return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
     },
     noSeBorran: 'Tus sellos no se borran.',
+    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes). */
+    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla y cobrar tus premios.',
     promesa: (cocina: string, direccion: string | null) =>
       direccion === null ? `La promesa es de ${cocina}.` : `La promesa es de ${cocina}, ${direccion}.`,
   },

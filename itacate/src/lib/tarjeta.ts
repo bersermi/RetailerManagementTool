@@ -48,7 +48,8 @@ export function enOracion(texto: string): string {
 /**
  * ⚠️ THE CARD'S CONDITIONS (G12, G41; the page's `termsTxt`) — what she starts on, the kitchen as the one
  * who promises, with its address. Wera Cocina's, word for word (`cocina/src/lib/tarjeta.ts`) — with, since `10.9m`, the
- * kitchen's condition as one sentence after *Un sello por visita, uno al día.*; with none, the words as before.
+ * kitchen's condition as one sentence after *Un sello por visita, uno al día.*; with none, no sentence of hers —
+ * and, since `10.5b-vi-a`, the 30 days after the kitchen closes its card (G12), before who promises.
  */
 export function condicionesDe(
   cocina: string,
@@ -64,6 +65,7 @@ export function condicionesDe(
     ES.condiciones.uno,
     ...(suya === '' ? [] : [suya]),
     dias > 0 ? ES.condiciones.seBorran(dias) : ES.condiciones.noSeBorran,
+    ES.condiciones.cierre,
     ES.condiciones.promesa(cocina, direccion),
   ].join(' ');
 }
