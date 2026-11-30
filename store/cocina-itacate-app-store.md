@@ -207,8 +207,13 @@ login, and never one account for both: in Wera, *Eliminar mi cuenta* would also 
 ### Before pasting the notes — three things they wait for
 
 1. `[POSTAL CODE]`, above.
-2. **`10.5b-vi-c`'s look at what a reviewer outside Mexico sees.** The sentences on it below are from the code; `-c`
-   had not seen it on a device when this was written.
+2. ✅ **What a reviewer outside Mexico sees — measured by `10.5b-vi-c`'s session on 2026-11-30**: the iPhone Simulator,
+   `852e57f`'s code in a Release build, the phone in Spanish, placed in Cupertino with location allowed, a new account,
+   the LOCAL database. It does not open empty: Google's map centred on Mexico City, with the kitchens' circle faded; under
+   it *Wera aún no llega a tu zona.*, where Wera is, and the postal code box. `94103` answers *Wera aún no llega a esa
+   zona.* and the box stays. A Mexico City code lists the kitchens near it; none had an offer, so nothing could be
+   reserved. **Not tried when this was written:** location refused; the same on Android; section 5's steps against
+   the device; anything on the hosted database.
 3. **Reporting content (Apple 1.2).** Apps that show what users post must have a filter, a way to report it, a way to
    block an abusive user, and contact information. Today a neighbour's only way is *Tú → Ayuda por WhatsApp* or
    `ayuda@tu-wera.com`; *Reportar* on a kitchen's page is a question in the plan's decisions block, and the terms
@@ -249,7 +254,7 @@ No widgets and no widget extension: WidgetKit is linked only by Expo's UI librar
 
 SIGN IN: on the first screen tap "¿Ya tienes cuenta? Entrar", then type the email and password. There is no second factor. The demo account owns nothing.
 
-IF YOU ARE OUTSIDE MEXICO, PLEASE READ THIS: Wera covers Mexico City and the State of Mexico only. From anywhere else, the first tab, "Cerca", says "Wera aún no llega a tu zona" ("Wera is not in your area yet") and shows a postal code box. Type this Mexican postal code: [POSTAL CODE]. A postal code from another country will not work. "Cocina Demo", our demo kitchen, then appears in the list. It has a dish on offer every day of the review from 11:00 to 23:00 Mexico City time. Outside those hours it is listed without an offer.
+IF YOU ARE OUTSIDE MEXICO, PLEASE READ THIS: Wera covers Mexico City and the State of Mexico only. From anywhere else, with location allowed, the first tab, "Cerca", shows a map of Mexico City and, below it, "Wera aún no llega a tu zona" ("Wera is not in your area yet") and a postal code box. Type this Mexican postal code: [POSTAL CODE]. A postal code from another country will not work. "Cocina Demo", our demo kitchen, then appears in the list. It has a dish on offer every day of the review from 11:00 to 23:00 Mexico City time. Outside those hours it is listed without an offer.
 
 WHAT TO TRY
 - Open "Cocina Demo" and its dish, then tap "Apartar" to reserve it. Before the first reservation, a sheet explains how it works and asks you to accept. Choose an hour and how you pay. You get a 3-digit code and a QR to show at the kitchen. A new account can hold one reservation at a time; you can cancel it up to an hour before.
