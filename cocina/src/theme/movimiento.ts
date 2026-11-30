@@ -13,7 +13,7 @@
 // ============================================================================
 
 /**
- * *Arrive* — a screen's blocks fade in and rise 8 px, 40 ms apart, on its first frame.
+ * *Arrive* — a screen's blocks rise 8 px, 40 ms apart, on its first frame.
  * Itacate's numbers, the same family. ⚠️ ONLY THE FIRST FEW MOVE: a block past `ultimo`
  * is below the fold on any phone, so it is simply there.
  */

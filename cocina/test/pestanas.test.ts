@@ -163,7 +163,7 @@ describe('Archivo titles, headings and the big number — Wera’s files and cod
 });
 
 describe('one staggered entrance per screen, and the toast — transform and opacity only (ADR-035 §2.11)', () => {
-  it('fades in and rises 8 px, 40 ms apart, Itacate’s numbers, and the far blocks are simply there', () => {
+  it('rises 8 px, 40 ms apart, Itacate’s numbers, and the far blocks are simply there', () => {
     const itacate = readFileSync(join(ROOT, 'itacate/src/theme/movimiento.ts'), 'utf8');
     expect(itacate).toMatch(/distancia: 8,[\s\S]*?duracion: 240,[\s\S]*?entreUno: 40,[\s\S]*?ultimo: 6,/);
     expect(LLEGADA).toEqual({ distancia: 8, duracion: 240, entreUno: 40, ultimo: 6 });
@@ -172,6 +172,13 @@ describe('one staggered entrance per screen, and the toast — transform and opa
     expect(retrasoDe(LLEGADA.ultimo)).toBe(LLEGADA.ultimo * 40);
     expect(retrasoDe(LLEGADA.ultimo + 1)).toBeNull();
     expect(retrasoDe(-3)).toBe(0);
+  });
+
+  // ⚠️ `10.5b-vi-c`: a block that started invisible could stay so (the QA pass of 2026-11-30, on an Android release build).
+  it('no block ever starts or rests invisible: the entrance moves it, and never touches its opacity', () => {
+    const part = code('ui/Llega.tsx');
+    expect(part).not.toMatch(/opacity/);
+    expect(part).toMatch(/useAnimatedStyle\(\(\) => \(\{\s*transform: \[\{ translateY: \(1 - llegada\.value\) \* LLEGADA\.distancia \}\],\s*\}\)\)/);
   });
 
   it('`@/ui/Llega` is Itacate’s part, comments aside', () => {
