@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { lineAnchorCentavos, parseDecimal } from '@tienda/money';
 import { describe, expect, it } from 'vitest';
 
-import { PACK_WORDS, packOf, type CatalogEntry, type UnitFactors } from '@/api/catalog';
+import { PACK_WORDS, RETIRED_PACK_WORDS, packOf, type CatalogEntry, type UnitFactors } from '@/api/catalog';
 import { packPatch } from '@/api/catalogEdit';
 import {
   baseDeLlegada,
@@ -79,12 +79,30 @@ describe('the pack a row carries (`0101`)', () => {
     expect(packOf({})).toBeNull(); // a row persisted before `14.5`
   });
 
-  it('knows the database’s eight words, read out of `0101`', () => {
+  it('reads a retired word as the one that took its place — `14.6`, arpilla is costal', () => {
+    // A phone with no signal holds the catalog it read before `0105`, and a build
+    // without the update can still save *Arpilla*: neither may turn loose.
+    expect(packOf({ pack_word: 'arpilla', pack_size: '50.000' })).toEqual({ word: 'costal', holds: '50.000' });
+    expect(packOf({ pack_word: 'arpilla', pack_size: '0.000' })).toBeNull();
+    expect(packOf({ pack_word: 'constructor', pack_size: '50.000' })).toBeNull(); // a key every object has
+  });
+
+  it('never offers a retired word, nor one label twice', () => {
+    for (const [retired, readAs] of Object.entries(RETIRED_PACK_WORDS)) {
+      expect(PACK_WORDS as readonly string[]).not.toContain(retired);
+      expect(PACK_WORDS).toContain(readAs);
+      expect(Object.keys(ES.packs)).not.toContain(retired);
+    }
+    const labels = PACK_WORDS.map((word) => ES.packs[word].one);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it('knows the database’s eight words, read out of `0101`: offered or retired', () => {
     const sql = readFileSync(resolve(__dirname, '../../supabase/migrations/0101_how_a_product_arrives.sql'), 'utf8');
     const listed = /product_variant_pack_word_known check \(\s*pack_word is null\s*or pack_word in \(([^)]*)\)/.exec(sql);
     expect(listed).not.toBeNull();
     const codes = (listed?.[1] ?? '').split(',').map((c) => c.trim().replace(/'/g, ''));
-    expect([...codes].sort()).toEqual([...PACK_WORDS].sort());
+    expect([...codes].sort()).toEqual([...PACK_WORDS, ...Object.keys(RETIRED_PACK_WORDS)].sort());
   });
 
   it('says each word one and many', () => {
@@ -254,7 +272,7 @@ describe('what the phone keeps (call 10: the last she typed shows next time)', (
 describe('the pack set on the product’s page (`PackPatch`)', () => {
   it('sends a word with what one holds, or loose at 1', () => {
     expect(packPatch('caja', '13')).toEqual({ pack_word: 'caja', pack_size: '13' });
-    expect(packPatch('arpilla', '30.5')).toEqual({ pack_word: 'arpilla', pack_size: '30.5' });
+    expect(packPatch('costal', '30.5')).toEqual({ pack_word: 'costal', pack_size: '30.5' });
     expect(packPatch(null, '')).toEqual({ pack_word: null, pack_size: '1' });
   });
 

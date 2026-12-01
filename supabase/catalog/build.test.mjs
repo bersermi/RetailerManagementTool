@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 
 import {
   loadCatalog, renderSql, readUnits, parseCsv, normalizeName,
-  newestCatalogMigration, nextMigrationNumber, PACK_WORDS,
+  newestCatalogMigration, nextMigrationNumber, PACK_WORDS, RETIRED_PACK_WORDS,
 } from './build.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -247,7 +247,7 @@ test('a pack is its word and what one holds, written together and upserted toget
 test('refuses a pack word the database does not know, by its reason', () => {
   const p = problemsWith({ products: { 'p.csv': HEADER + 'x,pollo,X,g,kg,g,kg,13,Caja,0,,giro-polleria\n' } }, /pack_word "Caja"/);
   assert.equal(p.length, 1);
-  assert.match(p[0], /must be blank or one of caja arpilla costal bulto reja docena paquete manojo_grande/);
+  assert.match(p[0], /must be blank or one of caja costal bulto reja docena paquete manojo_grande/);
 });
 
 test('refuses a word without what it holds, and a size without its word', () => {
@@ -257,12 +257,18 @@ test('refuses a word without what it holds, and a size without its word', () => 
   assert.equal(sizeOnly.length, 1);
 });
 
-test('the eight pack words are the database\'s eight, read out of 0101', () => {
+test('the pack words and the retired one are the database\'s eight, read out of 0101', () => {
   const sql = readFileSync(join(MIGRATIONS, '0101_how_a_product_arrives.sql'), 'utf8');
   const listed = /product_variant_pack_word_known check \(\s*pack_word is null\s*or pack_word in \(([^)]*)\)/.exec(sql);
   assert.ok(listed, 'the constraint was not found in 0101');
   const codes = listed[1].split(',').map((c) => c.trim().replace(/'/g, ''));
-  assert.deepEqual(new Set(codes), PACK_WORDS);
+  assert.deepEqual(new Set(codes), new Set([...PACK_WORDS, ...RETIRED_PACK_WORDS]));
+  assert.equal(codes.length, PACK_WORDS.size + RETIRED_PACK_WORDS.size, 'a word is both offered and retired');
+});
+
+test('refuses arpilla, retired by 0105 — a new snapshot would bring it back to every new shop', () => {
+  const p = problemsWith({ products: { 'p.csv': HEADER + 'x,pollo,X,g,kg,g,kg,50,arpilla,0,,giro-polleria\n' } }, /pack_word "arpilla"/);
+  assert.equal(p.length, 1);
 });
 
 test('⚠️ the stale-tag delete and the count are Wera\'s alone — Wera Cocina\'s trades (0072) survive a snapshot', () => {

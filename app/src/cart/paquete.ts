@@ -24,7 +24,7 @@
 // the closest the ledger can come (`costoPorBase`), and the pad's total is the
 // ledger's own figure, never `2 × $200` — §2.5 rule 5: no screen states a figure
 // the Carrito would not. The bound is half a millionth of a peso per base unit:
-// 1.3 centavos on 26 kg, 7.5 on three arpillas of 50.
+// 1.3 centavos on 26 kg, 7.5 on three costales of 50.
 //
 // ⚠️ WHAT THE PHONE KEEPS (`Llegadas`): per product, how she keyed its last
 // delivery — the mode, what one pack held (*the last she typed shows next time*,
