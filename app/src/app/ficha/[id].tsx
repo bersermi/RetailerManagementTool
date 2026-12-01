@@ -466,7 +466,7 @@ function TeLlega({ entry, mayWrite, onChange }: { entry: CatalogEntry; mayWrite:
 }
 
 /**
- * ⚠️ `14.5`: *¿CÓMO TE LLEGA?* — the pack chosen among `0101`'s eight words, or
+ * ⚠️ `14.5`: *¿CÓMO TE LLEGA?* — the pack chosen among `PACK_WORDS`, or
  * loose, and what one holds keyed on the counter's own pad (`src/ui/Bascula`), as
  * Comprar keys it. It saves with signal only — an edit of the product, like every
  * other on this page — and a refusal is said under it, never swallowed.

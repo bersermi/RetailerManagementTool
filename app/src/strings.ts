@@ -1858,13 +1858,12 @@ export const ES = {
   },
 
   /**
-   * ⚠️ `14.5`: THE PACKS A PRODUCT ARRIVES IN — `0101`'s eight codes, one and many
+   * ⚠️ `14.5`: THE PACKS A PRODUCT ARRIVES IN — `PACK_WORDS`' codes, one and many
    * (*1 caja*, *2 cajas*). A code the database adds later and this build does not
    * know is read as loose (`packOf`), never shown as a code.
    */
   packs: {
     caja: { one: 'caja', many: 'cajas' },
-    arpilla: { one: 'arpilla', many: 'arpillas' },
     costal: { one: 'costal', many: 'costales' },
     bulto: { one: 'bulto', many: 'bultos' },
     reja: { one: 'reja', many: 'rejas' },

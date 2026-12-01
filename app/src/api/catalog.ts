@@ -523,12 +523,25 @@ export function searchTerm(text: string): string {
 
 /** One row of Productos, as the screen needs it and with no rendering in it. */
 /**
- * `0101`'s eight pack words, as the database's `product_variant_pack_word_known`
- * spells them — the WORDS a shopkeeper reads are `ES.packs`' (`R4`).
- * ⚠️ `app/test/paquete.test.ts` holds this list to the constraint's text.
+ * The pack words the app offers: `0101`'s eight, as the database's
+ * `product_variant_pack_word_known` spells them, less the one retired below — the
+ * WORDS a shopkeeper reads are `ES.packs`' (`R4`).
+ * ⚠️ `app/test/paquete.test.ts` holds the two lists to the constraint's text.
  */
-export const PACK_WORDS = ['caja', 'arpilla', 'costal', 'bulto', 'reja', 'docena', 'paquete', 'manojo_grande'] as const;
+export const PACK_WORDS = ['caja', 'costal', 'bulto', 'reja', 'docena', 'paquete', 'manojo_grande'] as const;
 export type PackWord = (typeof PACK_WORDS)[number];
+
+/**
+ * Codes the database still takes and this app no longer offers, each with the word
+ * it is READ as: *arpilla* is *costal* (`14.6`, the owner's ruling of 2026-11-30).
+ * `0105` moved the shops' rows.
+ *
+ * ⚠️ THE ENTRY STAYS AFTER `0105`. A phone with no signal still holds the catalog
+ * it read before, and a build without this update can still save *Arpilla* from a
+ * product's page (the constraint keeps taking it, ADR-035 §2.2). Without this,
+ * `packOf` would call both loose and Comprar would stop offering the pack.
+ */
+export const RETIRED_PACK_WORDS: Readonly<Record<string, PackWord>> = { arpilla: 'costal' };
 
 /**
  * How a product arrives (`14.5`, the owner's call 10): which pack, and how many of
@@ -548,9 +561,10 @@ export interface Pack {
  * `0002`'s default of 1, or the one hosted row a person set to 60 before `0101`.
  */
 export function packOf(row: Pick<VariantRow, 'pack_size' | 'pack_word'>): Pack | null {
-  const word = row.pack_word;
+  const stored = row.pack_word;
   const holds = row.pack_size;
-  if (typeof word !== 'string' || typeof holds !== 'string') return null;
+  if (typeof stored !== 'string' || typeof holds !== 'string') return null;
+  const word = RETIRED_PACK_WORDS[stored] ?? stored;
   if (!(PACK_WORDS as readonly string[]).includes(word)) return null;
   if (!/^\d+(\.\d{1,3})?$/.test(holds) || !/[1-9]/.test(holds)) return null;
   return { word: word as PackWord, holds };
