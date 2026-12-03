@@ -286,7 +286,7 @@ describe('her page’s missing parts — one quiet line, one part at a time, on 
   it('the words: the photo’s the page’s, one per part — never her first offer, which is the invitation’s', () => {
     expect(ES.empujon.pagina.portada).toBe('Agrega una foto de tu cocina');
     expect(Object.keys(ES.empujon.pagina).sort()).toEqual(['direccion', 'frase', 'nombreGiro', 'portada']);
-    expect(ES.invitacion).toEqual({ titulo: '¿Tienes alguna oferta?', texto: 'Publícala y tus vecinos la verán.' });
+    expect(ES.invitacion).toEqual({ titulo: '¿Tienes alguna oferta?', texto: 'Publícala y la verán en Wera.' });
   });
 });
 

@@ -53,6 +53,7 @@ export function PaginaDeCocina({
   atras = true,
   seguir = null,
   tarjeta = null,
+  reportar = null,
 }: {
   cocina: Kitchen;
   /** Her trade's name, `kitchen_giros()`'s, or `null` while it is not known. */
@@ -77,6 +78,12 @@ export function PaginaDeCocina({
    * Cocina's *Ver como la ven*: the card's own screen shows her how neighbours see it.
    */
   tarjeta?: ReactNode;
+  /**
+   * His yes of 2026-12-02 (point 4): *Reportar esta cocina* at the page's foot — the route's to hand the link
+   * (Itacate's `@/lib/tu`'s `reportarUrl`, a chat on WhatsApp with the kitchen's name typed); none in Wera
+   * Cocina's *Ver como la ven*, a preview, and none on a build without the support number.
+   */
+  reportar?: string | null;
 }) {
   const insets = useSafeAreaInsets();
   const [jalando, setJalando] = useState(false);
@@ -293,6 +300,12 @@ export function PaginaDeCocina({
               </View>
             ))}
           </View>
+        </View>
+      )}
+
+      {reportar != null && (
+        <View style={{ marginTop: SIZE.space * 2, paddingHorizontal: MARGEN }}>
+          <Enlace texto={ES.pagina.reportar} ayuda={ES.pagina.reportarAyuda} url={reportar} color={PALETTE.tintaApagada} />
         </View>
       )}
     </ScrollView>

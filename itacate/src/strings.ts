@@ -31,7 +31,7 @@ export const ES = {
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
    * family-shell page's call 10). Wera Cocina's is *Vende hasta el último plato*.
    */
-  lema: 'La comida del día de tu colonia, a mejor precio',
+  lema: 'Descubre los sabores, a mejor precio',
 
   /**
    * ⚠️ `10.5-v-b`: THE TAB BAR — since `10.9d-ii` *Cerca · Mis cocinas · Tú*, the owner's ruling
@@ -262,6 +262,15 @@ export const ES = {
     /** What a screen reader says for the two links, which open Google Maps. */
     comoLlegarAyuda: 'Cómo llegar, en Google Maps',
     verEnMapsAyuda: 'Ver en Google Maps',
+    /**
+     * His yes of 2026-12-02 (point 4 of the launch-words page; Apple 1.2 and Google's user-content policy ask for
+     * a way to report what users post): at the foot of a kitchen's page, a chat with Wera on WhatsApp, the
+     * kitchen's name already typed. Drawn only where the screen hands the page a link (never in Wera Cocina's
+     * preview, and not on a build without the support number).
+     */
+    reportar: 'Reportar esta cocina',
+    reportarAyuda: 'Reportar esta cocina, por WhatsApp',
+    reportarMensaje: (cocina: string) => `Hola, quiero reportar la cocina «${cocina}» en Wera.`,
     /** The door no longer sends her: she has not published in 14 days, or the kitchen was deleted. */
     yaNoEsta: 'Esta cocina ya no está en Wera.',
     cargando: 'Buscando la cocina…',
@@ -378,9 +387,15 @@ export const ES = {
     antes: {
       titulo: 'Antes de tu primer apartado',
       comoFunciona:
-        'Apartas sin pagar por adelantado. Para que eso funcione, las cocinas te califican con 👍 o 👎 cuando pasas por tu comida, o si no pasas.',
+        'Apartas sin pagar por adelantado. Para que eso funcione, las cocinas te califican con 👍 o 👎 cuando pasas por tu comida, o si no pasas. Si no cancelas, nadie marca que la recogiste y la cocina no te califica en las 24 horas después de su horario, cuenta como 👎.',
       queVen:
-        'Las cocinas donde apartas ven tu nombre y tu porcentaje. Algunas apartan solo a quien tiene cierto porcentaje. Tú lo ves en Tú, sin saber quién te calificó.',
+        'Las cocinas donde apartas ven tu nombre corto, tu porcentaje y cuántas calificaciones lo forman. Algunas apartan solo a quien tiene cierto porcentaje. Tú lo ves en Tú, sin saber quién te calificó. La app también usa tus apartados y lo que marcan las cocinas para decidir cuántos puedes tener a la vez.',
+      /**
+       * ⚠️ `10.5b-vi-a`: WHAT HER TAP ACCEPTS, SAID ABOVE IT — the aviso calls the score shown to kitchens a transfer
+       * she accepts here (LFPDPPP Art. 35), and the terms were two links beside *Acepto y sigo* with nothing saying
+       * so. With the two sentences above — the clock's 👎 and the limit — the sheet says all the aviso says of it.
+       */
+      alTocar: 'Al tocar, aceptas que las cocinas te califiquen, vean tu nombre y tu calificación y elijan con ella quién puede apartar, y aceptas los Términos de uso.',
       asiTeVeran: 'Así te verán hoy',
       aviso: 'Aviso de privacidad',
       /**
@@ -751,16 +766,15 @@ export const ES = {
     ayudaMensaje: 'Hola, necesito ayuda con Wera.',
     ayudaMensajeConCorreo: (email: string) => `Hola, necesito ayuda con Wera. Mi correo es ${email}`,
     deWera: 'Wera',
-    version: 'Estás probando una versión temprana de Wera: la iremos llenando con actualizaciones.',
     /**
      * ⚠️ `10.5b-iii-a`: HER SCORE, the final design of 2026-11-10 — the share of thumbs up among
      * her last 20 from any kitchen, from her third, each label's count, never which kitchen or
      * when; *¿Algo no cuadra? Escríbenos* is her way to a person (LFPDPPP Art. 26).
      */
-    calificacion: 'Tu calificación como vecina',
+    calificacion: 'Tu calificación en Wera',
     porcentaje: (pct: number) => `👍 ${pct}%`,
     deCalificaciones: (n: number) => `de ${n} calificaciones de las cocinas donde apartaste`,
-    nueva: 'Nueva en Wera',
+    nueva: 'Cuenta nueva en Wera',
     nuevaDetalle: 'Tu porcentaje aparece desde tu tercera calificación.',
     etiqueta: {
       a_tiempo: 'Llegó a tiempo',
@@ -855,6 +869,8 @@ export const ES = {
       return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
     },
     noSeBorran: 'Tus sellos no se borran.',
+    /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes, and with the kitchen at once). */
+    cierre: 'Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app.',
     promesa: (cocina: string, direccion: string | null) =>
       direccion === null ? `La promesa es de ${cocina}.` : `La promesa es de ${cocina}, ${direccion}.`,
   },
@@ -1001,9 +1017,14 @@ export const ES = {
     detalleConTarjeta: 'Lo que hoy le llega a cada cocina donde apartas o juntas sellos',
     volver: 'Tú',
     nombreApartas: 'Tu nombre, cuando apartas',
-    nombreSello: 'Tu nombre, cuando te dan un sello o cobras un premio',
-    nombreAmbos: 'Tu nombre, cuando apartas, te dan un sello o cobras un premio',
-    calificacion: 'Tu calificación como vecina, cuando apartas',
+    /**
+     * His yes of 2026-12-02 (question E of the words page): while the app shows loyalty cards, any kitchen that
+     * scans her code sees her name (`card_of_code`), card or no card — so the order-only line says so too.
+     */
+    nombreApartasCodigo: 'Tu nombre, cuando apartas o le enseñas tu código',
+    nombreSello: 'Tu nombre, cuando le enseñas tu código, te dan un sello o cobras un premio',
+    nombreAmbos: 'Tu nombre, cuando apartas, le enseñas tu código, te dan un sello o cobras un premio',
+    calificacion: 'Tu calificación y cuántas la forman, cuando apartas',
     sellos: 'Tus sellos y tus premios de aquí, cuando le enseñas tu código o escaneas el suyo',
     /**
      * ⚠️ `10.9f`: her visits in a kitchen's *Tus números* — counts, with no name, the people only from five

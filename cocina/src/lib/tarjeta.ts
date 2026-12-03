@@ -177,7 +177,8 @@ export function enOracion(texto: string): string {
  * ⚠️ THE CARD'S CONDITIONS (G12, G41; the page's `termsTxt`) — what she starts on, the kitchen as the one
  * who promises, with its address. The same words Itacate shows before her first stamp (`10.9e-iii`) — and, since
  * `10.9m`, at the first stamp of every new card. ⚠️ HER CONDITION, when she has one, is one sentence after *Un sello
- * por visita, uno al día.*; with none the words are exactly those before `10.9m`.
+ * por visita, uno al día.*; with none, no sentence of hers.
+ * ⚠️ `10.5b-vi-a`: and the 30 days after the kitchen closes its card (G12), before who promises.
  */
 export function condicionesDe(
   cocina: string,
@@ -193,6 +194,7 @@ export function condicionesDe(
     ES.condiciones.uno,
     ...(suya === '' ? [] : [suya]),
     dias > 0 ? ES.condiciones.seBorran(dias) : ES.condiciones.noSeBorran,
+    ES.condiciones.cierre,
     ES.condiciones.promesa(cocina, direccion),
   ].join(' ');
 }

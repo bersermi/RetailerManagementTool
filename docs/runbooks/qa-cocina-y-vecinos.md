@@ -172,6 +172,7 @@ customer's. Two phones are needed at once for section 4.
 | 3.21 | *Tú*: her score, *Lo que cada cocina ve de ti*, *Notificaciones* | Every line is true of what the kitchen gets. Offers have no switch while they are off. **Nothing says that this is a trial or early version** (`10.5b-vi-a`) | A i T |
 | 3.22 | *Cerrar sesión* with a plate waiting, with signal and without; then open the app with no signal, and enter with another account | **No ticket appears**, and nothing of the first account | A T (with signal: i too) |
 | 3.23 | *Eliminar mi cuenta* with stamps and a reward | It says what is lost, by kitchen. It is gone in the three apps. With an account made with Apple, Apple's sheet opens first | A i T (Apple: T) |
+| 3.24 | *Reportar esta cocina* at the foot of a kitchen's page (his yes of 2026-12-02) | WhatsApp opens to Wera with *Hola, quiero reportar la cocina «…» en Wera.* and that kitchen's name. Not drawn on Wera Cocina's *Ver como la ven* | A i T |
 
 ## 4. The two apps together, with the Wera Tienda app
 

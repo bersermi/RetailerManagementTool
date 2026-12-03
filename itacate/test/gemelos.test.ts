@@ -351,6 +351,7 @@ describe('the card’s conditions — what a fonda set up is what her neighbour 
       expect(ES.condiciones.seBorran(dias), String(dias)).toBe(COCINA.condiciones.seBorran(dias));
     }
     expect(ES.condiciones.noSeBorran).toBe(COCINA.condiciones.noSeBorran);
+    expect(ES.condiciones.cierre).toBe(COCINA.condiciones.cierre);
     expect(ES.condiciones.promesa('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera')).toBe(COCINA.condiciones.promesa('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera'));
     expect(ES.condiciones.promesa('Fonda Doña Mari', null)).toBe(COCINA.condiciones.promesa('Fonda Doña Mari', null));
     expect([...ES.fechas.meses]).toEqual([...COCINA.fechas.meses]);

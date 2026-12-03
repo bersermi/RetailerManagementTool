@@ -1,7 +1,8 @@
 -- ============================================================================
--- 0101, 0102 and 0103 — how a product arrives (`14.5`; the owner's call 10 of
+-- 0101 to 0105 — how a product arrives (`14.5`; the owner's call 10 of
 -- 2026-11-27, Step 14): a pack's word beside what one holds, the starter
--- catalog's best guesses, and the shops already open taking them.
+-- catalog's best guesses, and the shops already open taking them — and since
+-- `14.6` (`0104`, `0105`) an arpilla is a costal, in both.
 --
 -- Section 1 the shape: `pack_word` on both tables, eight words and nothing else,
 -- a pack still holds more than nothing. Section 2 the template (`0102`): the
@@ -10,11 +11,13 @@
 -- Section 3 Wera's door and the import, as the owner of a new shop. Section 4
 -- `0103`'s rule, against a shop opened before `0101`. Section 5 who may change a
 -- pack: the owner and a manager, never the cashier (an UPDATE refusal is a 200
--- with no rows, so it is read back).
+-- with no rows, so it is read back). Section 6 `0105`'s rule: the word changes,
+-- never the size, and the checks still take `arpilla` from a build in the field.
 --
--- ⚠️ ONE TRANSACTION THAT ROLLS BACK. ⚠️ Section 4 runs `0103`'s statement again,
--- WORD FOR WORD: on a new database that migration finds no shop, so the rule can
--- only be seen by replaying it over a shop made here. Keep the two one statement.
+-- ⚠️ ONE TRANSACTION THAT ROLLS BACK. ⚠️ Sections 4 and 6 run `0103`'s and `0105`'s
+-- statements again, WORD FOR WORD: on a new database those migrations find no shop,
+-- so each rule can only be seen by replaying it over a shop made here. Keep each
+-- pair one statement.
 -- ============================================================================
 \set ON_ERROR_STOP on
 \timing off
@@ -67,9 +70,9 @@ select public.chk('1.5 a pack still holds more than nothing (pack_size > 0, 2351
 
 -- ---- 2. the template's guesses (`0102`) ---------------------------------------------------
 create temp view _t as select code, pack_word, pack_size from catalogo.product;
-select public.chk('2.1 jitomate saladet: a caja of ~13 kg; papa blanca: an arpilla of ~50',
+select public.chk('2.1 jitomate saladet: a caja of ~13 kg; papa blanca: a costal of ~50',
   (select pack_word = 'caja' and pack_size = 13 from _t where code = 'jitomate-saladet')
-  and (select pack_word = 'arpilla' and pack_size = 50 from _t where code = 'papa-blanca'));
+  and (select pack_word = 'costal' and pack_size = 50 from _t where code = 'papa-blanca'));
 select public.chk('2.2 lechuga romana and elote: a docena of 12 pieces',
   (select bool_and(pack_word = 'docena' and pack_size = 12) from _t where code in ('lechuga-romana', 'elote')));
 select public.chk('2.3 huevo: a caja of ~21.5 kg (the arithmetic of 360 eggs)',
@@ -110,8 +113,8 @@ select public.chk('3.2 and a loose product as a JSON null, not missing: cilantro
 
 create temp view _v as
 select template_code, pack_word, pack_size from public.product_variant where workspace_id = :'ws';
-select public.chk('3.3 the import copies word and size: tomate verde an arpilla of 30, lechuga a docena of 12',
-  (select pack_word = 'arpilla' and pack_size = 30 from _v where template_code = 'tomate-verde')
+select public.chk('3.3 the import copies word and size: tomate verde a costal of 30, lechuga a docena of 12',
+  (select pack_word = 'costal' and pack_size = 30 from _v where template_code = 'tomate-verde')
   and (select pack_word = 'docena' and pack_size = 12 from _v where template_code = 'lechuga-romana'), :'imp');
 select public.chk('3.4 and a loose one loose: cilantro no word, 1',
   (select pack_word is null and pack_size = 1 from _v where template_code = 'cilantro'));
@@ -179,9 +182,9 @@ with hit as (
    where workspace_id = :'ws' and template_code = 'papa-blanca' returning 1)
 select count(*) as cashier from hit \gset
 reset role;
-select public.chk('5.1 the cashier changes no pack: 0 rows, papa blanca still an arpilla of 50',
+select public.chk('5.1 the cashier changes no pack: 0 rows, papa blanca still a costal of 50',
   :'cashier' = '0'
-  and (select pack_word = 'arpilla' and pack_size = 50 from _v where template_code = 'papa-blanca'), :'cashier');
+  and (select pack_word = 'costal' and pack_size = 50 from _v where template_code = 'papa-blanca'), :'cashier');
 
 select set_config('request.jwt.claims', '{"sub":"0c0c0c0c-0101-4000-8000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
@@ -205,6 +208,48 @@ select public.chk('5.3 the owner may make it loose again: no word, 1',
   :'owner_loose' = '1'
   and (select pack_word is null and pack_size = 1 from _v where template_code = 'papa-blanca'), :'owner_loose');
 
+-- ---- 6. `0105`: an arpilla is a costal ----------------------------------------------------
+select public.chk('6.1 no product in the template is an arpilla, and eight are costales (`0104`)',
+  (select count(*) filter (where pack_word = 'arpilla') = 0
+      and count(*) filter (where pack_word = 'costal') = 8 from _t),
+  (select string_agg(code, ' ' order by code) from _t where pack_word in ('arpilla', 'costal')));
+
+-- What a build without `14.6`'s update sends from a product's page, as a manager.
+select set_config('request.jwt.claims', '{"sub":"0c0c0c0c-0101-4000-8000-000000000002","role":"authenticated"}', true);
+set local role authenticated;
+with hit as (
+  update public.product_variant set pack_word = 'arpilla', pack_size = 27.5
+   where workspace_id = :'ws' and template_code in ('zanahoria', 'tomate-verde') returning 1)
+select count(*) as field_build from hit \gset
+reset role;
+select public.chk('6.2 the check still takes arpilla: a build in the field saves it, 2 rows',
+  :'field_build' = '2'
+  and (select bool_and(pack_word = 'arpilla' and pack_size = 27.5) from _v
+        where template_code in ('zanahoria', 'tomate-verde')), :'field_build');
+
+create temp table _before as
+select id, pack_word, pack_size from public.product_variant where workspace_id = :'ws';
+
+-- ⚠️ `0105`'s statement, WORD FOR WORD (the header says why).
+update public.product_variant
+   set pack_word = 'costal'
+ where pack_word = 'arpilla';
+
+select public.chk('6.3 each arpilla is a costal of the size it had: 27.5, not the template''s',
+  (select count(*) = 2 and bool_and(v.pack_word = 'costal' and v.pack_size = 27.5)
+     from _before b join public.product_variant v on v.id = b.id where b.pack_word = 'arpilla'));
+select public.chk('6.4 and every other product is as it was, word and size',
+  (select count(*) > 0 and bool_and(v.pack_word is not distinct from b.pack_word and v.pack_size = b.pack_size)
+     from _before b join public.product_variant v on v.id = b.id where b.pack_word is distinct from 'arpilla'));
+
+with again as (
+  update public.product_variant
+     set pack_word = 'costal'
+   where pack_word = 'arpilla'
+  returning 1)
+select count(*) as again6 from again \gset
+select public.chk('6.5 a second run writes nothing', :'again6' = '0', :'again6');
+
 -- ---- the report ------------------------------------------------------------------------
 select n, case when passed then 'PASS' else 'FAIL' end as result, label, detail
   from public._verify order by n;
@@ -216,8 +261,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 26 then
-    raise exception 'expected 26 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 31 then
+    raise exception 'expected 31 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

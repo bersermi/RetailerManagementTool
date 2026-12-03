@@ -355,12 +355,11 @@ describe('the map she moves, as wired — decisions no suite can watch happen', 
     expect(map).toMatch(/featureType: 'poi', stylers: \[\{ visibility: 'off' \}\]/);
   });
 
-  it('shows no position of hers — this app asks for none', () => {
+  // ⚠️ `10.5d-i`: the location permissions are no longer blocked (the module is in the build for `10.5d-iii`), so
+  // what holds this now is the map itself — and `buscar.test.ts`, that no file in `src/` imports `expo-location`.
+  it('shows no position of hers — the map asks for none', () => {
     expect(map).toMatch(/showsUserLocation=\{false\}/);
-    const appJson = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
-    expect(appJson.expo.android.blockedPermissions).toEqual(
-      expect.arrayContaining(['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION']),
-    );
+    expect(map).not.toMatch(/expo-location/);
   });
 
   // ⚠️ `10.4h`: she registers on her address screen now, so the line is said there.

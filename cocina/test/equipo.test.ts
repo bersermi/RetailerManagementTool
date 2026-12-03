@@ -159,9 +159,9 @@ describe('Quién trabaja aquí', () => {
     ]);
   });
 
-  it('each row by name and role — her own *Dueña · tú*, the drawing’s', () => {
+  it('each row by name and role — her own *Dueña o dueño · tú* (his ruling of 2026-12-02, point 8)', () => {
     const [mari, lupita] = equipoDe([row(ME, 'owner', 'Mari'), row('u-lupita', 'staff', 'Lupita')], ME);
-    expect([nombreDePersona(mari), detalleDePersona(mari)]).toEqual(['Mari', 'Dueña · tú']);
+    expect([nombreDePersona(mari), detalleDePersona(mari)]).toEqual(['Mari', 'Dueña o dueño · tú']);
     expect([nombreDePersona(lupita), detalleDePersona(lupita)]).toEqual(['Lupita', 'Ayudante']);
   });
 

@@ -30,11 +30,11 @@ export default function LoQueVen() {
   const tarjetas = useTarjetas();
   const cocinas = useCocinas();
   const listas = apartados.data !== undefined && tarjetas.data !== undefined;
-  const kitchens = loQueVenDe(apartados.data, tarjetas.data);
   // With Wera's switch off nothing of the card is named — not even *juntas sellos* (the review of `10.9e-iii`).
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const conTarjeta = hayTarjetas(cocinas.data, tarjetas.data, userId !== null && leerLlave(deviceStore(), userId) !== null);
+  const kitchens = loQueVenDe(apartados.data, tarjetas.data, conTarjeta);
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/tu'));
 
   return (

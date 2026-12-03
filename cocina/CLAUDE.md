@@ -347,8 +347,13 @@ switch `promociones` keeps them off for everyone. The code on
   a helper joining, the counter poster). `app.json`'s ONE camera sentence names both uses and is written by two
   plugins (`expo-image-picker`'s and `expo-camera`'s): an iPhone shows whichever ran last, so
   `test/identity.test.ts` holds them to one string. Never the microphone (`recordAudioAndroid` and
-  `microphonePermission` off). **No location**: a fonda's pin is set on a map, and `app.json` blocks the location
-  permissions even if a library declares them. A module missing at the public release waits for
+  `microphonePermission` off). ⚠️ **Location: in the build since `10.5d-i` (2026-12-02), asked by nothing** — `expo-location`
+  57.0.20, pinned at the neighbours' app's version (the lockfile only added), its plugin with the owner's when-in-use
+  sentence alone (no *always*, no background, no motion), `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` no
+  longer blocked, `ACCESS_BACKGROUND_LOCATION` and `FOREGROUND_SERVICE_LOCATION` blocked, as in `itacate/app.json`.
+  It is there so `10.5d-iii` (one reading at her counter) ships by update; until then no file in `src/` imports it,
+  nothing asks at the launch, and a fonda's pin is still set on a map — `test/identity.test.ts` and
+  `test/buscar.test.ts` hold all of it. A module missing at the public release waits for
   the major update (`10.8`); before it, one more build — `10.4d`'s, which carries the phone's own
   geocoder (`modules/geocodificador`).
 - ⚠️⚠️ **A dependency here never moves a version Wera uses.** This folder shares Wera's

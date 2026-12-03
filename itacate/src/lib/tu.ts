@@ -75,3 +75,11 @@ export function algoNoCuadraUrl(number: string, email: string | null | undefined
   const suyo = (email ?? '').trim();
   return whatsappUrl(number, suyo === '' ? ES.tu.algoNoCuadraMensaje : ES.tu.algoNoCuadraMensajeConCorreo(suyo));
 }
+
+/**
+ * His yes of 2026-12-02 (point 4 of the launch-words page): *Reportar esta cocina*, at the foot of a kitchen's
+ * page — a chat with the owner, the kitchen's name already typed, as *Hubo un problema* does in Wera Cocina.
+ */
+export function reportarUrl(number: string, cocina: string): string {
+  return whatsappUrl(number, ES.pagina.reportarMensaje(cocina));
+}

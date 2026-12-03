@@ -75,8 +75,10 @@ Ventas y compras de tu tienda
 
 <!-- max:170 -->
 ```
-Registra lo que vendes, lo que compras y lo que se echa a perder, también sin señal. Hecha para tiendas pequeñas en México.
+Registra lo que vendes, lo que compras y lo que se echa a perder, también sin señal. ¡Hecha para los mexicanos!
 ```
+
+⚠️ **Since 2026-12-02 (the owner's rulings T9 and point 14), not yet in App Store Connect.** This promotional text (it said *… Hecha para tiendas pequeñas en México.*) changes at any time, with no new version (Apple's help, *Platform version information*). The description's *TUS DATOS* line below (it said *Sin anuncios. No vendemos tus datos. Puedes eliminar tu cuenta desde la app cuando quieras.*) goes in with Wera Tienda's next version: a live version's description is greyed out.
 
 **Description**
 
@@ -108,7 +110,7 @@ SI TE EQUIVOCAS
 Corrige o elimina una venta, una compra o una merma de los últimos siete días. El registro se conserva.
 
 TUS DATOS
-Sin anuncios. No vendemos tus datos. Puedes eliminar tu cuenta desde la app cuando quieras.
+Tus datos son tuyos y puedes eliminar tu cuenta desde la app.
 
 Ayuda: ayuda@tu-wera.com
 ```
@@ -193,7 +195,7 @@ both are still collected.
 
 **Notes** (English, for the reviewer):
 
-<!-- max:4000 -->
+<!-- max-bytes:4000 -->
 ```
 Wera Tienda is a point-of-sale and stock-record app for small shops in Mexico. The interface is in Spanish.
 
