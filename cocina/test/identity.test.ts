@@ -13,9 +13,12 @@ import { describe, expect, it } from 'vitest';
 // failure, so this reads `app.json` and requires one.
 //
 // And what this app may ask the person for: the camera (photos of what a fonda
-// publishes, and since `10.9c` a code it scans) and notifications — never her
-// location, which is blocked even if a library declares it (plan `10.2a`: the
-// fonda's pin is set on a map), and never the microphone.
+// publishes, and since `10.9c` a code it scans), notifications, and — since
+// `10.5d-i` — her location only while the app is open, with the owner's sentence
+// of 2026-12-02 (once blocked: plan `10.2a`). The module is in the build so
+// `10.5d-iii` ships by update; nothing asks for it until then (`buscar.test.ts`
+// holds that no file in `src/` imports it). Never in the background, never the
+// microphone.
 // ============================================================================
 
 const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
@@ -63,14 +66,35 @@ describe('what it may ask for', () => {
     for (const m of ['expo-print', 'expo-sharing']) expect(cocina[m], m).toBe(wera[m]);
   });
 
-  it('never the location', () => {
-    expect(named('expo-location')).toBeUndefined();
-    for (const p of [
-      'android.permission.ACCESS_COARSE_LOCATION',
-      'android.permission.ACCESS_FINE_LOCATION',
-      'android.permission.ACCESS_BACKGROUND_LOCATION',
-    ]) {
+  it('`10.5d-i`: location only while the app is open — the owner’s sentence alone, nothing “always”, no background, no motion', () => {
+    const [, location] = named('expo-location') as [string, Record<string, unknown>];
+    expect(location.locationWhenInUsePermission).toBe(
+      'Wera Cocina usa tu ubicación solo mientras tienes la app abierta, para ubicar tu cocina.',
+    );
+    expect(location.locationAlwaysAndWhenInUsePermission).toBe(false);
+    expect(location.locationAlwaysPermission).toBe(false);
+    expect(location.motionUsagePermission).toBe(false);
+    expect(location.isIosBackgroundLocationEnabled).toBe(false);
+    expect(location.isAndroidBackgroundLocationEnabled).toBe(false);
+    expect(location.isAndroidForegroundServiceEnabled).toBe(false);
+  });
+
+  it('`10.5d-i`: Android may ask while the app is open, never in the background — as the neighbours’ app', () => {
+    for (const p of ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION']) {
+      expect(app.android.blockedPermissions).not.toContain(p);
+    }
+    for (const p of ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE_LOCATION']) {
       expect(app.android.blockedPermissions).toContain(p);
     }
+    const itacate = JSON.parse(readFileSync(new URL('../../itacate/app.json', import.meta.url), 'utf8')).expo;
+    const location = (list: string[]) => list.filter((p) => /LOCATION/.test(p)).sort();
+    expect(location(app.android.blockedPermissions)).toEqual(location(itacate.android.blockedPermissions));
+  });
+
+  it('`10.5d-i`: `expo-location` at the neighbours’ app’s exact version — one copy in the shared tree, no range', () => {
+    const cocina = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).dependencies;
+    const itacate = JSON.parse(readFileSync(new URL('../../itacate/package.json', import.meta.url), 'utf8')).dependencies;
+    expect(cocina['expo-location']).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(cocina['expo-location']).toBe(itacate['expo-location']);
   });
 });
