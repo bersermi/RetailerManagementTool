@@ -362,7 +362,7 @@ describe('her list, its sheet and its tile', () => {
 describe('refusals in words — every code of `0087`’s this screen meets', () => {
   it('each said as it is', () => {
     const e = (code: string) => promocionErrorMessage({ code });
-    expect(e(NO_ES_DUENA)).toBe('Solo la dueña de la cocina crea y termina promociones.');
+    expect(e(NO_ES_DUENA)).toBe('Solo la dueña o el dueño de la cocina crea y termina promociones.');
     expect(e(NO_SE_OFRECE)).toBe('Las promociones todavía no están disponibles.');
     expect(e(TRES_ACTIVAS)).toBe('Tienes tres activas. Termina una para crear otra.');
     expect(e(SIN_TARJETA)).toBe('Para tus clientes necesita tu tarjeta de lealtad abierta.');

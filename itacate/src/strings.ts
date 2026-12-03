@@ -31,7 +31,7 @@ export const ES = {
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
    * family-shell page's call 10). Wera Cocina's is *Vende hasta el último plato*.
    */
-  lema: 'La comida del día de tu colonia, a mejor precio',
+  lema: 'Descubre los sabores, a mejor precio',
 
   /**
    * ⚠️ `10.5-v-b`: THE TAB BAR — since `10.9d-ii` *Cerca · Mis cocinas · Tú*, the owner's ruling
@@ -262,6 +262,15 @@ export const ES = {
     /** What a screen reader says for the two links, which open Google Maps. */
     comoLlegarAyuda: 'Cómo llegar, en Google Maps',
     verEnMapsAyuda: 'Ver en Google Maps',
+    /**
+     * His yes of 2026-12-02 (point 4 of the launch-words page; Apple 1.2 and Google's user-content policy ask for
+     * a way to report what users post): at the foot of a kitchen's page, a chat with Wera on WhatsApp, the
+     * kitchen's name already typed. Drawn only where the screen hands the page a link (never in Wera Cocina's
+     * preview, and not on a build without the support number).
+     */
+    reportar: 'Reportar esta cocina',
+    reportarAyuda: 'Reportar esta cocina, por WhatsApp',
+    reportarMensaje: (cocina: string) => `Hola, quiero reportar la cocina «${cocina}» en Wera.`,
     /** The door no longer sends her: she has not published in 14 days, or the kitchen was deleted. */
     yaNoEsta: 'Esta cocina ya no está en Wera.',
     cargando: 'Buscando la cocina…',

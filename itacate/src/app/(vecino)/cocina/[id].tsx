@@ -8,6 +8,8 @@ import type { Seguida } from '@/api/siguiendo';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
 import { cocinaDe, parametro } from '@/lib/paginas';
+import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
+import { reportarUrl } from '@/lib/tu';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
 import { PaginaDeCocina } from '@/ui/PaginaDeCocina';
@@ -78,6 +80,8 @@ export default function PaginaDeLaCocina() {
       ahora={ahora}
       onRefrescar={() => Promise.all([cocinas.refetch(), siguiendo.refetch()])}
       seguir={<Seguir cocinaId={cocina.id} nombre={cocina.name} />}
+      // His yes of 2026-12-02 (point 4): a way to report the kitchen — none on a build without the support number.
+      reportar={SUPPORT_WHATSAPP === null ? null : reportarUrl(SUPPORT_WHATSAPP, cocina.name)}
       tarjeta={
         // Only when there is a card to draw — an empty slot would leave the page a gap (the review of `10.9e-iii`).
         cocina.tarjeta !== null || tarjetas.data?.some((card) => card.id === cocina.id) === true ? <SeccionTarjeta cocina={cocina} /> : null
