@@ -10,7 +10,9 @@ pictures Google asks for.
 | [`google-play/`](google-play/) | The 512 px icon, the feature graphic and its source, and six phone screenshots |
 | [`app-store.md`](app-store.md) | Every App Store Connect field: the record, the listing text, the age rating, the privacy labels, the review notes. **Nothing in it has been entered anywhere** |
 | [`app-store/`](app-store/) | The same six screenshots for the App Store at three iPhone sizes: `iphone-6.9/` 1320 × 2868, `iphone-6.5/` 1284 × 2778 (the 6.9 set scaled, 6 px cut top and bottom) and `iphone-6.3/` 1206 × 2622 |
-| [`cocina-itacate.md`](cocina-itacate.md) | Play Console's fields for the **test versions of Wera Cocina and Itacate** (plans `10.2b` and `10.4b-iv-b`): the shared answers once, each app's own where they differ — since `10.4b-iv-b` Wera Cocina's *Data safety* and *Sign-in details* for its account, kitchen and publications; since `10.4g-ii` its version 5 for the closed test, and **its App Store privacy answers**, for the record `10.5b` makes. Nothing in its App Store section has been entered anywhere |
+| [`cocina-itacate.md`](cocina-itacate.md) | Play Console's fields for **Wera Cocina and Wera, the neighbours' app** (*Itacate* until `13.1`; plans `10.2b` and `10.4b-iv-b`) — since `10.5b-vi-b` (2026-11-30) section 2 is the **public** listings' and goes in with `10.5b-vi-d`'s release builds: the shared answers once, each app's own where they differ — since `10.4b-iv-b` Wera Cocina's *Data safety* and *Sign-in details* for its account, kitchen and publications; since `10.4g-ii` its version 5 for the closed test, and **its App Store privacy answers**, for the record `10.5b` makes. Nothing in its App Store section has been entered anywhere |
+| [`cocina-itacate-app-store.md`](cocina-itacate-app-store.md) | The same two apps on the App Store (`10.5b-vi-b`): subtitles, promotional texts, descriptions, keywords, age rating, review notes, the reviewers' accounts and demo kitchen, and **Apple's featuring nomination, to send by 1 December**. Nothing in it has been entered anywhere |
+| `marcos.py` and [`marcos.json`](marcos.json) | The frame around each store picture, with its short line: `python3 store/marcos.py` draws `cocina-itacate/marcos/`, **the pictures to upload** (52: thirteen at each of four sizes). `5R-q` adds Wera Tienda's block |
 | [`cocina-itacate/`](cocina-itacate/) | Their 512 px icons and feature graphics, drawn by `render.sh` from Wera's mark; their phone screenshots for Play — Wera Cocina's seven and the neighbours' app's six, retaken in the new look by `11.11-ii` — and the same sets for the App Store at three iPhone sizes in `app-store/iphone-6.9/`, `-6.5/` and `-6.3/` (how they were taken: `cocina-itacate.md`, *Graphics*) |
 | `limits.py` | Measures every pasted field against its store's limit |
 
@@ -31,7 +33,7 @@ it, and names any that is over. On 2026-10-13 all eleven fit: Play's name 15 of 
 description 76 of 80, full description 1,543 of 4,000; Apple's name 15 of 30, subtitle 29 of
 30, promotional text 123 of 170, description 1,426 of 4,000, keywords 90 of 100 bytes. It is
 not in CI: a console refuses an over-long field the moment it is pasted. On 2026-11-17 (`5R-o`, with
-1.1's release notes in both stores' files) it measured 30 fields, all fitting. On 2026-11-23 (`13.4`, with 1.2's) 32, all fitting.
+1.1's release notes in both stores' files) it measured 30 fields, all fitting. On 2026-11-23 (`13.4`, with 1.2's) 32, all fitting. On 2026-11-30 (`10.5b-vi-b`, with the two siblings' listings) 44, all fitting; on 2026-12-02, with the owner's rulings of that night applied to them, the same 44, all fitting (the neighbours' keywords 94 of 100 bytes once *vecinos* went in and *lealtad* came out).
 
 ## ⚠️ Never in this folder
 
@@ -97,8 +99,9 @@ gets over the air — runtime `4f29fdaa` (`EXUpdates.bundle/fingerprint`), signe
 
 ## The pictures
 
-Play refuses a screenshot whose long side is more than twice its short side, so a phone's own
-screenshot (1080 × 2400) is not accepted as it comes. These are 1080 × 1920, taken on an
+Play asks for **9:16 at 1080 × 1920 or more, and at least four,** before it will recommend an app, and refuses a
+long side over 2.3 times the short (answer 9866151, read 2026-11-30; this paragraph said *twice*, which would
+refuse a phone's own 1080 × 2400: at 2.22 it is now accepted). These are 1080 × 1920, taken on an
 Android emulator set to that size, from a throwaway build of the same commit pointed at the
 LOCAL database and its invented shop, *Tienda Doña Lupe*. No real shop's data is in them.
 

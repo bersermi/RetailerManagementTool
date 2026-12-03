@@ -1,0 +1,307 @@
+# Wera Cocina and Wera (the neighbours' app) — App Store listings, review notes and Apple's featuring nomination
+
+Written by plan task `10.5b-vi-b` (2026-11-30), on the shape of [`app-store.md`](app-store.md), Wera Tienda's.
+**Nothing here has been entered anywhere**: `10.5b-vi-d` pastes it, except section 6 — the nomination — which has a
+date of its own. The records exist since `13.1`: Wera Cocina `6837963326`, Wera `6837963460`. Apple's privacy
+answers are in [`cocina-itacate.md`](cocina-itacate.md); Play's texts are its section 2.
+
+What each limit stands on, read on Apple's pages on 2026-11-30: *Platform version information* (promotional text
+170 characters; keywords *"up to 100 bytes"*, each longer than two characters, never the app's name or another
+app's; review notes *"up to 4000 bytes"*; **no *What's New* on a first version**; the support URL *"must lead to
+actual contact information"*), *App information* (name and subtitle 30) and the review guidelines 2.2, 2.3.3,
+2.3.7 and 2.3.10 (no beta, the app in use, no prices in the metadata, no other platform). A block marked
+`<!-- max:N -->` is counted in characters, `<!-- max-bytes:N -->` in bytes: run `python3 store/limits.py`.
+
+**Every sentence below was read against the apps' code** (`strings.ts` and the screens, `main` at `852e57f`). Left out
+on purpose, because a listing's promise must still be true after the next update:
+- **anything about where her location goes** (`10.5d-iii` changes it, after the launch);
+- ***no tiene anuncios***, which the closed tests' text says: kitchens' promotions are built and switched off;
+- **the bell**, *Promociones* and *Tu menú*: off, or not built;
+- ***elimina tu cuenta cuando quieras***: with a reservation waiting, an account that owns a kitchen must wait for it.
+
+## 1. App information
+
+| Field | Wera Cocina | Wera |
+|---|---|---|
+| Name | `Wera Cocina` | `Wera, para vecinos` — ⚠️ the owner's ruling of 2026-12-02 (the record was made as *Wera* at `13.1`); he changes it by hand in *App Information*. The name under the icon stays *Wera* |
+| Primary language | Spanish (Mexico) | same |
+| Category | Primary **Business**; secondary **Food & Drink** | Primary **Food & Drink**; secondary none |
+| Content rights | **Yes**, it shows third-party content (Google's map), and Wera has the rights to it under Google's terms | same |
+| Privacy Policy URL | `https://tu-wera.com/privacidad/cocina-e-itacate/` | same |
+| Price and availability | **Free**; **Mexico** only | same |
+| Digital Services Act | ***This is not a trader account***, as Wera Tienda's | same |
+
+**Wera Cocina — Subtitle**
+
+<!-- max:30 -->
+```
+Ofertas, apartados y sellos
+```
+
+**Wera — Subtitle**
+
+<!-- max:30 -->
+```
+Comida del día en tu colonia
+```
+
+## 2. The version page — Wera Cocina
+
+**Wera Cocina — Promotional text**
+
+<!-- max:170 -->
+```
+¡Publica tus ofertas y aparece en el mapa! Que más personas descubran tu cocina y haz que se vuelvan tus clientes.
+```
+
+**Wera Cocina — Description** — the same words as Play's full description ([`cocina-itacate.md`](cocina-itacate.md), section 2)
+
+<!-- max:4000 -->
+```
+Vende hasta el último plato, y que tus clientes regresen.
+
+Wera Cocina es la app de Wera para fondas y cocinas. Publicas lo que ofreces hoy, los vecinos lo apartan en Wera, para vecinos, y pasan por ello a tu mostrador.
+
+TU OFERTA DEL DÍA
+Un platillo o una bolsa sorpresa: tú pones el precio, cuántos hay y entre qué horas pueden pasar. Con Repetir vuelves a publicar lo de otro día.
+
+TUS APARTADOS
+Ves a qué hora pasa cada quien, si es para llevar o para comer ahí, y cómo te paga. Entregas con un código de tres números o escaneando su QR.
+
+TAMBIÉN SIN SEÑAL
+Los apartados que tu teléfono ya leyó siguen ahí. Lo que entregas sin señal se guarda en tu teléfono y se envía cuando vuelve.
+
+TE PAGAN A TI
+En tu mostrador: en efectivo, o con tarjeta o transferencia si las aceptas. Wera Cocina no toca ese dinero.
+
+TARJETA DE LEALTAD
+Tú eliges el premio y cuántos sellos. Se sella con un código QR, y puedes imprimir un cartel para tu mostrador.
+
+TUS NÚMEROS
+Cuántos platos entregas por Wera, cuántas visitas tienes y cuántos vecinos ya habían venido antes.
+
+TU PÁGINA
+Tu color, tus fotos, tu frase y cómo llegar, para los vecinos que usan Wera.
+
+TU EQUIPO
+Invita con un código a quien te ayuda a entregar.
+
+Por ahora, en la Ciudad de México y el Estado de México.
+
+Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app.
+
+Ayuda: ayuda@tu-wera.com
+```
+
+**Wera Cocina — Keywords**
+
+<!-- max-bytes:100 -->
+```
+fonda,comida corrida,restaurante,taquería,panadería,antojitos,clientes,lealtad,negocio,entrega
+```
+
+| Field | Wera Cocina |
+|---|---|
+| Support URL | `https://tu-wera.com/ayuda/` |
+| Marketing URL | `https://tu-wera.com/para-cocinas/` |
+
+## 3. The version page — Wera
+
+**Wera — Promotional text**
+
+<!-- max:170 -->
+```
+Mira lo que las cocinas cercanas ofrecen hoy, aparta tu platillo y pasa por él a la hora que elijas. Le pagas directo a la cocina.
+```
+
+**Wera — Description** — the same words as Play's full description ([`cocina-itacate.md`](cocina-itacate.md), section 2)
+
+<!-- max:4000 -->
+```
+Los mejores sabores de cada colonia.
+
+En Wera ves lo que las cocinas cercanas ofrecen hoy, apartas tu platillo y pasas por él a la hora que elijas.
+
+CERCA DE TI
+Un mapa y una lista, con cada platillo, su precio y lo que vale normalmente. Usa tu ubicación o escribe un código postal.
+
+APARTA SIN PAGAR POR ADELANTADO
+Eliges tu hora y, según la cocina, si es para llevar o para comer ahí y cómo pagas. Puedes cancelar hasta una hora antes.
+
+RECOGE CON TU CÓDIGO
+Dices tu código o lo enseñas, y le pagas directo a la cocina. El apartado que tu teléfono ya leyó se ve también sin señal. Te recuerda tu hora 15 minutos antes, si tu teléfono permite notificaciones.
+
+JUNTA SELLOS
+En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarla, la cocina te da su premio.
+
+TUS COCINAS
+Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
+
+Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
+
+Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app.
+
+Ayuda: ayuda@tu-wera.com
+```
+
+**Wera — Keywords** — *vecinos* added by the owner's ruling of 2026-12-02; *lealtad* came out to keep it within 100 bytes (*sellos* stays)
+
+<!-- max-bytes:100 -->
+```
+fonda,comida corrida,restaurantes,cerca,apartar,tacos,antojitos,panadería,sellos,CDMX,vecinos
+```
+
+| Field | Wera |
+|---|---|
+| Support URL | `https://tu-wera.com/ayuda/` |
+| Marketing URL | `https://tu-wera.com/vecinos/` |
+
+**Both:** *Copyright* is `2026` and your legal name, as the aviso prints it. **Not written in this repository.**
+*What's New* is not asked on a first version. *Version release*: ***Manually release this version***.
+
+**Screenshots, both:** the framed ones, in file order, from
+[`cocina-itacate/marcos/`](cocina-itacate/marcos/) — `iphone-6.9/` in *iPhone with Dynamic Island (large
+display)*, `iphone-6.5/` in *iPhone with Face ID (large display)*, `iphone-6.3/` in *Dynamic Island (medium
+display)*: seven `cocina-*` for Wera Cocina, six `itacate-*` for Wera. **Never the ones outside `marcos/`**: those
+are the captures the frames are drawn from. The app previews (videos) are not made yet.
+
+## 4. Age rating — both
+
+Apple's definitions, read 2026-11-30 (*Age ratings values and definitions*).
+
+| Step | Wera Cocina | Wera |
+|---|---|---|
+| **User-Generated Content** (*"broadly distributed videos, photos, text … created by users"*) | **Yes** — a fonda's page, photos and dishes reach every signed-in neighbour | **Yes** — it shows them |
+| Social Media · Messaging and Chat · Unrestricted Web Access | **No** — no feed that spreads posts, no messages between users; help opens WhatsApp, outside the app | **No** |
+| Advertising | **No** | **No** — read again before kitchens' promotions are switched on |
+| Shared Location (*"sharing of real-world location with another person"*) | **Read Apple's full definition in the form**: her kitchen's address is shown to neighbours, as an address and not as where she is now | **No** — no kitchen and no neighbour receives where she is |
+| Contests · Loot boxes | **None** — a loyalty card's reward is the same for everyone who completes it, with no chance and no ranking | **None** |
+| Everything else | **None** | **None** |
+
+## 5. App Review information — both
+
+| Field | Wera Cocina | Wera |
+|---|---|---|
+| Sign-in required | **Yes** — its demo account, which owns the demo kitchen (below) | **Yes** — its demo account, which owns nothing |
+| Password | typed in App Store Connect. **Never in this repository** | same |
+| Contact | your name, phone and email. **Not in this repository** | same |
+
+### The two demo accounts and the demo kitchen — before either app is sent
+
+The same two accounts serve Google's *App access* ([`cocina-itacate.md`](cocina-itacate.md), section 4). Never your own
+login, and never one account for both: in Wera, *Eliminar mi cuenta* would also delete the kitchen it owns.
+
+1. **The kitchen.** In Wera Cocina, the demo account registers **Cocina Demo** at a public address in Mexico City or
+   the State of Mexico that is nobody's home. ⚠️ **Neighbours near it see it like any other kitchen and can reserve
+   its plates**, so: an address away from the kitchens and neighbours who already use Wera; the page's sentence
+   `Cocina de demostración: aquí no hay comida.`; and a dish called `Platillo de demostración`.
+2. **Its postal code** goes into both notes below, where they say `[POSTAL CODE]`. A reviewer's own ZIP code does not
+   work: `-c` asked Google's Geocoding for `94103` as the app does (2026-11-30) and it came back as a place in
+   Veracruz, outside the area Wera covers. The same test found a Mexico City code.
+3. **An offer on every review day.** An offer lasts at most 12 hours. From **11:00 to 23:00, Mexico City**, it covers
+   9:00 to 21:00 in California. *Repetir* brings the last offer back with that day's hours; check them. Without a
+   live offer the kitchen is still listed for 14 days after its last one, but nothing can be reserved.
+4. **After both apps are approved**, publish nothing more there. 14 days after its last offer it leaves the
+   neighbours' list by itself. Publish again before each later version is sent.
+
+### Before pasting the notes — three things they wait for
+
+1. `[POSTAL CODE]`, above.
+2. ✅ **What a reviewer outside Mexico sees — measured by `10.5b-vi-c`'s session on 2026-11-30**: the iPhone Simulator,
+   `852e57f`'s code in a Release build, the phone in Spanish, placed in Cupertino with location allowed, a new account,
+   the LOCAL database. It does not open empty: Google's map centred on Mexico City, with the kitchens' circle faded; under
+   it *Wera aún no llega a tu zona.*, where Wera is, and the postal code box. `94103` answers *Wera aún no llega a esa
+   zona.* and the box stays. A Mexico City code lists the kitchens near it; none had an offer, so nothing could be
+   reserved. **Not tried when this was written:** location refused; the same on Android; section 5's steps against
+   the device; anything on the hosted database.
+3. **Reporting content (Apple 1.2).** Apps that show what users post must have a filter, a way to report it, a way to
+   block an abusive user, and contact information. Today a neighbour's only way is *Tú → Ayuda por WhatsApp* or
+   `ayuda@tu-wera.com`; *Reportar* on a kitchen's page is a question in the plan's decisions block, and the terms
+   with their rules on content are `10.5b-vi-a`'s. **The notes get a paragraph on it once those are settled, saying
+   only what the build does.**
+
+**Wera Cocina — App Review notes** (English)
+
+<!-- max-bytes:4000 -->
+```
+Wera Cocina is for small restaurants (fondas) in Mexico: a kitchen publishes today's dishes, neighbours reserve them in our other app, Wera, and collect and pay at the counter. The interface is in Spanish.
+
+No widgets and no widget extension: WidgetKit is linked only by Expo's UI library (pulled in by expo-router), unused.
+
+SIGN IN: on the first screen tap "Ya tengo cuenta", then type the email and password. There is no second factor. The demo account owns a demo kitchen, "Cocina Demo", so the app opens on it.
+
+WHAT TO TRY
+- "Hoy" > "Publicar una oferta": name a dish, its price, its usual price, how many, and the pickup hours.
+- "Apartados": reservations appear here when a neighbour reserves in Wera. To hand one over, tap "Entregar un apartado" and type its 3-digit code, or scan its QR. To make a reservation, use Wera with its own demo account (Apple ID 6837963460) and the postal code [POSTAL CODE].
+- "Mi cocina": the kitchen's page, payment methods, and who works there. "Lo que usas" adds the loyalty card and the kitchen's numbers. "Tu menú" there is marked "Próximamente": a feature we have not built, shown so kitchens can tell us whether they want it ("Me interesa"). At the bottom of "Hoy", the owner may also see a line to write to us about how they would use it. Nothing else opens.
+
+NO PAYMENTS: no payment is made in the app. Neighbours pay the kitchen at its counter for food they collect there. There are no in-app purchases.
+
+CAMERA: to take photos of food and to scan a customer's code. Stamping a loyalty card needs a second phone running Wera; each code changes every minute, so we cannot attach one.
+
+ACCOUNT DELETION: "Mi cocina" > "Eliminar mi cuenta". Please do not delete the demo account: to test deletion, create a new account. Deleting an account made with Sign in with Apple shows Apple's sheet once more, so we can revoke its tokens.
+
+The same account signs in to Wera Tienda, Wera Cocina and Wera.
+```
+
+**Wera — App Review notes** (English)
+
+<!-- max-bytes:4000 -->
+```
+Wera shows dishes that small restaurants near you in Mexico offer today. You reserve one, choose when to collect it, and pay the kitchen at its counter. The kitchens publish from our other app, Wera Cocina. The interface is in Spanish.
+
+No widgets and no widget extension: WidgetKit is linked only by Expo's UI library (pulled in by expo-router), unused.
+
+SIGN IN: on the first screen tap "¿Ya tienes cuenta? Entrar", then type the email and password. There is no second factor. The demo account owns nothing.
+
+IF YOU ARE OUTSIDE MEXICO, PLEASE READ THIS: Wera covers Mexico City and the State of Mexico only. From anywhere else, with location allowed, the first tab, "Cerca", shows a map of Mexico City and, below it, "Wera aún no llega a tu zona" ("Wera is not in your area yet") and a postal code box. Type this Mexican postal code: [POSTAL CODE]. A postal code from another country will not work. "Cocina Demo", our demo kitchen, then appears in the list. It has a dish on offer every day of the review from 11:00 to 23:00 Mexico City time. Outside those hours it is listed without an offer.
+
+WHAT TO TRY
+- Open "Cocina Demo" and its dish, then tap "Apartar" to reserve it. Before the first reservation, a sheet explains how it works and asks you to accept. Choose an hour and how you pay. You get a 3-digit code and a QR to show at the kitchen. A new account can hold one reservation at a time; you can cancel it up to an hour before.
+- "Mis cocinas": the kitchens you follow. "Escanear" and "Mi código" collect loyalty stamps; they need a second phone running Wera Cocina, because each code changes every minute.
+- "Tú": your account, notifications, and what each kitchen sees of you.
+
+LOCATION: optional, and only while the app is open. It shows kitchens nearby; a postal code works without it.
+
+NO PAYMENTS: no payment is made in the app. The food is collected and paid for at the kitchen. There are no in-app purchases.
+
+ACCOUNT DELETION: "Tú" > "Eliminar mi cuenta". Please do not delete the demo account: to test deletion, create a new account. Deleting an account made with Sign in with Apple shows Apple's sheet once more, so we can revoke its tokens.
+
+The same account signs in to Wera Tienda, Wera Cocina and Wera.
+```
+
+## 6. Apple's featuring nomination — ⚠️ send it by 1 December
+
+Apple's pages give two notice periods (both read 2026-11-30): *Getting Featured* says *"please give our team a minimum of
+two weeks notice"*, and App Store Connect Help says *"a minimum lead time of 3 weeks"*. **For a launch on 15
+December, the two weeks end on 1 December; the three ended on 24 November.** It costs nothing, and a late one
+may simply not be picked. Neither page says the app must be approved, or have a build, before it is nominated.
+Role: Account Holder, Admin, App Manager or Marketing. **Once sent, its type and its apps cannot be changed**; the
+rest can, the date included.
+
+App Store Connect → *Apps* → **Wera** → *Featuring → Nominations* → **+** → *Create Nomination*. Apple states no
+character limits.
+
+| Field | Answer |
+|---|---|
+| Name (only you and Apple see it) | `Wera and Wera Cocina: launch in Mexico` |
+| Type | **App Launch** |
+| Publish date | **15 December 2026**, or a range ending that day; change it if the launch moves |
+| Related apps | **Wera** and **Wera Cocina** — one nomination for both. Add both before sending |
+| Platforms | iPhone |
+| Countries or regions | Mexico |
+| Localizations | Spanish (Mexico) |
+| In-App Events | none |
+| Supplemental materials | `https://tu-wera.com/vecinos/` and `https://tu-wera.com/para-cocinas/` |
+
+**Description**
+
+```
+Wera and Wera Cocina launch together in Mexico. They connect neighbours with the fondas, the small family kitchens that cook Mexico's comida corrida, and with the taquerías and bakeries near them. A kitchen publishes today's dish in Wera Cocina, with its price and how many plates there are. A neighbour sees it on a map in Wera, reserves it for an hour that suits them, and collects it and pays at the counter. There is no delivery. A kitchen can also keep a loyalty card whose stamps are collected by QR code. At the counter, a kitchen can hand over an order without signal, and the handover is sent when the connection returns. Both apps are designed in Mexican Spanish around a counter's own objects: tickets, stamps, price tags and hand-drawn food.
+```
+
+**Helpful details**
+
+```
+Both apps are made in Mexico City by an independent developer. In both apps, screens open without their entrance motion when Reduce Motion is on. Wera works with a postal code, without sharing location. This nomination covers the launch of both apps, which are designed to be used together.
+```
