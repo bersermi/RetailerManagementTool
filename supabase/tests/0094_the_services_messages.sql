@@ -458,10 +458,10 @@ select public.chk('5.1 before 11:00 nothing is queued',
 update servicio.notification_kind set min_days = 15 where kind = 'sellos';
 select public._mark() as m11 \gset
 select servicio.send_due_notices(public._mx(:'d' || ' 11:00')) as run16 \gset
-select public.chk('5.2 at 11:00, seven days before: Tus sellos en Fonda Doña Mari · 3 de 4 sellos. Vence el … si no vienes. — the card''s own line',
+select public.chk('5.2 at 11:00, seven days before: Tus sellos en Fonda Doña Mari · 3 de 4 sellos. Vencen el … si no vienes. — the card''s own line, Vencen after sellos (its words since 0106)',
   jsonb_array_length(public._to(:m11, public._tok('fer'))) = 1
   and (select m ->> 'title' = 'Tus sellos en Fonda Doña Mari 0094'
-              and m ->> 'body' = '3 de 4 sellos. Vence el '
+              and m ->> 'body' = '3 de 4 sellos. Vencen el '
                                  || servicio.day_words(((now() + interval '7 days') at time zone 'America/Mexico_City')::date) || ' si no vienes.'
               and m ->> 'channelId' = 'tarjetas'
               and m -> 'data' = jsonb_build_object('kind', 'sellos', 'opens', 'tarjeta', 'opens_id', :'ws_m')
@@ -533,9 +533,9 @@ select public._mark() as m15 \gset
 select servicio.send_due_notices(public._mx(:'d' || ' 12:00')) as run22 \gset
 select servicio.send_due_notices(public._mx(:'d' || ' 12:05')) as run23 \gset
 select servicio.send_due_notices(public._mx(:'d1' || ' 12:00')) as run24 \gset
-select public.chk('8.2 at 12:00 on her second day with no offer, once: ¿Tienes alguna oferta? · Publícala y tus vecinos la verán. — a tap opens Publicar; never to Olga, who published, nor to Juan, whose second day passed',
+select public.chk('8.2 at 12:00 on her second day with no offer, once: ¿Tienes alguna oferta? · Publícala y la verán en Wera. (its words since 0106) — a tap opens Publicar; never to Olga, who published, nor to Juan, whose second day passed',
   jsonb_array_length(public._to(:m15, public._tok('nico'))) = 1
-  and (select m ->> 'title' = '¿Tienes alguna oferta?' and m ->> 'body' = 'Publícala y tus vecinos la verán.'
+  and (select m ->> 'title' = '¿Tienes alguna oferta?' and m ->> 'body' = 'Publícala y la verán en Wera.'
               and m ->> 'channelId' = 'primera_oferta' and m ->> 'priority' = 'normal'
               and m -> 'data' = jsonb_build_object('kind', 'primera_oferta', 'opens', 'publicar', 'workspace_id', :'ws_n')
          from jsonb_array_elements(public._to(:m15, public._tok('nico'))) m)
