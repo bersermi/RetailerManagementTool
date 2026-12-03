@@ -881,12 +881,15 @@ describe('the phone’s own geocoder is asked by nothing, and still asks for no 
     expect(strip(swift)).not.toMatch(/CLLocationManager|requestWhenInUseAuthorization|requestAlwaysAuthorization|startUpdatingLocation/);
   });
 
-  it('the app still blocks every location permission, carries no location sentence and no expo-location', () => {
-    for (const permission of ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'ACCESS_BACKGROUND_LOCATION']) {
-      expect(appJson.expo.android.blockedPermissions).toContain(`android.permission.${permission}`);
-    }
+  // ⚠️ `10.5d-i` (the owner's ruling of 2026-12-02): `expo-location` is in the build — its plugin writes the one
+  // when-in-use sentence (`identity.test.ts`) — so `10.5d-iii`'s one reading at her counter ships by update. Until
+  // then nothing asks: no file imports it, and the geocoder above still asks for no permission.
+  it('`10.5d-i`: the location module is in the build and asked by nothing — no import, no hand-written sentence, never the background', () => {
+    expect(Object.keys(pkg.dependencies)).toContain('expo-location');
+    expect(JSON.stringify(appJson.expo.plugins)).toMatch(/expo-location/);
+    const askers = sources().filter((path) => /expo-location/.test(code(path.slice(SRC.length + 1))));
+    expect(askers).toEqual([]);
     expect(Object.keys(appJson.expo.ios.infoPlist).filter((key) => /Location/i.test(key))).toEqual([]);
-    expect(JSON.stringify(appJson.expo.plugins)).not.toMatch(/expo-location/);
-    expect(Object.keys(pkg.dependencies)).not.toContain('expo-location');
+    expect(appJson.expo.android.blockedPermissions).toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
   });
 });
