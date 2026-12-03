@@ -111,7 +111,7 @@ describe('when the story opens by itself — once on every phone (his ruling of 
 
 describe('how long a card stays — his correction of 2026-10-22, "too little to … read"', () => {
   it('counts the words a reader meets', () => {
-    expect(palabras('Vende en segundos, aunque se vaya la señal')).toBe(8);
+    expect(palabras('¡Registra tus ventas, aunque se vaya la señal!')).toBe(8);
     expect(palabras('  dos   palabras ')).toBe(2);
     expect(palabras('')).toBe(0);
   });

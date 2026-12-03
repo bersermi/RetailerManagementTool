@@ -424,7 +424,7 @@ export const ES = {
     cards: {
       hola: { title: 'Tu tienda, en tu mano', line: 'En un minuto te enseñamos lo que Wera Tienda hace por ti.' },
       vender: {
-        title: 'Vende en segundos, aunque se vaya la señal',
+        title: '¡Registra tus ventas, aunque se vaya la señal!',
         line: 'Toca + en cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
       },
       comprar: {
@@ -508,7 +508,7 @@ export const ES = {
        * number written here would be wrong the moment he moves it, and this app
        * does not read the setting — see `@/api/corrections`.
        */
-      notAllowed: 'Esta nota ya no la puedes corregir tú. Pídele a un gerente.',
+      notAllowed: 'Esta nota ya no la puedes corregir tú. Pídele a un encargado.',
       /** ⚠️ `8q` (`0069`): somebody filled the address first, and changing it is the owner's. */
       addressOwnerOnly: 'La tienda ya tiene dirección. Solo el dueño puede cambiarla.',
       unknown: 'Algo salió mal. Intenta de nuevo.',
@@ -2166,7 +2166,7 @@ export const ES = {
        * for exactly that reason, and this is the sentence it maps the empty
        * answer to.
        */
-      notAllowed: 'Solo el dueño o un gerente puede cambiar los proveedores.',
+      notAllowed: 'Solo el dueño o un encargado puede cambiar los proveedores.',
       /**
        * ⚠️ `restrict_violation` FROM `provider_protect_generic` — the generic row
        * being demoted or deleted. `canRetire` makes it unreachable, so reaching
@@ -2843,7 +2843,7 @@ export const ES = {
        * instead of discovering it, so this is the belt to that screen's braces:
        * what a manager demoted mid-shift sees.
        */
-      notAllowed: 'Solo el dueño o un gerente puede agregar productos.',
+      notAllowed: 'Solo el dueño o un encargado puede agregar productos.',
       /**
        * ⚠️ THE HONEST CATCH-ALL FOR A ROW WE SHOULD NEVER HAVE SENT — `23514`
        * from the blank-name check or the dimension trigger, `23503` from a unit
@@ -2871,7 +2871,7 @@ export const ES = {
        * she was not doing. Plan task `5e-iii-a`, and the policies are
        * `product_variant_update`, `price_list_update` and `price_list_insert`.
        */
-      notAllowedEdit: 'Solo el dueño o un gerente puede cambiar un producto.',
+      notAllowedEdit: 'Solo el dueño o un encargado puede cambiar un producto.',
       /**
        * ⚠️⚠️ `23001` — `0042`'s FENCE, AND IT IS THE ONE SENTENCE IN THIS BLOCK A
        * SHOPKEEPER SHOULD NEVER SEE. `canRetireProduct` keeps the control off a

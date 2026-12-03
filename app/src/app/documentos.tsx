@@ -202,7 +202,7 @@ export default function Documentos() {
   // function rather than two `setAsking` calls so neither path can be the one that
   // forgets. TanStack keeps a mutation's `error` until the next `mutate`, so
   // without this a `TD003` on one document would still be on screen when she asks
-  // about the NEXT one — she would read *pídele a un gerente* where the question
+  // about the NEXT one — she would read *pídele a un encargado* where the question
   // belongs, about a document nobody had refused her.
   function ask(next: Asking | null): void {
     forget();

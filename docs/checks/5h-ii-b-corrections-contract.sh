@@ -11,7 +11,7 @@
 #     never read `0021`, and `app/test/api-corrections.test.ts` cannot load
 #     `api/calls.ts`.
 #   * **`TD003` ARRIVES ON AN HTTP 400.** `@/api/errors` maps it to *pídele a un
-#     gerente*, and that mapping is worthless if the code on the wire is not
+#     encargado*, and that mapping is worthless if the code on the wire is not
 #     `TD003` or if PostgREST dresses a custom SQLSTATE as something else. A
 #     wrong guess here is a cashier told *algo salió mal*, who taps again.
 #   * **A REPLAY'S BODY IS SHORTER THAN A FIRST VOID'S.** `0021:268` answers a
