@@ -1594,7 +1594,7 @@ function lineOrderFor(kind: DocumentKind): readonly string[] {
  *
  * ⚠️ IT IS `security definer` AND THE FENCE IS ITS OWN. A refusal arrives as
  * **`TD003` on an HTTP 400** — measured 2026-09-26 — and `@/api/errors` turns it
- * into *pídele a un gerente*. `mayCorrect` keeps the button off the screen in
+ * into *pídele a un encargado*. `mayCorrect` keeps the button off the screen in
  * the one case that needs no clock; everything else is answered here.
  *
  * ⚠️ A REPLAY IS A SUCCESS. `<kind>_one_reversal_idx` makes a document
