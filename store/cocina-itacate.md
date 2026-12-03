@@ -1,6 +1,6 @@
 # Wera Cocina and Wera (the neighbours' app, *itacate* in file names) — Google Play's listings, and the App Store privacy answers
 
-⚠️ **Since `10.5b-vi-b` (2026-11-30) section 2's texts, graphics and pictures are the PUBLIC listings'**, for the release builds of `10.5b-vi-d`, and Play still shows the closed tests' until then. Paste them with those builds, **never before**: they describe what version 3, on the closed tests today, does not do. The App Store's texts, the review notes, the demo kitchen and Apple's nomination are in [`cocina-itacate-app-store.md`](cocina-itacate-app-store.md).
+⚠️ **Since `10.5b-vi-b` (2026-11-30) section 2's texts, graphics and pictures are the PUBLIC listings'**, for the release builds of `10.5b-vi-d`, and Play still shows the closed tests' until then. Paste them and press *Save* any day; **send them for review only in the same send as those builds** (*Publishing overview*), never before: they describe what version 3, on the closed tests today, does not do, and a second send while the first is in review moves the app to the back of Google's queue. The App Store's texts, the review notes, the demo kitchen and Apple's nomination are in [`cocina-itacate-app-store.md`](cocina-itacate-app-store.md).
 
 Written by plan task `10.2b` (2026-10-27), on the shape of [`google-play.md`](google-play.md), Wera's.
 Paste from here, **once per app**: where the two differ, the field gives both. The handbook's
@@ -185,7 +185,9 @@ hosted database shows (the card and her numbers; no promotion, no *Próximamente
 list pulled over the map on *Cerca* (a local Android build cannot draw Google's map — its key is held to the stores'
 signatures); the App Store's are the iPhone Simulator, each app's Release build with the iPhone map key, which draws the
 map. The 6.5″ set is the 6.9″ one scaled to 1284 wide and cut 6 px top and bottom, as Wera's. Leave the tablet and
-Chromebook fields empty. **The video** (a YouTube link, the owner's upload) comes after `10.5b-vi-c`'s pass; leave it empty until then.
+Chromebook fields empty. **The video** (a YouTube link, the owner's upload): none at the launch — `10.5b-vi-b`'s
+recommendation of 2026-12-03, his to rule (the plan's decisions block). Play's video is a listing change, so it can be
+added any day after, with no release; leave the field empty.
 
 ## 3. Store settings — the app's category, and *Store listing contact details*
 
@@ -225,15 +227,15 @@ https://tu-wera.com/privacidad/cocina-e-itacate/
 | Field | Answer |
 |---|---|
 | Instruction name | `Cuenta de demostración` |
-| Username | the Wera demo account's email — **an account that owns nothing**. Not Wera Tienda's or Wera Cocina's demo account: in Wera, *Eliminar mi cuenta* would delete the shop or the kitchen it owns |
-| Password | its password. **Never write it in this repository** |
+| Username | the Wera demo account's email — **an account that owns nothing**, made 2026-12-03 (`docs/runbooks/cocina-demo.mjs crear`): the keychain item *Wera revisión — Wera, para vecinos* on the owner's Mac. Not Wera Tienda's or Wera Cocina's demo account: in Wera, *Eliminar mi cuenta* would delete the shop or the kitchen it owns |
+| Password | its password, in the same keychain item. **Never write it in this repository** |
 | No other information is required | tick it |
 
-`[POSTAL CODE]` is the demo kitchen's: [`cocina-itacate-app-store.md`](cocina-itacate-app-store.md), section 5, has its setup and the offer each review day needs.
+`04510` is the demo kitchen's postal code: [`cocina-itacate-app-store.md`](cocina-itacate-app-store.md), section 5, has the kitchen and how its offer is published at every hour of the review.
 
 <!-- max:500 -->
 ```
-On the first screen tap "¿Ya tienes cuenta? Entrar" and sign in. No second factor. Wera covers Mexico City and the State of Mexico only: from elsewhere, "Cerca" shows a postal code box. Type [POSTAL CODE] (codes from other countries do not work) and our demo kitchen, "Cocina Demo", appears. It has a dish to reserve from 11:00 to 23:00 Mexico City time. No payments are made in the app. The app is in Spanish.
+On the first screen tap "¿Ya tienes cuenta? Entrar" and sign in. No second factor. Wera covers Mexico City and the State of Mexico only: from elsewhere, "Cerca" shows a postal code box. Type 04510 (codes from other countries do not work) and our demo kitchen, "Cocina Demo", appears, with a dish to reserve at any hour. No payments are made in the app. The app is in Spanish.
 ```
 
 ⚠️ **Keep the demo account.** Deleting it, or changing the password without changing it here,
@@ -248,8 +250,8 @@ times, reusable"* and *"provided in English"* (answer 15748846, read 2026-10-31)
 | Field | Answer |
 |---|---|
 | Instruction name | `Cuenta de demostración` |
-| Username | the Wera Cocina demo account's email — you make it, with its demo kitchen (the handbook, *Wera Cocina's demo account for Google*). Not Wera's demo account, which owns a shop |
-| Password | its password. **Never write it in this repository** |
+| Username | the Wera Cocina demo account's email — made 2026-12-03 with its demo kitchen, *Cocina Demo* (`docs/runbooks/cocina-demo.mjs crear`): the keychain item *Wera revisión — Wera Cocina* on the owner's Mac. Not Wera Tienda's demo account, which owns a shop, nor the neighbours' |
+| Password | its password, in the same keychain item — and the repository secret `COCINA_DEMO_PASSWORD`, which publishes the kitchen's daily offer: change the three together. **Never write it in this repository** |
 | No other information is required | tick it |
 
 <!-- max:500 -->
@@ -258,7 +260,8 @@ On the first screen tap "Ya tengo cuenta" and sign in. No second factor. The acc
 ```
 
 ⚠️ **Keep the demo account and its kitchen.** Deleting either, or changing the password without
-changing it here, breaks Google's way in.
+changing it in Play Console, App Store Connect and the repository's secret
+(`bash docs/runbooks/set-cocina-demo-secrets.sh`), breaks the reviewers' way in and the daily offer.
 
 ### Ads
 

@@ -163,7 +163,9 @@ fonda,comida corrida,restaurantes,cerca,apartar,tacos,antojitos,panadería,sello
 [`cocina-itacate/marcos/`](cocina-itacate/marcos/) — `iphone-6.9/` in *iPhone with Dynamic Island (large
 display)*, `iphone-6.5/` in *iPhone with Face ID (large display)*, `iphone-6.3/` in *Dynamic Island (medium
 display)*: seven `cocina-*` for Wera Cocina, six `itacate-*` for Wera. **Never the ones outside `marcos/`**: those
-are the captures the frames are drawn from. The app previews (videos) are not made yet.
+are the captures the frames are drawn from. **No app previews (videos) at the launch** — `10.5b-vi-b`'s recommendation
+of 2026-12-03, the owner's to rule (the plan's decisions block): Apple takes a preview only while a version is being
+prepared, so one comes with the first version after the launch.
 
 ## 4. Age rating — both
 
@@ -186,27 +188,36 @@ Apple's definitions, read 2026-11-30 (*Age ratings values and definitions*).
 | Password | typed in App Store Connect. **Never in this repository** | same |
 | Contact | your name, phone and email. **Not in this repository** | same |
 
-### The two demo accounts and the demo kitchen — before either app is sent
+### The two demo accounts and the demo kitchen — ✅ made on the live database, 2026-12-03
 
 The same two accounts serve Google's *App access* ([`cocina-itacate.md`](cocina-itacate.md), section 4). Never your own
-login, and never one account for both: in Wera, *Eliminar mi cuenta* would also delete the kitchen it owns.
+login, and never one account for both: in Wera, *Eliminar mi cuenta* would also delete the kitchen it owns. **Their
+emails and passwords are the keychain items *Wera revisión — Wera Cocina* and *Wera revisión — Wera, para vecinos* on
+the owner's Mac — never in this repository.** Both were made by `node docs/runbooks/cocina-demo.mjs crear`, through the
+apps' own sign-up and Wera Cocina's own calls, and read back as a neighbour sees them.
 
-1. **The kitchen.** In Wera Cocina, the demo account registers **Cocina Demo** at a public address in Mexico City or
-   the State of Mexico that is nobody's home. ⚠️ **Neighbours near it see it like any other kitchen and can reserve
-   its plates**, so: an address away from the kitchens and neighbours who already use Wera; the page's sentence
-   `Cocina de demostración: aquí no hay comida.`; and a dish called `Platillo de demostración`.
-2. **Its postal code** goes into both notes below, where they say `[POSTAL CODE]`. A reviewer's own ZIP code does not
-   work: `-c` asked Google's Geocoding for `94103` as the app does (2026-11-30) and it came back as a place in
-   Veracruz, outside the area Wera covers. The same test found a Mexico City code.
-3. **An offer on every review day.** An offer lasts at most 12 hours. From **11:00 to 23:00, Mexico City**, it covers
-   9:00 to 21:00 in California. *Repetir* brings the last offer back with that day's hours; check them. Without a
-   live offer the kitchen is still listed for 14 days after its last one, but nothing can be reserved.
-4. **After both apps are approved**, publish nothing more there. 14 days after its last offer it leaves the
-   neighbours' list by itself. Publish again before each later version is sent.
+1. **The kitchen: *Cocina Demo***, a fonda, at *Circuito Escolar s/n, Ciudad Universitaria, Coyoacán, C.P. 04510* —
+   a university campus, nobody's home, about 13 km from the launch's colonias. Its pin is the point Google's
+   Geocoding answers for `04510` as the neighbours' app asks it (read 2026-12-03), so that code lists it at 0 km; the
+   nearest other kitchen with offers, the owner's test, is 13.9 km away, outside the 3 km list. ⚠️ **Neighbours near it
+   see it like any other kitchen and can reserve its plates**, so its page and its pin's line say `Cocina de
+   demostración: aquí no hay comida.`, and its one dish is `Platillo de demostración` ($50, usually $70, 50 of them).
+2. **Its postal code, `04510`,** is in both notes below. A reviewer's own ZIP code does not work: `-c` asked Google's
+   Geocoding for `94103` as the app does (2026-11-30) and it came back as a place in Veracruz, outside the area Wera
+   covers.
+3. **An offer at every hour of the review, published by itself.** An offer lasts at most 12 hours and must start
+   within a day, so `.github/workflows/cocina-demo.yml` publishes each day's two — **11:00 to 23:00 and 23:00 to 11:00,
+   Mexico City** — at 09:07 and again at 12:37 (a second run adds nothing), as the kitchen's own account, until the
+   date written in the workflow (**2026-12-22**). It needs four repository secrets, set once by the owner with
+   `bash docs/runbooks/set-cocina-demo-secrets.sh`. A neighbour can reserve in either window (measured on a local
+   stack, 2026-12-03); the demo neighbour account can hold one reservation at a time, as any new account.
+4. **After both apps are approved in both stores**, let the date pass: a run after it publishes nothing, and 14 days
+   after its last offer the kitchen leaves the neighbours' list by itself. **Before each later version is sent for
+   review, move the date in the workflow.**
 
-### Before pasting the notes — three things they wait for
+### Before pasting the notes — the three things they waited for, all in
 
-1. `[POSTAL CODE]`, above.
+1. ✅ The postal code, `04510`, above.
 2. ✅ **What a reviewer outside Mexico sees — measured by `10.5b-vi-c`'s session on 2026-11-30**: the iPhone Simulator,
    `852e57f`'s code in a Release build, the phone in Spanish, placed in Cupertino with location allowed, a new account,
    the LOCAL database. It does not open empty: Google's map centred on Mexico City, with the kitchens' circle faded; under
@@ -214,11 +225,13 @@ login, and never one account for both: in Wera, *Eliminar mi cuenta* would also 
    zona.* and the box stays. A Mexico City code lists the kitchens near it; none had an offer, so nothing could be
    reserved. **Not tried when this was written:** location refused; the same on Android; section 5's steps against
    the device; anything on the hosted database.
-3. **Reporting content (Apple 1.2).** Apps that show what users post must have a filter, a way to report it, a way to
-   block an abusive user, and contact information. Today a neighbour's only way is *Tú → Ayuda por WhatsApp* or
-   `ayuda@tu-wera.com`; *Reportar* on a kitchen's page is a question in the plan's decisions block, and the terms
-   with their rules on content are `10.5b-vi-a`'s. **The notes get a paragraph on it once those are settled, saying
-   only what the build does.**
+3. ✅ **Reporting content (Apple 1.2).** Apps that show what users post must have a filter, a way to report it, a way to
+   block an abusive user, and contact information. Since 2026-12-03 the build has *Reportar esta cocina* at the foot of
+   every kitchen's page (pull request 718, WhatsApp with the kitchen's name typed), *Reportar* on each rating in Wera
+   Cocina's *Tus calificaciones* (`10.9i-i`), and the terms of use with their rules on content and *Cómo reportar*
+   (`10.5b-vi-a`). Each note's *USER CONTENT* paragraph says only that. ⚠️ **No user can block another**: nobody writes
+   to anybody, and a kitchen's only say over who reserves is its minimum score. If Apple asks for a block, that is the
+   answer to give, word for word from the build.
 
 **Wera Cocina — App Review notes** (English)
 
@@ -232,8 +245,10 @@ SIGN IN: on the first screen tap "Ya tengo cuenta", then type the email and pass
 
 WHAT TO TRY
 - "Hoy" > "Publicar una oferta": name a dish, its price, its usual price, how many, and the pickup hours.
-- "Apartados": reservations appear here when a neighbour reserves in Wera. To hand one over, tap "Entregar un apartado" and type its 3-digit code, or scan its QR. To make a reservation, use Wera with its own demo account (Apple ID 6837963460) and the postal code [POSTAL CODE].
+- "Apartados": reservations appear here when a neighbour reserves in Wera. To hand one over, tap "Entregar un apartado" and type its 3-digit code, or scan its QR. To make a reservation, use Wera with its own demo account (Apple ID 6837963460) and the postal code 04510.
 - "Mi cocina": the kitchen's page, payment methods, and who works there. "Lo que usas" adds the loyalty card and the kitchen's numbers. "Tu menú" there is marked "Próximamente": a feature we have not built, shown so kitchens can tell us whether they want it ("Me interesa"). At the bottom of "Hoy", the owner may also see a line to write to us about how they would use it. Nothing else opens.
+
+USER CONTENT: a kitchen's page, photos and dishes are shown to neighbours in Wera. A new account accepts our terms of use (https://tu-wera.com/terminos/cocina-e-itacate/) before its kitchen publishes; they forbid offensive or illegal content. Neighbours' ratings of the kitchen appear in "Mi cocina" > "Tus calificaciones", each with "Reportar". Users never message each other. Any report also reaches us at ayuda@tu-wera.com; a person reviews each one within 3 business days and may remove the content, stop showing a kitchen, or suspend the account.
 
 NO PAYMENTS: no payment is made in the app. Neighbours pay the kitchen at its counter for food they collect there. There are no in-app purchases.
 
@@ -254,14 +269,16 @@ No widgets and no widget extension: WidgetKit is linked only by Expo's UI librar
 
 SIGN IN: on the first screen tap "¿Ya tienes cuenta? Entrar", then type the email and password. There is no second factor. The demo account owns nothing.
 
-IF YOU ARE OUTSIDE MEXICO, PLEASE READ THIS: Wera covers Mexico City and the State of Mexico only. From anywhere else, with location allowed, the first tab, "Cerca", shows a map of Mexico City and, below it, "Wera aún no llega a tu zona" ("Wera is not in your area yet") and a postal code box. Type this Mexican postal code: [POSTAL CODE]. A postal code from another country will not work. "Cocina Demo", our demo kitchen, then appears in the list. It has a dish on offer every day of the review from 11:00 to 23:00 Mexico City time. Outside those hours it is listed without an offer.
+IF YOU ARE OUTSIDE MEXICO, PLEASE READ THIS: Wera covers Mexico City and the State of Mexico only. From anywhere else, with location allowed, the first tab, "Cerca", shows a map of Mexico City and, below it, "Wera aún no llega a tu zona" ("Wera is not in your area yet") and a postal code box. Type this Mexican postal code: 04510. A postal code from another country will not work. "Cocina Demo", our demo kitchen, then appears in the list. It has a dish on offer at every hour of the review: each day one offer runs from 11:00 to 23:00 and another from 23:00 to 11:00, Mexico City time.
 
 WHAT TO TRY
-- Open "Cocina Demo" and its dish, then tap "Apartar" to reserve it. Before the first reservation, a sheet explains how it works and asks you to accept. Choose an hour and how you pay. You get a 3-digit code and a QR to show at the kitchen. A new account can hold one reservation at a time; you can cancel it up to an hour before.
+- Open "Cocina Demo" and its dish, then tap "Apartar" to reserve it. Before the first reservation, a sheet explains how it works and asks you to accept. Choose an hour and how you pay. You get a 3-digit code and a QR to show at the kitchen. A new account can hold one reservation at a time: if one from an earlier review is still open, cancel it first.
 - "Mis cocinas": the kitchens you follow. "Escanear" and "Mi código" collect loyalty stamps; they need a second phone running Wera Cocina, because each code changes every minute.
 - "Tú": your account, notifications, and what each kitchen sees of you.
 
 LOCATION: optional, and only while the app is open. It shows kitchens nearby; a postal code works without it.
+
+USER CONTENT: kitchens publish their page, photos and dishes. Before the first reservation, a neighbour accepts our terms of use (https://tu-wera.com/terminos/cocina-e-itacate/), which forbid offensive or illegal content. "Reportar esta cocina", at the foot of every kitchen's page, opens WhatsApp to us with the kitchen's name; any other report goes to ayuda@tu-wera.com. A person reviews each report within 3 business days and may remove the content, stop showing the kitchen, or suspend the account. Users never message each other.
 
 NO PAYMENTS: no payment is made in the app. The food is collected and paid for at the kitchen. There are no in-app purchases.
 
