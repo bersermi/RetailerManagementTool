@@ -84,7 +84,7 @@ import { encolarRecogi, useCola } from '@/lib/cola';
 import { NO_ES_COCINA, SIGUIENDO_KEY, siguiendoKey, type Cambio, type Siguiendo, type Switches } from '@/api/siguiendo';
 import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
 import { releaseStep } from '@/auth/apple';
-import { useAuth } from '@/auth/AuthProvider';
+import { loginGuardado, useAuth } from '@/auth/AuthProvider';
 
 /**
  * ⚠️ `10.5-iv-a-i`: EVERY KITCHEN A NEIGHBOUR MAY SEE, through the one door (`0078`).
@@ -260,7 +260,8 @@ export function useApartados() {
     queryKey: apartadosKey(userId),
     queryFn: async () => {
       const filas = await myReservationRows();
-      if (userId !== null) guardarBoletos(deviceStore(), userId, new Date(), filas);
+      // ⚠️ `10.5b-vi-a`: only while the phone still holds her login — never after *Cerrar sesión* took it.
+      if (userId !== null && loginGuardado() === userId) guardarBoletos(deviceStore(), userId, new Date(), filas);
       return apartadosFrom(filas);
     },
     initialData: () => {

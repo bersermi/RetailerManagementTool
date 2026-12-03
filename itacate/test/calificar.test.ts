@@ -207,6 +207,13 @@ describe('her terms of use, accepted with her yes — before her first reservati
     expect(hoja).toMatch(/openBrowserAsync\(enlace\.url\)/);
     expect(ES.apartar.antes.terminos).toBe('Términos de uso');
     expect(AVISO_URL).not.toBe(TERMINOS_URL);
+    // ⚠️ `10.5b-vi-a`: and what her tap accepts, said above the button — with the clock's 👎 and the limit, which
+    // the aviso says she is told before her first reservation.
+    expect(hoja.indexOf('ES.apartar.antes.alTocar')).toBeGreaterThan(hoja.indexOf('ES.apartar.antes.terminos'));
+    expect(hoja.indexOf('ES.apartar.antes.alTocar')).toBeLessThan(hoja.indexOf('label={ES.apartar.antes.acepto}'));
+    expect(ES.apartar.antes.alTocar).toContain('aceptas los Términos de uso');
+    expect(ES.apartar.antes.comoFunciona).toContain('24 horas después de su horario, cuenta como 👎');
+    expect(ES.apartar.antes.queVen).toContain('cuántos puedes tener a la vez');
     // And no rating can come before a reservation: `rate_kitchen` rates only a plate she collected.
     expect(definicion(RATE_KITCHEN)).toContain("<> 'recogido' then");
   });

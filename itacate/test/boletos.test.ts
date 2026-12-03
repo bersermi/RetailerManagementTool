@@ -141,9 +141,20 @@ describe('who keeps them, and when they go', () => {
     expect(src('auth/AuthProvider.tsx')).toMatch(/const signOut = useCallback\(async \(\) => \{\s*olvidarBoletos\(deviceStore\(\)\);/);
   });
 
+  it('⚠️ `10.5b-vi-a`: and again once the session is gone, so a read that landed meanwhile leaves nothing', () => {
+    const codigo = src('auth/AuthProvider.tsx');
+    const salir = codigo.slice(codigo.indexOf('const signOut = useCallback'), codigo.indexOf('const value = useMemo<Auth>'));
+    expect(salir.match(/olvidarBoletos\(deviceStore\(\)\);/g)).toHaveLength(2);
+    expect(salir.lastIndexOf('olvidarBoletos(deviceStore());')).toBeGreaterThan(salir.indexOf('supabase.auth.signOut()'));
+    expect(salir.lastIndexOf('olvidarBoletos(deviceStore());')).toBeGreaterThan(salir.indexOf('removeKey(deviceStore(), SESSION_KEY);'));
+  });
+
   it('written by every read of her reservations with signal, and read back to start a launch with none', () => {
     const hooks = src('api/hooks.ts');
-    expect(hooks).toMatch(/guardarBoletos\(deviceStore\(\), userId, new Date\(\), filas\)/);
+    // ⚠️ `10.5b-vi-a`: only while the phone still holds her login — a read landing after *Cerrar sesión* keeps nothing.
+    expect(hooks).toMatch(
+      /if \(userId !== null && loginGuardado\(\) === userId\) guardarBoletos\(deviceStore\(\), userId, new Date\(\), filas\);/,
+    );
     expect(hooks).toMatch(/initialData: \(\) => \{\s*const guardados = leerBoletos\(deviceStore\(\), userId, new Date\(\)\);/);
     expect(hooks).toMatch(/initialDataUpdatedAt: \(\) => leerBoletos\(deviceStore\(\), userId, new Date\(\)\)\?\.leidoEn\.getTime\(\)/);
   });

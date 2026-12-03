@@ -170,6 +170,7 @@ export function HojaApartar({
                 </Pressable>
               ))}
             </View>
+            <Text style={{ fontSize: SIZE.smallSize, lineHeight: 20, color: PALETTE.tinta }}>{ES.apartar.antes.alTocar}</Text>
             {falla !== null && <Falla texto={falla} />}
             <BotonLleno label={ES.apartar.antes.acepto} variante="principal" busy={dandoSi} onPress={() => void aceptar()} />
           </>
