@@ -2655,7 +2655,7 @@ export function useCorrectDocument(): {
     // it is exported rather than handled here because only the screen knows when
     // the question changed. **TanStack keeps `error` until the NEXT `mutate`**, so
     // without it a refusal on one document is still on screen when she asks about
-    // the next one — and the box would show *pídele a un gerente* where the
+    // the next one — and the box would show *pídele a un encargado* where the
     // question should be, about a document nobody had refused her.
     forget: mutation.reset,
   };

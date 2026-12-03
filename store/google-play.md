@@ -73,12 +73,14 @@ SI TE EQUIVOCAS
 Corrige o elimina una venta, una compra o una merma de los últimos siete días. El registro se conserva.
 
 TUS DATOS
-Sin anuncios. No vendemos tus datos. Puedes eliminar tu cuenta desde la app cuando quieras.
+Tus datos son tuyos y puedes eliminar tu cuenta desde la app.
 
 Cuéntanos qué le falta a Wera Tienda: ayuda@tu-wera.com
 
 Aviso de privacidad: https://tu-wera.com/privacidad/
 ```
+
+⚠️ **Since 2026-12-02 (the owner's rulings, points 14 and 15), not yet in Play Console:** *TUS DATOS* says *Tus datos son tuyos y puedes eliminar tu cuenta desde la app.* (it said *Sin anuncios. No vendemos tus datos. Puedes eliminar tu cuenta desde la app cuando quieras.*), and the feature graphic's line *Tu tienda, en tu mano* (it said *Tu tienda, en tu teléfono*), redrawn inside Play's safe area. Both change with no release: *Main store listing*, then *Send changes for review* in *Publishing overview*.
 
 **Graphics** — the files are in [`google-play/`](google-play/):
 
