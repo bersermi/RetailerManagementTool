@@ -762,10 +762,10 @@ export const ES = {
      * her last 20 from any kitchen, from her third, each label's count, never which kitchen or
      * when; *¿Algo no cuadra? Escríbenos* is her way to a person (LFPDPPP Art. 26).
      */
-    calificacion: 'Tu calificación como vecina',
+    calificacion: 'Tu calificación en Wera',
     porcentaje: (pct: number) => `👍 ${pct}%`,
     deCalificaciones: (n: number) => `de ${n} calificaciones de las cocinas donde apartaste`,
-    nueva: 'Nueva en Wera',
+    nueva: 'Cuenta nueva en Wera',
     nuevaDetalle: 'Tu porcentaje aparece desde tu tercera calificación.',
     etiqueta: {
       a_tiempo: 'Llegó a tiempo',
@@ -1008,9 +1008,14 @@ export const ES = {
     detalleConTarjeta: 'Lo que hoy le llega a cada cocina donde apartas o juntas sellos',
     volver: 'Tú',
     nombreApartas: 'Tu nombre, cuando apartas',
+    /**
+     * His yes of 2026-12-02 (question E of the words page): while the app shows loyalty cards, any kitchen that
+     * scans her code sees her name (`card_of_code`), card or no card — so the order-only line says so too.
+     */
+    nombreApartasCodigo: 'Tu nombre, cuando apartas o le enseñas tu código',
     nombreSello: 'Tu nombre, cuando le enseñas tu código, te dan un sello o cobras un premio',
     nombreAmbos: 'Tu nombre, cuando apartas, le enseñas tu código, te dan un sello o cobras un premio',
-    calificacion: 'Tu calificación como vecina y cuántas la forman, cuando apartas',
+    calificacion: 'Tu calificación y cuántas la forman, cuando apartas',
     sellos: 'Tus sellos y tus premios de aquí, cuando le enseñas tu código o escaneas el suyo',
     /**
      * ⚠️ `10.9f`: her visits in a kitchen's *Tus números* — counts, with no name, the people only from five

@@ -471,7 +471,12 @@ export interface LoQueVe {
  * her code or scans its (`0085`); following, only a count (`0084`); her location, nothing. Most recent first
  * as each list sends them, cards first.
  */
-export function loQueVenDe(apartados: readonly Apartado[] | undefined, cards: readonly MyCardRow[] | undefined): readonly LoQueVe[] {
+export function loQueVenDe(
+  apartados: readonly Apartado[] | undefined,
+  cards: readonly MyCardRow[] | undefined,
+  /** The app is showing loyalty cards (`hayTarjetas`): a kitchen that scans her code then sees her name too (his yes, question E). */
+  conTarjetas = false,
+): readonly LoQueVe[] {
   const L = ES.loQueVen;
   const conTarjeta = new Map((cards ?? []).map((c) => [c.id, c.name]));
   const conApartado = new Map<string, string>();
@@ -481,7 +486,7 @@ export function loQueVenDe(apartados: readonly Apartado[] | undefined, cards: re
     const tarjeta = conTarjeta.has(id);
     const aparta = conApartado.has(id);
     const lineas = [
-      aparta && tarjeta ? L.nombreAmbos : aparta ? L.nombreApartas : L.nombreSello,
+      aparta && tarjeta ? L.nombreAmbos : aparta ? (conTarjetas ? L.nombreApartasCodigo : L.nombreApartas) : L.nombreSello,
       ...(aparta ? [L.calificacion] : []),
       ...(tarjeta ? [L.sellos] : []),
       L.cuentas,

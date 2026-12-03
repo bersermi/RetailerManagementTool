@@ -402,6 +402,12 @@ describe('*Lo que cada cocina ve de ti* (G42) — what is true today, and no *nu
     expect(lista[0].lineas).toEqual([L.nombreAmbos, L.calificacion, L.sellos, L.cuentas, L.sigues, L.ubicacion]);
     expect(lista[1].lineas).toEqual([L.nombreApartas, L.calificacion, L.cuentas, L.sigues, L.ubicacion]);
     expect(loQueVenDe([], [card()])[0].lineas).toEqual([L.nombreSello, L.sellos, L.cuentas, L.sigues, L.ubicacion]);
+    // His yes of 2026-12-02 (question E): while the app shows cards, a kitchen that scans her code sees her name,
+    // so the order-only line says so; with cards hidden it stays as it was.
+    expect(loQueVenDe([apartado(MARI, 'Fonda Doña Mari')], [], true)[0].lineas[0]).toBe('Tu nombre, cuando apartas o le enseñas tu código');
+    expect(loQueVenDe([apartado(MARI, 'Fonda Doña Mari')], [], false)[0].lineas[0]).toBe('Tu nombre, cuando apartas');
+    expect(loQueVenDe([apartado(MARI, 'Fonda Doña Mari')], [card()], true)[0].lineas[0]).toBe(L.nombreAmbos);
+    expect(L.calificacion).toBe('Tu calificación y cuántas la forman, cuando apartas');
     expect(loQueVenDe(undefined, undefined)).toEqual([]);
   });
 

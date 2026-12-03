@@ -766,7 +766,7 @@ export const ES = {
       transferencia: (monto: string) => `Cobra ${monto} por transferencia`,
     },
     junto: (una: string, otra: string) => `${una} · ${otra}`,
-    nueva: 'Nueva en Wera',
+    nueva: 'Cuenta nueva en Wera',
     porcentaje: (n: number) => `👍 ${n}%`,
     sinNombre: 'Sin nombre',
     entregadoA: (hora: string) => `Entregado a las ${hora}`,

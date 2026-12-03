@@ -334,7 +334,7 @@ and `site/README.md`'s table.
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** |
 | Which methods of account creation does your app support? | **Username and password**, and **OAuth** (Google — the Android app has no Apple button) |
-| Delete account URL | `https://tu-wera.com/eliminar-cuenta/itacate/` — it names *Wera, la app para vecinos*, as Google requires |
+| Delete account URL | `https://tu-wera.com/eliminar-cuenta/itacate/` — it names *Wera, para vecinos*, as Google requires |
 | Can users ask for some data to be deleted without deleting the account? | **Yes** — by email, as the same page says (*Para borrar otros datos sin eliminar tu cuenta…*); give the same link. ⚠️ **Until 2026-11-30 this row said No**, while the page already offered it |
 | *Can users login to your app with accounts created outside of the app?* | **Yes** — one login serves the three apps (ADR-035 §2.7) |
 
