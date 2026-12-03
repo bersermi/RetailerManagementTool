@@ -26,8 +26,8 @@ export const ES = {
   /**
    * ⚠️ `10.5-v-a`: THE APP'S LINE, where it first greets her — under the band of
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
-   * family-shell page's call 10). *Itacate*'s is *La comida del día de tu colonia,
-   * a mejor precio*.
+   * family-shell page's call 10). The neighbours' app's is *Descubre los sabores,
+   * a mejor precio* (his ruling of 2026-12-02).
    */
   lema: 'Vende hasta el último plato',
 
@@ -616,7 +616,7 @@ export const ES = {
    */
   invitacion: {
     titulo: '¿Tienes alguna oferta?',
-    texto: 'Publícala y tus vecinos la verán.',
+    texto: 'Publícala y la verán en Wera.',
   },
   /** One small celebration per first — the toast in the kitchen's green, with the cow. */
   festejo: {
@@ -1015,7 +1015,7 @@ export const ES = {
    */
   equipo: {
     seccion: 'Quién trabaja aquí',
-    roles: { owner: 'Dueña', manager: 'Encargada', staff: 'Ayudante' },
+    roles: { owner: 'Dueña o dueño', manager: 'Encargada o encargado', staff: 'Ayudante' },
     tu: (rol: string) => `${rol} · tú`,
     sinLeer: 'No se pudo leer quién trabaja aquí.',
     quitarTitulo: (nombre: string) => `¿Quitar a ${nombre} de tu cocina?`,
@@ -1030,7 +1030,7 @@ export const ES = {
     sigue: (nombre: string) => `Listo: ${nombre} sigue en tu cocina.`,
     noSigue: (porque: string) => `No se pudo deshacer. ${porque}`,
     /** `PGRST116`: the update found no row she may change — she is not the owner. */
-    noSePudoQuitar: 'Solo la dueña de la cocina puede quitar a alguien.',
+    noSePudoQuitar: 'Solo la dueña o el dueño de la cocina puede quitar a alguien.',
     /** `10.9b-iii`: the row that opens *Invitar a alguien* (the drawing's, without the camera until `10.9c`). */
     invitar: 'Invitar a alguien',
     /** The drawing's words, since `10.9c` draws the QR she scans. */
@@ -1088,7 +1088,7 @@ export const ES = {
     antetitulo: 'Wera Cocina',
     titulo: 'Unirme a una cocina',
     volver: 'Volver',
-    texto: 'Pídele a la dueña que abra Mi cocina › Invitar a alguien y escanea su código.',
+    texto: 'Pídele a la dueña o al dueño que abra Mi cocina › Invitar a alguien y escanea su código.',
     /**
      * `10.9c` — the camera over the typed box (`@/ui/Escaner`): asked the first time she taps; refused, the
      * typed box is the way.
@@ -1108,9 +1108,9 @@ export const ES = {
     unirme: (cocina: string) => `Unirme a ${cocina}`,
     uniendo: 'Uniéndote…',
     /** `TD005`: none, or someone else used it. */
-    noSirve: 'Ese código no sirve: no existe o ya lo usó alguien. Pídele uno nuevo a la dueña.',
+    noSirve: 'Ese código no sirve: no existe o ya lo usó alguien. Pídele uno nuevo a la dueña o al dueño.',
     /** `TD003`: it expired. */
-    vencio: 'Ese código ya venció. Pídele uno nuevo a la dueña.',
+    vencio: 'Ese código ya venció. Pídele uno nuevo a la dueña o al dueño.',
     otraVez: 'Intentar de nuevo',
     /** The toast on *Hoy*, once she is in. */
     listo: (cocina: string) => `Listo: ya ayudas en ${cocina}.`,
@@ -1135,7 +1135,7 @@ export const ES = {
     saliendo: 'Saliendo…',
     cancelar: 'Cancelar',
     /** `0082`'s `TD025`: an owner does not leave — she deletes her kitchen. Never offered to her. */
-    duenaNoSale: 'Eres la dueña: no puedes salir de tu cocina. Si ya no la quieres, elimínala.',
+    duenaNoSale: 'Como dueña o dueño, no puedes salir de tu cocina. Si ya no la quieres, elimínala.',
   },
 
   /**
@@ -1415,9 +1415,9 @@ export const ES = {
       menu: 'Tu menú',
     },
     frase: {
-      tarjeta: 'Tus clientes juntan sellos y, al completarla, les das un premio.',
+      tarjeta: 'Tus clientes juntan sellos y, al completarla, obtienen su premio.',
       promociones: 'Un platillo nuevo, de temporada o tu día especial, en tu página de Wera.',
-      numeros: 'Cuántos platos entregas, cuántos vecinos vienen y cuándo.',
+      numeros: '¿Cuándo te visitan? ¿Son clientes nuevos o ya habían venido? Atrae a más gente.',
     },
     pide: {
       tarjeta: 'Elegir el premio, cuántos sellos, y pegar un cartel en tu mostrador.',
@@ -1721,7 +1721,7 @@ export const ES = {
   },
   /** A promotion's call refused, in words (`0087`'s codes; `@/lib/promociones`' `promocionErrorMessage`). */
   promocionErrores: {
-    soloLaDuena: 'Solo la dueña de la cocina crea y termina promociones.',
+    soloLaDuena: 'Solo la dueña o el dueño de la cocina crea y termina promociones.',
     noDisponible: 'Las promociones todavía no están disponibles.',
     tres: 'Tienes tres activas. Termina una para crear otra.',
     sinTarjeta: 'Para tus clientes necesita tu tarjeta de lealtad abierta.',
@@ -1999,7 +1999,7 @@ export const ES = {
 
   /** `10.9e-ii`: what the database refuses, said in words. */
   tarjetaErrores: {
-    soloLaDuena: 'Solo la dueña de la cocina puede cambiar su tarjeta.',
+    soloLaDuena: 'Solo la dueña o el dueño de la cocina puede cambiar su tarjeta.',
     noDisponible: 'La tarjeta todavía no está disponible.',
     terminos: 'Revisa el premio, los sellos y los días.',
     codigo: 'Ese número no tiene seis dígitos.',
@@ -2038,7 +2038,7 @@ export const ES = {
     errors: {
       sessionEnded: 'Tu sesión se cerró. Entra de nuevo.',
       offline: 'Sin conexión a internet. Intenta de nuevo en un momento.',
-      ownerOnly: 'Solo el dueño de la cocina puede cambiarlo.',
+      ownerOnly: 'Solo la dueña o el dueño de la cocina puede cambiarlo.',
       /**
        * `22023`, a value the database would not take (`10.4b-iv-a`). The forms check
        * what the database checks, so this is time passing or a clock that is off.
@@ -2114,6 +2114,15 @@ export const VECINOS = {
     /** What a screen reader says for the two links, which open Google Maps. */
     comoLlegarAyuda: 'Cómo llegar, en Google Maps',
     verEnMapsAyuda: 'Ver en Google Maps',
+    /**
+     * His yes of 2026-12-02 (point 4 of the launch-words page; Apple 1.2 and Google's user-content policy ask for
+     * a way to report what users post): at the foot of a kitchen's page, a chat with Wera on WhatsApp, the
+     * kitchen's name already typed. Drawn only where the screen hands the page a link (never in Wera Cocina's
+     * preview, and not on a build without the support number).
+     */
+    reportar: 'Reportar esta cocina',
+    reportarAyuda: 'Reportar esta cocina, por WhatsApp',
+    reportarMensaje: (cocina: string) => `Hola, quiero reportar la cocina «${cocina}» en Wera.`,
     /** The door no longer sends her: she has not published in 14 days, or the kitchen was deleted. */
     yaNoEsta: 'Esta cocina ya no está en Wera.',
     cargando: 'Buscando la cocina…',

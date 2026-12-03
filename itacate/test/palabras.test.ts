@@ -71,8 +71,8 @@ describe('the ruled words, word for word', () => {
     expect(ES.pagina.nadaPorHoy).toBe('Por hoy ya se terminó');
   });
 
-  it('the app’s line is La comida del día de tu colonia, a mejor precio, and the way in shows it first', () => {
-    expect(ES.lema).toBe('La comida del día de tu colonia, a mejor precio');
+  it('the app’s line is Descubre los sabores, a mejor precio (his ruling of 2026-12-02), and the way in shows it first', () => {
+    expect(ES.lema).toBe('Descubre los sabores, a mejor precio');
     const screen = code('app/(auth)/entrar.tsx');
     expect(screen).toMatch(/\{ES\.lema\}/);
     // First: above the providers' buttons.
