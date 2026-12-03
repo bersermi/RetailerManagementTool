@@ -52,8 +52,17 @@ export const HEADERS = {
   products: ['code', 'family', 'name', 'base', 'purchase', 'sell', 'price', 'pack_size', 'pack_word', 'tax_rate', 'suggested_price', 'tags'],
 };
 
-/** `0101`'s `pack_word` codes — `product_pack_word_known`, spelled once here. */
-export const PACK_WORDS = new Set(['caja', 'arpilla', 'costal', 'bulto', 'reja', 'docena', 'paquete', 'manojo_grande']);
+/**
+ * The `pack_word` codes a CSV may use: `0101`'s eight (`product_pack_word_known`)
+ * less the one retired since. `build.test.mjs` holds the two lists to the constraint.
+ */
+export const PACK_WORDS = new Set(['caja', 'costal', 'bulto', 'reja', 'docena', 'paquete', 'manojo_grande']);
+
+/**
+ * ⚠️ Codes the database still takes and the catalog no longer writes: `arpilla` is
+ * `costal` since `0105` (`14.6`). The constraint keeps it for the builds in the field.
+ */
+export const RETIRED_PACK_WORDS = new Set(['arpilla']);
 
 const CODE_RX = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const KINDS = new Set(['giro', 'categoria']);

@@ -414,10 +414,10 @@ export default function NuevaPromocion() {
             <MarcaPromocion icono={ICONO_DE_TIPO[b.tipo]} texto={marcaDe(b.tipo, b.dias)} chica />
           </View>
         </View>
-
-        {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       </Formulario>
-      <View style={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: insets.bottom + SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
+      {/* ⚠️ `10.5b-vi-c`: the refusal sits with its button, as in `preparar-tarjeta` — at the form's end it was out of sight. */}
+      <View style={{ gap: SIZE.rowGap, paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: insets.bottom + SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
+        {problema !== null && <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
         <BotonLleno
           variante="principal"
           label={busy ? ES.nuevaPromocion.publicando : ES.nuevaPromocion.publicar}

@@ -32,7 +32,7 @@ and run `supabase db reset`.
   - `base` is the base unit itself: `g`, `ml` or `pza`;
   - every product in a family shares a dimension (C8.5).
 - `pack_size` and `pack_word` go together (`0101`, plan `14.5`): how the product usually
-  ARRIVES — `pack_word` is `caja`, `arpilla`, `costal`, `bulto`, `reja`, `docena`, `paquete` or
+  ARRIVES — `pack_word` is `caja`, `costal`, `bulto`, `reja`, `docena`, `paquete` or
   `manojo_grande`, and `pack_size` how many of its SELL units one holds (`13,caja` for jitomate
   sold by the kilo, `12,docena` for lechuga sold by the piece). Both blank: it arrives loose. A
   pack is a best guess each shop corrects at its first delivery — never a figure nobody sourced.

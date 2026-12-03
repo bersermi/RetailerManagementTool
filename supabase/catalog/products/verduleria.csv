@@ -1,12 +1,12 @@
 code,family,name,base,purchase,sell,price,pack_size,pack_word,tax_rate,suggested_price,tags
 jitomate-saladet,verduras,Jitomate saladet,g,kg,kg,kg,13,caja,0,26,giro-verduleria giro-abarrotes cat-verduras
 jitomate-bola,verduras,Jitomate bola,g,kg,kg,kg,10,caja,0,69,giro-verduleria cat-verduras
-tomate-verde,verduras,Tomate verde,g,kg,kg,kg,30,arpilla,0,22,giro-verduleria cat-verduras
-cebolla-blanca,verduras,Cebolla blanca,g,kg,kg,kg,30,arpilla,0,48,giro-verduleria giro-abarrotes cat-verduras
-cebolla-morada,verduras,Cebolla morada,g,kg,kg,kg,30,arpilla,0,55,giro-verduleria cat-verduras
-papa-blanca,verduras,Papa blanca,g,kg,kg,kg,50,arpilla,0,24,giro-verduleria giro-abarrotes cat-verduras
+tomate-verde,verduras,Tomate verde,g,kg,kg,kg,30,costal,0,22,giro-verduleria cat-verduras
+cebolla-blanca,verduras,Cebolla blanca,g,kg,kg,kg,30,costal,0,48,giro-verduleria giro-abarrotes cat-verduras
+cebolla-morada,verduras,Cebolla morada,g,kg,kg,kg,30,costal,0,55,giro-verduleria cat-verduras
+papa-blanca,verduras,Papa blanca,g,kg,kg,kg,50,costal,0,24,giro-verduleria giro-abarrotes cat-verduras
 papa-cambray,verduras,Papa cambray,g,kg,kg,kg,,,0,32,giro-verduleria cat-verduras
-zanahoria,verduras,Zanahoria,g,kg,kg,kg,25,arpilla,0,14,giro-verduleria cat-verduras
+zanahoria,verduras,Zanahoria,g,kg,kg,kg,25,costal,0,14,giro-verduleria cat-verduras
 calabacita,verduras,Calabacita,g,kg,kg,kg,11,caja,0,26,giro-verduleria cat-verduras
 chayote,verduras,Chayote,g,kg,kg,kg,18,caja,0,15,giro-verduleria cat-verduras
 pepino,verduras,Pepino,g,kg,kg,kg,25,caja,0,22,giro-verduleria giro-fruteria cat-verduras
@@ -28,9 +28,9 @@ limon-sin-semilla,verduras,Limón sin semilla,g,kg,kg,kg,,,0,16,giro-verduleria 
 limon-amarillo,verduras,Limón amarillo,g,kg,kg,kg,,,0,65,giro-verduleria giro-fruteria cat-verduras
 aguacate,verduras,Aguacate,g,kg,kg,kg,9,caja,0,45,giro-verduleria giro-fruteria giro-abarrotes cat-verduras
 verdolaga,verduras,Verdolaga,g,kg,kg,kg,,,0,30,giro-verduleria cat-verduras
-chile-serrano,chiles,Chile serrano,g,kg,kg,kg,30,arpilla,0,25,giro-verduleria giro-abarrotes cat-chiles
-chile-jalapeno,chiles,Chile jalapeño,g,kg,kg,kg,30,arpilla,0,24,giro-verduleria giro-abarrotes cat-chiles
-chile-poblano,chiles,Chile poblano,g,kg,kg,kg,20,arpilla,0,29,giro-verduleria cat-chiles
+chile-serrano,chiles,Chile serrano,g,kg,kg,kg,30,costal,0,25,giro-verduleria giro-abarrotes cat-chiles
+chile-jalapeno,chiles,Chile jalapeño,g,kg,kg,kg,30,costal,0,24,giro-verduleria giro-abarrotes cat-chiles
+chile-poblano,chiles,Chile poblano,g,kg,kg,kg,20,costal,0,29,giro-verduleria cat-chiles
 chile-habanero,chiles,Chile habanero,g,kg,kg,kg,,,0,70,giro-verduleria cat-chiles
 chile-guero,chiles,Chile güero,g,kg,kg,kg,,,0,40,giro-verduleria cat-chiles
 chile-ancho,chiles,Chile ancho,g,kg,kg,kg,,,0,169,giro-verduleria giro-abarrotes giro-materias-primas cat-chiles-secos
