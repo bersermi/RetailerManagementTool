@@ -96,7 +96,7 @@ if len(values) == len(NAMES):
     ok("RESPONSABLE, DOMICILIO, WHATSAPP and WHATSAPP_TEXTO are all set, one line each, the two numbers one number")
 
 # Copy everything but this repository's notes and dotfiles, filling the pages.
-expected, filled = {}, {}
+expected, filled, per_page = {}, {}, {}
 for root, dirs, files in os.walk(src):
     # `.well-known/` alone of the dot-folders (7): the phones' association files.
     dirs[:] = [d for d in dirs if not d.startswith(".") or (root == src and d == ".well-known")]
@@ -114,6 +114,7 @@ for root, dirs, files in os.walk(src):
             token = "{{" + name + "}}"
             n = text.count(token)
             expected[name] = expected.get(name, 0) + n
+            per_page[(os.path.relpath(s_path, src), name)] = n
             text = text.replace(token, html.escape(v, quote=True))
             filled[name] = filled.get(name, 0) + n
         open(o_path, "w", encoding="utf-8").write(text)
@@ -148,6 +149,16 @@ for name in NAMES:
             fail(f"no page holds {{{{{name}}}}} — {WHERE[name]}")
         else:
             ok(f"{name} filled {filled[name]} time(s), as many as the source holds")
+# ⚠️ `10.5b-vi-a` (his yes of 2026-12-02): the siblings' terms give his WhatsApp too (LFPC 76 Bis III, a phone
+# number before an online transaction), so a count over all pages no longer proves his own page has it.
+MUST_HOLD = {
+    os.path.join("bernardo", "index.html"): ("the owner's page links his WhatsApp", ("WHATSAPP", "WHATSAPP_TEXTO")),
+    os.path.join("terminos", "cocina-e-itacate", "index.html"): ("the siblings' terms give his WhatsApp", ("WHATSAPP", "WHATSAPP_TEXTO")),
+}
+for page, (why, names) in MUST_HOLD.items():
+    for name in names:
+        if name in values and per_page.get((page, name), 0) == 0:
+            fail(f"{page} holds no {{{{{name}}}}} — {why}")
 
 # 4 and 5. What each page loads and links to.
 class Refs(HTMLParser):
