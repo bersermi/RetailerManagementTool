@@ -26,7 +26,9 @@
 #   F13 WHATSAPP_TEXTO empty                 → refused, naming WHATSAPP_TEXTO
 #   F14 WHATSAPP with a + and spaces         → refused: wa.me takes digits only
 #   F15 the number shown is not the one dialled → refused, naming both
-#   F16 no page holds {{WHATSAPP}}           → refused: his page must link it
+#   F16 his page without {{WHATSAPP}}        → refused: his page must link it
+#   ⚠️ `10.5b-vi-a` — the siblings' terms give his WhatsApp too:
+#   F17 the terms without {{WHATSAPP_TEXTO}} → refused, naming the terms page
 #   (F0 also reads his page: the link and the shown number filled in, once each)
 #
 # It needs no secret, so CI runs it on every pull request that touches site/.
@@ -139,7 +141,11 @@ expect_refused $? "F15 a shown number that is not the dialled one is refused" f1
 
 copy f16; perl -0pi -e 's#https://wa\.me/\{\{WHATSAPP\}\}#https://wa.me/#' "$TMP/f16/bernardo/index.html"
 run f16 'Nombre Prueba' 'Calle Falsa 123, CDMX'
-expect_refused $? "F16 his page without the WhatsApp link is refused" f16 'no page holds {{WHATSAPP}}'
+expect_refused $? "F16 his page without the WhatsApp link is refused" f16 'bernardo/index.html holds no {{WHATSAPP}}'
+
+copy f17; perl -0pi -e 's#\{\{WHATSAPP_TEXTO\}\}##' "$TMP/f17/terminos/cocina-e-itacate/index.html"
+run f17 'Nombre Prueba' 'Calle Falsa 123, CDMX'
+expect_refused $? "F17 the siblings' terms without the number shown are refused" f17 'terminos/cocina-e-itacate/index.html holds no {{WHATSAPP_TEXTO}}'
 
 echo
 if [[ $fails -gt 0 ]]; then echo "$fails case(s) failed."; exit 1; fi

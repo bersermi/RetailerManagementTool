@@ -243,6 +243,20 @@ describe('the screens, read', () => {
     expect(empezar).toContain('<Salidas openKitchenId={null} />');
   });
 
+  it('⚠️ `10.5b-vi-a`: both ways accept the terms first, with the aviso beside them, each with its link — before anything is published', () => {
+    const empezar = fuente('app/(onboarding)/empezar.tsx');
+    expect(empezar).toContain('<Enlace texto={ES.empezar.terminos} url={TERMINOS_URL} />');
+    expect(empezar).toContain('<Enlace texto={ES.empezar.aviso} url={AVISO_URL} />');
+    expect(empezar).toMatch(/WebBrowser\.openBrowserAsync\(url\)/);
+    const { aceptasLead, terminos, comoUsamos, aviso, punto } = ES.empezar;
+    expect(`${aceptasLead}${terminos}${comoUsamos}${aviso}${punto}`).toBe(
+      'Al registrar tu cocina o unirte a una, aceptas los Términos de uso. Cómo usamos tus datos está en el Aviso de privacidad.',
+    );
+    // Under the two ways and above the way out: read before either is tapped.
+    expect(empezar.indexOf('a="/unirme"')).toBeLessThan(empezar.indexOf('ES.empezar.aceptasLead'));
+    expect(empezar.indexOf('ES.empezar.aceptasLead')).toBeLessThan(empezar.indexOf('<Salidas openKitchenId={null} />'));
+  });
+
   it('joining asks the name once the code is whole, and joins only with a name read', () => {
     const unirme = fuente('app/(onboarding)/unirme.tsx');
     expect(unirme).toContain('const cocina = useCocinaDelCodigo(codigo);');

@@ -48,7 +48,8 @@ export function enOracion(texto: string): string {
 /**
  * ⚠️ THE CARD'S CONDITIONS (G12, G41; the page's `termsTxt`) — what she starts on, the kitchen as the one
  * who promises, with its address. Wera Cocina's, word for word (`cocina/src/lib/tarjeta.ts`) — with, since `10.9m`, the
- * kitchen's condition as one sentence after *Un sello por visita, uno al día.*; with none, the words as before.
+ * kitchen's condition as one sentence after *Un sello por visita, uno al día.*; with none, no sentence of hers —
+ * and, since `10.5b-vi-a`, the 30 days after the kitchen closes its card (G12), before who promises.
  */
 export function condicionesDe(
   cocina: string,
@@ -64,6 +65,7 @@ export function condicionesDe(
     ES.condiciones.uno,
     ...(suya === '' ? [] : [suya]),
     dias > 0 ? ES.condiciones.seBorran(dias) : ES.condiciones.noSeBorran,
+    ES.condiciones.cierre,
     ES.condiciones.promesa(cocina, direccion),
   ].join(' ');
 }
@@ -469,7 +471,12 @@ export interface LoQueVe {
  * her code or scans its (`0085`); following, only a count (`0084`); her location, nothing. Most recent first
  * as each list sends them, cards first.
  */
-export function loQueVenDe(apartados: readonly Apartado[] | undefined, cards: readonly MyCardRow[] | undefined): readonly LoQueVe[] {
+export function loQueVenDe(
+  apartados: readonly Apartado[] | undefined,
+  cards: readonly MyCardRow[] | undefined,
+  /** The app is showing loyalty cards (`hayTarjetas`): a kitchen that scans her code then sees her name too (his yes, question E). */
+  conTarjetas = false,
+): readonly LoQueVe[] {
   const L = ES.loQueVen;
   const conTarjeta = new Map((cards ?? []).map((c) => [c.id, c.name]));
   const conApartado = new Map<string, string>();
@@ -479,7 +486,7 @@ export function loQueVenDe(apartados: readonly Apartado[] | undefined, cards: re
     const tarjeta = conTarjeta.has(id);
     const aparta = conApartado.has(id);
     const lineas = [
-      aparta && tarjeta ? L.nombreAmbos : aparta ? L.nombreApartas : L.nombreSello,
+      aparta && tarjeta ? L.nombreAmbos : aparta ? (conTarjetas ? L.nombreApartasCodigo : L.nombreApartas) : L.nombreSello,
       ...(aparta ? [L.calificacion] : []),
       ...(tarjeta ? [L.sellos] : []),
       L.cuentas,
