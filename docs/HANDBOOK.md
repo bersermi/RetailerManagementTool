@@ -64,6 +64,8 @@ privacidad still does, in its first section — legal text, yours to change.
 
 ## What is on your phone
 
+✅ **3 December: *encargado* instead of *gerente*, and the tour's new line — sent by you to both phones** that evening: Android's update (its id `341baf6c`) and your iPhone's (`646638f1`), both from `main` at `7e174db`. **What to look at:** on each phone, open Wera Tienda, wait ten seconds, close it completely and open it again; then *Conoce Wera Tienda*, its second card: ***¡Registra tus ventas, aunque se vaya la señal!*** The four *encargado* sentences show only to an Empleado (*Solo el dueño o un encargado puede…*, *Pídele a un encargado*), so as the owner you will not see them; they were read inside each update before you were told.
+
 ✅ **1 December: *arpilla* is now *costal* (`14.6`) — sent by you to both phones**, after the database change went live: Android's update (its id `bd3dc8d2`) carries the drawings of `11.10-ii` below too, and your iPhone's is `5dff6f5f`; both from `main` at `ebb454d`. **You looked at both phones the same day:** *"aparece Costal y no Arpilla"*. What there was to look at, for the record:
 
 Then, on each phone: open Wera Tienda, wait ten seconds, close it completely and open it again. **What to look at:** *Comprar* → your produce supplier → *Papa blanca*: the pad says ***Costal*** and *Trae cada costal 50 kg* — this one shows even before the update, as soon as the phone reads the catalog again. Then *Productos* → *Papa blanca* → *Te llega* → *Cambiar*: *Costal* once, and no *Arpilla* — this one needs the update.
