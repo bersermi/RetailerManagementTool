@@ -14,7 +14,7 @@ import { LLEGADA, retrasoDe } from '@/theme/movimiento';
 // ============================================================================
 // *ARRIVE* — ONE BLOCK OF A SCREEN'S STAGGERED ENTRANCE. Plan task `10.5-v-b`, the
 // owner's ruling of 2026-11-05 (the family-shell page's *Motion*): on a screen's
-// first frame its blocks fade in and rise 8 px, 40 ms apart — one orchestrated
+// first frame its blocks rise 8 px, 40 ms apart — one orchestrated
 // reveal per screen (ADR-035 §2.11), never a movement on every change.
 //
 // ⚠️ IT RUNS ONCE, WHEN THE BLOCK MOUNTS, AND NEVER AGAIN: a tab stays mounted when
@@ -25,6 +25,14 @@ import { LLEGADA, retrasoDe } from '@/theme/movimiento';
 // motion shows every block at once. The numbers are `@/theme/movimiento`'s, pinned by
 // `test/pestanas.test.ts`, which also refuses any animated key but `opacity` and
 // `transform`. NO CHECK CAN SEE A FRAME MOVE (§2.11): the phone is the instrument.
+//
+// ⚠️⚠️ IT NEVER HIDES A BLOCK: the block rises, and is readable from its first frame (`10.5b-vi-c`, the QA
+// pass of 2026-11-30). It faded in from opacity 0 until then, and on an Android release build a cold
+// start into *Tus números* sometimes left its first block laid out and invisible for good (4 of the 96
+// starts whose screen was read; none of the next 60: the cause is not known). *Entregar*'s order and its
+// button are one such block. React cannot undo it either: Reanimated lays its own last values over each
+// React commit and keeps them when a style is dropped, so a plain style set afterwards stayed invisible
+// (measured with the entrance pinned at 0). Dropped now, a movement leaves a block 8 px low, nothing more.
 // ============================================================================
 
 export function Llega({ i, children, style }: { i: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -43,7 +51,6 @@ export function Llega({ i, children, style }: { i: number; children: ReactNode; 
   }, []);
 
   const estilo = useAnimatedStyle(() => ({
-    opacity: llegada.value,
     transform: [{ translateY: (1 - llegada.value) * LLEGADA.distancia }],
   }));
 

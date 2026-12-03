@@ -12,7 +12,7 @@
 // ============================================================================
 
 /**
- * *Arrive* — a screen's blocks fade in and rise 8 px, 40 ms apart, on its first frame.
+ * *Arrive* — a screen's blocks rise 8 px, 40 ms apart, on its first frame.
  * ⚠️ ONLY THE FIRST FEW MOVE: a block past `ultimo` is below the fold on any phone (a
  * card is taller than a sixth of a screen), and a list mounts its far cards as she
  * scrolls — animated, they would arrive one by one under her thumb, the scattered

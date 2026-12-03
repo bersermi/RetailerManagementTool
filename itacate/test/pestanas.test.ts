@@ -164,7 +164,7 @@ describe('Archivo titles, headings and the big number — Wera’s files and cod
 });
 
 describe('one staggered entrance per screen, transform and opacity only (ADR-035 §2.11)', () => {
-  it('fades in and rises 8 px, 40 ms apart, and the far blocks are simply there', () => {
+  it('rises 8 px, 40 ms apart, and the far blocks are simply there', () => {
     expect(LLEGADA.distancia).toBe(8);
     expect(LLEGADA.entreUno).toBe(40);
     expect(retrasoDe(0)).toBe(0);
@@ -178,6 +178,13 @@ describe('one staggered entrance per screen, transform and opacity only (ADR-035
     const razon = razonDeAmortiguamiento(HOJA.resorte);
     expect(razon).toBeGreaterThan(0.65);
     expect(razon).toBeLessThan(0.95);
+  });
+
+  // ⚠️ `10.5b-vi-c`: a block that started invisible could stay so (the QA pass of 2026-11-30, on an Android release build).
+  it('no block ever starts or rests invisible: the entrance moves it, and never touches its opacity', () => {
+    const part = code('ui/Llega.tsx');
+    expect(part).not.toMatch(/opacity/);
+    expect(part).toMatch(/useAnimatedStyle\(\(\) => \(\{\s*transform: \[\{ translateY: \(1 - llegada\.value\) \* LLEGADA\.distancia \}\],\s*\}\)\)/);
   });
 
   it('Reanimated is drawn by the motion parts alone — and the list sliding over the map (`10.5-iv-b-i`) and *Ya lo tengo*\'s swipe (`10.5b-iii-a`) — their styles opacity and transform only', () => {
