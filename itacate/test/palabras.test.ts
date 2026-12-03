@@ -107,6 +107,8 @@ describe('13.2: the app is Wera', () => {
   it('its own name where she signs in, and its signature in Tú', () => {
     expect(ES.nombre).toBe('Wera');
     expect(ES.tu.deWera).toBe('Wera');
+    // `10.5b-vi-a`: a store version is no test of anything (Apple's guideline 2.2).
+    expect(code('strings.ts')).not.toMatch(/versi[oó]n (temprana|de prueba|beta)/i);
   });
 
   it('the shop app is Wera Tienda wherever a sentence sends her to it', () => {

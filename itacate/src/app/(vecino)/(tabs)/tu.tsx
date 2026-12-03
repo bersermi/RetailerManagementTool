@@ -142,7 +142,6 @@ export default function Tu() {
             <Image source={VACA} style={styles.vaca} accessibilityIgnoresInvertColors />
             <Text style={styles.deWera}>{ES.tu.deWera}</Text>
           </View>
-          <Text style={styles.version}>{ES.tu.version}</Text>
         </Llega>
       </View>
     </Formulario>
@@ -170,5 +169,4 @@ const styles = StyleSheet.create({
   firma: { flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap },
   vaca: { width: 24, height: 24 },
   deWera: { fontSize: SIZE.smallSize - 1, fontWeight: '600', color: PALETTE.tintaApagada },
-  version: { fontSize: SIZE.smallSize - 1, lineHeight: 18, color: PALETTE.tintaApagada, textAlign: 'center' },
 });

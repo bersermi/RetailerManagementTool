@@ -1,10 +1,12 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { router, type Href } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
 import { quienEntro } from '@/auth/quien';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
@@ -46,9 +48,31 @@ export default function Empezar() {
         {quien !== null && <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.registro.quien(quien)}</Text>}
         <Opcion icono="storefront-outline" titulo={ES.empezar.registrar} detalle={ES.empezar.registrarDetalle} a="/registro" />
         <Opcion icono="account-group-outline" titulo={ES.empezar.unirme} detalle={ES.empezar.unirmeDetalle} a="/unirme" />
+        <Text style={{ fontSize: SIZE.smallSize, lineHeight: 20, color: PALETTE.tintaApagada }}>
+          {ES.empezar.aceptasLead}
+          <Enlace texto={ES.empezar.terminos} url={TERMINOS_URL} />
+          {ES.empezar.comoUsamos}
+          <Enlace texto={ES.empezar.aviso} url={AVISO_URL} />
+          {ES.empezar.punto}
+        </Text>
         <Salidas openKitchenId={null} />
       </ScrollView>
     </View>
+  );
+}
+
+/** A link inside the line, as the sign-up's: opened in the browser's tab; a failure to open says nothing. */
+function Enlace({ texto, url }: { texto: string; url: string }) {
+  return (
+    <Text
+      accessibilityRole="link"
+      onPress={() => {
+        WebBrowser.openBrowserAsync(url).catch(() => {});
+      }}
+      style={{ textDecorationLine: 'underline', fontWeight: '600', color: PALETTE.tinta }}
+    >
+      {texto}
+    </Text>
   );
 }
 
