@@ -1,8 +1,8 @@
 # Wera Cocina and Wera (the neighbours' app) — App Store listings, review notes and Apple's featuring nomination
 
 Written by plan task `10.5b-vi-b` (2026-11-30), on the shape of [`app-store.md`](app-store.md), Wera Tienda's.
-**Nothing here has been entered anywhere**: `10.5b-vi-d` pastes it, except section 6 — the nomination — which has a
-date of its own. The records exist since `13.1`: Wera Cocina `6837963326`, Wera `6837963460`. Apple's privacy
+**Nothing here has been entered anywhere**: `10.5b-vi-d` pastes it, except section 6 — the nomination — which is
+not sent at the launch (the owner's ruling of 2026-12-03). The records exist since `13.1`: Wera Cocina `6837963326`, Wera `6837963460`. Apple's privacy
 answers are in [`cocina-itacate.md`](cocina-itacate.md); Play's texts are its section 2.
 
 What each limit stands on, read on Apple's pages on 2026-11-30: *Platform version information* (promotional text
@@ -287,7 +287,14 @@ ACCOUNT DELETION: "Tú" > "Eliminar mi cuenta". Please do not delete the demo ac
 The same account signs in to Wera Tienda, Wera Cocina and Wera.
 ```
 
-## 6. Apple's featuring nomination — ⚠️ send it by 1 December
+## 6. Apple's featuring nomination — not sent at the launch
+
+⚠️ **The owner's ruling of 2026-12-03:** no nomination at the launch. His first users are the people of his kitchens' loyalty
+cards, and a feature would bring neighbours from all of Mexico to *Wera aún no llega a tu zona*, whose first ratings stay
+on the listing. It is taken up again once kitchens cover several colonias, as *App Enhancements* or *New Content*, with
+this section's text brought up to date. The neighbours' app is named «Wera, para vecinos» (his ruling of 2026-12-02),
+and the nomination's own name would be `Wera, para vecinos and Wera Cocina: launch in Mexico`. What follows is the text
+as written for the launch.
 
 Apple's pages give two notice periods (both read 2026-11-30): *Getting Featured* says *"please give our team a minimum of
 two weeks notice"*, and App Store Connect Help says *"a minimum lead time of 3 weeks"*. **For a launch on 15
