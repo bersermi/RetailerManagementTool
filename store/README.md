@@ -33,7 +33,7 @@ it, and names any that is over. On 2026-10-13 all eleven fit: Play's name 15 of 
 description 76 of 80, full description 1,543 of 4,000; Apple's name 15 of 30, subtitle 29 of
 30, promotional text 123 of 170, description 1,426 of 4,000, keywords 90 of 100 bytes. It is
 not in CI: a console refuses an over-long field the moment it is pasted. On 2026-11-17 (`5R-o`, with
-1.1's release notes in both stores' files) it measured 30 fields, all fitting. On 2026-11-23 (`13.4`, with 1.2's) 32, all fitting. On 2026-11-30 (`10.5b-vi-b`, with the two siblings' listings) 44, all fitting.
+1.1's release notes in both stores' files) it measured 30 fields, all fitting. On 2026-11-23 (`13.4`, with 1.2's) 32, all fitting. On 2026-11-30 (`10.5b-vi-b`, with the two siblings' listings) 44, all fitting; on 2026-12-02, with the owner's rulings of that night applied to them, the same 44, all fitting (the neighbours' keywords 94 of 100 bytes once *vecinos* went in and *lealtad* came out).
 
 ## ⚠️ Never in this folder
 

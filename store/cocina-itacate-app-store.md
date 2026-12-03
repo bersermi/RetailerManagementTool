@@ -23,7 +23,7 @@ on purpose, because a listing's promise must still be true after the next update
 
 | Field | Wera Cocina | Wera |
 |---|---|---|
-| Name | `Wera Cocina` | `Wera` |
+| Name | `Wera Cocina` | `Wera, para vecinos` — ⚠️ the owner's ruling of 2026-12-02 (the record was made as *Wera* at `13.1`); he changes it by hand in *App Information*. The name under the icon stays *Wera* |
 | Primary language | Spanish (Mexico) | same |
 | Category | Primary **Business**; secondary **Food & Drink** | Primary **Food & Drink**; secondary none |
 | Content rights | **Yes**, it shows third-party content (Google's map), and Wera has the rights to it under Google's terms | same |
@@ -51,7 +51,7 @@ Comida del día en tu colonia
 
 <!-- max:170 -->
 ```
-Publica lo que ofreces hoy y entrega con un código. Tus clientes te pagan a ti, en tu mostrador, y juntan sellos en tu tarjeta de lealtad.
+¡Publica tus ofertas y aparece en el mapa! Que más personas descubran tu cocina y haz que se vuelvan tus clientes.
 ```
 
 **Wera Cocina — Description** — the same words as Play's full description ([`cocina-itacate.md`](cocina-itacate.md), section 2)
@@ -60,7 +60,7 @@ Publica lo que ofreces hoy y entrega con un código. Tus clientes te pagan a ti,
 ```
 Vende hasta el último plato, y que tus clientes regresen.
 
-Wera Cocina es la app de Wera para fondas y cocinas. Publicas lo que ofreces hoy, los vecinos lo apartan en Wera, la app para vecinos, y pasan por ello a tu mostrador.
+Wera Cocina es la app de Wera para fondas y cocinas. Publicas lo que ofreces hoy, los vecinos lo apartan en Wera, para vecinos, y pasan por ello a tu mostrador.
 
 TU OFERTA DEL DÍA
 Un platillo o una bolsa sorpresa: tú pones el precio, cuántos hay y entre qué horas pueden pasar. Con Repetir vuelves a publicar lo de otro día.
@@ -88,7 +88,7 @@ Invita con un código a quien te ayuda a entregar.
 
 Por ahora, en la Ciudad de México y el Estado de México.
 
-Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app. No vendemos tus datos.
+Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app.
 
 Ayuda: ayuda@tu-wera.com
 ```
@@ -118,7 +118,7 @@ Mira lo que las cocinas cercanas ofrecen hoy, aparta tu platillo y pasa por él 
 
 <!-- max:4000 -->
 ```
-La comida del día de tu colonia.
+Los mejores sabores de cada colonia.
 
 En Wera ves lo que las cocinas cercanas ofrecen hoy, apartas tu platillo y pasas por él a la hora que elijas.
 
@@ -137,18 +137,18 @@ En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarl
 TUS COCINAS
 Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
 
-No hay entregas a domicilio: tú pasas por tu comida. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
+Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
 
-Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app. No vendemos tus datos.
+Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app.
 
 Ayuda: ayuda@tu-wera.com
 ```
 
-**Wera — Keywords**
+**Wera — Keywords** — *vecinos* added by the owner's ruling of 2026-12-02; *lealtad* came out to keep it within 100 bytes (*sellos* stays)
 
 <!-- max-bytes:100 -->
 ```
-fonda,comida corrida,restaurantes,cerca,apartar,tacos,antojitos,panadería,sellos,lealtad,CDMX
+fonda,comida corrida,restaurantes,cerca,apartar,tacos,antojitos,panadería,sellos,CDMX,vecinos
 ```
 
 | Field | Wera |

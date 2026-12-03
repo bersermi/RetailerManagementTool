@@ -29,7 +29,7 @@ section 3). What will change them is a notification SENT to a phone — the fond
 ⚠️ A block marked `<!-- max:N -->` has a limit of N characters. After editing one, run
 `python3 store/limits.py`.
 
-⚠️ **No word here makes the food sound left over** (the owner's ruling of 2026-11-05), talks down to whoever reads it (2026-11-20), or says *gratis* of Wera Cocina. Google's own rules for the short description, the graphic and the pictures' lines (Play Console Help 9866151, read 2026-11-30): no price or promotion, no ranking, no call to action (*download now*), nothing that dates. And for the whole listing, Google's best practices (13393723, read the same day): *"your images and text should not indicate the price and promotional information"*. So Wera's line here is *La comida del día de tu colonia.*, without its *a mejor precio* — the line itself is unchanged everywhere else (the app, tu-wera.com).
+⚠️ **No word here makes the food sound left over** (the owner's ruling of 2026-11-05), talks down to whoever reads it (2026-11-20), or says *gratis* of Wera Cocina. Google's own rules for the short description, the graphic and the pictures' lines (Play Console Help 9866151, read 2026-11-30): no price or promotion, no ranking, no call to action (*download now*), nothing that dates. And for the whole listing, Google's best practices (13393723, read the same day): *"your images and text should not indicate the price and promotional information"*. So Wera's line here and on its feature graphic is ***Los mejores sabores de cada colonia.*** — the owner's ruling of 2026-12-02 (L7; it was *La comida del día de tu colonia.*), with no price; its full slogan, *Descubre los sabores, a mejor precio.* (L6, ruled the same night), is for the app and tu-wera.com only. ⚠️ Google's examples of words to avoid in the short description, the graphic and the pictures' lines include *"Best"* (9866151, read 2026-12-02: *highly recommended*, not a requirement, and tied there to Google Play performance and ranking) — *mejores* speaks of the food, not of the app's rank, and it is ruled as written. **Since the same ruling no listing text says *No vendemos tus datos.*** (P6) — the privacy forms below keep their answers — and the neighbours' app's store title is ***Wera, para vecinos*** in both stores (N5), changed by the owner by hand in each console; the name under its icon stays *Wera*.
 
 ---
 
@@ -37,7 +37,7 @@ section 3). What will change them is a notification SENT to a phone — the fond
 
 | Field | Wera Cocina | Itacate |
 |---|---|---|
-| App name | `Wera Cocina` | `Wera` (was `Itacate` until `13.1`) |
+| App name | `Wera Cocina` | `Wera, para vecinos` since the owner's ruling of 2026-12-02 (`Wera` from `13.1`, `Itacate` before) — the listing's title; the name under the icon stays *Wera* |
 | **Package name** | **`mx.wera.cocina`** | **`mx.wera.vecino`** |
 | Default language | **Spanish (Latin America) – es-419** | same |
 | App or game | **App** | same |
@@ -63,7 +63,7 @@ Wera Cocina
 
 <!-- max:80 -->
 ```
-Para fondas y cocinas: tu oferta del día, apartados y tarjeta de lealtad
+Para las cocinas: ¡Aparece en el mapa! Tus ofertas y tu tarjeta de lealtad.
 ```
 
 **Full description**
@@ -72,7 +72,7 @@ Para fondas y cocinas: tu oferta del día, apartados y tarjeta de lealtad
 ```
 Vende hasta el último plato, y que tus clientes regresen.
 
-Wera Cocina es la app de Wera para fondas y cocinas. Publicas lo que ofreces hoy, los vecinos lo apartan en Wera, la app para vecinos, y pasan por ello a tu mostrador.
+Wera Cocina es la app de Wera para fondas y cocinas. Publicas lo que ofreces hoy, los vecinos lo apartan en Wera, para vecinos, y pasan por ello a tu mostrador.
 
 TU OFERTA DEL DÍA
 Un platillo o una bolsa sorpresa: tú pones el precio, cuántos hay y entre qué horas pueden pasar. Con Repetir vuelves a publicar lo de otro día.
@@ -100,7 +100,7 @@ Invita con un código a quien te ayuda a entregar.
 
 Por ahora, en la Ciudad de México y el Estado de México.
 
-Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app. No vendemos tus datos.
+Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app.
 
 Ayuda: ayuda@tu-wera.com
 
@@ -110,11 +110,11 @@ Términos de uso: https://tu-wera.com/terminos/cocina-e-itacate/
 
 ### Itacate
 
-**App name**
+**App name** — ⚠️ ***Wera, para vecinos*** since the owner's ruling of 2026-12-02 (it was *Wera*); he changes it by hand in Play Console. The name under the icon stays *Wera*
 
 <!-- max:30 -->
 ```
-Wera
+Wera, para vecinos
 ```
 
 **Short description**
@@ -128,7 +128,7 @@ Comida del día en las cocinas de tu colonia, para apartar y recoger
 
 <!-- max:4000 -->
 ```
-La comida del día de tu colonia.
+Los mejores sabores de cada colonia.
 
 En Wera ves lo que las cocinas cercanas ofrecen hoy, apartas tu platillo y pasas por él a la hora que elijas.
 
@@ -147,9 +147,9 @@ En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarl
 TUS COCINAS
 Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
 
-No hay entregas a domicilio: tú pasas por tu comida. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
+Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
 
-Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app. No vendemos tus datos.
+Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app.
 
 Ayuda: ayuda@tu-wera.com
 

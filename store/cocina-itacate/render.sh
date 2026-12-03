@@ -103,7 +103,9 @@ graphic() { # graphic <app> <ground> <pale ink> <name> <line 1> <line 2> <six of
   # app's name and the card's cow stamp on its stub, and six drawings at the edges. Everything that must be
   # read is inside x 154-870, y 76-424: Play's cut-off zones are 15% at each edge (Play Console Help 9866151
   # and its diagram, read 2026-11-30). No price, no *Versión de prueba*, no phone, and a small cow: Play asks
-  # for no branding like the icon's. `sips` through BMP drops the alpha channel Play refuses.
+  # for no branding like the icon's. `sips` through BMP drops the alpha channel Play refuses. The line is 58 px
+  # unless it is wider than the ticket's margins (44 px each side, 612 px between): then it shrinks until it fits
+  # (2026-12-02: *Los mejores sabores* was 16 px past the ticket and outside the safe area at 58).
   python3 - "$REPO" "$WORK/$1-grafico.html" "${@:2}" <<'PAGE'
 import base64, pathlib, sys
 from html import escape
@@ -131,7 +133,9 @@ font:58px/1.16 A;color:#1D2230;white-space:nowrap}}
 -webkit-mask:url({sello}) center/100% 100% no-repeat}}
 </style><body>{draw}<div id="b"><div class="m" style="left:-16px"></div><div class="m" style="right:-16px"></div>
 <div id="l"><div>{escape(l1)}</div><div>{escape(l2)}</div></div><div id="p"></div>
-<div id="n">{escape(name)}</div><div id="v"></div></div></body></html>""", encoding="utf-8")
+<div id="n">{escape(name)}</div><div id="v"></div></div>
+<script>document.fonts.load("58px A").then(()=>{{const l=document.getElementById("l");let s=58;
+while(l.offsetWidth>612&&s>40){{s--;l.style.fontSize=s+"px";}}}})</script></body></html>""", encoding="utf-8")
 PAGE
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1 \
     --virtual-time-budget=4000 --window-size=1024,500 --screenshot="$WORK/$1-grafico.png" \
@@ -145,7 +149,7 @@ PAGE
 
 graphics() {
   graphic cocina  "#1C6B4B" "#8DBDA4" "Wera Cocina" "Vende hasta" "el último plato" cazuela taco pollo concha elote taza
-  graphic itacate "#24476B" "#8EA8C4" "Wera" "La comida del día" "de tu colonia" taco plato taza mapa cazuela bolsa
+  graphic itacate "#24476B" "#8EA8C4" "Wera" "Los mejores sabores" "de cada colonia" taco plato taza mapa cazuela bolsa
 }
 
 appicon() { # appicon <folder> <ground> — the icon of `brand/render-icons.sh`, at 1024, with no alpha channel
