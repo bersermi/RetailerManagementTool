@@ -1,0 +1,54 @@
+name: cocina-demo
+
+# THE STORES' REVIEWERS' DEMO KITCHEN PUBLISHES ITS DISH, EVERY DAY (plan task 10.5b-vi-b).
+#
+# NOT A CHECK, AND IT FIRES ON NO PUSH AND NO PULL REQUEST: a schedule and a run by
+# hand only. It writes to the LIVE database — as the demo kitchen's own account,
+# through `publish_listing`, the door Wera Cocina's *Publicar* uses, never with a
+# service key or the database's password. docs/runbooks/cocina-demo.mjs says what it
+# publishes and what it refuses (any account that is not *Cocina Demo*'s alone).
+#
+# Why: Apple's and Google's reviewers of Wera (the neighbours' app) need a dish to
+# reserve, and an offer lasts at most 12 hours and starts within a day, so the
+# review's days cannot be published at once. Each run publishes today's two windows
+# (11:00–23:00 and 23:00–11:00, Mexico City); a second run the same day adds nothing.
+#
+# ⚠️ IT STOPS BY ITSELF AFTER THE DATE BELOW (`--hasta`): a run after it publishes
+# nothing, and 14 days after its last offer the kitchen leaves the neighbours' list.
+# Before a later version of either sibling is sent for review, move the date.
+#
+# Secrets (the owner's, set once; GitHub masks them in the log): SUPABASE_URL,
+# SUPABASE_PUBLISHABLE_KEY (the apps' own two values), COCINA_DEMO_EMAIL and
+# COCINA_DEMO_PASSWORD (the Wera Cocina demo account, as App Store Connect and
+# Play Console hold it — change all three places together).
+
+on:
+  schedule:
+    - cron: "7 15 * * *"   # 09:07 in Mexico City
+    - cron: "37 18 * * *"  # 12:37 — again, in case the first came late or failed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cocina-demo
+  cancel-in-progress: false
+
+jobs:
+  oferta:
+    name: the demo kitchen's dish for today
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Publish today's two windows, and read them back
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          COCINA_DEMO_EMAIL: ${{ secrets.COCINA_DEMO_EMAIL }}
+          COCINA_DEMO_PASSWORD: ${{ secrets.COCINA_DEMO_PASSWORD }}
+        run: node docs/runbooks/cocina-demo.mjs oferta --hasta 2026-12-22
