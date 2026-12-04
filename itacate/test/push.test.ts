@@ -472,7 +472,7 @@ describe('the wiring, read as text', () => {
   it("⚠️ Cerrar sesión retires this phone's token BEFORE the session ends, given 4 seconds, and forgets it", () => {
     const auth = code('auth/AuthProvider.tsx');
     const retire = auth.indexOf('retirePushToken(suyo.token)');
-    const fin = auth.indexOf('await supabase.auth.signOut()');
+    const fin = auth.indexOf("await supabase.auth.signOut({ scope: 'local' })");
     expect(retire).toBeGreaterThan(0);
     expect(fin).toBeGreaterThan(retire);
     expect(auth).toMatch(/new Promise<void>\(\(resolve\) => setTimeout\(resolve, 4_000\)\)/);

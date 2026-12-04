@@ -278,7 +278,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
       olvidarToken(store);
     }
-    const { error } = await supabase.auth.signOut();
+    // ⚠️ THIS PHONE ONLY (`scope: 'local'`, his ruling of 2026-12-04): one account runs the three apps on all
+    // of a person's phones, and the library's default, `global`, ended every one of its sessions at their next
+    // renewal — a shopkeeper leaving the neighbours' app at home found Wera Tienda signed out at her counter
+    // (`10.5b-vi-c`'s pass measured it). The other phones and apps stay in.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       removeKey(deviceStore(), SESSION_KEY);
       setSession(null);

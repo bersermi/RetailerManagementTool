@@ -133,7 +133,20 @@ describe('the provider asks the rule rather than restating it', () => {
     // returns the renewal's failure and removes nothing, and the held session
     // keeps her in.
     expect(code).toMatch(
-      /const \{ error \} = await supabase\.auth\.signOut\(\);\s*if \(error\) \{\s*removeKey\(deviceStore\(\), SESSION_KEY\);\s*setSession\(null\);/,
+      /const \{ error \} = await supabase\.auth\.signOut\(\{ scope: 'local' \}\);\s*if \(error\) \{\s*removeKey\(deviceStore\(\), SESSION_KEY\);\s*setSession\(null\);/,
     );
+  });
+});
+
+// His ruling of 2026-12-04 (`10.5b-vi-c`'s pass): *Cerrar sesión* closes THIS PHONE ONLY — one account runs Wera Tienda,
+// Wera Cocina and the neighbours' app on all of a person's phones, and the library's default (`global`) ended every
+// session of it at their next renewal. The siblings' suites read the same line in theirs.
+describe('Cerrar sesión closes this phone only', () => {
+  it('the one sign-out call is scoped to this phone', () => {
+    const source = readFileSync(new URL('../src/auth/AuthProvider.tsx', import.meta.url), 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('//'))
+      .join('\n');
+    expect(source.match(/auth\.signOut\([^)]*\)/g)).toEqual(["auth.signOut({ scope: 'local' })"]);
   });
 });

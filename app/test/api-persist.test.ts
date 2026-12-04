@@ -492,7 +492,7 @@ describe('the binding names the policy rather than restating it', () => {
   });
 
   it('forgets only after the session is gone, so no open screen reads the shop back in', () => {
-    expect(auth).toMatch(/await supabase\.auth\.signOut\(\);[\s\S]{0,300}forgetCache\(cacheMemory\(\)\)/);
+    expect(auth).toMatch(/await supabase\.auth\.signOut\(\{ scope: 'local' \}\);[\s\S]{0,300}forgetCache\(cacheMemory\(\)\)/);
   });
 
   it('hands `forgetCache` the live client to empty, and takes it back on unmount', () => {
