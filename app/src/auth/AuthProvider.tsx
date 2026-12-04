@@ -359,7 +359,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // as on a log-out, and a failed refresh is what a shop with no signal has
     // all day — clearing there would wipe the offline catalog at the one moment
     // it is the only catalog there is. `@/api/persist` carries the full note.
-    const { error } = await supabase.auth.signOut();
+    // ⚠️ THIS PHONE ONLY (`scope: 'local'`, his ruling of 2026-12-04): one account runs the three apps on all
+    // of a person's phones, and the library's default, `global`, ended every one of its sessions at their next
+    // renewal — a shopkeeper leaving the neighbours' app at home found Wera Tienda signed out at her counter
+    // (`10.5b-vi-c`'s pass measured it). The other phones and apps stay in.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     // ⚠️⚠️ OFFLINE, WITH A SIGN-IN THAT COULD NOT BE RENEWED, THE LIBRARY
     // REFUSES TO SIGN OUT (`_signOut` returns the renewal's failure and removes
     // nothing) — and since `@/auth/held` keeps that sign-in on screen, *Cerrar

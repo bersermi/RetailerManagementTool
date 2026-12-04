@@ -121,3 +121,22 @@ describe('who the app says is signed in', () => {
     expect(quienEntro(null)).toBeNull();
   });
 });
+
+// His ruling of 2026-12-04 (`10.5b-vi-c`'s pass): *Cerrar sesión* closes THIS PHONE ONLY. One account runs the three
+// apps on all of a person's phones, and the library's default sign-out (`global`) ended every session of it at their
+// next renewal. Read in the three providers, since one login is shared: every call says `scope: 'local'`.
+describe('Cerrar sesión closes this phone only, in the three apps', () => {
+  const calls = (source: string) =>
+    source
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('//'))
+      .join('\n')
+      .match(/auth\.signOut\([^)]*\)/g) ?? [];
+  it.each([
+    ['this app', readFileSync(new URL('../src/auth/AuthProvider.tsx', import.meta.url), 'utf8')],
+    ['the other sibling', readFileSync(new URL('../../cocina/src/auth/AuthProvider.tsx', import.meta.url), 'utf8')],
+    ['Wera Tienda', wera('auth/AuthProvider.tsx')],
+  ])('%s: one sign-out call, scoped to this phone', (_app, source) => {
+    expect(calls(source)).toEqual(["auth.signOut({ scope: 'local' })"]);
+  });
+});
