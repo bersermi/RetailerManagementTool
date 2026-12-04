@@ -62,3 +62,20 @@ describe('what it may ask for', () => {
     expect(camera.recordAudioAndroid).toBe(false);
   });
 });
+
+// `10.5b-vi-d`'s first line, built by `10.5b-vi-c` (2026-12-03): THE LANGUAGE IT DECLARES — SPANISH, AND ONLY
+// SPANISH. Apple's App Store lists an app's languages from the `.lproj` folders in its bundle (Apple's
+// engineers, on its developer forums); with none, it listed Wera Tienda 1.2.0 as English only. Expo writes
+// `es.lproj/InfoPlist.strings` only for a locale with at least one key, so the key is the name under the icon,
+// and it must be the app's own name or the phone would show another. Spanish is also the development region,
+// so nothing in the bundle names English. ⚠️ The system's own words inside the app (Apple's button, a text
+// box's menu) still follow the PHONE's language: measured 2026-12-03 on a Simulator whose first language is
+// English, with this build. Android's store takes its language from the listing; Expo writes an empty
+// `values-b+es/strings.xml` there. Read inside each build before the release builds.
+describe('the language it declares', () => {
+  it('one localization, `es`, carrying only the app’s own name, and Spanish as the development region', () => {
+    expect(Object.keys(app.locales ?? {})).toEqual(['es']);
+    expect(app.locales.es).toEqual({ ios: { CFBundleDisplayName: app.name } });
+    expect(app.ios.infoPlist.CFBundleDevelopmentRegion).toBe('es');
+  });
+});
