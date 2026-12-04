@@ -11,6 +11,13 @@
       "policy": "fingerprint"
     },
     "orientation": "portrait",
+    "locales": {
+      "es": {
+        "ios": {
+          "CFBundleDisplayName": "Wera Cocina"
+        }
+      }
+    },
     "icon": "./assets/images/icon.png",
     "scheme": "mx.wera.cocina",
     "userInterfaceStyle": "light",
@@ -18,7 +25,8 @@
       "bundleIdentifier": "mx.wera.cocina",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "es"
       }
     },
     "android": {

@@ -67,7 +67,7 @@ customer's. Two phones are needed at once for section 4.
 
 | # | Do | Must be seen | Where |
 |---|---|---|---|
-| 1.1 | Open each app for the first time | Its launch screen on the grey, then Wera Cocina's *Vende hasta el último plato* with *Crear cuenta* and *Ya tengo cuenta*, or the neighbours' *Tu cuenta* with *La comida del día de tu colonia, a mejor precio* | A i T |
+| 1.1 | Open each app for the first time | Its launch screen on the grey, then Wera Cocina's *Vende hasta el último plato* with *Crear cuenta* and *Ya tengo cuenta*, or the neighbours' *Tu cuenta* with *Descubre los sabores, a mejor precio* (his launch words of 2026-12-02) | A i T |
 | 1.2 | **Close the app fully and open it again, 20 times; open a screen from a link, 20 times** (`mx.wera.cocina://numeros`, with *Así funciona* not closed) | **Every block is there every time.** On Android, count the dark pixels in the first block: a screen reading can miss what is invisible. A single blank start is a failure. Ten clean starts prove nothing: the fault of 2026-11-30 was about 1 in 25 | A T |
 | 1.3 | Tap *Aviso de privacidad*, then go back | The page at tu-wera.com opens, and everything already typed is still there | A i T |
 
@@ -77,7 +77,7 @@ customer's. Two phones are needed at once for section 4.
 
 | # | Do | Must be seen | Where |
 |---|---|---|---|
-| 2.1 | *Crear cuenta* with everything empty; then with 5 characters in the password; then without accepting the notice | One refusal at a time: *Escribe tu correo.*, *La contraseña necesita al menos 6 letras o números.*, *Para crear tu cuenta, acepta el Aviso de privacidad.* | A i T |
+| 2.1 | *Crear cuenta* with everything empty; then with 5 characters in the password; then with no name; then without accepting the notice | One refusal at a time: *Escribe tu correo.*, *La contraseña necesita al menos 6 letras o números.*, *Escribe tu nombre.*, *Para crear tu cuenta, acepta el Aviso de privacidad.* | A i T |
 | 2.2 | Complete it | *¿Qué quieres hacer?*, with *Registrar mi cocina*, *Unirme a una cocina*, *Cerrar sesión* and *Eliminar mi cuenta*. From `10.5b-vi-a`, also the line about the *Términos de uso* and the *Aviso de privacidad*, and both links open | A i T |
 | 2.3 | Sign out. Sign in with the wrong password, then with the right one | *El correo o la contraseña no son correctos.*, then the app | A i T |
 | 2.4 | *Continuar con Google*, then *Continuar con Apple* (iPhone), each with a new account and again with the same one | The second time it enters the same account. Closing the sheet says nothing is wrong | T |
@@ -104,7 +104,7 @@ customer's. Two phones are needed at once for section 4.
 | 2.15 | *Tomar foto*, and refuse the camera | *Wera Cocina no tiene permiso para usar la cámara…*, and the dish can still be published | T |
 | 2.16 | Publish again with *Deshacer* pressed within 8 seconds | *Listo: ya no está en Wera.*, and no neighbour sees it | A i T |
 | 2.17 | A *Bolsa sorpresa*; *Otro platillo*; − and + on *Tus ofertas*; *Repetir*; *Ya se terminó* | The bag is always *para llevar*. − never goes below what is reserved. A repeated offer takes today's hours | A i T |
-| 2.18 | *Recordatorio diario*, in *Mi cocina* or when the app asks (from her third offer): choose the next half hour and wait | *¿Qué ofreces hoy?* arrives at that time, on the days it says. Touching it opens *Publicar una oferta*. Her phone sends it by itself, so it also arrives on a day she has already published | A i T |
+| 2.18 | *Recordatorio diario*, in *Mi cocina* or when the app asks (from her third offer, once a weekday has two of her offers in the last weeks): choose an hour and wait. The sheet offers only the four half hours around her habit (*Sueles publicar hacia las …*), so the wait is short only when her habit is near the time of the test | *¿Qué ofreces hoy?* arrives at that time, on the days it says. Touching it opens *Publicar una oferta*. Her phone sends it by itself, so it also arrives on a day she has already published | A i T |
 
 ### Reservations and the handover
 

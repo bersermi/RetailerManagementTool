@@ -11,6 +11,13 @@
       "policy": "fingerprint"
     },
     "orientation": "portrait",
+    "locales": {
+      "es": {
+        "ios": {
+          "CFBundleDisplayName": "Wera"
+        }
+      }
+    },
     "icon": "../app/assets/images/icon.png",
     "scheme": "mx.wera.vecino",
     "userInterfaceStyle": "light",
@@ -22,7 +29,8 @@
         "applinks:tu-wera.com"
       ],
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "es"
       }
     },
     "android": {
