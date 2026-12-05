@@ -878,7 +878,7 @@ after you have tried it.
 | **10.5b-vi-a** | **The words, with your yes** — both new apps' privacy notices, the loyalty card's terms, the terms of use, both stores' privacy answers and Play's forms for both apps | ✅ **Done 3 December, with your yes of 2 December** (your notes on the launch-words page, then *«Procede con todo»*). The pages are live on tu-wera.com, dated 2 December; the terms now give your WhatsApp too, filled in from the repository's secrets as on your own page. The in-app words ship with the release builds. **Yours still:** delete the old copy (`~/RetailerToolDev/wera-backups/2026-10-13`), send Play's signing SHA-256 for Wera, and paste both stores' answers (*Before Wera Cocina reaches your testers*) |
 | **10.5b-vi-b** | **The listings** — the texts for both stores (the App Store's are new for both apps), the reviewers' accounts and notes, Play's release notes; the pictures in a frame with one short line each; a 15–30 second video per app; the feature graphics redrawn in the new look; ~~Apple's featuring nomination~~ (not at the launch: your word of 3 December — it comes back when kitchens cover several colonias) | ✅ **Done 3 December** — the texts, frames and feature graphics (your look, pull request 707, your words of 2 December applied); **the reviewers' demo kitchen on the live app**: *Cocina Demo* in Ciudad Universitaria, postal code 04510, which publishes a dish at every hour by itself until 22 December (*The dates*); the reviewers' two accounts, their passwords in your Mac's Keychain (*Wera revisión — …*) and given in chat; both stores' review notes and Google's sign-in notes complete; Play's release notes written. **Yours:** (1) one command, once — `! bash docs/runbooks/set-cocina-demo-secrets.sh` — so the daily dish can sign in; (2) **the videos**: none for the launch, recommended — the plan's decisions block, your call; (3) pasting everything, with the guide page https://claude.ai/artifact/XjDAxodTrG172suFccMpjC (the files to upload in `~/RetailerToolDev/fichas-tiendas-2026-12/`): the App Store's pages now, Google Play's saved now and sent with the release builds, and Wera Tienda's Play description and graphic and App Store promotional text now. After the launch: a listing per campaign for your QR codes, A/B tests, Apple's events |
 | **10.5b-vi-c** | **The test script, and a session runs it** — every screen of both apps, iPhone and Android, normal and *Letra grande*, with and without signal, and the two apps together; what Apple's reviewer sees from outside Mexico; and a short list in Spanish for your twelve | ✅ **Done 4 December** — the script is `docs/runbooks/qa-cocina-y-vecinos.md`, and at its end the list in Spanish for your twelve, **to send once the store version is in the closed test**. A session ran all of it on the Android emulator and the iPhone Simulator, finished on 4 December. **No blocking bug:** reservations, stamps, rewards and accounts held — deleting a kitchen and deleting a neighbour's account included — and both review notes worked word for word. **For after the launch:** at the iPhone's two largest text sizes (the last two of *Tamaños más grandes*) the neighbours' *Cerca* shows no dish, and at the very largest Wera Cocina's headers cover most of the screen; the cure is capping how large the headers grow. **Your read of 5 December:** `proximamente` is off on the live database, so Wera Cocina's review note no longer mentions *Tu menú · Próximamente* or the line at the foot of *Hoy*, which show only while it is on. **Your answer of 4 December:** *Cerrar sesión* now closes only that phone, in the three apps — in both new apps' release builds, and in Wera Tienda with your next update (*What is on your phone*) |
-| **10.5b-vi-d** | **The freeze and the release builds** — both apps built once, from the same code, for both stores: your twelve get them on the closed tests, and both go to Apple's review at once, set to *release manually*, so a refusal comes early and an approval releases nothing | ✅ **Both new apps now tell Apple they are in Spanish** (4 December: checked inside a build of each; Apple's line on each listing is read after the upload). **By 5 December at the latest** (your word of 4 December; 6 December before it, and 3 December until your word of the 3rd). ⚠️ **This is where the next piece of work is** — your word of 5 December cleared the seven questions that named it: no videos at the launch; campaigns, the yes sheet and the kitchens' promotions off, turned on after it (`10.5c-iv`); the services' messages as built. **Yours:** your Apple sign-in for each app's first upload; then you on your iPhone and your Android, and the third iPhone's tester, run the script against the live database. A blocking bug means a new build, tested again, which replaces the one in Apple's review — **what is released is what passed**. No update reaches the new apps before the launch |
+| **10.5b-vi-d** | **The freeze and the release builds** — both apps built once, from the same code, for both stores: your twelve get them on the closed tests, and both go to Apple's review at once, set to *release manually*, so a refusal comes early and an approval releases nothing | ⏳ **Begun 5 December, evening: the code is frozen at `4b923f6`.** Wera Cocina is built for both stores and checked inside: version 6 for Google; build 5, already in App Store Connect from your command; and its twin for the third iPhone. The neighbours' app's twin is built and checked too. ⛔ **The neighbours' two store builds came out without the database's address.** Three values are missing from Expo's *production* settings for that app, so those builds would open and reach nothing. One command of yours copies the values, then come two new builds (*The freeze — your steps*). After that, both closed tests and both Apple submissions are yours. ✅ **Both new apps now tell Apple they are in Spanish** (4 December: checked inside a build of each; Apple's line on each listing is read after the upload). **By 5 December at the latest** (your word of 4 December; 6 December before it, and 3 December until your word of the 3rd). ⚠️ **This is where the next piece of work is** — your word of 5 December cleared the seven questions that named it: no videos at the launch; campaigns, the yes sheet and the kitchens' promotions off, turned on after it (`10.5c-iv`); the services' messages as built. **Yours:** your Apple sign-in for each app's first upload; then you on your iPhone and your Android, and the third iPhone's tester, run the script against the live database. A blocking bug means a new build, tested again, which replaces the one in Apple's review — **what is released is what passed**. No update reaches the new apps before the launch |
 | **10.5b-vi-e** | **The launch** — both new apps public in both stores | **12 December:** you apply for production for both apps. On Google's yes you promote the tested release — no new build, as Wera Tienda on 11 November — and press Apple's release the same day. **15 December at the latest**: an Apple approval waits for Google until then; on the 15th whatever is approved goes out, and the other the day it is approved. It also waits for `10.5b-vi-f`, below |
 | **10.5b-vi-f** | **What you do when a neighbour disagrees with their score** — the steps the new notice promises: look at what counted, fix a mistake, withdraw a yes, and say truthfully what can't be changed | **After `10.5b-vi-a` is merged, before the launch** — a small one. It is tried on a test copy; on the live database every change is yours to run |
 | **10.5d-i** | **The location sentences in the release builds** — the line each new app shows when it asks for location, and Wera Cocina able to ask at all. Nothing asks at the launch | ✅ **Done 3 December** — Wera Cocina's sentence is *«Wera Cocina usa tu ubicación solo mientras tienes la app abierta, para ubicar tu cocina.»*; Wera's stays as it is, without promotions, since they launch switched off (your yes of 2 December) |
@@ -924,7 +924,8 @@ Program and Play Console — both opened 1 October), `5R-b` (cloud builds and fi
 | **1 December** | ✅ **No longer needed** — Wera Tienda 1.2's iPhone version was built on this Mac on 23 November, after your `brew install fastlane`: 1.2.0 (6), from the newest version, so it carries the new Costos and walkthrough. It has been in App Store Connect since that evening; what is left is the App Store's half (*Wera Tienda 1.2 in both stores*) | Every iPhone on 1.1 — yours included — takes no fix over the air until 1.2 is on it, and the App Store keeps the name *Wera: tu tienda* |
 | **2 December** | **Your yes on the new apps' words, and your analyst's six answers** — the privacy notices, the card's terms, the terms of use and the stores' privacy answers (`10.5b-vi-a`), shown to you on one page; and your analyst's questions on the notifications | ✅ **Your yes came on 2 December** and the pages went live on the 3rd. Your analyst's answers didn't come, so the builds carry the settings as built, at each recommendation, with promotions and the yes sheet off — turning one on later takes a new store version |
 | **4 December** | ✅ **Done 3 December** — a session read the live project: 26 photos (22 of kitchens, 4 of Merma), none of a business that no longer exists, none unused. Nothing to delete. Next: 3 January | — |
-| **5 December** | **The freeze** (Saturday, your word of 4 December — moved from 6 December, which the plan had called a Saturday; and from 3 December by your word that day) — both new apps' release builds made, checked, on your twelve testers' closed tests and in TestFlight, and sent to Apple's review set to release manually (`10.5b-vi-d`). At the latest: earlier if the rows before it are done | Apple reviews a brand-new app from nothing and may refuse it; a build sent later leaves no room for a second review before 15 December |
+| **5 December** | ⏳ **Not done on 5 December.** The code is frozen. Wera Cocina is built, checked and in App Store Connect. The neighbours' store builds need your command and two new builds first. Then both apps go to the closed tests and to Apple's review (*The freeze — your steps*, and 6 December below). As written before: **The freeze** (Saturday, your word of 4 December — moved from 6 December, which the plan had called a Saturday; and from 3 December by your word that day) — both new apps' release builds made, checked, on your twelve testers' closed tests and in TestFlight, and sent to Apple's review set to release manually (`10.5b-vi-d`). At the latest: earlier if the rows before it are done | Apple reviews a brand-new app from nothing and may refuse it; a build sent later leaves no room for a second review before 15 December |
+| **6 December** | **The rest of the freeze:** the neighbours' three values and its two builds (your Terminal), checked inside by a session. Then both new apps go on your twelve testers' closed tests and to Apple's review, set to release manually (*The freeze — your steps*) | Each day late comes off the margin before 8 December: Apple reviews a brand-new app from nothing and may refuse it |
 | **8 December** | **The build that passed your phones is the one in Apple's review, or approved, for both new apps** — tell a session what App Store Connect says. If Apple refused, paste its words: a session answers them the same day | Apple says most reviews take under 48 hours, and not always; a build sent after this may not be approved by 15 December |
 | **12 December** | **Google's 14 days end for Wera Cocina and Wera (the neighbours' app)** — Play Console → each app → *Dashboard*: tell a session whether *Apply for production* says the 14 days are met. **Keep all twelve in until you apply**: Google counts the last 14 days. You apply that day (`10.5b-vi-e`): the store versions reach your testers by 3 December (`10.5b-vi-d`), and Google's form asks how they used the app | A tester who leaves restarts that app's 14 days from whoever replaces them, and the release waits on Google |
 | **15 December** | **The launch** — Wera Cocina and Wera (the neighbours' app) public in both stores (`10.5b-vi-e`). The same day in both stores if Google has answered; if not, the iPhone apps go out that day and Android the day Google approves | It is your date. An approved app nobody releases is a launch that did not happen |
@@ -2117,6 +2118,72 @@ projects are `@wera-app/cocina` and `@wera-app/itacate`.
     Wera. If Play asks for twelve testers again for each app — Google does not say, and creating
     the first one shows it — the same people can join each, and each app's 14 days start when
     they do. Tell a session the day the twelfth joins each one: that date goes into the plan.
+
+---
+
+## The freeze — your steps (5 December)
+
+⏳ **Since 5 December, evening (`10.5b-vi-d`).** Both new apps' code is frozen at `4b923f6`. From now on, nothing reaches them except the fix for a blocking bug.
+
+**Wera Cocina is ready.** A session built it for both stores and checked each file inside: version 6 for Google, build 5 for Apple (already in App Store Connect, from your command), and a twin for the third iPhone.
+
+**The neighbours' app needs step 1 first.** Expo's *production* settings for that app lack three values that its *preview* settings (the test builds) have: the database's address, its public key and the support WhatsApp. So the two store builds made today would open and reach nothing.
+
+A session tried to copy the values and was refused by its own permission check, so the copy is yours. Steps 2 and 3 for Wera Cocina can be done today, before step 1.
+
+**1. The neighbours' app: three values, then two builds.** In Terminal.app, run this. It copies the three values without printing them:
+
+```
+cd /private/tmp/claude-501/s/151850200625/scratchpad/wt/itacate
+npx eas-cli@27.11.0 env:list --environment preview --include-sensitive --format short | grep '^EXPO_PUBLIC_' | while IFS='=' read -r n v; do vis=plaintext; [ "$n" = EXPO_PUBLIC_SUPPORT_WHATSAPP ] && vis=sensitive; npx eas-cli@27.11.0 env:create --environment production --name "$n" --value "$v" --visibility "$vis" --scope project --type string --non-interactive < /dev/null; done
+npx eas-cli@27.11.0 env:list --environment production --format short
+```
+
+The last line must list six names, three of them starting with `EXPO_PUBLIC_`. Then make the two builds:
+
+```
+npx eas-cli@27.11.0 build --platform android --profile production --non-interactive --no-wait
+npx eas-cli@27.11.0 build --platform ios --profile production --auto-submit
+```
+
+The second build asks for your Apple sign-in, as today, and puts build 4 in App Store Connect when it finishes. Then tell a session: it checks both files inside before either goes to Google or Apple.
+
+⚠️ **Build 3 of the neighbours' app, in App Store Connect since today, has no server: never choose it.**
+
+⚠️ The folder above is a session's working copy. If it is gone (a restart can clear it), ask a session for a fresh one at `4b923f6`.
+
+**2. Google Play: each app's closed test.** Your twelve testers get the real app here, after Google reviews the release.
+
+- **First, if it is not done yet:** for both apps, paste *App content* from [`store/cocina-itacate.md`](../store/cocina-itacate.md) section 4 (*Data safety*, *App access*, *Content rating*).
+- **Wera Cocina:** Play Console → **Wera Cocina** → *Test and release* → *Testing* → **Closed testing** → your testers' track → **Create new release**.
+  - Upload `~/RetailerToolDev/wera-builds/cocina-1.0.0-6-produccion-google.aab`.
+  - *Release notes*: paste *Wera Cocina — Release notes* from section 6, *The release builds*.
+  - *Next* → *Save and publish*.
+- **The neighbours' app** (*Wera* in Play Console, *Itacate* before): the same, with the file a session names after step 1 (version 5) and *Wera — Release notes*. **Never upload** `itacate-1.0.0-4-produccion-google-SIN-SERVIDOR.aab`.
+
+**3. App Store Connect: each app sent for Apple's review.**
+
+- **Wera Cocina:** App Store Connect → *Apps* → **Wera Cocina** → the iOS version *1.0*.
+  1. Under *Build*, choose **1.0.0 (5)**. If Apple is still processing it, it appears a few minutes later.
+  2. Check the page against [`store/cocina-itacate-app-store.md`](../store/cocina-itacate-app-store.md): §2 the listing, §4 the age rating, §5 *App Review Information* (the demo account and the notes). Then check *App Privacy* against `store/cocina-itacate.md` §7.
+  3. Under *Version Release*, choose ***Manually release this version***.
+  4. *Save* → **Add for Review** → **Submit to App Review**.
+- **The neighbours' app:** the same with **1.0.0 (4)** after step 1, using §3 and §8 instead. **Never build 3.**
+
+An approval releases nothing. The launch is yours, on 15 December.
+
+**4. The third iPhone.** Send your tester the two twins, made from the same code as the store builds:
+
+- Wera Cocina: https://expo.dev/accounts/wera-app/projects/cocina/builds/dcde3336-6d80-46cc-8d8b-aa16ef39070c
+- The neighbours' app: https://expo.dev/accounts/wera-app/projects/itacate/builds/0daddceb-566e-4c95-8c5f-549519b97d41
+
+Both work, and both expire on 19 December.
+
+**5. The pass on real phones.** You on your iPhone and your Android, your tester on theirs, run `10.5b-vi-c`'s script against the live database with your own test accounts.
+
+- **Your Android** gets the store version from the closed test once Google approves it.
+- **Your iPhone** gets it from TestFlight or from the twins.
+- **A blocking bug** means a new build of that app, checked again, which replaces the one in Apple's review. **What is released is what passed.**
 
 ---
 
