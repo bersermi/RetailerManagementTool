@@ -246,7 +246,7 @@ SIGN IN: on the first screen tap "Ya tengo cuenta", then type the email and pass
 WHAT TO TRY
 - "Hoy" > "Publicar una oferta": name a dish, its price, its usual price, how many, and the pickup hours.
 - "Apartados": reservations appear here when a neighbour reserves in Wera. To hand one over, tap "Entregar un apartado" and type its 3-digit code, or scan its QR. To make a reservation, use Wera with its own demo account (Apple ID 6837963460) and the postal code 04510.
-- "Mi cocina": the kitchen's page, payment methods, and who works there. "Lo que usas" adds the loyalty card and the kitchen's numbers. "Tu menú" there is marked "Próximamente": a feature we have not built, shown so kitchens can tell us whether they want it ("Me interesa"). At the bottom of "Hoy", the owner may also see a line to write to us about how they would use it. Nothing else opens.
+- "Mi cocina": the kitchen's page, payment methods, and who works there. "Lo que usas" adds the loyalty card and the kitchen's numbers.
 
 USER CONTENT: a kitchen's page, photos and dishes are shown to neighbours in Wera. A new account accepts our terms of use (https://tu-wera.com/terminos/cocina-e-itacate/) before its kitchen publishes; they forbid offensive or illegal content. Neighbours' ratings of the kitchen appear in "Mi cocina" > "Tus calificaciones", each with "Reportar". Users never message each other. Any report also reaches us at ayuda@tu-wera.com; a person reviews each one within 3 business days and may remove the content, stop showing a kitchen, or suspend the account.
 
