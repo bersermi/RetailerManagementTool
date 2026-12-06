@@ -28,7 +28,11 @@ password=$(security find-generic-password -s "$item" -w 2>/dev/null || true)
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-( umask 077; cd "$root/cocina" && npx --yes eas-cli env:list production --format short --include-sensitive > "$scratch/env.txt" 2>/dev/null )
+# ⚠️ Its error is hidden (it can echo values), so a failure must say so itself: on 2026-12-06 it
+# ended silently, with nothing set, in a worktree without installs (EAS reads cocina's config
+# through expo-router's plugin, which needs node_modules).
+( umask 077; cd "$root/cocina" && npx --yes eas-cli env:list production --format short --include-sensitive > "$scratch/env.txt" 2>/dev/null ) \
+  || { echo "FAIL: EAS did not answer for Wera Cocina. Run this from a checkout with its installs (npm ci at the root)"; exit 1; }
 url=$(sed -n 's/^EXPO_PUBLIC_SUPABASE_URL=//p' "$scratch/env.txt")
 key=$(sed -n 's/^EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=//p' "$scratch/env.txt")
 [[ "$url" == https://*.supabase.co && -n "$key" ]] || { echo "FAIL: Wera Cocina's production values were not read from EAS"; exit 1; }
