@@ -83,7 +83,7 @@
           "locationWhenInUsePermission": "Wera usa tu ubicación solo mientras tienes la app abierta, para mostrarte lo que hay cerca de ti.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false,
+          "motionUsagePermission": "Wera no usa los datos de movimiento de tu teléfono.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false

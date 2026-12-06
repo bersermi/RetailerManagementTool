@@ -60,6 +60,12 @@ import { afterAll, describe, expect, it } from 'vitest';
 // (`app.json`'s `locales` and `CFBundleDevelopmentRegion`, held by `identity.test.ts`) — Android `1ec51d3b` →
 // `4971453d`, the iPhone `265a35bf` → `41f34643`, computed on this Mac from a tree with no `ios/` or `android/`
 // folder (`main`'s `app.json` in the same tree still gave `11.11-ii`'s two). The same reason strands nothing.
+//
+// ⚠️⚠️ `10.5b-vi-d` (2026-12-06) MOVED BOTH A FOURTH TIME: Apple refused the iPhone release build for lacking
+// `NSMotionUsageDescription` (ITMS-90683 — `ExpoLocation` links `CMMotionActivityManager`), so `app.json`'s
+// `motionUsagePermission` became the sentence. The whole config is hashed, so Android moved too: `4971453d` →
+// `7637f9dc`, the iPhone `41f34643` → `a238b6f0`, computed on this Mac. Strands nothing: the release builds of
+// `4b923f6` (Android 5, iPhone 4) never reached a store, and the four store builds are made again from the fix.
 // ============================================================================
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -68,21 +74,21 @@ const STAND_IN_KEY = 'clave-de-prueba-10-2a';
 const STAND_IN_IOS_KEY = 'clave-de-prueba-10-5-iv-a-i';
 
 /**
- * ⚠️ `10.5b-vi-c`: the runtime its names, its grey launch screen and its Spanish give, which no build carries yet — the
- * release build's (`10.5b-vi-d`). Before it, `11.11-ii`'s `1ec51d3b…` (its names and its grey, no build); before that, `13.2`'s `f37239fe…` (its names, no build); before that, build
+ * ⚠️ `10.5b-vi-d` (2026-12-06): the runtime with Apple's motion sentence — the release builds' after Apple refused the
+ * first iPhone build. Before it, `10.5b-vi-c`'s `4971453d…` (its Spanish; the never-shipped builds of `4b923f6`); before that, `11.11-ii`'s `1ec51d3b…` (its names and its grey, no build); before that, `13.2`'s `f37239fe…` (its names, no build); before that, build
  * `d56bd2cc`'s `09c70ded…`, Itacate's Android test build of `10.9c` — computed on this Mac and by EAS for the
  * build, the same (2026-11-18); and before that, `2b638d21`'s `4de35b0b…`.
  */
-const RUNTIME_DE_SU_BUILD_ANDROID = '4971453d21629fdfee418c82dea2afc51aadddf2';
+const RUNTIME_DE_SU_BUILD_ANDROID = '7637f9dc1f93284e3d3ccfef6bed5b977ec02c0e';
 
 /**
- * ⚠️ `10.5b-vi-c`: the runtime its names, its grey launch screen and its Spanish give, which no build carries yet — the
- * release build's (`10.5b-vi-d`). Before it, `11.11-ii`'s `265a35bf…` (its names and its grey, no build); before that, `13.2`'s `22388973…` (its names, no build); before that,
+ * ⚠️ `10.5b-vi-d` (2026-12-06): the runtime with Apple's motion sentence — the release builds' after Apple refused the
+ * first iPhone build. Before it, `10.5b-vi-c`'s `41f34643…` (its Spanish; the never-shipped builds of `4b923f6`); before that, `11.11-ii`'s `265a35bf…` (its names and its grey, no build); before that, `13.2`'s `22388973…` (its names, no build); before that,
  * `f3ddd688…`, the runtime of build `de2ae178`, Itacate's iPhone test build of `10.9c` (from `8cf5944`, made by the owner's
  * Terminal on 2026-11-18 — the first try, `ab888164`, stopped at signing: its profile had no Associated Domains,
  * which only an Apple sign-in adds) — read inside it (`EXUpdates.bundle/fingerprint`); and before that, `282cfb7d`'s `a46650e4…`.
  */
-const RUNTIME_DE_SU_BUILD_IOS = '41f346439c9b95bc9ae5a0046cb78b5d001bc347';
+const RUNTIME_DE_SU_BUILD_IOS = 'a238b6f0281ac681b1739591c2c5ae8e271071c4';
 
 function npx(args: string[], withSecrets: boolean): string {
   const env = { ...process.env };
