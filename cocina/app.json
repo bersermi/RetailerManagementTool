@@ -62,7 +62,7 @@
           "locationWhenInUsePermission": "Wera Cocina usa tu ubicación solo mientras tienes la app abierta, para ubicar tu cocina.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false,
+          "motionUsagePermission": "Wera Cocina no usa los datos de movimiento de tu teléfono.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false

@@ -66,14 +66,20 @@ describe('what it may ask for', () => {
     for (const m of ['expo-print', 'expo-sharing']) expect(cocina[m], m).toBe(wera[m]);
   });
 
-  it('`10.5d-i`: location only while the app is open — the owner’s sentence alone, nothing “always”, no background, no motion', () => {
+  it('`10.5d-i`: location only while the app is open — the owner’s sentence alone, nothing “always”, no background, no motion asked — only Apple’s required sentence', () => {
     const [, location] = named('expo-location') as [string, Record<string, unknown>];
     expect(location.locationWhenInUsePermission).toBe(
       'Wera Cocina usa tu ubicación solo mientras tienes la app abierta, para ubicar tu cocina.',
     );
     expect(location.locationAlwaysAndWhenInUsePermission).toBe(false);
     expect(location.locationAlwaysPermission).toBe(false);
-    expect(location.motionUsagePermission).toBe(false);
+    // ⚠️ `10.5b-vi-d` (2026-12-06): Apple refused build 5 for lacking this sentence (ITMS-90683) —
+    // `ExpoLocation` links `CMMotionActivityManager`. The app never asks for motion; the sentence
+    // says so, and the neighbours' app carries the same words with its own name.
+    expect(location.motionUsagePermission).toBe('Wera Cocina no usa los datos de movimiento de tu teléfono.');
+    const itacate = JSON.parse(readFileSync(new URL('../../itacate/app.json', import.meta.url), 'utf8')).expo;
+    const theirs = (itacate.plugins as unknown[]).find((p) => Array.isArray(p) && p[0] === 'expo-location') as [string, Record<string, unknown>];
+    expect(theirs[1].motionUsagePermission).toBe('Wera no usa los datos de movimiento de tu teléfono.');
     expect(location.isIosBackgroundLocationEnabled).toBe(false);
     expect(location.isAndroidBackgroundLocationEnabled).toBe(false);
     expect(location.isAndroidForegroundServiceEnabled).toBe(false);
