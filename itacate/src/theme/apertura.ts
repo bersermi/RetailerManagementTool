@@ -29,17 +29,16 @@ export const MARK_UNITS = 512;
 export const ICON_VIEW_UNITS = 652;
 
 /**
- * ⚠️ THE COW'S COLOUR ON THE SPLASH — and so on the opening's first frame. Every build of
- * this app until the one after 1.0.0 draws Wera Tienda's splash picture (`app.json`:
- * `../app/assets/images/splash-icon.png`), the cow in Wera's rust; a splash is native, so
- * an update cannot change it. The opening those builds receive over the air therefore
- * starts on the rust cow, and she turns cream as the blue square grows — never a jump
- * from the splash's rust to a blue she was not. A build with this app's own splash
- * changes this colour in the same commit, and that commit is a new runtime, so no update
- * ever carries one colour to a build with the other. `test/primera.test.ts` reads it off
- * the picture `app.json` names.
+ * ⚠️ THE COW'S COLOUR ON THE SPLASH — and so on the opening's first frame. Since 1.0.1 the
+ * splash draws this app's own picture (`app.json`: `./assets/images/splash-icon.png`, drawn by
+ * `store/cocina-itacate/render.sh itacate-splash`), the cow in the neighbours' blue, as Wera
+ * Cocina's draws hers in its green. Every build of 1.0.0 drew Wera Tienda's rust cow, and a
+ * splash is native, so the opening those builds received over the air started on rust
+ * (`#B5561F`); this colour changed with the picture, in one commit, and that commit is a new
+ * runtime — so no update ever carries one colour to a build with the other.
+ * `test/primera.test.ts` reads it off the picture `app.json` names.
  */
-export const VACA_DEL_SPLASH = '#B5561F';
+export const VACA_DEL_SPLASH = '#24476B';
 
 /** The cow's whole box, in points, on the splash's frame. */
 export const COW_BOX = (SPLASH_IMAGE_WIDTH * MARK_UNITS) / SPLASH_VIEW_UNITS;

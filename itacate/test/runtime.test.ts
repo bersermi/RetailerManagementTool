@@ -66,6 +66,16 @@ import { afterAll, describe, expect, it } from 'vitest';
 // `motionUsagePermission` became the sentence. The whole config is hashed, so Android moved too: `4971453d` →
 // `7637f9dc`, the iPhone `41f34643` → `a238b6f0`, computed on this Mac. Strands nothing: the release builds of
 // `4b923f6` (Android 5, iPhone 4) never reached a store, and the four store builds are made again from the fix.
+//
+// ⚠️⚠️ 1.0.1 (2026-12-07, the owner's word: *"the cow is orange, not blue … shipped for the store out of the box"*)
+// MOVED BOTH A FIFTH TIME: the splash's picture became this app's own blue cow (`assets/images/splash-icon.png`,
+// `render.sh itacate-splash`) instead of Wera Tienda's rust one, and the top-level icon — Android's below 8 — this
+// app's own too. Android `7637f9dc` → `4c9e3958`, the iPhone `a238b6f0` → `bc18dbbc`, computed on this Mac from a
+// tree with no `ios/` or `android/` folder (the version, 1.0.0 → 1.0.1, is not hashed: `SourceSkips.ExpoConfigVersions`).
+// ⚠️ THIS ONE STRANDS: the 1.0.0 builds are in people's hands (the App Store since 2026-12-07), and an update
+// published from here on reaches 1.0.1 only. 1.0.0 got the opening over the air first, from the tree before this
+// change (its rust first frame, `VACA_DEL_SPLASH`); after it, a phone on 1.0.0 gets nothing more until the store
+// updates it to 1.0.1.
 // ============================================================================
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -74,21 +84,23 @@ const STAND_IN_KEY = 'clave-de-prueba-10-2a';
 const STAND_IN_IOS_KEY = 'clave-de-prueba-10-5-iv-a-i';
 
 /**
+ * ⚠️ 1.0.1 (2026-12-07): the blue splash and this app's top-level icon. Before it, 1.0.0's `7637f9dc…`, below.
  * ⚠️ `10.5b-vi-d` (2026-12-06): the runtime with Apple's motion sentence — the release builds' after Apple refused the
  * first iPhone build. Before it, `10.5b-vi-c`'s `4971453d…` (its Spanish; the never-shipped builds of `4b923f6`); before that, `11.11-ii`'s `1ec51d3b…` (its names and its grey, no build); before that, `13.2`'s `f37239fe…` (its names, no build); before that, build
  * `d56bd2cc`'s `09c70ded…`, Itacate's Android test build of `10.9c` — computed on this Mac and by EAS for the
  * build, the same (2026-11-18); and before that, `2b638d21`'s `4de35b0b…`.
  */
-const RUNTIME_DE_SU_BUILD_ANDROID = '7637f9dc1f93284e3d3ccfef6bed5b977ec02c0e';
+const RUNTIME_DE_SU_BUILD_ANDROID = '4c9e3958f5bd835fe722b65cbc19426e714fbba4';
 
 /**
+ * ⚠️ 1.0.1 (2026-12-07): the blue splash and this app's top-level icon. Before it, 1.0.0's `a238b6f0…`, below.
  * ⚠️ `10.5b-vi-d` (2026-12-06): the runtime with Apple's motion sentence — the release builds' after Apple refused the
  * first iPhone build. Before it, `10.5b-vi-c`'s `41f34643…` (its Spanish; the never-shipped builds of `4b923f6`); before that, `11.11-ii`'s `265a35bf…` (its names and its grey, no build); before that, `13.2`'s `22388973…` (its names, no build); before that,
  * `f3ddd688…`, the runtime of build `de2ae178`, Itacate's iPhone test build of `10.9c` (from `8cf5944`, made by the owner's
  * Terminal on 2026-11-18 — the first try, `ab888164`, stopped at signing: its profile had no Associated Domains,
  * which only an Apple sign-in adds) — read inside it (`EXUpdates.bundle/fingerprint`); and before that, `282cfb7d`'s `a46650e4…`.
  */
-const RUNTIME_DE_SU_BUILD_IOS = 'a238b6f0281ac681b1739591c2c5ae8e271071c4';
+const RUNTIME_DE_SU_BUILD_IOS = 'bc18dbbc862f6c26e02fbef2c70f87703c842f25';
 
 function npx(args: string[], withSecrets: boolean): string {
   const env = { ...process.env };
@@ -149,22 +161,29 @@ describe('the runtime ignores the two keys and google-services.json', () => {
   }, 240_000);
 });
 
-describe('the iPhone’s icon is its own, and hashed for the iPhone alone (`10.5-iv-b-i`)', () => {
-  it('is `ios.icon`, and the top-level icon — Android’s below 8 — stays Wera’s', () => {
+describe('the icon and the splash are this app’s own, and hashed (`10.5-iv-b-i`; 1.0.1)', () => {
+  // ⚠️ Until 1.0.1 the top-level icon — Android's below 8 — stayed Wera Tienda's, so Android's runtime did not
+  // read this app's icon (`10.5-iv-b-i`). The 1.0.1 builds move both runtimes for the blue splash (the owner's
+  // word of 2026-12-07), so the top-level icon became this app's own in the same change.
+  it('`ios.icon` and the top-level icon are this app’s file, and so is the splash’s picture', () => {
     const app = JSON.parse(readFileSync(join(ROOT, 'app.json'), 'utf8')).expo;
     expect(app.ios.icon).toBe('./assets/images/icon.png');
-    expect(app.icon).toBe('../app/assets/images/icon.png');
+    expect(app.icon).toBe('./assets/images/icon.png');
+    const splash = (app.plugins as unknown[]).find((p): p is [string, { image: string }] => Array.isArray(p) && p[0] === 'expo-splash-screen');
+    expect(splash?.[1].image).toBe('./assets/images/splash-icon.png');
   });
 
-  // ⚠️ Its key and its path are taken out of the config's text before hashing — that the
-  // Android runtime above is still the field build's, with both in the config, is the proof
-  // (the fingerprint's debug listing shows the text BEFORE `fileHookTransform`).
-  it('the iPhone’s runtime reads the icon’s file, Android’s does not', async () => {
+  // ⚠️ The iPhone icon's key is still taken out of the config's text before hashing; its file is hashed — and,
+  // since 1.0.1, the top-level icon's (the same file) and the splash's for both platforms.
+  it('both runtimes read the icon’s file and the splash’s', async () => {
     const files = async (platform: 'ios' | 'android') => {
       const print = await createFingerprintAsync(ROOT, { platforms: [platform], debug: true });
       return (print.sources as { filePath?: string }[]).map((source) => source.filePath).filter(Boolean);
     };
-    expect(await files('ios')).toContain('assets/images/icon.png');
-    expect(await files('android')).not.toContain('assets/images/icon.png');
+    for (const platform of ['ios', 'android'] as const) {
+      const leidos = await files(platform);
+      expect(leidos, platform).toContain('assets/images/icon.png');
+      expect(leidos, platform).toContain('assets/images/splash-icon.png');
+    }
   }, 120_000);
 });

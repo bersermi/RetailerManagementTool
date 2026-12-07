@@ -6,7 +6,7 @@
       "ios",
       "android"
     ],
-    "version": "1.0.0",
+    "version": "1.0.1",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -18,7 +18,7 @@
         }
       }
     },
-    "icon": "../app/assets/images/icon.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "mx.wera.vecino",
     "userInterfaceStyle": "light",
     "ios": {
@@ -73,7 +73,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#E9E8E3",
-          "image": "../app/assets/images/splash-icon.png",
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
         }
       ],
