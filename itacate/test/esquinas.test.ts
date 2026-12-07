@@ -70,7 +70,8 @@ const CIRCULO = /^(\([^()]+\)|[A-Za-z_.]+)\s*\/\s*2$/;
 
 /** Corners that are neither: each a drawing, not paper. */
 const DIBUJOS: Readonly<Record<string, string>> = {
-
+  // The opening's square — the app's own icon, drawn as Wera's `(auth)/hola.tsx` and Wera Cocina's `@/ui/Apertura` draw theirs.
+  'ui/Apertura.tsx SQUARE_SIDE * SQUARE_CORNER': 'the opening',
 };
 
 /** The object literal around a position: from its unmatched `{` to the `}` that closes it. */

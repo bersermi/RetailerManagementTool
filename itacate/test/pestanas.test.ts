@@ -190,9 +190,10 @@ describe('one staggered entrance per screen, transform and opacity only (ADR-035
   it('Reanimated is drawn by the motion parts alone — and the list sliding over the map (`10.5-iv-b-i`) and *Ya lo tengo*\'s swipe (`10.5b-iii-a`) — their styles opacity and transform only', () => {
     const animators = files.filter((f) => /from 'react-native-reanimated'/.test(f.text)).map((f) => f.name);
     // ⚠️ `11.8-ii`: and the counter's motions (`@/ui/Movimientos`) — the stamp landing and the stub tearing.
-    expect(animators.sort()).toEqual(['ui/Deslizar.tsx', 'ui/Hoja.tsx', 'ui/HojaDeLista.tsx', 'ui/Llega.tsx', 'ui/Movimientos.tsx']);
+    // ⚠️ 2026-12-07: and the opening (`@/ui/Apertura`) — the cow turning into the icon, Wera Cocina's.
+    expect(animators.sort()).toEqual(['ui/Apertura.tsx', 'ui/Deslizar.tsx', 'ui/Hoja.tsx', 'ui/HojaDeLista.tsx', 'ui/Llega.tsx', 'ui/Movimientos.tsx']);
     const estilos = animators.flatMap((name) => [...code(name).matchAll(/useAnimatedStyle\(\(\) => \(\{([\s\S]*?)\}\)\)/g)].map((m) => m[1]));
-    expect(estilos.length).toBe(8);
+    expect(estilos.length).toBe(15);
     // A transform's own members — a move, a size, a turn — are the transform (Wera Cocina's list; the stamp scales and turns).
     const DEL_TRANSFORM = new Set(['translateY', 'translateX', 'scale', 'scaleX', 'scaleY', 'rotate']);
     for (const estilo of estilos) {
@@ -211,6 +212,16 @@ describe('one staggered entrance per screen, transform and opacity only (ADR-035
       expect(text, path).toMatch(/useEffect\(\(\) => \{[\s\S]*?\}, \[\]\);/);
       expect(text, path).toMatch(/reduceMotion: ReduceMotion\.System/);
     }
+  });
+
+  it('the opening starts once its pictures are in, from an effect, and a phone set to reduce motion sees its end', () => {
+    const text = code('ui/Apertura.tsx');
+    expect(text).toMatch(/useEffect\(\(\) => \{\s*if \(!listo \|\| !plays\) return;[\s\S]*?\}, \[listo, plays\]\);/);
+    expect(text).toMatch(/const SISTEMA = ReduceMotion\.System;/);
+    // Every timing and every delay carries it.
+    expect((text.match(/reduceMotion: SISTEMA/g) ?? []).length).toBe(7);
+    expect((text.match(/withDelay\(/g) ?? []).length).toBe(5);
+    expect((text.match(/\),\s*SISTEMA,\s*\);/g) ?? []).length).toBe(5);
   });
 
   it('every screen of the shell arrives — the three tabs, Dónde buscar and the way in', () => {
