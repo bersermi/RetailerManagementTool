@@ -23,9 +23,10 @@ describe('nobody is moved before the stored session has been looked for', () => 
 });
 
 describe('signed out', () => {
-  it('goes to the way in, from anywhere else, and stays there', () => {
-    expect(at(true, false, 'vecino')).toBe('/entrar');
-    expect(at(true, false, null)).toBe('/entrar');
+  // ⚠️ The owner's word of 2026-12-07: the opening first (`(auth)/hola`), as Wera Cocina's.
+  it('goes to the opening, from anywhere else, and stays in the way in — the opening or *Entrar*', () => {
+    expect(at(true, false, 'vecino')).toBe('/hola');
+    expect(at(true, false, null)).toBe('/hola');
     expect(at(true, false, 'auth')).toBeNull();
   });
 });
@@ -41,6 +42,7 @@ describe('signed in — a neighbour, or a shop’s owner or a fonda with her Wer
 describe('the group of a route', () => {
   it('is its first segment’s', () => {
     expect(groupOf(['(auth)', 'entrar'])).toBe('auth');
+    expect(groupOf(['(auth)', 'hola'])).toBe('auth');
     expect(groupOf(['(vecino)'])).toBe('vecino');
     expect(groupOf(['auth', 'callback'])).toBeNull();
     expect(groupOf([])).toBeNull();
@@ -60,9 +62,9 @@ describe('`10.9c`: a kitchen’s page she was sent away from, opened once she is
     expect(paraDespues(['(vecino)', 'cocina', '[id]'], 'abc')).toBeNull();
     expect(paraDespues(['(auth)', 'entrar'], ID)).toBeNull();
   });
-  it('the root layout keeps it as she is sent to *Entrar*, and spends it once she is in', () => {
+  it('the root layout keeps it as she is sent to the way in, and spends it once she is in', () => {
     const raiz = readFileSync(new URL('../src/app/_layout.tsx', import.meta.url), 'utf8').replace(/\s+/g, ' ');
-    expect(raiz).toContain("if (to === '/entrar') despues.current = paraDespues(segments, id);");
+    expect(raiz).toContain("if (to === '/hola') despues.current = paraDespues(segments, id);");
     expect(raiz).toContain("const destino = to === '/' && despues.current !== null ? despues.current : to;");
     expect(raiz).toContain("if (to === '/') despues.current = null;");
   });

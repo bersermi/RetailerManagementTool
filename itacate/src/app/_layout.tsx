@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Stack, router, useGlobalSearchParams, useSegments } from 'expo-router';
+import { Stack, router, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,6 +12,7 @@ import { DistanciasProvider } from '@/lib/DistanciasProvider';
 import { DondeBuscarProvider } from '@/lib/DondeBuscarProvider';
 import { FUENTES } from '@/marca/fuentes';
 import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
+import { holdSplash, releaseSplash } from '@/lib/splash';
 
 // ============================================================================
 // THE ROOT OF ITACATE. Plan tasks `10.2a` (one screen), `10.5-iii-a` (signing
@@ -25,7 +26,13 @@ import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
 // ⚠️ Since `10.5-v-b` inside `DondeBuscarProvider` as well — her pick, her location
 // or a postal code, set on *Tú* and read by *Cerca* — and the tabs are a group of the
 // stack, `(vecino)/(tabs)`, with the pages pushed over them.
+// ⚠️ THE NATIVE SPLASH IS HELD FROM HERE (`@/lib/splash`, Wera's `8g`, Wera Cocina's
+// `10.5-v-d`; the owner's word of 2026-12-07) until the screen behind it is the one she
+// will see — the opening lets it go once its cow is in, `Gate` everywhere else — so a
+// stranger never sees *Cerca* for a frame, nor an empty square.
 // ============================================================================
+holdSplash();
+
 export default function RootLayout() {
   // ⚠️ `10.5-v-b`, WERA'S RULE (`app/src/app/_layout.tsx`, `8g`): THE TITLES' FACE IS
   // LOADED BEFORE ANY SCREEN DRAWS, so no title paints in the system face and jumps —
@@ -65,22 +72,28 @@ export default function RootLayout() {
 // to, and from the Stack's own render is a navigation during a render. ⚠️ NO
 // CHECK CAN SEE THAT IT FIRES (ADR-035 §2.11): the phone is its instrument.
 // ⚠️ `10.9c`: A KITCHEN'S LINK OPENED WHILE SIGNED OUT is remembered as she is sent
-// to *Entrar* (`paraDespues`) and opened, once, when she is in — in memory only.
+// to the way in (`paraDespues`) and opened, once, when she is in — in memory only.
+// ⚠️ WITH NOWHERE TO SEND HER, the screen behind the splash is hers, so it lets go —
+// but the opening's, which lets go once the cow's pictures are in.
 // ============================================================================
 function Gate() {
   const { session, ready } = useAuth();
   const segments = useSegments();
   const { id } = useGlobalSearchParams<{ id?: string }>();
+  const pathname = usePathname();
   const despues = useRef<string | null>(null);
 
   useEffect(() => {
     const to = redirectFor({ ready, hasSession: session !== null, group: groupOf(segments) });
-    if (to === null) return;
-    if (to === '/entrar') despues.current = paraDespues(segments, id);
+    if (to === null) {
+      if (ready && pathname !== '/hola') releaseSplash();
+      return;
+    }
+    if (to === '/hola') despues.current = paraDespues(segments, id);
     const destino = to === '/' && despues.current !== null ? despues.current : to;
     if (to === '/') despues.current = null;
     router.replace(destino as typeof to);
-  }, [ready, session, segments, id]);
+  }, [ready, session, segments, id, pathname]);
 
   return null;
 }

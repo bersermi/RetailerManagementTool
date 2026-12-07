@@ -3,6 +3,7 @@ import {
   AppleAuthenticationButtonStyle,
   AppleAuthenticationButtonType,
 } from 'expo-apple-authentication';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState } from 'react';
 import { Image, Keyboard, Linking, Pressable, Text, TextInput, View } from 'react-native';
@@ -42,8 +43,13 @@ import { Llega } from '@/ui/Llega';
 // contraseña"*, which tells her what to do. A link swaps the halves.
 //
 // ⚠️ `10.5-v-a`: THE APP'S LINE FIRST, ON BOTH HALVES (`ES.lema`, the owner's
-// ruling of 2026-11-05) — where the app first greets her, until a first run
-// gives it a screen of its own.
+// ruling of 2026-11-05) — where the app first greets her, until the first run
+// gave it a screen of its own (the owner's word of 2026-12-07).
+// ⚠️ REACHED FROM THE OPENING (`(auth)/hola`), ON THE HALF SHE PICKED THERE, as
+// Wera Cocina's is (`10.5-v-d`) — *Crear cuenta* on its own, *Ya tengo cuenta*
+// with `cuenta=tengo` on *Entrar*; the link still swaps them — with *Volver* back
+// to it. Where the line was, one sentence: the account is the same in the three
+// apps (the family-shell page's *Tu cuenta*).
 // ⚠️ `10.5-v-b`: ITS TITLE IN NUNITO (`@/ui/Banda`) AND ONE ENTRANCE (`@/ui/Llega`) —
 // the line, then everything under it, 40 ms later; swapping the halves moves nothing.
 // ⚠️ APPLE'S BUTTON IS APPLE'S: its words in the phone's language, its colours,
@@ -59,13 +65,14 @@ import { Llega } from '@/ui/Llega';
 export default function Entrar() {
   const insets = useSafeAreaInsets();
   const { signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple } = useAuth();
+  const { cuenta } = useLocalSearchParams<{ cuenta?: string }>();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // The name's two boxes keep what was typed across a switch of halves.
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [creating, setCreating] = useState(true);
+  const [creating, setCreating] = useState(cuenta !== 'tengo');
   // Unticked until she ticks it.
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -112,7 +119,11 @@ export default function Entrar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      <Banda titulo={creating ? ES.auth.titleSignUp : ES.auth.titleSignIn} antetitulo={ES.nombre} />
+      <Banda
+        titulo={creating ? ES.auth.titleSignUp : ES.auth.titleSignIn}
+        antetitulo={ES.nombre}
+        volver={router.canGoBack() ? { label: ES.hola.volver, onPress: () => !busy && router.back() } : null}
+      />
       <Formulario
         contentContainerStyle={{
           paddingHorizontal: SIZE.space * 2,
@@ -122,7 +133,7 @@ export default function Entrar() {
         }}
       >
         <Llega i={0}>
-          <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.lema}</Text>
+          <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.hola.misma}</Text>
         </Llega>
         <Llega i={1} style={{ gap: SIZE.space }}>
           <Pressable

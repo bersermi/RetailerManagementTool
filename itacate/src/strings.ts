@@ -34,6 +34,22 @@ export const ES = {
   lema: 'Descubre los sabores, a mejor precio',
 
   /**
+   * ⚠️ THE FIRST SCREEN (`(auth)/hola`) — the owner's word of 2026-12-07, *"the animation of
+   * the cow as with Wera Cocina"*: the family-shell page's first run, drawn for both siblings
+   * (ruled 2026-11-05) — the cow's opening, the app's name and its line, and the two ways into
+   * an account. Wera Cocina's words, word for word (`cocina/src/strings.ts`, `10.5-v-d`;
+   * `test/primera.test.ts`): *Crear cuenta* is Wera's word (`auth.signUp`); *Ya tengo cuenta*
+   * opens the way in on *Entrar*; `misma` sits where the way in showed the line until now —
+   * the account is one login across the three apps.
+   */
+  hola: {
+    crear: 'Crear cuenta',
+    tengo: 'Ya tengo cuenta',
+    misma: 'Tu cuenta es la misma en Wera Tienda, Wera Cocina y Wera.',
+    volver: 'Volver',
+  },
+
+  /**
    * ⚠️ `10.5-v-b`: THE TAB BAR — since `10.9d-ii` *Cerca · Mis cocinas · Tú*, the owner's ruling
    * G39 of 2026-11-17 (`@/navigation/pestanas`). *Apartados* is no longer a tab: her reservation is
    * pinned on *Cerca* and on *Mis cocinas*, and its screen opens over the tabs.

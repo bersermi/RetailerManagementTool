@@ -71,12 +71,17 @@ describe('the ruled words, word for word', () => {
     expect(ES.pagina.nadaPorHoy).toBe('Por hoy ya se terminó');
   });
 
-  it('the app’s line is Descubre los sabores, a mejor precio (his ruling of 2026-12-02), and the way in shows it first', () => {
+  // ⚠️ 2026-12-07, the owner's word: the first run gave the line its screen — the opening, under the app's name, as Wera Cocina's.
+  it('the app’s line is Descubre los sabores, a mejor precio (his ruling of 2026-12-02), on the opening under the app’s name', () => {
     expect(ES.lema).toBe('Descubre los sabores, a mejor precio');
+    const opening = code('app/(auth)/hola.tsx');
+    expect(opening).toMatch(/\{ES\.lema\}/);
+    expect(opening.indexOf('{ES.nombre}')).toBeLessThan(opening.indexOf('{ES.lema}'));
+    // And where the way in showed it, first, the one account across the three apps.
     const screen = code('app/(auth)/entrar.tsx');
-    expect(screen).toMatch(/\{ES\.lema\}/);
-    // First: above the providers' buttons.
-    expect(screen.indexOf('{ES.lema}')).toBeLessThan(screen.indexOf('ES.auth.google'));
+    expect(screen).not.toMatch(/\{ES\.lema\}/);
+    expect(screen.indexOf('{ES.hola.misma}')).toBeGreaterThan(-1);
+    expect(screen.indexOf('{ES.hola.misma}')).toBeLessThan(screen.indexOf('ES.auth.google'));
   });
 });
 

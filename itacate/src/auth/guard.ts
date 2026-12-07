@@ -13,13 +13,18 @@
 // lands where any neighbour does. Until the stored session has been LOOKED FOR,
 // nobody is moved: acting on "no session yet" is the bug where a signed-in
 // person is shown *Entrar* every morning.
+//
+// ⚠️ SIGNED OUT, SHE IS SENT TO THE OPENING (`(auth)/hola`) — the owner's word of
+// 2026-12-07, Wera Cocina's first run: the cow, *Wera* and its line, then *Crear
+// cuenta* and *Ya tengo cuenta*, each opening *Entrar* on its half. Both screens are
+// the way in (`(auth)`), so she is left alone on either.
 // ============================================================================
 
 /** The route group a screen lives in. `null` is anything outside the two. */
 export type RouteGroup = 'auth' | 'vecino' | null;
 
 /** Where the app is told to go, or `null` for "stay where you are". */
-export type Redirect = '/entrar' | '/' | null;
+export type Redirect = '/hola' | '/' | null;
 
 export interface GuardState {
   /** Has the stored session been looked for yet? False on every cold start. */
@@ -31,7 +36,7 @@ export interface GuardState {
 /** The route to redirect to, or `null` to stay put. */
 export function redirectFor({ ready, hasSession, group }: GuardState): Redirect {
   if (!ready) return null;
-  if (!hasSession) return group === 'auth' ? null : '/entrar';
+  if (!hasSession) return group === 'auth' ? null : '/hola';
   return group === 'auth' ? '/' : null;
 }
 
@@ -50,7 +55,7 @@ export function groupOf(segments: readonly string[]): RouteGroup {
 /**
  * ⚠️ `10.9c` — A KITCHEN'S PAGE SHE WAS SENT AWAY FROM, TO OPEN ONCE SHE IS IN. A kitchen's link on
  * tu-wera.com opens Itacate on her page (`@/lib/enlaces`); signed out, the rule above sends her to
- * *Entrar* first, and this is the route to go on to instead of `/` once she signs in — a kitchen's page
+ * the way in first (the opening, then *Entrar*), and this is the route to go on to instead of `/` once she signs in — a kitchen's page
  * alone, never the tabs or a dish (a dish's page reads a reservation's state that may be gone by then).
  */
 export function paraDespues(segments: readonly string[], id: string | readonly string[] | undefined): `/cocina/${string}` | null {
