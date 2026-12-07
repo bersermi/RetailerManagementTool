@@ -40,6 +40,17 @@
 # pre-8 launcher icon — stays Wera's, so Itacate's Android runtime does not move. ⚠️ Native on
 # the iPhone: re-drawing it moves Itacate's iPhone runtime.
 #
+# AND, ON ITS OWN, THE NEIGHBOURS' LAUNCH SCREEN (the owner's word of 2026-12-07: *"the cow is
+# orange, not blue"*) — until it, every build of the neighbours' app drew Wera Tienda's rust cow as it
+# opened (`../app/assets/images/splash-icon.png`):
+#
+#   bash store/cocina-itacate/render.sh itacate-splash
+#
+# writes `itacate/assets/images/splash-icon.png` — the cow in the neighbours' blue on nothing, from the
+# same view box as Wera Cocina's — and NOTHING ELSE. ⚠️ Native on both phones: re-drawing it moves
+# the neighbours' runtime, and its opening's first colour (`itacate/src/theme/apertura.ts`,
+# `VACA_DEL_SPLASH`) changes in the same commit — `itacate/test/primera.test.ts` reads it off this file.
+#
 # AND, ON ITS OWN, THE NINE TRADES' FLAT DRAWINGS (`10.5-ii`) — since `11.10-ii` only the
 # neighbours' map pins draw them (a cover or a dish without a photo wears `brand/dibujos/`'s
 # line drawing instead, and at 20 points a line is a smudge):
@@ -166,13 +177,17 @@ HTML
     || { echo "FAIL: $1/icon.png has an alpha channel; App Store Connect will refuse it"; exit 1; }
 }
 
-apppictures() { # apppictures <folder> <ground> — the icon above, and the launch screen's cow
-  appicon "$1" "$2"
+appsplash() { # appsplash <folder> <colour> — the launch screen's cow, in the app's colour on nothing
   cat > "$WORK/app-splash.html" <<HTML
 <!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:600px;height:574px;overflow:hidden;background:transparent}svg{display:block;width:600px;height:574px;color:$2}</style>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="30 40 452 432">$INNER</svg>
 HTML
   shoot "$WORK/app-splash.html" "$1/splash-icon.png" 600 574
+}
+
+apppictures() { # apppictures <folder> <ground> — the icon above, and the launch screen's cow
+  appicon "$1" "$2"
+  appsplash "$1" "$2"
 }
 
 giros() { # each symbol of brand/giros.svg, white on nothing, 512 px, into itacate/src/marca/giros/ (the map's pins)
@@ -216,6 +231,12 @@ if [[ "${1:-}" == "graficos" ]]; then
   for f in cocina-grafico-1024x500.png itacate-grafico-1024x500.png; do
     printf '  %-36s %s\n' "$f" "$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$f" | tail -3 | awk '{print $2}' | tr '\n' ' ')"
   done
+  exit 0
+fi
+
+if [[ "${1:-}" == "itacate-splash" ]]; then
+  appsplash "$REPO/itacate/assets/images" "#24476B"
+  printf '  %-36s %s\n' "itacate/assets/images/splash-icon.png" "$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$REPO/itacate/assets/images/splash-icon.png" | tail -3 | awk '{print $2}' | tr '\n' ' ')"
   exit 0
 fi
 
