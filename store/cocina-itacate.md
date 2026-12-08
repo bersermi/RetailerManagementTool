@@ -233,9 +233,11 @@ https://tu-wera.com/privacidad/cocina-e-itacate/
 
 `04510` is the demo kitchen's postal code: [`cocina-itacate-app-store.md`](cocina-itacate-app-store.md), section 5, has the kitchen and how its offer is published at every hour of the review.
 
+⚠️ **Since 2026-12-07 (pull request 733, over the air to 1.0.0 and built into 1.0.1) the first screen is Wera Cocina's opening — *Crear cuenta* and *Ya tengo cuenta*.** Until then this text said *«¿Ya tienes cuenta? Entrar»*, a line the opening removed.
+
 <!-- max:500 -->
 ```
-On the first screen tap "¿Ya tienes cuenta? Entrar" and sign in. No second factor. Wera covers Mexico City and the State of Mexico only: from elsewhere, "Cerca" shows a postal code box. Type 04510 (codes from other countries do not work) and our demo kitchen, "Cocina Demo", appears, with a dish to reserve at any hour. No payments are made in the app. The app is in Spanish.
+On the first screen tap "Ya tengo cuenta" and sign in. No second factor. Wera covers Mexico City and the State of Mexico only: from elsewhere, "Cerca" shows a postal code box. Type 04510 (codes from other countries do not work) and our demo kitchen, "Cocina Demo", appears, with a dish to reserve at any hour. No payments are made in the app. The app is in Spanish.
 ```
 
 ⚠️ **Keep the demo account.** Deleting it, or changing the password without changing it here,
@@ -425,6 +427,31 @@ rather than *shared* treats Google and Expo as service providers, as Wera Tienda
 **Not ticked, and why:** *Precise location* — her location never leaves her phone. *Photos* — the kitchens' photos are
 theirs, and the camera only scans a code, read on the phone. *Phone number*, *Address*, *Other financial info*,
 *Contacts*, *Messages*, *Files*, *Health*, *Web browsing* — none read.
+
+### Precise location — Play's declaration (new, December 2026)
+
+Play Console asked it while the release builds' forms were pasted (2026-12-07). Google's page (Play Console Help, answer
+17033915, *Minimum Scope: Foreground Location Access and the Location Button*, read 2026-12-07): the declaration opens in
+December 2026 for every app that declares `ACCESS_FINE_LOCATION`; **compliance is mandatory from 2027-01-27**, with 60-day
+self-extensions in Play Console. **Left unanswered at the launch, by his word** (*«Hay que intentar dodgear esto»*): it
+was not among the changes *Publishing overview* listed for review. Nothing untrue goes on it. The dates block's
+2027-01-27 row holds the rest.
+
+**The neighbours' app** — tick ***Search nearby*** alone; *Precise location reason*:
+
+```
+Wera shows the food kitchens near the user, nearest first, with the distance to each, on a map with her dot. Kitchens are a few streets apart, within walking distance (the list reaches 3 km), so approximate location (about 3 km²) would put them all at the same distance and in the wrong order. While the app is open, her dot and the distances update as she walks. Her location is used on the phone only: it is never sent to Wera's servers, and no background location is declared.
+```
+
+**Wera Cocina** — its bundle declares the permission (`10.5d-i`, kept for `10.5d-iii`'s reading at the counter) and
+nothing asks for it. **Its first Android build after the launch drops it** (`blockedPermissions`), or `10.5d-iii` moves to
+the location button. ⚠️ Not done for the launch: any config change moves both runtimes, and Wera Cocina's iPhone 1.0
+would get no update until a new build. If Play requires the form before then: ***Other***, the feature
+`None in this version. Planned: placing the cook's kitchen at its exact door on the neighbours' map, from one reading at her counter while the app is open.`, and:
+
+```
+This version of Wera Cocina never requests location: no screen asks for it and no code reads it. The permission is declared for a planned feature: one reading at the cook's counter, with the app open, to place her kitchen at its exact door on the neighbours' map. It must be accurate to 50 m; approximate location (about 3 km²) cannot tell her door from the next street. No background location is declared. Until that feature ships, the permission is unused.
+```
 
 ### Government apps · Financial features · Health · Advertising ID
 

@@ -261,13 +261,15 @@ The same account signs in to Wera Tienda, Wera Cocina and Wera.
 
 **Wera — App Review notes** (English)
 
+⚠️ **Since 2026-12-07 (pull request 733; built into 1.0.1) the first screen is Wera Cocina's opening — *Crear cuenta* and *Ya tengo cuenta*.** *SIGN IN* said *«¿Ya tienes cuenta? Entrar»* until then: paste it again with 1.0.1.
+
 <!-- max-bytes:4000 -->
 ```
 Wera shows dishes that small restaurants near you in Mexico offer today. You reserve one, choose when to collect it, and pay the kitchen at its counter. The kitchens publish from our other app, Wera Cocina. The interface is in Spanish.
 
 No widgets and no widget extension: WidgetKit is linked only by Expo's UI library (pulled in by expo-router), unused.
 
-SIGN IN: on the first screen tap "¿Ya tienes cuenta? Entrar", then type the email and password. There is no second factor. The demo account owns nothing.
+SIGN IN: on the first screen tap "Ya tengo cuenta", then type the email and password. There is no second factor. The demo account owns nothing.
 
 IF YOU ARE OUTSIDE MEXICO, PLEASE READ THIS: Wera covers Mexico City and the State of Mexico only. From anywhere else, with location allowed, the first tab, "Cerca", shows a map of Mexico City and, below it, "Wera aún no llega a tu zona" ("Wera is not in your area yet") and a postal code box. Type this Mexican postal code: 04510. A postal code from another country will not work. "Cocina Demo", our demo kitchen, then appears in the list. It has a dish on offer at every hour of the review: each day one offer runs from 11:00 to 23:00 and another from 23:00 to 11:00, Mexico City time.
 
