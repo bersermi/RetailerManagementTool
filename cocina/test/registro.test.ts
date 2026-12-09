@@ -101,6 +101,7 @@ function calls(fail: readonly string[] = []) {
     setGiro: step('setGiro', undefined),
     firstPlace: step('firstPlace', place),
     setAddress: step('setAddress', undefined),
+    setZone: step('setZone', undefined),
     setPin: step('setPin', undefined),
     setDirections: step('setDirections', undefined),
     setGooglePoint: step('setGooglePoint', undefined),
@@ -109,6 +110,27 @@ function calls(fail: readonly string[] = []) {
 }
 
 describe('the writes, in order', () => {
+  // ⚠️ `10.5b-vi-h`: her phone's time zone, right after her address — never a reason to
+  // call her kitchen unfinished; Mexico City's stands when it is not written.
+  it('her phone’s time zone right after her address, on the new kitchen’s place — and none from a phone without one', async () => {
+    const { api, sent, names } = calls();
+    expect(await makeKitchen(SIN_PUNTO, api, 'America/Cancun')).toEqual({ kitchenId: 'new-kitchen', missing: [] });
+    expect(names()).toEqual(['onboard', 'setGiro', 'firstPlace', 'setAddress', 'setZone', 'setDirections']);
+    expect(sent[4].args).toEqual({ placeId: 'place-of-the-new-kitchen', zone: 'America/Cancun' });
+    const sin = calls();
+    await makeKitchen(SIN_PUNTO, sin.api, null);
+    expect(sin.names()).not.toContain('setZone');
+  });
+
+  it('her time zone failing leaves nothing missing; her address failing sends no time zone', async () => {
+    const zona = calls(['setZone']);
+    expect(await makeKitchen(SIN_PUNTO, zona.api, 'America/Tijuana')).toEqual({ kitchenId: 'new-kitchen', missing: [] });
+    expect(zona.names()).toEqual(['onboard', 'setGiro', 'firstPlace', 'setAddress', 'setZone', 'setDirections']);
+    const direccion = calls(['setAddress']);
+    expect((await makeKitchen(SIN_PUNTO, direccion.api, 'America/Tijuana')).missing).toEqual(['address']);
+    expect(direccion.names()).not.toContain('setZone');
+  });
+
   it('her address alone: the kitchen, her trade, her address, and her line without a pin — all on what the new kitchen owns', async () => {
     const { api, sent, names } = calls();
     expect(await makeKitchen(SIN_PUNTO, api)).toEqual({ kitchenId: 'new-kitchen', missing: [] });
