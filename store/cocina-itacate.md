@@ -203,6 +203,8 @@ added any day after, with no release; leave the field empty.
 
 Where the two apps answer alike, once; where they differ, each app's own.
 
+⚠️ **Where Play Console keeps it (read 2026-12-09):** *App content* is under ***Monitor and improve*** (the pulse icon in the rail), not *Policy and programs*; the shield in the rail is *Protected with Play*. *App access* is now called ***Sign in details***. Answered forms sit under the *Actioned* tab.
+
 ⚠️⚠️ **Rewritten by `10.5b-vi-a` (2026-11-30) for the release builds of both apps** (`10.5b-vi-d`): reservations,
 scores, ratings, the loyalty card, her numbers, helpers, following and notifications. **Paste both apps' forms in one
 sitting** (the owner's ruling of 2026-11-09), **before either store version reaches a tester** — and after the new
