@@ -179,6 +179,7 @@ describe('what *Guardar* writes, in order, and only what changed', () => {
     };
     const calls = (failing: string | null): DireccionCalls => ({
       setAddress: step('setAddress', failing === 'setAddress'),
+      setZone: step('setZone', failing === 'setZone'),
       setPin: step('setPin', failing === 'setPin'),
       clearPin: step('clearPin', failing === 'clearPin'),
       setDirections: step('setDirections', failing === 'setDirections'),
@@ -194,6 +195,15 @@ describe('what *Guardar* writes, in order, and only what changed', () => {
     sent.length = 0;
     await expect(guardarSuDireccion(lista, calls('setGooglePoint'))).resolves.toBeUndefined();
     expect(sent).toEqual(['setAddress', 'clearPin', 'setDirections', 'setGooglePoint']);
+    // ⚠️ `10.5b-vi-h`: her phone's time zone, right after a new address — and it never fails her save either.
+    const conHuso = escrituras(stored, { ...abierto, address: { ...ADDRESS, number: '1' }, directions: 'Otra' }, DE_GOOGLE, 'America/Hermosillo');
+    expect(conHuso.map((e) => e.kind)).toEqual(['direccion', 'huso', 'sinPunto', 'indicaciones', 'google']);
+    expect(conHuso[1]).toEqual({ kind: 'huso', args: { placeId: stored.id, zone: 'America/Hermosillo' } });
+    sent.length = 0;
+    await expect(guardarSuDireccion(conHuso, calls('setZone'))).resolves.toBeUndefined();
+    expect(sent).toEqual(['setAddress', 'setZone', 'clearPin', 'setDirections', 'setGooglePoint']);
+    // An address unchanged sends no time zone: nothing about where her kitchen is changed.
+    expect(escrituras(stored, { ...abierto, directions: 'Otra' }, DE_GOOGLE, 'America/Hermosillo').map((e) => e.kind)).not.toContain('huso');
   });
 });
 
@@ -216,7 +226,7 @@ describe('the two doors `0075` added, as the app sends them', () => {
 
   it('*Cambiar dirección* writes what `escrituras` chose, and nothing when nothing changed', () => {
     const screen = code('app/(cocina)/direccion/index.tsx');
-    expect(screen).toMatch(/const lista = escrituras\(here, valor, google\);\s*if \(lista\.length === 0\) \{\s*router\.back\(\);\s*return null;\s*\}\s*const problem = await save\(lista\);/);
+    expect(screen).toMatch(/const lista = escrituras\(here, valor, google, husoDelTelefono\(\)\);\s*if \(lista\.length === 0\) \{\s*router\.back\(\);\s*return null;\s*\}\s*const problem = await save\(lista\);/);
     expect(code('api/hooks.ts')).toMatch(/mutationFn: \(lista: readonly Escritura\[\]\) => guardarSuDireccion\(lista, direccionCalls\)/);
   });
 });
@@ -251,7 +261,7 @@ describe('the small map: her own point, or where Google places her address — a
     expect(screen).toMatch(/setProblem\(await onGuardar\(google\)\);/);
     // The two routes that save hand it to the pure layer as Google's point, and nothing else of Google's.
     expect(code('app/(onboarding)/donde.tsx')).toMatch(/async function registrar\(google: GooglePoint \| null\)[\s\S]*?const draft = draftFrom\(borrador, google\);/);
-    expect(code('app/(cocina)/direccion/index.tsx')).toMatch(/async function guardar\(google: GooglePoint \| null\)[\s\S]*?const lista = escrituras\(here, valor, google\);/);
+    expect(code('app/(cocina)/direccion/index.tsx')).toMatch(/async function guardar\(google: GooglePoint \| null\)[\s\S]*?const lista = escrituras\(here, valor, google, husoDelTelefono\(\)\);/);
     for (const route of ['app/(onboarding)/donde.tsx', 'app/(cocina)/direccion/index.tsx']) {
       expect(code(route), route).not.toMatch(/useDondeEsta|destino|puntoEn|setStorePinArgs/);
     }

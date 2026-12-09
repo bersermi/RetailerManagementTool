@@ -64,6 +64,23 @@ export const PLACE_ACTIVE_COLUMN = 'is_active';
 /** The order, comma-separated, each ascending: the first-made place is hers. */
 export const PLACE_ORDER = 'created_at,id';
 
+/**
+ * ⚠️ HER PLACE'S TIME ZONE (`0012`), written by the owner's plain update — the
+ * phone's own (`@/lib/huso`, `10.5b-vi-h`). `location_update` (`0001`) lets the
+ * owner write her place; `0012`'s check refuses a zone Postgres does not know.
+ */
+export const PLACE_ZONE_COLUMN = 'timezone';
+
+/** Her place's zone, as the update sends it. */
+export interface SetPlaceZoneArgs {
+  readonly placeId: string;
+  readonly zone: string;
+}
+
+export function setPlaceZoneArgs(placeId: string, zone: string): SetPlaceZoneArgs {
+  return { placeId, zone };
+}
+
 /** The prefix every place is cached under — what a write invalidates. */
 export const PLACES_KEY = ['cocina', 'lugar'] as const;
 

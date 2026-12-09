@@ -30,6 +30,7 @@ import {
   samePin,
   sameAddress,
   setGooglePointArgs,
+  setPlaceZoneArgs,
   setStoreAddressArgs,
   setStoreDirectionsArgs,
   setStorePinArgs,
@@ -39,6 +40,7 @@ import {
   type Pin,
   type Place,
   type SetGooglePointArgs,
+  type SetPlaceZoneArgs,
   type SetStoreAddressArgs,
   type SetStoreDirectionsArgs,
   type SetStorePinArgs,
@@ -95,6 +97,7 @@ export function desdeSuLugar(place: Place): SuDireccion {
 /** One write *Guardar* sends. */
 export type Escritura =
   | { readonly kind: 'direccion'; readonly args: SetStoreAddressArgs }
+  | { readonly kind: 'huso'; readonly args: SetPlaceZoneArgs }
   | { readonly kind: 'punto'; readonly args: SetStorePinArgs }
   | { readonly kind: 'sinPunto'; readonly args: ClearStorePinArgs }
   | { readonly kind: 'indicaciones'; readonly args: SetStoreDirectionsArgs }
@@ -109,12 +112,21 @@ export type Escritura =
  * while Google had not answered — her kitchen's screen then asks). Nothing
  * changed, nothing sent — not even a fresher copy of Google's: that is the
  * refresh's, a week on.
+ * ⚠️ `10.5b-vi-h`: RIGHT AFTER A NEW ADDRESS, HER PHONE'S TIME ZONE (`huso`, handed in by
+ * the screen from `@/lib/huso`; `null` sends none) — a kitchen that moves keeps the
+ * zone of where it is. An address unchanged sends none.
  */
-export function escrituras(place: Place, ahora: SuDireccion, google: GooglePoint | null = null): Escritura[] {
+export function escrituras(
+  place: Place,
+  ahora: SuDireccion,
+  google: GooglePoint | null = null,
+  huso: string | null = null,
+): Escritura[] {
   const out: Escritura[] = [];
   const otraDireccion = !sameAddress(ahora.address, place.address);
   if (otraDireccion) {
     out.push({ kind: 'direccion', args: setStoreAddressArgs(place.id, ahora.address) });
+    if (huso !== null) out.push({ kind: 'huso', args: setPlaceZoneArgs(place.id, huso) });
   }
   const vigente = puntoVigente(ahora);
   if (vigente !== null && !samePin(vigente, place.pin)) {
@@ -136,6 +148,7 @@ export function escrituras(place: Place, ahora: SuDireccion, google: GooglePoint
 /** The round trips, as `@/api/calls` makes them. */
 export interface DireccionCalls {
   readonly setAddress: (args: SetStoreAddressArgs) => Promise<void>;
+  readonly setZone: (args: SetPlaceZoneArgs) => Promise<void>;
   readonly setPin: (args: SetStorePinArgs) => Promise<void>;
   readonly clearPin: (args: ClearStorePinArgs) => Promise<void>;
   readonly setDirections: (args: SetStoreDirectionsArgs) => Promise<void>;
@@ -147,11 +160,17 @@ export interface DireccionCalls {
  * error is thrown: an address that did not change must not lose her point. What
  * landed is re-read; a second *Guardar* sends only what is still different.
  * ⚠️ BUT GOOGLE'S POINT NEVER FAILS HER SAVE: it is last, nothing on screen says it
- * exists, and her kitchen's screen asks Google again when it finds none.
+ * exists, and her kitchen's screen asks Google again when it finds none. Nor does
+ * her time zone (`10.5b-vi-h`): nothing on screen names it, and the one kept stands.
  */
 export async function guardarSuDireccion(lista: readonly Escritura[], calls: DireccionCalls): Promise<void> {
   for (const escritura of lista) {
     if (escritura.kind === 'direccion') await calls.setAddress(escritura.args);
+    else if (escritura.kind === 'huso') {
+      await calls.setZone(escritura.args).catch((thrown: unknown) => {
+        console.warn(`[api] her kitchen's time zone was not kept: ${String(thrown)}`);
+      });
+    }
     else if (escritura.kind === 'punto') await calls.setPin(escritura.args);
     else if (escritura.kind === 'sinPunto') await calls.clearPin(escritura.args);
     else if (escritura.kind === 'indicaciones') await calls.setDirections(escritura.args);

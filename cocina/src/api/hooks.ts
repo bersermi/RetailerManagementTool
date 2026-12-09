@@ -190,6 +190,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { encolarEnvio, useCola } from '@/lib/cola';
+import { husoDelTelefono } from '@/lib/huso';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { escaneoId, momentoDeLaLlamada, tarjetaErrorMessage, type Escaneo } from '@/lib/tarjeta';
 import { deviceStore } from '@/lib/store';
@@ -261,7 +262,7 @@ export function useMakeKitchen() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const mutation = useMutation({
-    mutationFn: (draft: Draft) => makeKitchen(draft, kitchenCalls),
+    mutationFn: (draft: Draft) => makeKitchen(draft, kitchenCalls, husoDelTelefono()),
     onSuccess: (made, draft) => {
       queries.setQueryData<Kitchen[]>(kitchensKey(userId), (kitchens) => withKitchen(kitchens, made, draft));
     },
