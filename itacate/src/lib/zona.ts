@@ -1,35 +1,57 @@
 // ============================================================================
 // WHERE ITACATE REACHES: WERA COCINA'S SEARCH ZONE. Plan task `10.5-iv-a-i`, the
 // owner's ruling of 2026-11-04, night: Itacate's pilot region is Wera Cocina's
-// search zone — Mexico City and the State of Mexico.
+// search zone — Mexico City and the State of Mexico until `10.5b-vi-g`, ALL OF
+// MEXICO since (his word of 2026-12-08: *"Unlock my app to work anywhere in
+// Mexico"*).
 //
-// ⚠️ WERA COCINA'S BOX, COPIED (`cocina/src/lib/google.ts`'s `ZONA_DE_BUSQUEDA`,
-// plan `10.4f`): a kitchen can only be registered inside it, so a neighbour
-// outside it has no kitchen near her — *Itacate aún no llega a tu zona*. The other
-// states come as an update, his word, and change both files: `test/gemelos.test.ts`
-// reads Wera Cocina's constant out of its file and holds this one to it.
+// ⚠️ WERA COCINA'S BOXES, COPIED (`cocina/src/lib/google.ts`'s `ZONA_DE_BUSQUEDA`
+// and `ZONA_PREFERIDA`): a kitchen can only be registered inside the first, so a
+// neighbour outside it has no kitchen near her — *Wera aún no llega a tu zona*; the
+// second is where Geocoding leans, as Wera Cocina's does. A change to either changes
+// both files: `test/gemelos.test.ts` reads Wera Cocina's constants out of its file
+// and holds these to them.
 //
-// ⚠️ A BOX ON INEGI'S EXTREMES OF THE STATE, so it also takes in the edges of the
-// states around — Pachuca, Cuernavaca, Taxco — as Wera Cocina's search does.
+// ⚠️ A BOX ON INEGI'S EXTREMES OF THE COUNTRY, so it also takes in the edges of the
+// countries around — a neighbour in San Diego reads *no hay cocinas cerca*, not *aún
+// no llega*.
 // ============================================================================
 
 import type { Punto } from '@/api/cocinas';
 
 /**
- * ⚠️ WHERE THE SEARCH LOOKS: MEXICO CITY AND THE STATE OF MEXICO — the owner's
- * ruling of 2026-11-02 (`10.4f`; the Valle de México alone before), as
- * `min_lon,min_lat,max_lon,max_lat`: INEGI's extreme coordinates of the State of
- * Mexico (*Aspectos Geográficos*, 2021, cuadro 1.1 — N 20°17'09", S 18°22'01",
- * E 98°35'49", W 100°36'47"), a hundredth of a degree wider each way. Mexico City
- * lies inside it whole.
+ * ⚠️ WHERE A KITCHEN MAY BE: ALL OF MEXICO — `10.5b-vi-g`, as
+ * `min_lon,min_lat,max_lon,max_lat`: INEGI's extreme coordinates of the country
+ * (N 32°43'06", S 14°32'27", E 86°42'36", W 118°27'24"), a hundredth of a degree
+ * wider each way.
  */
-export const ZONA_DE_BUSQUEDA = '-100.62,18.36,-98.59,20.29';
+export const ZONA_DE_BUSQUEDA = '-118.47,14.53,-86.70,32.73';
 
 /** The zone as two corners: south-west and north-east. */
 export const RECTANGULO = (() => {
   const [oeste, sur, este, norte] = ZONA_DE_BUSQUEDA.split(',').map(Number);
   return { low: { latitude: sur, longitude: oeste }, high: { latitude: norte, longitude: este } } as const;
 })();
+
+/**
+ * ⚠️ WHERE GEOCODING LEANS: MEXICO CITY AND THE STATE OF MEXICO — the zone until
+ * `10.5b-vi-g` (INEGI's extremes of the State of Mexico, a hundredth wider), kept as
+ * a preference: measured on 2026-12-08, leaning on it changed none of 18 Mexico City
+ * and State of Mexico answers, where no lean moved three.
+ */
+export const ZONA_PREFERIDA = '-100.62,18.36,-98.59,20.29';
+
+/** The preferred zone as two corners. */
+export const RECTANGULO_PREFERIDO = (() => {
+  const [oeste, sur, este, norte] = ZONA_PREFERIDA.split(',').map(Number);
+  return { low: { latitude: sur, longitude: oeste }, high: { latitude: norte, longitude: este } } as const;
+})();
+
+/**
+ * Postal codes of Mexico City (01–16) and the State of Mexico (50–57): their first two
+ * digits are the state's (Correos de México).
+ */
+export const CP_DE_LA_ZONA_PREFERIDA = /^(0[1-9]|1[0-6]|5[0-7])\d{3}$/;
 
 /** Is this point inside the zone? */
 export function enLaZona({ latitude, longitude }: Punto): boolean {

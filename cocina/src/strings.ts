@@ -166,8 +166,13 @@ export const ES = {
     /** The box's hint, in muted ink — the magnifier says what it is for. */
     hint: 'Busca tu calle, número y colonia',
     etiqueta: 'Busca tu dirección',
-    /** Names where it looked, as the map's box does (`10.4f`): a fonda elsewhere must not read her address as wrong. */
-    ninguna: 'No encontramos esa dirección en la Ciudad de México ni en el Estado de México. Escríbela de otra forma, o llénala abajo.',
+    /**
+     * Names no place since `10.5b-vi-g` (the owner's word of 2026-12-08): the search covers all
+     * of Mexico, so there is nowhere else her kitchen could be. From `10.4f` until then it said
+     * *en la Ciudad de México ni en el Estado de México*, so a fonda elsewhere would not read
+     * her address as wrong.
+     */
+    ninguna: 'No encontramos esa dirección. Escríbela de otra forma, o llénala abajo.',
     sinSenal: 'Sin conexión. Llena tu dirección abajo.',
     falla: 'Ahora no podemos buscar. Llena tu dirección abajo.',
     revisa: 'Revisa que tu dirección esté bien. Puedes corregir cualquier dato.',
@@ -226,11 +231,12 @@ export const ES = {
     borrarBusqueda: 'Borrar la búsqueda',
     buscando: 'Buscando…',
     /**
-     * ⚠️ NAMES WHERE IT LOOKED (`10.4f`, the owner's ruling of 2026-11-02): the search
-     * covers Mexico City and the State of Mexico only (`@/lib/google`'s
-     * `ZONA_DE_BUSQUEDA`), and a fonda elsewhere must not read her address as wrong.
+     * ⚠️ NAMES NO PLACE since `10.5b-vi-g` (the owner's word of 2026-12-08): the search
+     * covers all of Mexico (`@/lib/google`'s `ZONA_DE_BUSQUEDA`). From `10.4f` until then it
+     * named Mexico City and the State of Mexico, so a fonda elsewhere would not read her
+     * address as wrong.
      */
-    ninguna: 'No encontramos esa calle en la Ciudad de México ni en el Estado de México. Escríbela de otra forma, o busca tu cocina en el mapa.',
+    ninguna: 'No encontramos esa calle. Escríbela de otra forma, o busca tu cocina en el mapa.',
     sinSenal: 'Sin conexión. Busca tu cocina en el mapa.',
     falla: 'Ahora no podemos buscar. Busca tu cocina en el mapa.',
     /**

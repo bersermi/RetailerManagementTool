@@ -23,7 +23,7 @@
 // ============================================================================
 
 import type { Address, Punto } from '@/api/cocinas';
-import { RECTANGULO, enLaZona } from '@/lib/zona';
+import { CP_DE_LA_ZONA_PREFERIDA, RECTANGULO_PREFERIDO, enLaZona } from '@/lib/zona';
 
 /** Geocoding API — the GA one, as Wera Cocina asks it. */
 export const GEOCODING_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
@@ -89,17 +89,29 @@ export function preguntaDeSuDireccion(direccion: Address): string | null {
   return partes.join(', ').replace(/\s+/g, ' ').trim();
 }
 
-/** Geocoding's bounds: south, west | north, east. */
-const BOUNDS = `${RECTANGULO.low.latitude},${RECTANGULO.low.longitude}|${RECTANGULO.high.latitude},${RECTANGULO.high.longitude}`;
+/** Geocoding's lean, the preferred zone: south, west | north, east. */
+const BOUNDS = `${RECTANGULO_PREFERIDO.low.latitude},${RECTANGULO_PREFERIDO.low.longitude}|${RECTANGULO_PREFERIDO.high.latitude},${RECTANGULO_PREFERIDO.high.longitude}`;
 
-/** An address to Geocoding: Spanish, Mexico only, leaning on the zone. */
+/**
+ * ⚠️ GEOCODING LEANS ON THE PREFERRED ZONE UNLESS THE QUESTION ENDS IN A POSTAL CODE FROM
+ * ELSEWHERE — her five boxes end in hers (`preguntaDeDireccion`). MEASURED (2026-12-08):
+ * *Juárez 100, Centro, Cuauhtémoc, 31500* — Cuauhtémoc, Chihuahua — leaning on Mexico City
+ * landed on Mexico City's Cuauhtémoc, whatever its postal code; not leaning, in Chihuahua.
+ * Mexico City's alcaldías share their names with towns across the country.
+ */
+export function seInclina(pregunta: string): boolean {
+  const cp = /(?:^|,)\s*(\d{5})\s*$/.exec(pregunta)?.[1];
+  return cp === undefined || CP_DE_LA_ZONA_PREFERIDA.test(cp);
+}
+
+/** An address to Geocoding: Spanish, Mexico only, leaning on the preferred zone when `seInclina`. */
 export function urlDeGeocodificar(pregunta: string, clave: string): string {
   const params = new URLSearchParams({
     address: pregunta,
     language: 'es',
     region: REGION,
     components: 'country:MX',
-    bounds: BOUNDS,
+    ...(seInclina(pregunta) ? { bounds: BOUNDS } : {}),
     key: clave,
   });
   return `${GEOCODING_URL}?${params.toString()}`;
@@ -153,8 +165,9 @@ function puntoDe(value: unknown): Punto | null {
  * `status`: *ZERO_RESULTS* is nothing found; *REQUEST_DENIED* (a key, an app or a
  * service it refuses), *OVER_QUERY_LIMIT* (his project's daily limit) and the rest
  * are a failure. Its first answer inside the zone is the one used; answers only
- * outside it are `fuera` — a postal code from another state, *Itacate aún no llega
- * a esa zona*.
+ * outside it are `fuera` — *Wera aún no llega a esa zona*. Since `10.5b-vi-g` the zone
+ * is all of Mexico and Geocoding answers only in Mexico (`components`), so `fuera` is
+ * kept for a box that shrinks again, not for an answer seen today.
  */
 export function respuestaDeGeocoding(status: number, body: unknown): Respuesta {
   if (status < 200 || status >= 300) return { kind: 'falla' };
