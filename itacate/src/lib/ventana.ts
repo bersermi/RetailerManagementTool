@@ -8,7 +8,11 @@
 // `test/gemelos.test.ts` runs both files over the same moments under a pinned zone.
 //
 // ⚠️ IN THE PHONE'S OWN TIME, as there: the phone is in the neighbour's hand, in
-// the kitchen's city — the zone is Mexico City's on both (`ZONA_DE_BUSQUEDA`).
+// the kitchen's city — her list holds the kitchens within 3 km of her. Since
+// `10.5b-vi-g` the zone is all of Mexico (`ZONA_DE_BUSQUEDA`), which has four time
+// zones: a kitchen she looks at from another one (*Buscar en esta zona* in Cancún,
+// from Mexico City) reads its hours in hers, an hour or more off. Accepted: she
+// picks up where she is.
 // ============================================================================
 
 import { ES } from '@/strings';

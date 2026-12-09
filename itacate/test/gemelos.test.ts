@@ -242,8 +242,15 @@ describe('Google — `cocina/src/lib/google.ts`, the zone and the rules Itacate 
     expect(bloque(itacate('lib/zona.ts'), 'export const RECTANGULO =')).toBe(bloque(theirs, 'export const RECTANGULO ='));
   });
 
+  // `10.5b-vi-g`: where Geocoding leans, and the postal codes that lean — Wera Cocina's too.
+  it('the preferred zone and its postal codes are Wera Cocina’s, character for character', () => {
+    for (const inicio of ['export const ZONA_PREFERIDA =', 'export const RECTANGULO_PREFERIDO =', 'export const CP_DE_LA_ZONA_PREFERIDA =']) {
+      expect(bloque(itacate('lib/zona.ts'), inicio), inicio).toBe(bloque(theirs, inicio));
+    }
+  });
+
   it('the key’s shape, the headers, Geocoding’s question and its bounds are Wera Cocina’s code — with this app’s id and signature', () => {
-    for (const inicio of ['export function claveDe(', 'export function cabecerasDeLaApp(', 'export function urlDeGeocodificar(', 'const BOUNDS =', 'export const GEOCODING_URL =', 'export const REGION =', 'export const LIMITE_MS =']) {
+    for (const inicio of ['export function claveDe(', 'export function cabecerasDeLaApp(', 'export function urlDeGeocodificar(', 'export function seInclina(', 'const BOUNDS =', 'export const GEOCODING_URL =', 'export const REGION =', 'export const LIMITE_MS =']) {
       expect(bloque(ours, inicio), inicio).toBe(bloque(theirs, inicio));
     }
     expect(bloque(ours, 'export const ID_DE_LA_APP =')).not.toBe(bloque(theirs, 'export const ID_DE_LA_APP ='));
