@@ -2828,8 +2828,9 @@ hemos estado considerando»*. Each idea has an id, and the id is its name from n
 - **Nothing there is a task.** No session takes an idea by itself. To start one, say so — *«pasa I3-a al plan»* — and a
   session writes its rows in the step where it belongs. The idea's row then becomes one line pointing at them.
 - **Its questions wait in its row**, not in the plan's decisions block, until it has rows.
-- **The analyses behind each idea**, and when you might open it, are in your private notes under the same ids
-  (`wera-vision/ideas/README.md`).
+- **Your doc, *Wera — estado y planes***, https://claude.ai/artifact/TvxNR23a8j5GnxngGTe9N5, holds the private half: how the project stands, a board where
+  you set each piece's state, a tab per idea with its analyses and a space for your notes, and a template for a new
+  one. Add an idea there (from `I8`) and ask a session to bring the board up to date: it writes the idea into the plan.
 
 | Id | Name | In a line |
 |---|---|---|

@@ -98,8 +98,8 @@ position-history archive.** A row leaves the table once its Done cell is written
 ☑ **2026-12-11, 18:30 UTC — A NEW SECTION, `## Ideas`, AFTER STEP 15: EVERY FEATURE WEIGHED AND NOT PLANNED, EACH UNDER AN `I` ID THAT IS ITS NAME FROM NOW ON. THE KITCHEN'S WIFI IS `I3-a`, *EL WIFI DE LA COCINA*. NOTHING IN IT IS A TASK; AS BEFORE, `10.5b-vi-d` IS THE NEXT TASK.**
 **His words:** *«Creemos una nueva sección de planes para cada una de las cosas potenciales que hemos estado considerando. Esta nueva funcionalidad del Wifi puede formar parte de uno de esos nuevos items, dime como le llamaremos de ahora en adelante y dónde figura en cada uno de nuestros documentos centrales.»*
 **Gathered from** the sessions of 2026-11-22 (Wallet), 2026-12-01 (*Solo ofertas*), 2026-12-07 and 2026-12-11 (stamping without the QR), 2026-12-10/11 (a loyalty platform analysed in his trial account) and 2026-12-11 (the wifi); none had written a row. Seven ideas, `I1`–`I7`, with lettered pieces, and a list weighed and recommended against.
-**Decided on his behalf** (each a text edit to undo; nothing on a phone, nothing in the database): (a) **the grouping and every name** — the wifi joins *Tu menú*, the Google line and the table card as `I3`, *En la cocina*, what a neighbour finds at the kitchen; (b) **an idea's questions stay in its row**, not in ⛔ DECISIONS OWED, whose *Blocks* cell must name a row; (c) **the private half** — the analyses and the moment each was proposed for — in wera-vision's `ideas/README.md`, same ids.
-**Changed:** this plan (the section, this entry), the handbook (*Ideas*), `CLAUDE.md` (where a new idea goes); in wera-vision, `ideas/README.md`, `negocio/decisiones.md` and its `CLAUDE.md` (pushed).
+**Decided on his behalf** (each a text edit to undo; nothing on a phone, nothing in the database): (a) **the grouping and every name** — the wifi joins *Tu menú*, the Google line and the table card as `I3`, *En la cocina*, what a neighbour finds at the kitchen; (b) **an idea's questions stay in its row**, not in ⛔ DECISIONS OWED, whose *Blocks* cell must name a row; (c) **the private half** — the analyses, the moment each was proposed for, and his own additions — in his Claude Doc *Wera — estado y planes* (https://claude.ai/artifact/TvxNR23a8j5GnxngGTe9N5), made at his ask the same hour, a tab per idea; wera-vision's `ideas/README.md` only points to it.
+**Changed:** this plan (the section, this entry), the handbook (*Ideas*), `CLAUDE.md` (where a new idea goes); his Claude Doc *Wera — estado y planes*; in wera-vision, `ideas/README.md` (a pointer), `negocio/decisiones.md` and its `CLAUDE.md` (pushed).
 
 ⏳ **2026-12-09, 21:10 UTC — `10.5b-vi-g` AND `10.5b-vi-h` SENT: ONE OVER-THE-AIR UPDATE OF `ae425815` TO WERA COCINA'S AND THE NEIGHBOURS' STORE BUILDS, BOTH PLATFORMS, AND TO WERA COCINA'S iPHONE TEST BUILD. AS BEFORE, `10.5b-vi-d` IS THE NEXT TASK.**
 **His word** (2026-12-09, Mexico City): *«Vamos primero a aplicar el desbloqueo de regiones.»* That was the yes both rows waited on; it came before the stores' answers on the builds in review, which I had recommended waiting for.
@@ -2122,9 +2122,12 @@ considerando. Esta nueva funcionalidad del Wifi puede formar parte de uno de eso
   idea he rules out stays here, struck through with his words, so nobody proposes it again.
 - **Sizes are estimates by analogy, not measurements.** Each row says what an over-the-air update cannot carry: a migration,
   native code (new store builds), a third party, or a ruling (ADR-035, the aviso).
-- **What is private stays private.** The analyses behind each idea, and when each might open, are in the owner's notes
-  under the same ids (wera-vision, `ideas/README.md`); nothing here carries strategy, fees or research. The handbook's
-  *Ideas* lists the same names for him — rename both or neither.
+- **What is private stays private, in his doc.** The analyses behind each idea, when each might open, and what he adds
+  himself live in his Claude Doc *Wera — estado y planes* (https://claude.ai/artifact/TvxNR23a8j5GnxngGTe9N5): a board where he sets each piece's state, a tab
+  per idea, a template for a new one. Read it through the Claude Docs connector. Nothing here carries strategy, fees or
+  research. The handbook's *Ideas* lists the same names for him — rename all three or none.
+- **He adds ideas in the doc.** A tab there with no row here (from `I8`) is an idea he added: when he asks a session to
+  bring the board up to date, it writes the row here and refreshes the doc's *El estado hoy* from this plan.
 - **Not here:** rows already written and parked stay in their steps (`5R-i`, `5R-j`, `5R-l`, `7c`, `8g`, `10.6a`–`10.6c`);
   the neighbours' list options that wait on neighbours asking stay in *The other edges* below.
 
