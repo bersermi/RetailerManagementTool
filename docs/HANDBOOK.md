@@ -2372,7 +2372,17 @@ could delete a business's photos the moment it is deleted — ask a session to d
    cd /private/tmp/claude-501/-Users-bernardoserafin-RetailerToolDev-RetailerManagementTool/34f55bca-bf43-4517-a75c-6a92bf9e9179/scratchpad/wt/itacate && npx eas-cli@27.10.0 build --platform ios --profile preview
    ```
    It uploads and builds on Expo (about twenty minutes, more when the queue is long), then prints the build's page: open that page on your iPhone and install, as before. Tell a session it is done; it reads the build and records it. ⚠️ That folder is a session's working copy: if it is gone (a restart of the Mac can clear it), ask a session for a fresh one.
-2. **Play's key for Itacate — two minutes, any time before Itacate reaches your testers from Play.** Play signs what it installs with a key of its own. Play Console → **Itacate** → *Test and release* → *Setup* → **App integrity** → *App signing* → copy the **SHA-256 certificate fingerprint** under *App signing key certificate*, and paste it to a session: it goes into the site's file, and from then Itacate installed from Play opens a kitchen's address too. It is not a secret.
+2. ✅ **Done 12 December — Play's keys for the neighbours' app.** Play signs what it installs with keys of its own, and Play Console warned you: *1 domain not verified*. A session read them in your Play Console (*Protected with Play* → *App signing*): three, one for phones up to Android 16 and two for Android 17 and later. All three are in the site's file. **A phone that already has the app checks the site again when the app is updated or reinstalled.**
+3. ⏳ **The map on Android 17 — five minutes, before either app goes public on Google Play.** Google's map key only answers to the signatures on its list, and the two new ones of each app are not on it (asked on 12 December: refused), so on a phone with Android 17 the map of a copy from Play should come out empty. Google Cloud → *Credentials* → the Android map key → *Application restrictions* → **Android apps** → **add** these four and *Save*; remove none of the four already there:
+
+   | Package | SHA-1 |
+   |---|---|
+   | `mx.wera.vecino` | `48:D4:E7:ED:0C:6F:C5:89:53:3B:58:62:94:20:A1:21:EE:92:08:36` |
+   | `mx.wera.vecino` | `E2:45:6B:93:B3:B3:F4:57:0E:37:B1:C0:A7:C3:99:EF:BA:93:7F:02` |
+   | `mx.wera.cocina` | `0D:DC:05:97:74:E7:17:41:41:63:BF:B3:1A:9D:EB:B5:6C:FD:6B:3F` |
+   | `mx.wera.cocina` | `83:46:F2:82:56:E2:14:EE:C0:0A:17:40:08:45:43:3C:EC:2A:04:45` |
+
+   They are not secrets. Then tell a session: it asks the key again with each one.
 
 ## Itacate's sign-in
 

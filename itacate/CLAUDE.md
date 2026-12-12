@@ -185,8 +185,8 @@ from `itacate/` with the two local `EXPO_PUBLIC_SUPABASE_` values in the shell, 
   `test/enlaces.test.ts` reads all three: `app.json` (`ios.associatedDomains` `applinks:tu-wera.com`; Android's
   `intentFilters`, `autoVerify` on `https`, `tu-wera.com`, `pathPrefix` `/cocina/` — native, a build to change), the
   site's `site/.well-known/apple-app-site-association` (team `RGWA74UM3G`, `/cocina/*`) and `assetlinks.json` (the key EAS
-  signs with; ⚠️ **Play re-signs what it installs with its own key, read only in Play Console** — until it is in the file
-  too, Itacate from Play opens the site's page, never itself), and `@/lib/enlaces`, which `src/app/+native-intent.tsx`
+  signs with, and since 2026-12-12 ⚠️ **the three Play re-signs with, read only in Play Console** — one for Android 16 and
+  below, two for Android 17 and up; a key missing from the file opens the site's page, never Itacate), and `@/lib/enlaces`, which `src/app/+native-intent.tsx`
   runs on every link the phone hands the app: a kitchen's becomes `/cocina/<id>` (her page, `k` alone — `n` is for the
   site's page), anything else (the sign-in's return above all) goes on untouched, and it never throws. **Signed out**, the
   guard sends her to *Entrar* and her page opens once she is in (`@/auth/guard`' `paraDespues`, kept in `Gate`'s memory).

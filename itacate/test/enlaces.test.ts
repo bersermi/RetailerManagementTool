@@ -26,11 +26,20 @@ const ENLACE = `https://tu-wera.com/cocina/?k=${ID}&n=Fonda%20Do%C3%B1a%20Mari`;
 const EQUIPO_DE_APPLE = 'RGWA74UM3G';
 /**
  * The key EAS signs Itacate's builds with — the `preview` APKs and the `production` bundle Play receives
- * (read off both with `apksigner` and `keytool`, 2026-11-18). ⚠️ An app installed FROM Play is signed by
- * Play's own key instead, read in Play Console; until it is in `assetlinks.json` too, a Play install opens
- * the site's page, never Itacate (the plan's decisions block).
+ * (read off both with `apksigner` and `keytool`, 2026-11-18). An app installed FROM Play never carries it.
  */
 const LLAVE_DE_EAS = '0B:6D:44:CC:65:01:E4:00:33:DE:89:F2:39:13:DF:59:99:66:56:81:B0:D1:3F:D1:CA:D8:19:42:60:38:EA:03';
+/**
+ * ⚠️ PLAY SIGNS WHAT IT INSTALLS WITH THREE KEYS OF ITS OWN (its *quantum-ready* signing): one for Android 16
+ * and below, and a pair — classical and post-quantum — for Android 17 and up. Read in Play Console →
+ * *Protected with Play* → *App signing* → *Copy all certificate fingerprints*, 2026-12-12; its own *Digital
+ * Asset Links JSON* box shows the first alone. One missing here, and those phones open the site's page.
+ */
+const LLAVES_DE_PLAY = [
+  '6A:4A:EC:B5:48:A4:A7:CA:54:2C:C3:AB:71:18:E9:45:92:EF:EA:9D:EE:D0:F4:D9:8A:58:02:7F:D6:51:0A:CE',
+  '7C:20:E8:C5:AC:C0:31:E1:E0:97:2D:5A:6B:02:34:92:5B:8D:AB:F0:75:53:29:7C:EB:95:40:42:B2:A9:95:D9',
+  'DB:BA:3D:DB:42:B8:55:13:D8:74:E8:84:C5:AA:B0:F9:8E:72:20:D5:56:71:94:59:B9:0F:9A:6C:18:01:94:07',
+];
 
 describe('a kitchen’s address, read', () => {
   it('her id, from `k`, whatever else the address carries', () => {
@@ -101,13 +110,13 @@ describe('the three places agree on one host and one path', () => {
     expect(d.components.map((c: { '/': string }) => c['/'])).toEqual([`${RUTA_DE_COCINA}*`]);
   });
 
-  it('Android’s file names this package and the key EAS signs it with', () => {
+  it('Android’s file names this package, the key EAS signs it with and Play’s three, and no other', () => {
     const links = JSON.parse(sitio('.well-known/assetlinks.json'));
     expect(links).toHaveLength(1);
     expect(links[0].relation).toEqual(['delegate_permission/common.handle_all_urls']);
     expect(links[0].target.namespace).toBe('android_app');
     expect(links[0].target.package_name).toBe(app.android.package);
-    expect(links[0].target.sha256_cert_fingerprints).toContain(LLAVE_DE_EAS);
+    expect(links[0].target.sha256_cert_fingerprints).toEqual([LLAVE_DE_EAS, ...LLAVES_DE_PLAY]);
   });
 
   it('the page on the site sits at that path, and opens Itacate by the app’s own scheme', () => {
