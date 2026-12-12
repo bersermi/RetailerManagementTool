@@ -2819,6 +2819,34 @@ session can look it up).
 
 ---
 
+## Ideas — what we have weighed and not planned
+
+**Since 11 December the plan has a section for every feature we have talked through and not put into the build** —
+`## Ideas`, after Step 15. Your words: *«Creemos una nueva sección de planes para cada una de las cosas potenciales que
+hemos estado considerando»*. Each idea has an id, and the id is its name from now on.
+
+- **Nothing there is a task.** No session takes an idea by itself. To start one, say so — *«pasa I3-a al plan»* — and a
+  session writes its rows in the step where it belongs. The idea's row then becomes one line pointing at them.
+- **Its questions wait in its row**, not in the plan's decisions block, until it has rows.
+- **Your doc, *Wera — estado y planes***, https://claude.ai/artifact/TvxNR23a8j5GnxngGTe9N5, holds the private half: how the project stands, a board where
+  you set each piece's state, a tab per idea with its analyses and a space for your notes, and a template for a new
+  one. Add an idea there (from `I8`) and ask a session to bring the board up to date: it writes the idea into the plan.
+
+| Id | Name | In a line |
+|---|---|---|
+| `I1` | Sellar sin QR | Her stamp without the camera: the counter card (`I1-a`) or Bluetooth between the phones (`I1-b`) |
+| `I2` | La tarjeta en Google Wallet | Her card in Google Wallet, its code rotating as in the app |
+| `I3` | En la cocina | What a neighbour finds at the kitchen: **the kitchen's wifi (`I3-a`)**, *Tu menú* (`I3-b`), a line to recommend her on Google (`I3-c`), a table card and a sticker (`I3-d`) |
+| `I4` | Que vuelvan | More ways to bring people back: advice on *Hoy*, choices that arrive filled in, promotions by day and hour, *Te extrañamos*, *Invita a un amigo*, one-time prizes, a season's game |
+| `I5` | La red | Alianzas between neighbouring businesses; the card in Wera Tienda |
+| `I6` | Solo ofertas | A switch on the neighbours' *Cerca* that shows only kitchens with something to reserve |
+| `I7` | Checador | A time clock for Wera Tienda's staff, once the labour ministry's rules are out |
+
+The plan's section also lists what was weighed and recommended against — table ordering, appointments, gift cards and
+cashback, surveys, birthday messages, a public page per kitchen — so nobody proposes them again without your word.
+
+---
+
 ## What only you can decide
 
 - **Anything a shopkeeper sees or types** — wording, taps, what a cashier may change.
