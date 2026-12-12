@@ -52,6 +52,10 @@ is given instead.
 - **A *Blocks* cell is machine-read:** ids only, never an id alone (add a few digit-free
   words), and it must name a row genuinely downstream — a decision naming the next task
   blocks it.
+- **A feature weighed and not planned goes in the plan's `## Ideas`** (the owner's ask, 2026-12-11), under an `I` id
+  that is its name for good — never in a step, never in the decisions block. It becomes rows only on his word, written
+  in its lane's step; its row then points at them. Its private half (analyses, timing, the ideas he adds himself) is
+  his Claude Doc *Wera — estado y planes* (https://claude.ai/artifact/TvxNR23a8j5GnxngGTe9N5), a tab per id — read it through the Claude Docs connector.
 - **Closed is not wrong.** `docs/plan/archive/` is this system's own history, and for several
   screen rulings the only record. `archive/power-platform/` is a system nobody is building —
   never cite it as current; say so when you read it for history.

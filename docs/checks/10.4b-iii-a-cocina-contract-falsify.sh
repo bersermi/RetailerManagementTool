@@ -18,7 +18,8 @@
 # what this harness's first run of `10.5-iii-b` found. C22–C24 are `10.5-iii-c`'s:
 # her kitchen deleted alone — names Itacate does not have, so they break Wera
 # Cocina's file alone (`run`'s `kitchen-alone` target). C25–C26 are `10.5-i-b-ii`'s:
-# Google's point for her address, written through `set_google_point` (`0078`).
+# Google's point for her address, written through `set_google_point` (`0078`). C27 is
+# `10.5b-vi-h`'s: her place's time zone, by the owner's plain update.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/10.4b-iii-a-cocina-contract-falsify.sh
 # Exit: 0 every fixture behaved; 1 otherwise.
@@ -197,10 +198,14 @@ echo "C26 the place's ID argument is renamed — PostgREST finds no such functio
 run C26 red "her Google point, set_google_point(p_location_id,p_lat,p_lng,p_google_id), answered 404" place \
   '/^export interface SetGooglePointArgs {/,/^}/ s/^  readonly p_place_id: string | null;/  readonly p_google_id: string | null;/'
 
+echo "C27 the time zone's column is misspelt — no kitchen outside Mexico City's zone would keep her own"
+run C27 red "her place's time zone, by time_zone, answered 400" place \
+  "s/^export const PLACE_ZONE_COLUMN = 'timezone';/export const PLACE_ZONE_COLUMN = 'time_zone';/"
+
 echo
 echo "$pass passed, $fail failed."
-if (( pass + fail < 27 )); then
-  echo "FAIL: only $((pass + fail)) fixtures ran, expected 27."
+if (( pass + fail < 28 )); then
+  echo "FAIL: only $((pass + fail)) fixtures ran, expected 28."
   exit 1
 fi
 (( fail == 0 )) || exit 1

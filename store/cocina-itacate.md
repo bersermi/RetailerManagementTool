@@ -98,8 +98,6 @@ Tu color, tus fotos, tu frase y cómo llegar, para los vecinos que usan Wera.
 TU EQUIPO
 Invita con un código a quien te ayuda a entregar.
 
-Por ahora, en la Ciudad de México y el Estado de México.
-
 Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app.
 
 Ayuda: ayuda@tu-wera.com
@@ -147,7 +145,7 @@ En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarl
 TUS COCINAS
 Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
 
-Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
+Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges, con las cocinas que usan Wera Cocina.
 
 Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app.
 
@@ -622,3 +620,104 @@ first). *Photos or Videos* — the camera only scans a code, read on the phone. 
 or her mail, outside the app. *Physical Address*, *Phone Number*, *Financial Info*, *Contacts*, *Health*, *Browsing
 History*, *Search History*, *Sensitive Info*, *Other Diagnostic Data* — none. No purpose of *Developer's Advertising or
 Marketing*: no promotion is sent.
+
+## 9. Google Play — the production access application (both apps)
+
+**Applied 2026-12-11, night, Mexico City** (the owner's word: *"Applied to both"*). The form is `google-play.md` §7's:
+two answers picked from a list and six written, 300 characters or less each. These are the drafts he was given; he did
+not say whether he changed any, so **if Google asks for more testing, ask him what he sent** before answering from here.
+
+⚠️ **They say what is true:** his twelve had version 3, the map alone, and had not used version 7 when he applied. If
+Google asks for more testing, the next application needs what they did with version 7 and what they said — write it down
+as it comes. Three facts are only his: that they are the same twelve who tested Wera Tienda, that they write to him on
+WhatsApp, and that the map drew little feedback.
+
+**How easy was it to recruit testers** — *easy*: twelve within about two days. **Installs in the first year** — the lowest range.
+
+### Wera Cocina
+
+**Tester engagement**
+
+<!-- max:300 -->
+```
+12 testers opted in since 28 Nov, the same group that tested our first app, Wera Tienda. They had an early build with only the map, so they did not use every feature and usage was light. We sent the full version to the closed track on 8 Dec and will keep the test running with it.
+```
+
+**Feedback, and how it was collected**
+
+<!-- max:300 -->
+```
+Collected by WhatsApp. The early build had only a map, so it drew little feedback. The most useful came outside the closed test: a taco shop owner asked for more flexible expiry dates on the loyalty card. This group's feedback on Wera Tienda also guided this app.
+```
+
+**Intended audience**
+
+<!-- max:300 -->
+```
+Owners and staff of small independent kitchens in Mexico: fondas (home-style lunch restaurants), taco stands, bakeries and similar. Adults who speak Spanish and run the counter from their own phone, often with weak signal. Published in Mexico only.
+```
+
+**How the app provides value**
+
+<!-- max:300 -->
+```
+A kitchen posts today's dish with its price, quantity and pickup hours. Neighbours reserve it in our other app and pay at the counter; the kitchen hands it over with a code or QR, even without signal. It also gets a digital loyalty card and simple counts of visits.
+```
+
+**Changes made because of the closed test**
+
+<!-- max:300 -->
+```
+From the taco shop owner: stamps can now expire after 2 weeks to 3 months, a custom number of days, or never. From this group's test of Wera Tienda: a show-password button and forms that stay above the keyboard. From our own testing: a screen that could open blank was fixed.
+```
+
+**How it was decided the app is ready**
+
+<!-- max:300 -->
+```
+We ran our test script on emulated Android and iPhone devices and no blocking issue was left. Every change passes more than 1,300 automated tests. Apple reviewed the iPhone version and it has been public in Mexico's App Store since 7 Dec.
+```
+
+### Wera, para vecinos
+
+**Tester engagement**
+
+<!-- max:300 -->
+```
+12 testers opted in since 28 Nov, the same group that tested our first app, Wera Tienda. They had an early build with only the map, so they did not use every feature and usage was light. We sent the full version to the closed track on 9 Dec and will keep the test running with it.
+```
+
+**Feedback, and how it was collected**
+
+<!-- max:300 -->
+```
+Collected by WhatsApp. The early build had only a map, so it drew little feedback on this app. What guided us most was the same group's feedback on Wera Tienda, which shares its account and sign-in: they couldn't see the password they typed, and the keyboard covered some boxes.
+```
+
+**Intended audience**
+
+<!-- max:300 -->
+```
+Adults in Mexico who buy lunch near home or work and want to reserve a dish from a small local kitchen and pick it up themselves. Spanish speakers with an ordinary phone and no delivery budget. Published in Mexico only.
+```
+
+**How the app provides value**
+
+<!-- max:300 -->
+```
+It shows what small kitchens nearby offer today, on a map and a list, with price and pickup hours. People reserve a dish without paying in advance, pick it up with a code and pay the kitchen directly. They can also collect loyalty stamps and follow the kitchens they like.
+```
+
+**Changes made because of the closed test**
+
+<!-- max:300 -->
+```
+From this group's test of Wera Tienda: a show-password button and forms that stay above the keyboard. From our own testing: parts of a screen that could stay blank were fixed, and signing out now closes only that phone. It also covers all of Mexico now, not just two states.
+```
+
+**How it was decided the app is ready**
+
+<!-- max:300 -->
+```
+We ran our test script on emulated Android and iPhone devices and no blocking issue was left. Every change passes more than 700 automated tests. Apple reviewed the iPhone version and it has been public in Mexico's App Store since 7 Dec; its update was approved on 9 Dec.
+```

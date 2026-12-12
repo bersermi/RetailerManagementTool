@@ -179,6 +179,7 @@ import {
   PLACE_ORDER,
   PLACE_OWNER_COLUMN,
   PLACE_TABLE,
+  PLACE_ZONE_COLUMN,
   SET_GOOGLE_POINT,
   SET_STORE_ADDRESS,
   SET_STORE_DIRECTIONS,
@@ -188,6 +189,7 @@ import {
   type Place,
   type PlaceRow,
   type SetGooglePointArgs,
+  type SetPlaceZoneArgs,
   type SetStoreAddressArgs,
   type SetStoreDirectionsArgs,
   type SetStorePinArgs,
@@ -328,6 +330,21 @@ export async function firstPlace(kitchenId: string): Promise<Place | null> {
 /** Her address, through `set_store_address` (`0069`). */
 export async function setPlaceAddress(args: SetStoreAddressArgs): Promise<void> {
   const { error } = await supabase.rpc(SET_STORE_ADDRESS, args);
+  if (error) throw error;
+}
+
+/**
+ * Her place's time zone, by the owner's plain update (`10.5b-vi-h`). ⚠️
+ * `.select().single()` AND NOT A BARE UPDATE, as her trade's: a helper's refusal is
+ * a 200 with no row, which would otherwise come back looking saved.
+ */
+export async function setPlaceZone(args: SetPlaceZoneArgs): Promise<void> {
+  const { error } = await supabase
+    .from(PLACE_TABLE)
+    .update({ [PLACE_ZONE_COLUMN]: args.zone })
+    .eq('id', args.placeId)
+    .select('id')
+    .single();
   if (error) throw error;
 }
 
@@ -574,6 +591,7 @@ export const kitchenCalls: KitchenCalls = {
   setGiro: setKitchenGiro,
   firstPlace,
   setAddress: setPlaceAddress,
+  setZone: setPlaceZone,
   setPin: setPlacePin,
   setDirections: setPlaceDirections,
   setGooglePoint: setPlaceGooglePoint,
@@ -582,6 +600,7 @@ export const kitchenCalls: KitchenCalls = {
 /** The writes her address screen's *Guardar* sends, for `@/api/direccion`. */
 export const direccionCalls: DireccionCalls = {
   setAddress: setPlaceAddress,
+  setZone: setPlaceZone,
   setPin: setPlacePin,
   clearPin: clearPlacePin,
   setDirections: setPlaceDirections,

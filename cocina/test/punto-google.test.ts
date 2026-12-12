@@ -199,7 +199,9 @@ describe('what Google answers, read', () => {
 
   it('no point, or one outside the zone, is none', () => {
     expect(suLugarDe(200, { id: 'x' }, 'x')).toEqual({ kind: 'ninguna' });
-    expect(suLugarDe(200, { id: 'x', location: { latitude: 20.6597, longitude: -103.3496 } }, 'x')).toEqual({ kind: 'ninguna' });
+    expect(suLugarDe(200, { id: 'x', location: { latitude: 23.1136, longitude: -82.3666 } }, 'x')).toEqual({ kind: 'ninguna' }); // La Habana
+    // `10.5b-vi-g`: Guadalajara is in the zone now.
+    expect(suLugarDe(200, { id: 'x', location: { latitude: 20.6597, longitude: -103.3496 } }, 'x').kind).toBe('punto');
     expect(suLugarDe(200, { id: 'x', location: { latitude: '19.45', longitude: -99.16 } }, 'x')).toEqual({ kind: 'ninguna' });
   });
 });

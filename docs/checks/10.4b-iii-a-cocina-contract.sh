@@ -58,7 +58,10 @@
 #      exactly its columns — where the unfiltered read's first row is her SHOP's
 #      store, so the filter is what keeps it out; the second kitchen has its own.
 #  11. Her address, through the app's door and names: reads back as sent, the
-#      empty colonia as none; her shop's store still has none.
+#      empty colonia as none; her shop's store still has none. And since
+#      `10.5b-vi-h`: her place's time zone, by the app's update and column — asked
+#      back as one row, as supabase-js sends it; reads back; her shop's store keeps
+#      Mexico City's; a zone Postgres does not know refused (`0012`, 22023).
 #  12. Her pin and its line, likewise: six decimals as sent, the line as sent, a
 #      blank line none; her shop's store still has no pin. And since `10.4h`
 #      (address first, `0075`): her line alone, by the app's door and names,
@@ -163,6 +166,8 @@ CLEAR_PIN_ARGS="$(args_of "$PLACE_TS" ClearStorePinArgs)"
 # `10.5-i-b-ii`: Google's point for her address, a 30-day copy (`0078`).
 SET_GOOGLE="$(const SET_GOOGLE_POINT "$PLACE_TS")"
 SET_GOOGLE_ARGS="$(args_of "$PLACE_TS" SetGooglePointArgs)"
+# `10.5b-vi-h`: her place's time zone, by the owner's plain update (`0012`'s column).
+PLACE_ZONE="$(const PLACE_ZONE_COLUMN "$PLACE_TS")"
 # `10.4b-iii-c`: her way out — what goes with her account, and the deletion.
 OWNERS_TABLE="$(const OWNERS_TABLE "$ACCOUNT_TS")"
 OWNER_COLUMNS="$(const OWNER_COLUMNS "$ACCOUNT_TS")"
@@ -186,7 +191,7 @@ for pair in "WORKSPACE_TABLE:$TABLE" "KITCHEN_COLUMNS:$COLUMNS" "KIND_COLUMN:$KI
             "SET_STORE_PIN:$SET_PIN" "SetStorePinArgs:$SET_PIN_ARGS" \
             "SET_STORE_DIRECTIONS:$SET_LINE" "SetStoreDirectionsArgs:$SET_LINE_ARGS" \
             "CLEAR_STORE_PIN:$CLEAR_PIN" "ClearStorePinArgs:$CLEAR_PIN_ARGS" \
-            "SET_GOOGLE_POINT:$SET_GOOGLE" "SetGooglePointArgs:$SET_GOOGLE_ARGS" \
+            "SET_GOOGLE_POINT:$SET_GOOGLE" "SetGooglePointArgs:$SET_GOOGLE_ARGS" "PLACE_ZONE_COLUMN:$PLACE_ZONE" \
             "OWNERS_TABLE:$OWNERS_TABLE" "OWNER_COLUMNS:$OWNER_COLUMNS" "OWNER_ROLE_COLUMN:$OWNER_ROLE_COL" \
             "OWNER_ROLE:$OWNER_ROLE" "OWNER_ACTIVE_COLUMN:$OWNER_ACTIVE_COL" "DELETE_MY_ACCOUNT:$DELETE_RPC" \
             "DeleteArgs:$DELETE_ARGS" "NAME_MISMATCH_CODE:$MISMATCH" \
@@ -227,7 +232,7 @@ APP_READ="/rest/v1/$TABLE?select=$COLUMNS&$KIND_COL=eq.$KIND&order=$ORDER"
 PLACE_ORDER="$(tr ',' '\n' <<< "$PLACE_ORDER_COLS" | sed 's/$/.asc/' | paste -sd, -)"
 place_read() { echo "/rest/v1/$PLACE_TABLE?select=$PLACE_COLUMNS&$PLACE_OWNER=eq.$1&$PLACE_ACTIVE=eq.true&order=$PLACE_ORDER&limit=1"; }
 ok "read from the app: $TABLE?select=$COLUMNS, $KIND_COL = $KIND, ordered by $ORDER_COLS; the name under $NAME_KEY"
-ok "and to make one: $ONBOARD($ONBOARD_ARGS), $GIROS_RPC(), $GIRO_COL; $PLACE_TABLE by $PLACE_OWNER; $SET_ADDRESS($SET_ADDRESS_ARGS); $SET_PIN($SET_PIN_ARGS); $SET_LINE($SET_LINE_ARGS); $CLEAR_PIN($CLEAR_PIN_ARGS); $SET_GOOGLE($SET_GOOGLE_ARGS)"
+ok "and to make one: $ONBOARD($ONBOARD_ARGS), $GIROS_RPC(), $GIRO_COL; $PLACE_TABLE by $PLACE_OWNER; $SET_ADDRESS($SET_ADDRESS_ARGS); $SET_PIN($SET_PIN_ARGS); $SET_LINE($SET_LINE_ARGS); $CLEAR_PIN($CLEAR_PIN_ARGS); $SET_GOOGLE($SET_GOOGLE_ARGS); $PLACE_TABLE.$PLACE_ZONE by the owner"
 ok "and her way out: $OWNERS_TABLE?select=$OWNER_COLUMNS where $OWNER_ROLE_COL = $OWNER_ROLE and $OWNER_ACTIVE_COL; $DELETE_RPC($DELETE_ARGS), refused $MISMATCH"
 ok "and her kitchen alone: $KDELETE_RPC($KDELETE_ARGS), refused $MISMATCH for a name and $NOT_HERS for a kitchen not hers alone"
 ok "and Itacate's way out sends the same, all $itacate_names names read out of $ITACATE_ACCOUNT_TS — every deletion below is Itacate's too"
@@ -526,6 +531,27 @@ else
   if [[ "$v1" != OK ]]; then fail "her address: $v1"
   elif [[ "$v2" != OK ]]; then fail "her SHOP's store got an address when her kitchen's was written: $v2"
   else ok "her address goes through $SET_ADDRESS and reads back as sent, the empty colonia as none; her shop's store has none"; fi
+fi
+
+# --- 11b. her place's time zone, by the app's update and column (`10.5b-vi-h`) ----
+# ⚠️ AS SUPABASE-JS SENDS `.update().eq('id').select('id').single()`, her trade's way:
+# the row asked back as one object, so a refusal is a 406, never a 200 that looks saved.
+out="$(api PATCH "/rest/v1/$PLACE_TABLE?id=eq.$PLACE_ID&select=id" "$(by_names "$PLACE_ZONE" '"America/Cancun"')" \
+  'Prefer: return=representation' 'Accept: application/vnd.pgrst.object+json')"
+if [[ "$(status "$out")" != 200 ]] || ! grep -c "$PLACE_ID" <<< "$(body "$out")" > /dev/null; then
+  fail "her place's time zone, by $PLACE_ZONE, answered $(status "$out") $(body "$out" | head -c 200)"
+else
+  v1="$(read_back "/rest/v1/$PLACE_TABLE?select=$PLACE_ZONE&id=eq.$PLACE_ID" "{\"$PLACE_ZONE\": \"America/Cancun\"}")"
+  v2="$(read_back "/rest/v1/$PLACE_TABLE?select=$PLACE_ZONE&id=eq.$SHOP_STORE" "{\"$PLACE_ZONE\": \"America/Mexico_City\"}")"
+  out="$(api PATCH "/rest/v1/$PLACE_TABLE?id=eq.$PLACE_ID&select=id" "$(by_names "$PLACE_ZONE" '"America/Atlantida"')" \
+    'Prefer: return=representation' 'Accept: application/vnd.pgrst.object+json')"
+  v3="$(read_back "/rest/v1/$PLACE_TABLE?select=$PLACE_ZONE&id=eq.$PLACE_ID" "{\"$PLACE_ZONE\": \"America/Cancun\"}")"
+  if [[ "$v1" != OK ]]; then fail "her place's time zone: $v1"
+  elif [[ "$v2" != OK ]]; then fail "her SHOP's store changed zone when her kitchen's was written: $v2"
+  elif [[ "$(status "$out")" != 400 ]] || ! grep -c '22023' <<< "$(body "$out")" > /dev/null; then
+    fail "a zone Postgres does not know answered $(status "$out"), not 400 22023: $(body "$out" | head -c 160)"
+  elif [[ "$v3" != OK ]]; then fail "after the refused zone, her place's: $v3"
+  else ok "her place's time zone is written by $PLACE_ZONE and reads back; her shop's store keeps Mexico City's; an unknown zone is refused (22023)"; fi
 fi
 
 # --- 12. her pin and its line, through the app's door and names -----------------

@@ -18,7 +18,8 @@ import {
   urlDelCodigoPostal,
 } from '@/lib/google';
 import { centroDeBusqueda, comoPedirla, mensajeDelCodigo, motivoDe, origenDe, permisoDe, puntoDeOrigen } from '@/lib/ubicacion';
-import { RECTANGULO, enLaZona } from '@/lib/zona';
+import { CP_DE_LA_ZONA_PREFERIDA, RECTANGULO, RECTANGULO_PREFERIDO, ZONA_PREFERIDA, enLaZona } from '@/lib/zona';
+import { ES } from '@/strings';
 
 // ============================================================================
 // WHERE SHE IS, HOW FAR EACH KITCHEN IS, AND WHAT ITACATE ASKS GOOGLE. Plan task
@@ -93,10 +94,13 @@ describe('where the list is measured from', () => {
     expect(motivoDe('aproximada')).toMatch(/^Tu teléfono solo nos deja ver tu ubicación aproximada\./);
   });
 
+  // `10.5b-vi-g`: the zone is all of Mexico — Puebla is in it now; outside it is abroad.
   it('outside the zone: Wera aún no llega a tu zona — unless she typed a code inside it', () => {
+    const habana = { latitude: 23.1136, longitude: -82.3666 };
+    expect(origenDe({ kind: 'aqui', punto: habana }, null)).toEqual({ kind: 'fuera' });
+    expect(origenDe({ kind: 'aqui', punto: habana }, cp)).toEqual({ kind: 'codigo', ...cp });
     const puebla = { latitude: 19.0414, longitude: -98.2063 };
-    expect(origenDe({ kind: 'aqui', punto: puebla }, null)).toEqual({ kind: 'fuera' });
-    expect(origenDe({ kind: 'aqui', punto: puebla }, cp)).toEqual({ kind: 'codigo', ...cp });
+    expect(origenDe({ kind: 'aqui', punto: puebla }, null)).toEqual({ kind: 'aqui', punto: puebla });
   });
 
   it('nothing to measure from while her phone is still asked', () => {
@@ -117,12 +121,15 @@ describe('where the list is measured from', () => {
     expect(origenDe({ kind: 'aqui', punto: ZOCALO }, cp, null)).toEqual({ kind: 'codigo', ...cp });
   });
 
-  it('a zone outside Wera Cocina’s: *Itacate aún no llega a esa zona.* — no list, but the button still measures from it', () => {
-    const puebla = { latitude: 19.0414, longitude: -98.2063 };
-    const origen = origenDe({ kind: 'aqui', punto: ZOCALO }, null, puebla);
-    expect(origen).toEqual({ kind: 'zona', punto: puebla, fuera: true });
+  it('a zone outside Wera Cocina’s: *Wera aún no llega a esa zona.* — no list, but the button still measures from it', () => {
+    const habana = { latitude: 23.1136, longitude: -82.3666 };
+    const origen = origenDe({ kind: 'aqui', punto: ZOCALO }, null, habana);
+    expect(origen).toEqual({ kind: 'zona', punto: habana, fuera: true });
     expect(puntoDeOrigen(origen)).toBeNull();
-    expect(centroDeBusqueda(origen)).toEqual(puebla);
+    expect(centroDeBusqueda(origen)).toEqual(habana);
+    // `10.5b-vi-g`: a zone of the map in Monterrey is a list now.
+    const monterrey = { latitude: 25.6866, longitude: -100.3161 };
+    expect(origenDe({ kind: 'aqui', punto: ZOCALO }, null, monterrey)).toEqual({ kind: 'zona', punto: monterrey, fuera: false });
   });
 
   it('the button’s kilometre is measured from the list’s point — and with no list, there is no button', () => {
@@ -134,14 +141,30 @@ describe('where the list is measured from', () => {
   });
 });
 
-describe('the zone — Wera Cocina’s search zone, his ruling of 2026-11-04, night', () => {
-  it('Mexico City and the State of Mexico, and the edges of the states around', () => {
+describe('the zone — Wera Cocina’s search zone: all of Mexico since `10.5b-vi-g` (his word of 2026-12-08)', () => {
+  it('every corner of Mexico, and the edges of the countries around', () => {
     expect(enLaZona(ZOCALO)).toBe(true);
     expect(enLaZona({ latitude: 19.2826, longitude: -99.6557 })).toBe(true); // Toluca
-    expect(enLaZona({ latitude: 20.1011, longitude: -98.7591 })).toBe(true); // Pachuca, Hidalgo
-    expect(enLaZona({ latitude: 19.0414, longitude: -98.2063 })).toBe(false); // Puebla
-    expect(enLaZona({ latitude: 20.6597, longitude: -103.3496 })).toBe(false); // Guadalajara
+    expect(enLaZona({ latitude: 19.0414, longitude: -98.2063 })).toBe(true); // Puebla
+    expect(enLaZona({ latitude: 20.6597, longitude: -103.3496 })).toBe(true); // Guadalajara
+    expect(enLaZona({ latitude: 32.5149, longitude: -117.0382 })).toBe(true); // Tijuana
+    expect(enLaZona({ latitude: 21.1619, longitude: -86.8515 })).toBe(true); // Cancún
+    expect(enLaZona({ latitude: 14.9054, longitude: -92.2631 })).toBe(true); // Tapachula
+    expect(enLaZona({ latitude: 32.7157, longitude: -117.1611 })).toBe(true); // San Diego: a box's cost
+    expect(enLaZona({ latitude: 34.0522, longitude: -118.2437 })).toBe(false); // Los Angeles
+    expect(enLaZona({ latitude: 23.1136, longitude: -82.3666 })).toBe(false); // La Habana
     expect(RECTANGULO.low.latitude).toBeLessThan(RECTANGULO.high.latitude);
+  });
+
+  it('and where Geocoding leans: Mexico City and the State of Mexico, as Wera Cocina’s does', () => {
+    expect(ZONA_PREFERIDA).toBe('-100.62,18.36,-98.59,20.29');
+    expect(CP_DE_LA_ZONA_PREFERIDA.test('06400')).toBe(true);
+    expect(CP_DE_LA_ZONA_PREFERIDA.test('44100')).toBe(false);
+  });
+
+  it('and the neighbour outside it reads that Wera is in Mexico only', () => {
+    expect(ES.cerca.fueraDeZona).toBe('Wera aún no llega a tu zona.');
+    expect(ES.cerca.fueraDeZonaDetalle).toBe('Por ahora está solo en México.');
   });
 });
 
@@ -191,7 +214,7 @@ describe('what Itacate asks Google — as Itacate, never as Wera Cocina', () => 
     expect(preguntaDeSuDireccion({ ...direccion, street: '' })).toBeNull();
   });
 
-  it('Geocoding in Spanish, Mexico only, leaning on the zone', () => {
+  it('Geocoding in Spanish, Mexico only, leaning on the preferred zone — unless the address’s postal code is from elsewhere', () => {
     const url = new URL(urlDeGeocodificar('Sabino 12, 06400', 'CLAVE'));
     expect(`${url.origin}${url.pathname}`).toBe(GEOCODING_URL);
     expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -199,9 +222,11 @@ describe('what Itacate asks Google — as Itacate, never as Wera Cocina', () => 
       language: 'es',
       region: 'mx',
       components: 'country:MX',
-      bounds: `${RECTANGULO.low.latitude},${RECTANGULO.low.longitude}|${RECTANGULO.high.latitude},${RECTANGULO.high.longitude}`,
+      bounds: `${RECTANGULO_PREFERIDO.low.latitude},${RECTANGULO_PREFERIDO.low.longitude}|${RECTANGULO_PREFERIDO.high.latitude},${RECTANGULO_PREFERIDO.high.longitude}`,
       key: 'CLAVE',
     });
+    // `10.5b-vi-g`: a kitchen in Chihuahua's Cuauhtémoc is not pulled to Mexico City's.
+    expect(new URL(urlDeGeocodificar('Juárez 100, Centro, Cuauhtémoc, 31500', 'CLAVE')).searchParams.has('bounds')).toBe(false);
   });
 
   it('her postal code: five digits, asked as a component — never her location', () => {
@@ -218,12 +243,14 @@ describe('what Google answers', () => {
   const resultado = (lat: number, lng: number) => ({ geometry: { location: { lat, lng } } });
 
   it('its first point inside the zone', () => {
-    const body = { status: 'OK', results: [resultado(19.04, -98.2), resultado(19.45, -99.16)] };
+    const body = { status: 'OK', results: [resultado(23.11, -82.37), resultado(19.45, -99.16)] };
     expect(respuestaDeGeocoding(200, body)).toEqual({ kind: 'punto', punto: { latitude: 19.45, longitude: -99.16 } });
+    // `10.5b-vi-g`: Puebla is in it now.
+    expect(respuestaDeGeocoding(200, { status: 'OK', results: [resultado(19.04, -98.2)] })).toEqual({ kind: 'punto', punto: { latitude: 19.04, longitude: -98.2 } });
   });
 
   it('points only outside it: fuera — Wera aún no llega a esa zona', () => {
-    expect(respuestaDeGeocoding(200, { status: 'OK', results: [resultado(19.04, -98.2)] })).toEqual({ kind: 'fuera' });
+    expect(respuestaDeGeocoding(200, { status: 'OK', results: [resultado(23.11, -82.37)] })).toEqual({ kind: 'fuera' });
     expect(mensajeDelCodigo({ kind: 'fuera' })).toBe('Wera aún no llega a esa zona.');
   });
 

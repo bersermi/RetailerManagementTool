@@ -83,24 +83,48 @@ export const IDIOMA = 'es-MX';
 export const REGION = 'mx';
 
 /**
- * ⚠️ WHERE THE SEARCH LOOKS: MEXICO CITY AND THE STATE OF MEXICO — the owner's
- * ruling of 2026-11-02 (`10.4f`; the Valle de México alone before), as
- * `min_lon,min_lat,max_lon,max_lat`: INEGI's extreme coordinates of the State of
- * Mexico (*Aspectos Geográficos*, 2021, cuadro 1.1 — N 20°17'09", S 18°22'01",
- * E 98°35'49", W 100°36'47"), a hundredth of a degree wider each way. Mexico City
- * lies inside it whole. A box, so it also takes in the edges of the states around
- * — Pachuca, Cuernavaca, Taxco. Google's suggestions are kept inside it
- * (`locationRestriction`); Geocoding only leans on it (`bounds`), so an answer
- * outside it is dropped here. A kitchen elsewhere finds nothing and places her
- * pin on the map; the other states come later, his word, as an update.
+ * ⚠️ WHERE A KITCHEN MAY BE: ALL OF MEXICO — the owner's word of 2026-12-08 (`10.5b-vi-g`;
+ * Mexico City and the State of Mexico from `10.4f`, 2026-11-02, the Valle de México
+ * before), as `min_lon,min_lat,max_lon,max_lat`: INEGI's extreme coordinates of the
+ * country (N 32°43'06", S 14°32'27", E 86°42'36", W 118°27'24"), a hundredth of a
+ * degree wider each way. Google's suggestions and Geocoding are kept to Mexico by
+ * their own country codes; this box drops what comes back outside it. A box, so it
+ * also takes in the edges of the countries around — harmless: Google answers only
+ * in Mexico.
  */
-export const ZONA_DE_BUSQUEDA = '-100.62,18.36,-98.59,20.29';
+export const ZONA_DE_BUSQUEDA = '-118.47,14.53,-86.70,32.73';
 
-/** The zone as Google's suggestions take it: its south-west and north-east corners. */
+/** The zone as two corners: south-west and north-east. */
 export const RECTANGULO = (() => {
   const [oeste, sur, este, norte] = ZONA_DE_BUSQUEDA.split(',').map(Number);
   return { low: { latitude: sur, longitude: oeste }, high: { latitude: norte, longitude: este } } as const;
 })();
+
+/**
+ * ⚠️ WHERE THE SEARCH LEANS: MEXICO CITY AND THE STATE OF MEXICO — `10.4f`'s box (INEGI's
+ * extremes of the State of Mexico, *Aspectos Geográficos*, 2021, cuadro 1.1 — N 20°17'09",
+ * S 18°22'01", E 98°35'49", W 100°36'47", a hundredth wider), kept as a preference, no
+ * longer a fence. MEASURED (2026-12-08, 37 addresses typed as a fonda types them): leaning
+ * on it, the first suggestion and the map's opening were the same place as fenced in it
+ * for all 13 Mexico City and 5 State of Mexico addresses; elsewhere the first suggestion
+ * was in the right state for 15 of 19 (in the city she wrote for 12), the opening for 18.
+ * With no lean at all, *Insurgentes Sur 1000, Del Valle, Benito Juárez* went to Sonora,
+ * and Chalco's 7 km off. Fenced, as until then, 11 of the 19 elsewhere were a look-alike
+ * street inside the box.
+ */
+export const ZONA_PREFERIDA = '-100.62,18.36,-98.59,20.29';
+
+/** The preferred zone as two corners, as Google's suggestions take a lean. */
+export const RECTANGULO_PREFERIDO = (() => {
+  const [oeste, sur, este, norte] = ZONA_PREFERIDA.split(',').map(Number);
+  return { low: { latitude: sur, longitude: oeste }, high: { latitude: norte, longitude: este } } as const;
+})();
+
+/**
+ * Postal codes of Mexico City (01–16) and the State of Mexico (50–57): their first two
+ * digits are the state's (Correos de México).
+ */
+export const CP_DE_LA_ZONA_PREFERIDA = /^(0[1-9]|1[0-6]|5[0-7])\d{3}$/;
 
 /** Nothing is asked before she has typed this many letters. */
 export const MIN_LETRAS = 3;
@@ -208,14 +232,14 @@ export function preguntaDeDireccion(form: AddressForm): string | null {
   return preguntaDe(partes.filter((parte) => parte !== '').join(', '));
 }
 
-/** The suggestions' question: Mexico's Spanish, Mexico only, inside the zone, in her session. */
+/** The suggestions' question: Mexico's Spanish, Mexico only, leaning on the preferred zone, in her session. */
 export function cuerpoDeSugerencias(pregunta: string, sesion: string) {
   return {
     input: pregunta,
     languageCode: IDIOMA,
     regionCode: REGION,
     includedRegionCodes: [REGION],
-    locationRestriction: { rectangle: RECTANGULO },
+    locationBias: { rectangle: RECTANGULO_PREFERIDO },
     sessionToken: sesion,
   };
 }
@@ -226,17 +250,29 @@ export function urlDeDetalles(id: string, sesion: string): string {
   return `${DETALLES_URL}${encodeURIComponent(id)}?${params.toString()}`;
 }
 
-/** Geocoding's bounds: south, west | north, east. */
-const BOUNDS = `${RECTANGULO.low.latitude},${RECTANGULO.low.longitude}|${RECTANGULO.high.latitude},${RECTANGULO.high.longitude}`;
+/** Geocoding's lean, the preferred zone: south, west | north, east. */
+const BOUNDS = `${RECTANGULO_PREFERIDO.low.latitude},${RECTANGULO_PREFERIDO.low.longitude}|${RECTANGULO_PREFERIDO.high.latitude},${RECTANGULO_PREFERIDO.high.longitude}`;
 
-/** An address to Geocoding: Spanish, Mexico only, leaning on the zone. */
+/**
+ * ⚠️ GEOCODING LEANS ON THE PREFERRED ZONE UNLESS THE QUESTION ENDS IN A POSTAL CODE FROM
+ * ELSEWHERE — her five boxes end in hers (`preguntaDeDireccion`). MEASURED (2026-12-08):
+ * *Juárez 100, Centro, Cuauhtémoc, 31500* — Cuauhtémoc, Chihuahua — leaning on Mexico City
+ * landed on Mexico City's Cuauhtémoc, whatever its postal code; not leaning, in Chihuahua.
+ * Mexico City's alcaldías share their names with towns across the country.
+ */
+export function seInclina(pregunta: string): boolean {
+  const cp = /(?:^|,)\s*(\d{5})\s*$/.exec(pregunta)?.[1];
+  return cp === undefined || CP_DE_LA_ZONA_PREFERIDA.test(cp);
+}
+
+/** An address to Geocoding: Spanish, Mexico only, leaning on the preferred zone when `seInclina`. */
 export function urlDeGeocodificar(pregunta: string, clave: string): string {
   const params = new URLSearchParams({
     address: pregunta,
     language: 'es',
     region: REGION,
     components: 'country:MX',
-    bounds: BOUNDS,
+    ...(seInclina(pregunta) ? { bounds: BOUNDS } : {}),
     key: clave,
   });
   return `${GEOCODING_URL}?${params.toString()}`;
@@ -368,9 +404,48 @@ function parte(componentes: readonly Record<string, unknown>[], tipo: string): s
   return c === undefined ? '' : sinNombre(texto(c.longText));
 }
 
-/** The last part of a suggestion's second line is its state — *Méx.*, *CDMX* — never a city. */
-const ESTADO =
-  /^(m[eé]x\.?|m[eé]xico|cdmx|ciudad de m[eé]xico|estado de m[eé]xico|mor\.?|morelos|hgo\.?|hidalgo|pue\.?|puebla|tlax\.?|tlaxcala|gro\.?|guerrero|qro\.?|quer[eé]taro|mich\.?|michoac[aá]n)$/i;
+/**
+ * The last part of a suggestion's second line is its state — *Méx.*, *CDMX*, *Jal.*, *Q.R.*,
+ * *Puebla* — never a city. ⚠️ ALL 32 (`10.5b-vi-g`), as Google writes them: its short form
+ * (read off its answers on 2026-11-03 and 2026-12-08) or the whole name.
+ */
+const ESTADO = new RegExp(
+  `^(${[
+    'ags\\.?|aguascalientes',
+    'b\\. ?c\\.|baja california',
+    'b\\. ?c\\. ?s\\.|baja california sur',
+    'camp\\.?|campeche',
+    'chis\\.?|chiapas',
+    'chih\\.?|chihuahua',
+    'cdmx|ciudad de m[eé]xico',
+    'coah\\.?|coahuila( de zaragoza)?',
+    'col\\.?|colima',
+    'dgo\\.?|durango',
+    'gto\\.?|guanajuato',
+    'gro\\.?|guerrero',
+    'hgo\\.?|hidalgo',
+    'jal\\.?|jalisco',
+    'm[eé]x\\.?|m[eé]xico|estado de m[eé]xico',
+    'mich\\.?|michoac[aá]n( de ocampo)?',
+    'mor\\.?|morelos',
+    'nay\\.?|nayarit',
+    'n\\. ?l\\.|nuevo le[oó]n',
+    'oax\\.?|oaxaca',
+    'pue\\.?|puebla',
+    'qro\\.?|quer[eé]taro',
+    'q\\. ?r(oo)?\\.?|quintana roo',
+    's\\. ?l\\. ?p\\.|san luis potos[ií]',
+    'sin\\.?|sinaloa',
+    'son\\.?|sonora',
+    'tab\\.?|tabasco',
+    'tamps\\.?|tamaulipas',
+    'tlax\\.?|tlaxcala',
+    'ver\\.?|veracruz( de ignacio de la llave)?',
+    'yuc\\.?|yucat[aá]n',
+    'zac\\.?|zacatecas',
+  ].join('|')})$`,
+  'i',
+);
 
 /** Two names that differ only in accents and case are one. */
 const igual = (a: string, b: string): boolean => normal(a) === normal(b);

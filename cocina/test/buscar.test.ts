@@ -9,6 +9,7 @@ import {
   ANCHO_CALLE_METROS,
   ANCHO_ZONA_MAX_METROS,
   CAMPOS_DE_DETALLES,
+  CP_DE_LA_ZONA_PREFERIDA,
   DETALLES_URL,
   FIRMA_ANDROID,
   GEOCODING_URL,
@@ -17,8 +18,10 @@ import {
   MIN_LETRAS,
   PAUSA_MS,
   RECTANGULO,
+  RECTANGULO_PREFERIDO,
   SUGERENCIAS_URL,
   ZONA_DE_BUSQUEDA,
+  ZONA_PREFERIDA,
   anchoPara,
   cabecerasDeLaApp,
   cajasDe,
@@ -31,6 +34,7 @@ import {
   preguntaConSuDireccion,
   preguntaDe,
   preguntaDeDireccion,
+  seInclina,
   sugerenciasDe,
   urlDeDetalles,
   urlDeGeocodificar,
@@ -200,16 +204,19 @@ describe('what is asked, and when', () => {
     expect(LIMITE_MS).toBe(8_000);
   });
 
-  it('the suggestions: Mexico’s Spanish, Mexico only, inside the zone, in her session', () => {
+  // `10.5b-vi-g`: Mexico only by its country code, leaning on Mexico City and the State of
+  // Mexico — never fenced in them again (`locationRestriction` until then).
+  it('the suggestions: Mexico’s Spanish, Mexico only, leaning on the preferred zone, in her session', () => {
     expect(SUGERENCIAS_URL).toBe('https://places.googleapis.com/v1/places:autocomplete');
     expect(cuerpoDeSugerencias('General Anaya 17, San Bartolo Ameyalco', 'sesion-1')).toEqual({
       input: 'General Anaya 17, San Bartolo Ameyalco',
       languageCode: 'es-MX',
       regionCode: 'mx',
       includedRegionCodes: ['mx'],
-      locationRestriction: { rectangle: { low: { latitude: 18.36, longitude: -100.62 }, high: { latitude: 20.29, longitude: -98.59 } } },
+      locationBias: { rectangle: { low: { latitude: 18.36, longitude: -100.62 }, high: { latitude: 20.29, longitude: -98.59 } } },
       sessionToken: 'sesion-1',
     });
+    expect(JSON.stringify(cuerpoDeSugerencias('x x x', 's'))).not.toMatch(/locationRestriction/);
   });
 
   // ⚠️ A session ended by Essentials bills its first 12 requests and nothing after;
@@ -235,21 +242,118 @@ describe('what is asked, and when', () => {
     });
   });
 
+  // `10.5b-vi-g`, measured 2026-12-08: *Juárez 100, Centro, Cuauhtémoc, 31500* — Chihuahua's
+  // Cuauhtémoc — landed on Mexico City's while Geocoding leaned on it.
+  it('Geocoding leans on the preferred zone unless her question ends in a postal code from elsewhere', () => {
+    expect(seInclina('Sabino 120, Santa María la Ribera, Cuauhtémoc, 06400')).toBe(true);
+    expect(seInclina('Lerdo 200, Centro, Toluca, 50000')).toBe(true);
+    expect(seInclina('Morelos 15, Centro, Chalco, 56600')).toBe(true);
+    expect(seInclina('Niños Héroes 5 & Cía, Centro')).toBe(true); // no postal code: the keyboard's Buscar
+    expect(seInclina('Calle 16 300, Centro')).toBe(true); // a street's number is not a postal code
+    expect(seInclina('Insurgentes Sur 10000')).toBe(true); // nor five digits inside a part
+    expect(seInclina('Juárez 100, Centro, Cuauhtémoc, 31500')).toBe(false);
+    expect(seInclina('Avenida Juárez 976, Centro, Guadalajara, 44100')).toBe(false);
+    expect(seInclina('Morelos 200, Centro, Cuernavaca, 62000')).toBe(false);
+    expect(seInclina('Avenida Tulum 100, SM 5, Cancún, 77500')).toBe(false);
+    const sinLean = new URL(urlDeGeocodificar('Juárez 100, Centro, Cuauhtémoc, 31500', 'AIza-clave'));
+    expect(Object.fromEntries(sinLean.searchParams)).toEqual({
+      address: 'Juárez 100, Centro, Cuauhtémoc, 31500',
+      language: 'es',
+      region: 'mx',
+      components: 'country:MX',
+      key: 'AIza-clave',
+    });
+    expect(new URL(urlDeGeocodificar('Sabino 120, Cuauhtémoc, 06400', 'k')).searchParams.get('bounds')).toBe('18.36,-100.62|20.29,-98.59');
+  });
+
+  it('the postal codes that lean: Mexico City’s 01–16 and the State of Mexico’s 50–57, first two digits', () => {
+    for (const cp of ['01000', '06400', '16090', '50000', '57999']) expect(CP_DE_LA_ZONA_PREFERIDA.test(cp), cp).toBe(true);
+    for (const cp of ['00999', '17000', '20000', '44100', '49999', '58000', '62000', '0640', '064000']) {
+      expect(CP_DE_LA_ZONA_PREFERIDA.test(cp), cp).toBe(false);
+    }
+  });
+
   it('the point under her pin, at the six decimals her pin is kept at', () => {
     const url = new URL(urlDeLaCalle({ latitude: 19.33021234, longitude: -99.2658 }, 'AIza-clave'));
     expect(Object.fromEntries(url.searchParams)).toEqual({ latlng: '19.330212,-99.265800', language: 'es', key: 'AIza-clave' });
   });
 
-  // min_lon,min_lat,max_lon,max_lat. 10.4f, the owner's ruling of 2026-11-02: Mexico City and the
-  // State of Mexico (until then the Valle de México alone). Without a bound, a Milpa Alta street's
-  // first suggestion came from another state, 344 km away (measured 2026-10-31).
-  describe('the search’s zone: Mexico City and the State of Mexico', () => {
+  // min_lon,min_lat,max_lon,max_lat. `10.5b-vi-g`, the owner's word of 2026-12-08: all of Mexico
+  // (Mexico City and the State of Mexico from `10.4f`, 2026-11-02; the Valle de México before).
+  describe('the search’s zone: all of Mexico', () => {
     const [minLon, minLat, maxLon, maxLat] = ZONA_DE_BUSQUEDA.split(',').map(Number);
     const dentro = (lat: number, lon: number) => lat > minLat && lat < maxLat && lon > minLon && lon < maxLon;
     const dms = (g: number, m: number, s: number) => g + m / 60 + s / 3600;
 
+    it('holds INEGI’s extremes of the country, a hundredth of a degree to spare', () => {
+      expect(ZONA_DE_BUSQUEDA).toBe('-118.47,14.53,-86.70,32.73');
+      expect(maxLat).toBeGreaterThan(dms(32, 43, 6)); // the north: the Colorado, Baja California
+      expect(minLat).toBeLessThan(dms(14, 32, 27)); // the south: the Suchiate, Chiapas
+      expect(maxLon).toBeGreaterThan(-dms(86, 42, 36)); // the east: Isla Mujeres
+      expect(minLon).toBeLessThan(-dms(118, 27, 24)); // the west: Isla Guadalupe
+      for (const sobra of [maxLat - dms(32, 43, 6), dms(14, 32, 27) - minLat, maxLon + dms(86, 42, 36), -dms(118, 27, 24) - minLon]) {
+        expect(sobra).toBeLessThan(0.02);
+      }
+    });
+
+    it('is the rectangle an answer must fall in', () => {
+      expect(RECTANGULO).toEqual({ low: { latitude: minLat, longitude: minLon }, high: { latitude: maxLat, longitude: maxLon } });
+    });
+
+    it('every state’s capital is in it — and Mexico City and the State of Mexico, as before', () => {
+      for (const [lat, lon] of [
+        [19.4326, -99.1332], // the Zócalo
+        [19.2826, -99.6557], // Toluca
+        [32.5149, -117.0382], // Tijuana
+        [32.6245, -115.4523], // Mexicali
+        [24.1426, -110.3128], // La Paz
+        [29.0729, -110.9559], // Hermosillo
+        [28.6353, -106.0889], // Chihuahua
+        [25.6866, -100.3161], // Monterrey
+        [20.6597, -103.3496], // Guadalajara
+        [21.1619, -86.8515], // Cancún
+        [20.9674, -89.5926], // Mérida
+        [16.7531, -93.1156], // Tuxtla Gutiérrez
+        [14.9054, -92.2631], // Tapachula
+        [17.0732, -96.7266], // Oaxaca
+      ]) {
+        expect(dentro(lat, lon), `${lat},${lon}`).toBe(true);
+      }
+    });
+
+    it('what is past Mexico’s extremes is out of it', () => {
+      for (const [lat, lon] of [
+        [34.0522, -118.2437], // Los Angeles
+        [23.1136, -82.3666], // La Habana
+        [4.711, -74.0721], // Bogotá
+        [13.6929, -89.2182], // San Salvador
+      ]) {
+        expect(dentro(lat, lon), `${lat},${lon}`).toBe(false);
+      }
+    });
+
+    // A rectangle: the honest cost of not drawing the country's outline. Google answers in
+    // Mexico only (`includedRegionCodes`, `components`), so nothing from these comes back.
+    it('a box, so the edges of the countries around come with it', () => {
+      expect(dentro(32.7157, -117.1611)).toBe(true); // San Diego
+      expect(dentro(14.6349, -90.5069)).toBe(true); // Ciudad de Guatemala
+    });
+
+    // A fonda anywhere in Mexico is inside it, so the box names no place.
+    it('and when nothing is found, the box names no place', () => {
+      expect(ES.mapa.ninguna).toBe('No encontramos esa calle. Escríbela de otra forma, o busca tu cocina en el mapa.');
+      expect(ES.mapa.ninguna).not.toMatch(/Ciudad de México|Estado de México/);
+    });
+  });
+
+  // `10.4f`'s box, kept as where the search leans (`10.5b-vi-g`).
+  describe('the preferred zone: Mexico City and the State of Mexico', () => {
+    const [minLon, minLat, maxLon, maxLat] = ZONA_PREFERIDA.split(',').map(Number);
+    const dentro = (lat: number, lon: number) => lat > minLat && lat < maxLat && lon > minLon && lon < maxLon;
+    const dms = (g: number, m: number, s: number) => g + m / 60 + s / 3600;
+
     it('holds INEGI’s extremes of the State of Mexico, a hundredth of a degree to spare (cuadro 1.1, 2021)', () => {
-      expect(ZONA_DE_BUSQUEDA).toBe('-100.62,18.36,-98.59,20.29');
+      expect(ZONA_PREFERIDA).toBe('-100.62,18.36,-98.59,20.29');
       expect(maxLat).toBeGreaterThan(dms(20, 17, 9));
       expect(minLat).toBeLessThan(dms(18, 22, 1));
       expect(maxLon).toBeGreaterThan(-dms(98, 35, 49));
@@ -258,53 +362,24 @@ describe('what is asked, and when', () => {
       expect(dms(18, 22, 1) - minLat).toBeLessThan(0.02);
     });
 
-    it('is the rectangle Google’s suggestions are kept inside', () => {
-      expect(RECTANGULO).toEqual({ low: { latitude: minLat, longitude: minLon }, high: { latitude: maxLat, longitude: maxLon } });
+    it('is the rectangle the suggestions lean on', () => {
+      expect(RECTANGULO_PREFERIDO).toEqual({ low: { latitude: minLat, longitude: minLon }, high: { latitude: maxLat, longitude: maxLon } });
     });
 
-    it('and Mexico City whole — INEGI’s extremes of it too', () => {
-      expect(dentro(dms(19, 36, 0), -99.2)).toBe(true); // its north
-      expect(dentro(dms(19, 3, 0), -99.1)).toBe(true); // its south
-      expect(dentro(19.4, -dms(98, 57, 0))).toBe(true); // its east
-      expect(dentro(19.4, -dms(99, 22, 0))).toBe(true); // its west
-      expect(dentro(19.4326, -99.1332)).toBe(true); // the Zócalo
-    });
-
-    it('the State of Mexico’s towns are in it', () => {
+    it('and Mexico City whole — INEGI’s extremes of it too — and the State of Mexico’s towns', () => {
       for (const [lat, lon] of [
+        [dms(19, 36, 0), -99.2], // Mexico City's north
+        [dms(19, 3, 0), -99.1], // its south
+        [19.4, -dms(98, 57, 0)], // its east
+        [19.4, -dms(99, 22, 0)], // its west
         [19.2826, -99.6557], // Toluca
         [19.1951, -100.1309], // Valle de Bravo
-        [19.8, -99.8742], // Atlacomulco
         [18.6836, -100.1861], // Amatepec
         [19.7969, -99.0997], // Zumpango
       ]) {
-        expect(dentro(lat, lon)).toBe(true);
+        expect(dentro(lat, lon), `${lat},${lon}`).toBe(true);
       }
-    });
-
-    it('the other states’ cities are out of it', () => {
-      for (const [lat, lon] of [
-        [20.6597, -103.3496], // Guadalajara
-        [25.6866, -100.3161], // Monterrey
-        [19.0414, -98.2063], // Puebla
-        [20.5888, -100.3899], // Querétaro
-        [19.3182, -98.2375], // Tlaxcala
-      ]) {
-        expect(dentro(lat, lon)).toBe(false);
-      }
-    });
-
-    // A rectangle: the honest cost of not drawing the state's outline.
-    it('a box, so the edges of the states around come with it', () => {
-      expect(dentro(20.1011, -98.7591)).toBe(true); // Pachuca, Hidalgo
-      expect(dentro(18.9242, -99.2216)).toBe(true); // Cuernavaca, Morelos
-    });
-
-    // A fonda elsewhere must not read her own address as wrong.
-    it('and when nothing is found, the box says where it looked', () => {
-      expect(ES.mapa.ninguna).toBe(
-        'No encontramos esa calle en la Ciudad de México ni en el Estado de México. Escríbela de otra forma, o busca tu cocina en el mapa.',
-      );
+      expect(dentro(20.6597, -103.3496)).toBe(false); // Guadalajara: found, not leaned on
     });
   });
 });
@@ -408,7 +483,12 @@ describe('her pick: where the map flies, and her five boxes', () => {
   });
 
   it('outside the zone, without a point, or refused: nothing — the map stays where it is', () => {
-    expect(lugarDe(200, { ...DETALLES, location: { latitude: 20.6597, longitude: -103.3496 } }, SUGERENCIA, EMPTY_ADDRESS)).toBeNull();
+    expect(lugarDe(200, { ...DETALLES, location: { latitude: 23.1136, longitude: -82.3666 } }, SUGERENCIA, EMPTY_ADDRESS)).toBeNull();
+    // `10.5b-vi-g`: Guadalajara is in the zone now.
+    expect(lugarDe(200, { ...DETALLES, location: { latitude: 20.6597, longitude: -103.3496 } }, SUGERENCIA, EMPTY_ADDRESS)?.punto).toEqual({
+      latitude: 20.6597,
+      longitude: -103.3496,
+    });
     expect(lugarDe(200, { ...DETALLES, location: undefined }, SUGERENCIA, EMPTY_ADDRESS)).toBeNull();
     expect(lugarDe(200, { ...DETALLES, location: { latitude: '19.33', longitude: -99.26 } }, SUGERENCIA, EMPTY_ADDRESS)).toBeNull();
     expect(lugarDe(403, DETALLES, SUGERENCIA, EMPTY_ADDRESS)).toBeNull();
@@ -468,6 +548,59 @@ describe('her pick: where the map flies, and her five boxes', () => {
     });
   });
 
+  // `10.5b-vi-g`: read off Google's answers on 2026-12-08 — outside the centre the city is
+  // `locality`, and the second line ends in the state, short (*Jal.*, *Q.R.*) or whole.
+  describe('the other states', () => {
+    it('the city is Google’s locality — Guadalajara', () => {
+      const guadalajara = [
+        componente('976', 'street_number'),
+        componente('Avenida Juárez', 'route'),
+        componente('Zona Centro', 'sublocality_level_1', 'sublocality', 'political'),
+        componente('Guadalajara', 'locality', 'political'),
+        componente('Jalisco', 'administrative_area_level_1', 'political'),
+        componente('44100', 'postal_code'),
+      ];
+      expect(cajasDe(guadalajara, 'Zona Centro, Guadalajara, Jal.', EMPTY_ADDRESS)).toEqual({
+        street: 'Avenida Juárez',
+        number: '976',
+        colonia: 'Zona Centro',
+        city: 'Guadalajara',
+        postalCode: '44100',
+      });
+    });
+
+    it('and where Google puts the colonia there too, the second line’s town before any state’s name', () => {
+      const colonia = (ciudad: string, detalle: string) =>
+        cajasDe(
+          [componente('Centro', 'sublocality_level_1', 'sublocality', 'political'), componente('Centro', 'locality', 'political')],
+          detalle,
+          EMPTY_ADDRESS,
+        ).city === ciudad;
+      expect(colonia('Mérida', 'Centro, Mérida, Yuc.')).toBe(true);
+      expect(colonia('Cancún', 'Supermanzana 5, Cancún, Q.R.')).toBe(true);
+      expect(colonia('Cancún', 'Supermanzana 5, Cancún, Q. Roo')).toBe(true);
+      expect(colonia('Tijuana', 'Zona Centro, Tijuana, B.C.')).toBe(true);
+      expect(colonia('La Paz', 'Centro, La Paz, B.C.S.')).toBe(true);
+      expect(colonia('San Pedro Garza García', 'Centro, San Pedro Garza García, N.L.')).toBe(true);
+      expect(colonia('Ciudad Valles', 'Centro, Ciudad Valles, S.L.P.')).toBe(true);
+      expect(colonia('Tierra Blanca', 'Centro, Tierra Blanca, Veracruz')).toBe(true);
+      expect(colonia('Torreón', 'Centro, Torreón, Coahuila de Zaragoza')).toBe(true);
+      expect(colonia('Uruapan', 'Centro, Uruapan, Michoacán de Ocampo')).toBe(true);
+      expect(colonia('Españita', 'Centro, Españita, Tlax.')).toBe(true);
+    });
+
+    it('every state’s short form and whole name is read as a state, never as her city', () => {
+      for (const estado of [
+        'Ags.', 'B.C.', 'B.C.S.', 'Camp.', 'Chis.', 'Chih.', 'CDMX', 'Coah.', 'Col.', 'Dgo.', 'Gto.', 'Gro.', 'Hgo.', 'Jal.', 'Méx.',
+        'Mich.', 'Mor.', 'Nay.', 'N.L.', 'Oax.', 'Pue.', 'Qro.', 'Q.R.', 'S.L.P.', 'Sin.', 'Son.', 'Tab.', 'Tamps.', 'Tlax.', 'Ver.',
+        'Yuc.', 'Zac.', 'Aguascalientes', 'Baja California', 'Baja California Sur', 'Nuevo León', 'Quintana Roo', 'San Luis Potosí',
+      ]) {
+        const cajas = cajasDe([componente('Centro', 'locality', 'political'), componente('Centro', 'sublocality_level_1')], `Centro, Villa Hermosa, ${estado}`, EMPTY_ADDRESS);
+        expect(cajas.city, estado).toBe('Villa Hermosa');
+      }
+    });
+  });
+
   it('a part Google does not name keeps what she typed; a postcode that is not five digits is none', () => {
     const pocas = [componente('Unnamed Road', 'route'), componente('1001', 'postal_code')];
     expect(cajasDe(pocas, '', LUPE)).toEqual(LUPE);
@@ -522,7 +655,7 @@ describe('what Geocoding answers, read', () => {
   });
 
   it('an answer outside the zone is dropped — Geocoding only leans on it', () => {
-    const fuera = { location: { lat: 20.6597, lng: -103.3496 } };
+    const fuera = { location: { lat: 23.1136, lng: -82.3666 } };
     expect(destinoDeGeocoding(200, { status: 'OK', results: [{ geometry: fuera }] })).toEqual({ kind: 'ninguna' });
     expect(destinoDeGeocoding(200, { status: 'OK', results: [{ geometry: fuera }, GEOCODIFICADA.results[0]] }).kind).toBe('destino');
   });
@@ -750,9 +883,7 @@ describe('the address form’s Busca tu dirección: above her five boxes, and a 
   it('when hers never shows she fills the boxes: a tap in one closes the list; the keyboard’s key only closes the keys', () => {
     expect(form).toMatch(/onFocus=\{\(\) => setAbierta\(false\)\}/);
     expect(form).toMatch(/onBuscar=\{\(\) => undefined\}/);
-    expect(ES.buscaDireccion.ninguna).toBe(
-      'No encontramos esa dirección en la Ciudad de México ni en el Estado de México. Escríbela de otra forma, o llénala abajo.',
-    );
+    expect(ES.buscaDireccion.ninguna).toBe('No encontramos esa dirección. Escríbela de otra forma, o llénala abajo.');
     for (const linea of [ES.buscaDireccion.sinSenal, ES.buscaDireccion.falla]) expect(linea).toMatch(/Llena tu dirección abajo\.$/);
   });
 

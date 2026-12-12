@@ -86,8 +86,6 @@ Tu color, tus fotos, tu frase y cómo llegar, para los vecinos que usan Wera.
 TU EQUIPO
 Invita con un código a quien te ayuda a entregar.
 
-Por ahora, en la Ciudad de México y el Estado de México.
-
 Usa la misma cuenta que Wera Tienda y Wera. La puedes eliminar desde la app.
 
 Ayuda: ayuda@tu-wera.com
@@ -137,7 +135,7 @@ En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarl
 TUS COCINAS
 Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
 
-Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges. Por ahora, en la Ciudad de México y el Estado de México, con las cocinas que usan Wera Cocina.
+Sin esperar al repartidor: pasas por tu comida a la hora que tú eliges, con las cocinas que usan Wera Cocina.
 
 Usa la misma cuenta que Wera Tienda y Wera Cocina. La puedes eliminar desde la app.
 

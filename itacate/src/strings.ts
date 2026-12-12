@@ -138,9 +138,9 @@ export const ES = {
     aproximada:
       'Tu teléfono solo nos deja ver tu ubicación aproximada. Escribe tu código postal para ver lo que hay cerca.',
     sinUbicacion: 'No pudimos saber dónde estás. Escribe tu código postal para ver lo que hay cerca.',
-    /** Outside Wera Cocina's search zone (`ZONA_DE_BUSQUEDA`, the owner's ruling of 2026-11-04, night). */
+    /** Outside Wera Cocina's search zone (`ZONA_DE_BUSQUEDA`): Mexico since `10.5b-vi-g` (his word of 2026-12-08; Mexico City and the State of Mexico from his ruling of 2026-11-04, night). */
     fueraDeZona: 'Wera aún no llega a tu zona.',
-    fueraDeZonaDetalle: 'Por ahora está en la Ciudad de México y el Estado de México.',
+    fueraDeZonaDetalle: 'Por ahora está solo en México.',
     otroCodigo: 'Si quieres ver otro lugar, escribe su código postal.',
     /** Her way back to her location, under the box: asks again, or opens Itacate in Settings. */
     usarUbicacion: 'Usar mi ubicación',

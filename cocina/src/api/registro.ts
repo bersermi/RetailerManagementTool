@@ -36,6 +36,7 @@ import {
   checkAddress,
   directionsFrom,
   setGooglePointArgs,
+  setPlaceZoneArgs,
   setStoreAddressArgs,
   setStoreDirectionsArgs,
   setStorePinArgs,
@@ -45,6 +46,7 @@ import {
   type Pin,
   type Place,
   type SetGooglePointArgs,
+  type SetPlaceZoneArgs,
   type SetStoreAddressArgs,
   type SetStoreDirectionsArgs,
   type SetStorePinArgs,
@@ -112,6 +114,7 @@ export interface KitchenCalls {
   readonly setGiro: (kitchenId: string, giro: string) => Promise<void>;
   readonly firstPlace: (kitchenId: string) => Promise<Place | null>;
   readonly setAddress: (args: SetStoreAddressArgs) => Promise<void>;
+  readonly setZone: (args: SetPlaceZoneArgs) => Promise<void>;
   readonly setPin: (args: SetStorePinArgs) => Promise<void>;
   readonly setDirections: (args: SetStoreDirectionsArgs) => Promise<void>;
   readonly setGooglePoint: (args: SetGooglePointArgs) => Promise<void>;
@@ -130,8 +133,11 @@ export interface Made {
  * ⚠️ THE PLACE IS THE ONE `onboard_workspace` JUST MADE, read by the new
  * kitchen's id — never "the first place she can see", which for a shop's owner
  * is her shop's store (`@/api/place`'s header).
+ * ⚠️ `huso` IS HER PHONE'S ZONE (`@/lib/huso`, `10.5b-vi-h`), handed in by the
+ * caller so this stays pure — written right after her address, and never missed:
+ * the place keeps Mexico City's, as every place did before.
  */
-export async function makeKitchen(draft: Draft, calls: KitchenCalls): Promise<Made> {
+export async function makeKitchen(draft: Draft, calls: KitchenCalls, huso: string | null = null): Promise<Made> {
   const kitchenId = await calls.onboard(onboardArgs(draft.name));
   const missing: Missing[] = [];
   const withLine = directionsFrom(draft.directions) !== null;
@@ -161,6 +167,14 @@ export async function makeKitchen(draft: Draft, calls: KitchenCalls): Promise<Ma
   } catch {
     addressLanded = false;
     missing.push('address');
+  }
+  if (addressLanded && huso !== null) {
+    try {
+      await calls.setZone(setPlaceZoneArgs(place.id, huso));
+    } catch (thrown) {
+      // Nothing to tell her: Mexico City's zone stands, as it did for every place.
+      console.warn(`[api] her kitchen's time zone was not kept: ${String(thrown)}`);
+    }
   }
   if (draft.pin !== null) {
     // ⚠️ Her line goes with her point: `set_store_pin` writes both, every call.

@@ -4,6 +4,7 @@ import { escrituras } from '@/api/direccion';
 import { useKitchen, usePlace, useSaveDireccion } from '@/api/hooks';
 import { checkAddress, type GooglePoint } from '@/api/place';
 import { useSuDireccion } from '@/lib/borrador';
+import { husoDelTelefono } from '@/lib/huso';
 import { ES } from '@/strings';
 import { PantallaDireccion } from '@/ui/PantallaDireccion';
 
@@ -32,7 +33,7 @@ export default function CambiarDireccion() {
     if (here === undefined || here === null) return ES.api.errors.unknown;
     const issue = checkAddress(valor.address);
     if (issue !== null) return ES.address.issues[issue];
-    const lista = escrituras(here, valor, google);
+    const lista = escrituras(here, valor, google, husoDelTelefono());
     if (lista.length === 0) {
       router.back();
       return null;
