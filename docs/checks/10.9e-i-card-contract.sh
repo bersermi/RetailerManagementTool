@@ -140,7 +140,10 @@ IFS=, read -r S_RESULT S_KITCHEN S_CLAIMED _ <<< "$I_SCAN_KEYS"
 I_STAMPED_KEYS="$S_RESULT,$S_KITCHEN,$I_STATE_KEYS"
 I_CLAIMED_KEYS="$S_RESULT,$S_KITCHEN,$S_CLAIMED,$I_STATE_KEYS"
 I_MINE_ALL_KEYS="$I_MINE_KEYS,$I_STATE_KEYS"
-C_SEEN_KEYS="$(tr , '\n' <<< "$C_SCAN_KEYS" | grep -vx claimed | paste -sd, -)"
+# `10.9o`: a stamp given says how many and how many cards that completed (CardRow's `given` and `won`); a look at her card
+# says neither, and neither says what was claimed.
+C_GAVE_KEYS="$(tr , '\n' <<< "$C_SCAN_KEYS" | grep -vx claimed | paste -sd, -)"
+C_SEEN_KEYS="$(tr , '\n' <<< "$C_GAVE_KEYS" | grep -vxE 'given|won' | paste -sd, -)"
 ok "read from Wera Cocina: $C_TERMS($C_TERMS_ARGS), $C_CLOSE, $C_CARD → {$C_CARD_KEYS}, $C_KEY → {$C_KEY_KEYS}, $C_OF_CODE($C_CODE_ARGS), $C_STAMP($C_STAMP_ARGS), $C_REWARD($C_REWARD_ARGS) → {$C_SCAN_KEYS}"
 ok "read from Itacate: $I_KEY → {$I_KEY_KEYS}, $I_CARDS → {$I_MINE_ALL_KEYS}, $I_STAMP($I_STAMP_ARGS), $I_CLAIM($I_CLAIM_ARGS) → {$I_CLAIMED_KEYS}"
 
@@ -279,8 +282,10 @@ def code(a, want):
     got = a.get('code') if isinstance(a, dict) else None
     return None if got == want else 'refused with %r — the app reads %r' % (got, want)
 
-def said(a, path, want):
-    """`10.9m`: one value deep in an answer — `terms.conditions`, `0.conditions` — is what was saved."""
+def said(a, path, want, kind='text'):
+    """`10.9m`: one value deep in an answer — `terms.conditions`, `0.conditions` — is what was saved. `10.9o`: or a number, or a yes."""
+    if kind != 'text':
+        want = json.loads(want)
     v = a
     for part in path.split('.'):
         try:
@@ -326,9 +331,10 @@ A="$(tr -d '"' <<< "$(body "$out")")"
 ok "Wera's switch on for this run; a fonda and her kitchen made through Wera Cocina's names ($ONBOARD), a neighbour signed up"
 
 # --- 2. Activar --------------------------------------------------------------------------------
-# `10.9m`: her condition is TermsArgs' fifth name — sent here, so a check that read only four would leave it unasked.
+# `10.9m`: her condition is TermsArgs' fifth name — sent here, so a check that read only four would leave it unasked; and
+# `10.9o`'s two: how many stamps a day and from which one the days count. One a day, from the last: every card before it.
 COND='Compra mínima de $80'
-if call t1 "$C_TERMS" "$(by_names "$C_TERMS_ARGS" "\"$A\"" '"Un agua fresca"' 4 0 "\"$COND\"")"; then
+if call t1 "$C_TERMS" "$(by_names "$C_TERMS_ARGS" "\"$A\"" '"Un agua fresca"' 4 0 "\"$COND\"" 1 false)"; then
   check "Activar by Wera Cocina's names: the app's keys, its terms' keys, open, nothing yet" card "$SCRATCH/t1.json" "$C_CARD_KEYS" "$C_TERMS_KEYS" "$C_TODAY_KEYS" true 0 0 0
   check "her condition (10.9m), sent by its name, comes back in her terms" said "$SCRATCH/t1.json" terms.conditions "$COND"
 fi
@@ -366,8 +372,8 @@ for d in 1 2 3; do
   CODE_THEN="$(code_at "$VSECRET" "$(unix_of "$AT")")"
   want=sello; (( d == 3 )) && want=gano
   n=$((d + 1)); (( d == 3 )) && n=0
-  if call g$d "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$CODE_THEN\"" null "\"$AT\"")"; then
-    check "a stamp $d day(s) back, from the queue with its moment, by Wera Cocina's names: $want, the app's keys" scan "$SCRATCH/g$d.json" "$C_SEEN_KEYS" "$want" "$n"
+  if call g$d "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$CODE_THEN\"" null "\"$AT\"" 1 null)"; then
+    check "a stamp $d day(s) back, from the queue with its moment, by Wera Cocina's names: $want, the app's keys" scan "$SCRATCH/g$d.json" "$C_GAVE_KEYS" "$want" "$n"
   fi
 done
 TOKEN="$VECINA"
@@ -388,6 +394,26 @@ fi
 TOKEN="$FONDA"
 if call t2 "$C_CARD" "$(by_names "$C_KITCHEN_ARGS" "\"$A\"")"; then
   check "the kitchen's card by Wera Cocina's names: the app's keys, today's lines too; no card going, her stamp today, nothing to give" card "$SCRATCH/t2.json" "$C_CARD_KEYS" "$C_TERMS_KEYS" "$C_TODAY_KEYS" true 0 1 0
+fi
+
+# --- 9b. `10.9o`: up to four a day, and the days from the first -----------------------------------------
+# Her card here is at zero (the fourth stamp won), so her next one starts on the terms saved now: three at once, the same
+# give sent again gives nothing more, and with the one she scanned herself that is her four today — the next is refused.
+GIVE="$(python3 -c 'import uuid; print(uuid.uuid4())')"; GIVE2="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+if call t3 "$C_TERMS" "$(by_names "$C_TERMS_ARGS" "\"$A\"" '"Un agua fresca"' 4 30 "\"$COND\"" 4 true)"; then
+  check "up to four a day by Wera Cocina's names: saved, and read back in her terms" said "$SCRATCH/t3.json" terms.per_day 4 int
+  check "the days counted from the first stamp: saved, and read back in her terms" said "$SCRATCH/t3.json" terms.from_first true bool
+fi
+VCODE="$(code_at "$VSECRET" "$(date +%s)")"
+if call b1 "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null 3 "\"$GIVE\"")"; then
+  check "three stamps in one give, by Wera Cocina's names: three on her card" scan "$SCRATCH/b1.json" "$C_GAVE_KEYS" sello 3
+  check "the answer says it gave three" said "$SCRATCH/b1.json" given 3 int
+fi
+if call b2 "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null 3 "\"$GIVE\"")"; then
+  check "the same give sent again: still three, nothing more" scan "$SCRATCH/b2.json" "$C_GAVE_KEYS" sello 3
+fi
+if call b3 "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null 1 "\"$GIVE2\"")"; then
+  check "a fifth stamp today: refused, her card as it was" scan "$SCRATCH/b3.json" "$C_GAVE_KEYS" ya_hoy 3
 fi
 
 # --- 10. refused with the codes the apps read --------------------------------------------------------

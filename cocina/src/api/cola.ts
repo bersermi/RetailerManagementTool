@@ -66,7 +66,7 @@ import {
   type Reserva,
   type SobreElVecino,
 } from '@/api/apartados';
-import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
+import { SELLOS_POR_VEZ_MAX, cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
 
 /** The one key the queue is written under. ⚠️ Namespaced: the store is shared with the session and the cache. */
@@ -116,6 +116,10 @@ export interface SelloEnCola extends EnvioBase {
   readonly codigo: string;
   /** The phone her QR named; `null` when she typed six digits. */
   readonly llave: string | null;
+  /** `10.9o`: how many she chose to give — one, for a send queued by a build from before it. */
+  readonly sellos: number;
+  /** ⚠️ `10.9o`: the give's own id, the try that found no signal had it too — so whichever lands, it is given once. `null` before it. */
+  readonly dada: string | null;
 }
 
 /** `10.9e-ii`: her *Cobras: …* code, scanned with no signal — `give_reward` for the reward it names. */
@@ -169,6 +173,8 @@ export type Nuevo =
       readonly en: Date;
       readonly codigo: string;
       readonly llave: string | null;
+      readonly sellos: number;
+      readonly dada: string;
     }
   | {
       readonly tipo: 'premio';
@@ -213,7 +219,7 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
     const base = { usuario: nuevo.usuario, cocina: nuevo.cocina, reserva: nuevo.reserva, en: nuevo.en.toISOString(), version: 1 };
     const envio: Envio =
       nuevo.tipo === 'sello'
-        ? { tipo: 'sello', ...base, codigo: nuevo.codigo, llave: nuevo.llave }
+        ? { tipo: 'sello', ...base, codigo: nuevo.codigo, llave: nuevo.llave, sellos: nuevo.sellos, dada: nuevo.dada }
         : { tipo: 'premio', ...base, codigo: nuevo.codigo, llave: nuevo.llave, premio: nuevo.premio };
     return { envios: [...estado.envios, envio], rechazos };
   }
@@ -260,7 +266,9 @@ export type Llamada =
 
 export function llamadaDe(envio: Envio): Llamada {
   const at = new Date(envio.en);
-  if (envio.tipo === 'sello') return { tipo: 'sello', args: stampArgs(envio.cocina, envio.codigo, envio.llave, envio.en) };
+  if (envio.tipo === 'sello') {
+    return { tipo: 'sello', args: stampArgs(envio.cocina, envio.codigo, envio.llave, envio.en, envio.sellos, envio.dada) };
+  }
   if (envio.tipo === 'premio') {
     return { tipo: 'premio', args: rewardArgs(envio.cocina, envio.codigo, envio.premio, envio.llave, envio.en) };
   }
@@ -472,7 +480,12 @@ function envioOf(v: unknown): Envio | null {
   const base = { usuario: e.usuario, cocina: e.cocina, reserva: e.reserva, en: e.en, version };
   if (e.tipo === 'entrega') return { tipo: 'entrega', ...base };
   const llave = typeof e.llave === 'string' && e.llave !== '' ? e.llave : null;
-  if (e.tipo === 'sello' && texto(e.codigo)) return { tipo: 'sello', ...base, codigo: e.codigo, llave };
+  if (e.tipo === 'sello' && texto(e.codigo)) {
+    const dada = texto(e.dada) ? e.dada : null;
+    // ⚠️ With no id of its own it is one stamp, whatever it says: only an id makes several safe to send twice.
+    const varios = dada !== null && typeof e.sellos === 'number' && Number.isInteger(e.sellos) && e.sellos >= 1 && e.sellos <= SELLOS_POR_VEZ_MAX;
+    return { tipo: 'sello', ...base, codigo: e.codigo, llave, sellos: varios ? (e.sellos as number) : 1, dada };
+  }
   if (e.tipo === 'premio' && texto(e.codigo) && texto(e.premio)) return { tipo: 'premio', ...base, codigo: e.codigo, llave, premio: e.premio };
   if (e.tipo === 'pulgar' && typeof e.arriba === 'boolean' && Array.isArray(e.etiquetas)) {
     return { tipo: 'pulgar', ...base, arriba: e.arriba, etiquetas: etiquetasDe(e.arriba, e.etiquetas.filter(texto)) };

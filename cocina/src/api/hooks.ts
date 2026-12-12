@@ -191,6 +191,7 @@ import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
+import { newId } from '@/lib/ids';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { escaneoId, momentoDeLaLlamada, tarjetaErrorMessage, type Escaneo } from '@/lib/tarjeta';
 import { deviceStore } from '@/lib/store';
@@ -1556,7 +1557,7 @@ export function useGuardarTerminos(kitchenId: string | null) {
   const userId = session?.user.id ?? null;
   const mutation = useMutation({
     mutationFn: (t: { premio: string; sellos: number; dias: DiasSinVenir; condicion: string | null }) =>
-      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion)),
+      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion, null, null)),
     onSuccess: (card) => {
       queries.setQueryData<KitchenCardRow>(tarjetaKey(userId, kitchenId), card);
       void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });
@@ -1738,15 +1739,30 @@ export function useEscaneo(kitchenId: string | null) {
 
   const base = (e: Escaneo) => ({ usuario: userId as string, cocina: kitchenId as string, reserva: escaneoId(e), en: e.en });
 
+  /**
+   * ⚠️ `10.9o`: THE GIVE'S OWN ID (`0107`), made at her first tap on a scan and kept until it lands or is queued — a tap again
+   * after a failure is the same give, so a stamp whose answer never arrived is not given twice.
+   */
+  const porDar = useRef<{ readonly id: string; readonly dada: string } | null>(null);
+  async function darSello(e: Escaneo, sellos: number): Promise<Respuesta> {
+    const id = escaneoId(e);
+    // ⚠️ This scan's stamps are already on this phone: they go from the queue, once — signal back or not.
+    if (cola.envios.some((envio) => envio.usuario === userId && envio.reserva === id)) return { tipo: 'yaEnCola' };
+    if (porDar.current === null || porDar.current.id !== id) porDar.current = { id, dada: newId() };
+    const { dada } = porDar.current;
+    const respuesta = await llamar(
+      () => giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), sellos, dada)),
+      { id, hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key, sellos, dada }) },
+    );
+    if (respuesta.tipo === 'tarjeta' || respuesta.tipo === 'enCola') porDar.current = null;
+    return respuesta;
+  }
+
   return {
     busy,
     /** Whose code it is, and her card here — with no signal, nothing to read. */
     buscar: (e: Escaneo) => llamar(() => cardOfCode(codeArgs(kitchenId as string, e.code, e.key)), null),
-    darSello: (e: Escaneo) =>
-      llamar(() => giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()))), {
-        id: escaneoId(e),
-        hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key }),
-      }),
+    darSello,
     darPremio: (e: Escaneo, premio: string) =>
       llamar(() => giveReward(rewardArgs(kitchenId as string, e.code, premio, e.key, momentoDeLaLlamada(e, new Date()))), {
         id: escaneoId({ ...e, premio }),

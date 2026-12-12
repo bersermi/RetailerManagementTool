@@ -86,12 +86,12 @@ describe('keyed on her, held to `0085`', () => {
   it('a kitchen’s terms before her first stamp come through the one door, its `card` — only while open and switched on (G12, ADR-035 §2.7)', () => {
     const { file, body } = ultimaQueDefine('on_offer_now');
     // `0085` made it; a later migration re-making the door (`0087`'s promotions) carries it — with, since `0099`
-    // (`10.9m`), the kitchen's condition.
-    expect(Number(file.slice(0, 4))).toBeGreaterThanOrEqual(99);
+    // (`10.9m`), the kitchen's condition and, since `0107` (`10.9o`), how many a day and from which stamp.
+    expect(Number(file.slice(0, 4))).toBeGreaterThanOrEqual(107);
     expect(body).toContain(
-      "'card', (select jsonb_build_object('reward', t.reward, 'stamps', t.stamps, 'expiry_days', t.expiry_days, 'conditions', t.conditions) from servicio.card_terms t where t.workspace_id = k.id and t.replaced_at is null and t.closed_at is null and servicio.card_switched_on()),",
+      "'card', (select jsonb_build_object('reward', t.reward, 'stamps', t.stamps, 'expiry_days', t.expiry_days, 'conditions', t.conditions, 'per_day', t.per_day, 'from_first', t.from_first) from servicio.card_terms t where t.workspace_id = k.id and t.replaced_at is null and t.closed_at is null and servicio.card_switched_on()),",
     );
-    // Itacate declares the key and its four fields, so the door's contract check holds every key.
+    // Itacate declares the key and its six fields, so the door's contract check holds every key.
     const cocinas = leer(fileURLToPath(new URL('../src/api/cocinas.ts', import.meta.url)), 'utf8');
     expect(cocinas).toMatch(/readonly card: DoorCardRow \| null;/);
     const campos = cocinas
@@ -99,7 +99,7 @@ describe('keyed on her, held to `0085`', () => {
       .split('\n}')[0]
       .match(/readonly ([a-z_]+):/g)
       ?.map((m) => m.slice(9, -1));
-    expect(campos).toEqual(['reward', 'stamps', 'expiry_days', 'conditions']);
+    expect(campos).toEqual(['reward', 'stamps', 'expiry_days', 'conditions', 'per_day', 'from_first']);
     // And no second door: no function of the card hands her a kitchen's terms.
     expect(() => ultimaQueDefine('card_terms_of')).toThrow();
   });
@@ -111,11 +111,16 @@ describe('keyed on her, held to `0085`', () => {
       'utf8',
     ).replace(/\s+/g, ' ');
     const stampCore = core.slice(core.indexOf('create function servicio.give_card_stamp('));
+    // Since `0107` (`10.9o`) her one stamp goes through the loop that gives several: it says why it stopped.
+    const nuevo = readFileSync(join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.startsWith('0107_')) as string), 'utf8').replace(/\s+/g, ' ');
+    const desde = nuevo.indexOf('create function servicio.give_card_stamps(');
+    const dando = nuevo.slice(desde, nuevo.indexOf('$$;', nuevo.indexOf('$$', desde) + 2));
     const written = new Set(
       [...bodies.matchAll(/jsonb_build_object\('result', '([a-z_]+)'/g)].map((m) => m[1]).concat(
         [...stampCore.slice(0, stampCore.indexOf('$$;')).matchAll(/return (?:case when v_first then )?'([a-z_]+)'/g)].map(
           (m) => m[1],
         ),
+        [...dando.matchAll(/v_stopped := '([a-z_]+)'|(?:then|else) '([a-z_]+)'/g)].map((m) => m[1] ?? m[2]),
       ),
     );
     written.delete('apagada'); // the trigger's alone: her scan is refused TD024 before it
@@ -133,6 +138,9 @@ describe('the answers read', () => {
     conditions: null,
     expires_on: '2026-12-19',
     stamped_today: false,
+    stamps_today: 0,
+    per_day: 1,
+    from_first: false,
     rewards: [
       { id: 'r2', reward: 'Una comida corrida', won_at: '2026-11-12T17:00:00Z' },
       { id: 'r1', reward: 'Un agua fresca', won_at: '2026-11-05T17:00:00Z' },
@@ -164,6 +172,15 @@ describe('the answers read', () => {
     expect(read?.card?.stamps).toBe(5);
     expect(scanFrom({ result: 'no_valido' })).toEqual({ result: 'no_valido', kitchen: null, claimed: null, card: null });
     expect(scanFrom({ result: 'suya' })).toBeNull();
+  });
+
+  it('several a day and the days from the first (`10.9o`): an answer from before `0107` is one a day, from the last', () => {
+    const nueva = myCardsFrom([{ ...state, stamps_today: 3, per_day: 4, from_first: true, id: 'k', name: 'Bar', colonia: null, page: null }])?.[0];
+    expect([nueva?.stamps_today, nueva?.per_day, nueva?.from_first]).toEqual([3, 4, true]);
+    expect(myCardsFrom([{ ...state, per_day: null, id: 'k', name: 'Bar', colonia: null, page: null }])?.[0].per_day).toBeNull();
+    const { stamps_today: _h, per_day: _d, from_first: _p, ...antes } = state;
+    const vieja = myCardsFrom([{ ...antes, stamped_today: true, id: 'k', name: 'Bar', colonia: null, page: null }])?.[0];
+    expect([vieja?.stamps_today, vieja?.per_day, vieja?.from_first]).toEqual([1, 1, false]);
   });
 
   it('her mark in Cerca (G38): *5/8*, nothing with no stamp going', () => {

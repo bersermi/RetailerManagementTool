@@ -167,6 +167,10 @@ export interface TarjetaDeCocina {
   readonly dias: number;
   /** `10.9m` (`0099`): the kitchen's condition — *Compra mínima de $80* — or `null`: none, and every word as before. */
   readonly condicion: string | null;
+  /** `10.9o` (`0107`): how many stamps in a day, 1 to 12; `0` is no limit. One, when the door does not say. */
+  readonly alDia: number;
+  /** `10.9o` (`0107`): the days counted from her first stamp, not her last. */
+  readonly desdePrimero: boolean;
 }
 
 /** A kitchen's stars, as the cards and her page draw them. */

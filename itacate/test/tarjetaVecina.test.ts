@@ -68,6 +68,9 @@ function card(over: Partial<MyCardRow> = {}): MyCardRow {
     conditions: null,
     expires_on: '2026-12-19',
     stamped_today: false,
+    stamps_today: 0,
+    per_day: 1,
+    from_first: false,
     rewards: [],
     open: true,
     kept_until: null,
@@ -109,8 +112,8 @@ function memoria(): DeviceStore & { readonly datos: Map<string, string> } {
 
 describe('the door’s `card` — the terms a first stamp starts on (`tarjetaOf`)', () => {
   it('reads the reward, the stamps and the days; *Nunca* is null in the door and 0 here', () => {
-    expect(tarjetaOf({ reward: 'Una comida corrida', stamps: 8, expiry_days: 30, conditions: null })).toEqual({ premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null });
-    expect(tarjetaOf({ reward: 'Un pan', stamps: 4, expiry_days: null })).toEqual({ premio: 'Un pan', sellos: 4, dias: 0, condicion: null });
+    expect(tarjetaOf({ reward: 'Una comida corrida', stamps: 8, expiry_days: 30, conditions: null })).toEqual({ premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null, alDia: 1, desdePrimero: false });
+    expect(tarjetaOf({ reward: 'Un pan', stamps: 4, expiry_days: null })).toEqual({ premio: 'Un pan', sellos: 4, dias: 0, condicion: null, alDia: 1, desdePrimero: false });
   });
 
   it('`10.9m`: the kitchen’s condition, her words — missing (a door from before `0099`), empty or unreadable, none; never the card dropped', () => {
@@ -124,7 +127,7 @@ describe('the door’s `card` — the terms a first stamp starts on (`tarjetaOf`
 
   it('`10.9k`: any whole number of days from 14 to 365 — the chips’ 14, 30, 60, 90, *Otro…*’s 21, and 0085’s 15 and 45', () => {
     for (const dias of [14, 15, 21, 30, 45, 60, 90, 365]) {
-      expect(tarjetaOf({ reward: 'Pan', stamps: 8, expiry_days: dias }), String(dias)).toEqual({ premio: 'Pan', sellos: 8, dias, condicion: null });
+      expect(tarjetaOf({ reward: 'Pan', stamps: 8, expiry_days: dias }), String(dias)).toEqual({ premio: 'Pan', sellos: 8, dias, condicion: null, alDia: 1, desdePrimero: false });
     }
   });
 
@@ -173,11 +176,11 @@ describe('her card, as drawn (G41)', () => {
 
 describe('the invitation and its conditions (G12): the kitchen promises, with its address', () => {
   it('from the door, before her first stamp — Wera Cocina’s words', () => {
-    const k = kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null } });
+    const k = kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null, alDia: 1, desdePrimero: false } });
     expect(condicionesDeCocina(k)).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
-    expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Un pan', sellos: 6, dias: 0, condicion: null } }))).toContain('Tus sellos no se borran.');
+    expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Un pan', sellos: 6, dias: 0, condicion: null, alDia: 1, desdePrimero: false } }))).toContain('Tus sellos no se borran.');
     expect(condicionesDeCocina(kitchen())).toBeNull();
   });
 
@@ -193,7 +196,7 @@ describe('where the card shows at all — with Wera’s switch off, nowhere', ()
   it('*Escanear* and *Mi código* at the top of *Mis cocinas*: a kitchen with a card, or one she holds', () => {
     expect(hayTarjetas(undefined, undefined)).toBe(false);
     expect(hayTarjetas([kitchen(), kitchen({ id: ESPIGA })], [])).toBe(false);
-    expect(hayTarjetas([kitchen({ tarjeta: { premio: 'Pan', sellos: 6, dias: 0, condicion: null } })], [])).toBe(true);
+    expect(hayTarjetas([kitchen({ tarjeta: { premio: 'Pan', sellos: 6, dias: 0, condicion: null, alDia: 1, desdePrimero: false } })], [])).toBe(true);
     expect(hayTarjetas([], [card()])).toBe(true);
   });
 
@@ -433,10 +436,10 @@ describe('her condition (`10.9m`, the owner’s approval of 2026-11-27) — one 
   const CON = 'Compra mínima de $80';
 
   it('the invitation’s conditions carry the kitchen’s, one sentence after *Un sello por visita, uno al día.*; none, the words as before', () => {
-    expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: CON } }))).toBe(
+    expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: CON, alDia: 1, desdePrimero: false } }))).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
-    expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null } }))).toBe(
+    expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null, alDia: 1, desdePrimero: false } }))).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
   });

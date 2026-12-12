@@ -86,7 +86,7 @@ afterAll(() => {
 });
 
 const AHORA = new Date('2026-11-19T23:00:00Z'); // 17:00 in Mexico City
-const TERMS = { reward: 'Una comida corrida', stamps: 8, expiry_days: 30, conditions: null, since: '2026-11-19T18:00:00Z' };
+const TERMS = { reward: 'Una comida corrida', stamps: 8, expiry_days: 30, conditions: null, per_day: 1, from_first: false, since: '2026-11-19T18:00:00Z' };
 
 function card(over: Partial<KitchenCardRow> = {}): KitchenCardRow {
   return { terms: TERMS, open: true, closed_at: null, kept_until: null, cards: 23, stamps_today: 6, rewards_to_give: 0, today: [], ...over };
@@ -277,7 +277,7 @@ describe('Sellar — its code and today’s lines (G16, G19)', () => {
   });
 
   it('each line as the page draws it — who, what, the hour; a reward claimed says *entrégaselo*', () => {
-    const base: TodayRow = { at: '2026-11-19T23:12:00Z', kind: 'sello', name: 'Ana R.', stamps: 3, of: 8, reward: null, via: 'su_codigo' };
+    const base: TodayRow = { at: '2026-11-19T23:12:00Z', kind: 'sello', name: 'Ana R.', stamps: 3, of: 8, reward: null, via: 'su_codigo', given: 1 };
     expect(lineaDe(base)).toMatchObject({ quien: 'Ana R.', que: 'sello 3 de 8', detalle: '17:12', entregar: false });
     expect(lineaDe({ ...base, kind: 'gano', stamps: 8 })).toMatchObject({ que: 'completó su tarjeta' });
     expect(lineaDe({ ...base, kind: 'cobro', reward: 'Una comida corrida', via: 'codigo_cocina' })).toMatchObject({
@@ -378,9 +378,13 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
 
   it('⚠️ every call is at the scan’s moment, and a scan with no signal goes to the queue (`@/api/hooks`)', () => {
     const hooks = code('api/hooks.ts');
-    expect(hooks).toContain('giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date())))');
+    expect(hooks).toContain('giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), sellos, dada))');
     expect(hooks).toContain('giveReward(rewardArgs(kitchenId as string, e.code, premio, e.key, momentoDeLaLlamada(e, new Date())))');
-    expect(hooks).toContain("hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key })");
+    expect(hooks).toContain("hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key, sellos, dada })");
+    // ⚠️ `10.9o`: a tap again after a failure is the same give; a new id only once it landed or is queued.
+    expect(hooks).toContain("if (porDar.current === null || porDar.current.id !== id) porDar.current = { id, dada: newId() };");
+    expect(hooks).toContain("if (respuesta.tipo === 'tarjeta' || respuesta.tipo === 'enCola') porDar.current = null;");
+    expect(hooks).toContain("if (cola.envios.some((envio) => envio.usuario === userId && envio.reserva === id)) return { tipo: 'yaEnCola' };");
     // The same scan again with no signal: never queued twice, and a reward not handed over again.
     expect(hooks).toContain("if (cola.envios.some((e) => e.usuario === userId && e.reserva === encolar.id)) return { tipo: 'yaEnCola' };");
     // Whose code it is cannot be read with no signal: no queue for it.
@@ -401,7 +405,7 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
   });
 
   it('⚠️ a copy read on another day says nothing of today — no stamps, no lines', () => {
-    const leida = card({ stamps_today: 6, today: [{ at: '2026-11-19T23:12:00Z', kind: 'sello', name: 'Ana R.', stamps: 3, of: 8, reward: null, via: 'su_codigo' }] });
+    const leida = card({ stamps_today: 6, today: [{ at: '2026-11-19T23:12:00Z', kind: 'sello', name: 'Ana R.', stamps: 3, of: 8, reward: null, via: 'su_codigo', given: 1 }] });
     const hoy = new Date('2026-11-19T23:30:00Z');
     expect(deHoy(leida, Date.parse('2026-11-19T23:20:00Z'), hoy)).toBe(leida);
     // Read at 23:50 Mexico City yesterday, opened at 00:10 today:

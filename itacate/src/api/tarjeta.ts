@@ -71,6 +71,13 @@ export interface CardStateRow {
   readonly conditions: string | null;
   readonly expires_on: string | null;
   readonly stamped_today: boolean;
+  /**
+   * `10.9o` (`0107`, the owner's rulings of 2026-12-12): how many stamps she has today, how many HER card lets a kitchen
+   * give her in one (`null`, no limit), and whether its days count from her first stamp there instead of her last.
+   */
+  readonly stamps_today: number;
+  readonly per_day: number | null;
+  readonly from_first: boolean;
   readonly rewards: readonly RewardRow[];
   readonly open: boolean;
   readonly kept_until: string | null;
@@ -147,6 +154,10 @@ export function cardStateFrom(v: unknown): CardStateRow | null {
     conditions: condicionDe(v.conditions),
     expires_on: textOrNull(v.expires_on),
     stamped_today: v.stamped_today,
+    // An answer from before `0107` says only whether she has one today, and one is all it lets her have.
+    stamps_today: isCount(v.stamps_today) ? v.stamps_today : v.stamped_today ? 1 : 0,
+    per_day: v.per_day === null ? null : isCount(v.per_day) && v.per_day > 0 ? v.per_day : 1,
+    from_first: v.from_first === true,
     rewards,
     open: v.open,
     kept_until: textOrNull(v.kept_until),

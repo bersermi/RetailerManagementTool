@@ -160,7 +160,7 @@ export default function Escanear() {
           <SuTarjeta
             paso={paso}
             busy={busy}
-            onSello={async () => despues(turno.current, paso.escaneo, await darSello(paso.escaneo), S.guardado, S.yaGuardado, paso.premioDado)}
+            onSello={async () => despues(turno.current, paso.escaneo, await darSello(paso.escaneo, 1), S.guardado, S.yaGuardado, paso.premioDado)}
             onPremios={() => setPaso({ ...paso, eligiendo: true, dijo: null })}
             onCancelar={() => setPaso({ ...paso, eligiendo: false })}
             onPremio={async (id) => despues(turno.current, paso.escaneo, await darPremio(paso.escaneo, id), S.premioGuardado, S.premioYaGuardado, true)}
@@ -179,7 +179,7 @@ export default function Escanear() {
               icon="stamper"
               label={ES.escanearCliente.sinSenal.darSello}
               busy={busy}
-              onPress={async () => despues(turno.current, paso.escaneo, await darSello(paso.escaneo), S.guardado, S.yaGuardado)}
+              onPress={async () => despues(turno.current, paso.escaneo, await darSello(paso.escaneo, 1), S.guardado, S.yaGuardado)}
             />
           </View>
         )}
