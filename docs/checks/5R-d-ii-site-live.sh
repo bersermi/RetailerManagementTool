@@ -36,7 +36,8 @@
 #      checkout's — and, what the phones themselves read, Apple's CDN holds the
 #      iPhone's file (it fetches on its own schedule: red for some hours after a
 #      change is not a broken site) and Google's Digital Asset Links API reads
-#      Itacate's package from Android's. Neither proves a phone opens Itacate: a
+#      Itacate's package from Android's with every key of this checkout's (its copy
+#      can be an hour old). Neither proves a phone opens Itacate: a
 #      phone's `pm get-app-links` (Android) or a tap on the link (an iPhone) does.
 #
 # ⚠️ IT ASKS A PUBLIC RESOLVER (1.1.1.1), NOT THIS MAC'S. Measured 2026-10-13: an
@@ -142,7 +143,13 @@ if [[ "$MODE" != "--before-dns" ]]; then
   then ok "Apple's CDN holds this checkout's apple-app-site-association"
   else fail "Apple's CDN does not hold this checkout's file yet (it answered: $(echo "$apple" | head -c 120))"; fi
   google="$(curl -sS -m 20 "https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://$DOMAIN&relation=delegate_permission/common.handle_all_urls" 2>/dev/null)"
-  if echo "$google" | grep -q '"packageName": "mx.wera.vecino"'; then ok "Google's Digital Asset Links API reads Itacate (mx.wera.vecino) from $DOMAIN"
+  # Every key, not the app's name alone: a Play install carries a key of Play's (2026-12-12).
+  held="$(python3 -c 'import json,sys
+got={(s["target"]["androidApp"]["packageName"], s["target"]["androidApp"]["certificate"]["sha256Fingerprint"]) for s in json.loads(sys.argv[1]).get("statements",[]) if "androidApp" in s["target"]}
+want={(x["target"]["package_name"], f) for x in json.load(open("site/.well-known/assetlinks.json")) for f in x["target"]["sha256_cert_fingerprints"]}
+print(f"{len(want & got)}/{len(want)}"); sys.exit(0 if want and want == got else 1)' "$google" 2>/dev/null)"
+  if [[ $? -eq 0 ]]; then ok "Google's Digital Asset Links API reads Itacate (mx.wera.vecino) from $DOMAIN with this checkout's keys ($held)"
+  elif [[ -n "$held" ]]; then fail "Google's Digital Asset Links API does not hold this checkout's keys from $DOMAIN ($held; it keeps a copy up to an hour)"
   else fail "Google's Digital Asset Links API does not read Itacate from $DOMAIN: $(echo "$google" | tr -d '\n' | head -c 160)"; fi
 fi
 
