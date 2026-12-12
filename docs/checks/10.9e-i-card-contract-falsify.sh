@@ -119,10 +119,26 @@ echo "C14 the reward's argument misspelt — Cobrar finds no function"
 run C14 red "claim_with_code answered 404" \
   '/^export interface ClaimWithCodeArgs {/,/^}/s/^  readonly p_reward_id: string;/  readonly p_premio_id: string;/' itacate
 
+echo "C15 how many a day misspelt in the terms — Guardar cambios finds no function (10.9o)"
+run C15 red "set_card_terms answered 404" \
+  '/^export interface TermsArgs {/,/^}/s/^  readonly p_per_day: number | null;/  readonly p_a_day: number | null;/'
+
+echo "C16 the give's own id misspelt — Dar sellos finds no function (10.9o)"
+run C16 red "give_stamp answered 404" \
+  '/^export interface StampArgs {/,/^}/s/^  readonly p_give: string | null;/  readonly p_dada: string | null;/'
+
+echo "C17 how many were given under another key — the screen never says three (10.9o)"
+run C17 red "the answer carried no 'gave'" \
+  '/^export interface CardRow {/,/^}/s/^  readonly given?: number;/  readonly gave?: number;/'
+
+echo "C18 her stamps today under another key — her card dropped as unreadable (10.9o)"
+run C18 red "the answer carried no 'sellos_hoy'" \
+  '/^export interface CardStateRow {/,/^}/s/^  readonly stamps_today: number;/  readonly sellos_hoy: number;/' itacate
+
 echo
 echo "$pass passed, $fail failed."
-if (( pass + fail < 15 )); then
-  echo "FAIL: only $((pass + fail)) fixtures ran, expected 15."
+if (( pass + fail < 19 )); then
+  echo "FAIL: only $((pass + fail)) fixtures ran, expected 19."
   exit 1
 fi
 (( fail == 0 )) || exit 1

@@ -186,14 +186,14 @@ select public.chk('1.1 card_terms.conditions: text, NULL for none, 1 to 60 chara
       = 'CHECK (((conditions IS NULL) OR (((char_length(conditions) >= 1) AND (char_length(conditions) <= 60)) AND (conditions = btrim(conditions)))))',
   (select pg_get_constraintdef(c.oid) from pg_constraint c
     where c.conrelid = 'servicio.card_terms'::regclass and c.conname = 'card_terms_conditions'));
-select public.chk('1.2 set_card_terms is one function: 0085''s four and a fifth, p_conditions, defaulted to NULL; a definer with an empty path; the signed-in may call it, nobody signed out',
+select public.chk('1.2 set_card_terms is one function: 0085''s four and a fifth, p_conditions, defaulted to NULL (and 0107''s two after it); a definer with an empty path; the signed-in may call it, nobody signed out',
   (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'set_card_terms') = 1
-  and (select pg_get_function_arguments(p.oid) from pg_proc p where p.oid = 'public.set_card_terms(uuid, text, integer, integer, text)'::regprocedure)
-      = 'p_workspace_id uuid, p_reward text, p_stamps integer, p_expiry_days integer, p_conditions text DEFAULT NULL::text'
+  and (select pg_get_function_arguments(p.oid) from pg_proc p where p.oid = 'public.set_card_terms(uuid, text, integer, integer, text, integer, boolean)'::regprocedure)
+      = 'p_workspace_id uuid, p_reward text, p_stamps integer, p_expiry_days integer, p_conditions text DEFAULT NULL::text, p_per_day integer DEFAULT NULL::integer, p_from_first boolean DEFAULT NULL::boolean'
   and (select p.prosecdef and p.proconfig = array['search_path=""']
-         from pg_proc p where p.oid = 'public.set_card_terms(uuid, text, integer, integer, text)'::regprocedure)
-  and has_function_privilege('authenticated', 'public.set_card_terms(uuid, text, integer, integer, text)', 'execute')
-  and not has_function_privilege('anon', 'public.set_card_terms(uuid, text, integer, integer, text)', 'execute'),
+         from pg_proc p where p.oid = 'public.set_card_terms(uuid, text, integer, integer, text, integer, boolean)'::regprocedure)
+  and has_function_privilege('authenticated', 'public.set_card_terms(uuid, text, integer, integer, text, integer, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.set_card_terms(uuid, text, integer, integer, text, integer, boolean)', 'execute'),
   (select pg_get_function_arguments(p.oid) from pg_proc p where p.proname = 'set_card_terms'));
 select public.chk('1.3 the rule is granted to nobody; the card''s reads and the door keep their rights',
   not has_function_privilege('authenticated', 'servicio.card_terms_easier(servicio.card_terms, servicio.card_terms)', 'execute')
@@ -247,7 +247,7 @@ select public.chk('2.2 her condition, written with spaces around it, is kept tri
   :'m_cond' = 'ok'
   and public._a('m-cond') -> 'terms' ->> 'conditions' = 'Compra mínima de $80'
   and (select k -> 'card' from jsonb_array_elements(public._a('m-door-cond')) k where k ->> 'id' = :'ws_m')
-      = '{"reward": "Una comida corrida", "stamps": 8, "expiry_days": 30, "conditions": "Compra mínima de $80"}'::jsonb,
+      = '{"reward": "Una comida corrida", "stamps": 8, "expiry_days": 30, "conditions": "Compra mínima de $80", "per_day": 1, "from_first": false}'::jsonb,
   public._a('m-cond')::text);
 select public.chk('2.3 an older build saving the same terms (no condition sent) keeps it, and changes nothing: two versions',
   :'m_old_build' = 'ok'

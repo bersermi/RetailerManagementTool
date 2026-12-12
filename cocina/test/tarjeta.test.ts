@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AL_DIA_MAX,
   CARD_OF_CODE,
   CLOSE_CARD,
   CONDICION_MAX,
@@ -20,7 +21,9 @@ import {
   RESULTADOS,
   SELLOS_MAX,
   SELLOS_MIN,
+  SELLOS_POR_VEZ_MAX,
   SET_CARD_TERMS,
+  SIN_LIMITE,
   TARJETA_KEY,
   cardFrom,
   codeArgs,
@@ -59,10 +62,11 @@ function ultimaQueDefine(fn: string): { readonly file: string; readonly body: st
 }
 
 /**
- * Where each function is defined last: `0085`, but `set_card_terms` — re-made by `0089` (`10.9k`) with its signature, then
- * by `0099` (`10.9m`) with a fifth argument, defaulted — and `kitchen_card`, re-made by `0099` with its terms' condition.
+ * Where each function is defined last: `0085`, but `set_card_terms` — re-made by `0089` (`10.9k`) with its signature, by
+ * `0099` (`10.9m`) with a fifth argument and by `0107` (`10.9o`) with two more, each defaulted — `kitchen_card`, re-made by
+ * `0099` and `0107` with what its terms say, and `give_stamp`, by `0107` with how many and the give's own id.
  */
-const DEFINIDA_EN: Readonly<Record<string, string>> = { [SET_CARD_TERMS]: '0099_', [KITCHEN_CARD]: '0099_' };
+const DEFINIDA_EN: Readonly<Record<string, string>> = { [SET_CARD_TERMS]: '0107_', [KITCHEN_CARD]: '0107_', [GIVE_STAMP]: '0107_' };
 
 /** The last `card_terms_expiry` check a migration sets, its whitespace folded. */
 function ultimoCheckDeDias(): string {
@@ -74,12 +78,12 @@ function ultimoCheckDeDias(): string {
   return checks[checks.length - 1];
 }
 
-describe('the names and their arguments, held to `0085` (and `0089`, `0099`)', () => {
+describe('the names and their arguments, held to `0085` (and `0089`, `0099`, `0107`)', () => {
   const cases: Array<[string, RegExp, string[]]> = [
     [
       SET_CARD_TERMS,
-      /set_card_terms\( p_workspace_id uuid, p_reward text, p_stamps integer, p_expiry_days integer, p_conditions text default null \) returns jsonb/,
-      Object.keys(termsArgs('k', 'r', 8, 30, null)),
+      /set_card_terms\( p_workspace_id uuid, p_reward text, p_stamps integer, p_expiry_days integer, p_conditions text default null, p_per_day integer default null, p_from_first boolean default null \) returns jsonb/,
+      Object.keys(termsArgs('k', 'r', 8, 30, null, null, null)),
     ],
     [CLOSE_CARD, /close_card\(p_workspace_id uuid\) returns jsonb/, Object.keys(kitchenArgs('k'))],
     [KITCHEN_CARD, /kitchen_card\(p_workspace_id uuid\) returns jsonb/, Object.keys(kitchenArgs('k'))],
@@ -91,8 +95,8 @@ describe('the names and their arguments, held to `0085` (and `0089`, `0099`)', (
     ],
     [
       GIVE_STAMP,
-      /give_stamp\( p_workspace_id uuid, p_code text, p_key uuid default null, p_at timestamptz default null \) returns jsonb/,
-      Object.keys(stampArgs('k', '123456', null, null)),
+      /give_stamp\( p_workspace_id uuid, p_code text, p_key uuid default null, p_at timestamptz default null, p_stamps integer default 1, p_give uuid default null \) returns jsonb/,
+      Object.keys(stampArgs('k', '123456', null, null, 1, null)),
     ],
     [
       GIVE_REWARD,
@@ -129,7 +133,7 @@ describe('who may call each (G18), held to `0085`', () => {
 
   it('a stamp or a reward from the kitchen records who gave it (G19)', () => {
     expect(ultimaQueDefine(GIVE_STAMP).body).toContain(
-      "servicio.give_card_stamp(p_workspace_id, v_her, v_at, v_user, 'su_codigo', null)",
+      "servicio.give_card_stamps(p_workspace_id, v_her, v_at, v_user, 'su_codigo', null, p_stamps, p_give)",
     );
     expect(ultimaQueDefine(GIVE_REWARD).body).toContain(
       "set claimed_at = v_at, claimed_by = v_user, claimed_via = 'su_codigo'",
@@ -158,7 +162,31 @@ describe('the bounds and the results, held to `0085`', () => {
   it('the app takes the days the database takes: 0, every chip, 14 to 365 whole — never 13, 366, a fraction or a sign (`10.9k`)', () => {
     for (const d of [0, ...DIAS_SIN_VENIR, 14, 15, 21, 45, 120, 365]) expect(diasValidos(d), String(d)).toBe(true);
     for (const d of [1, 7, 13, 366, 999, -14, 20.5, Number.NaN]) expect(diasValidos(d), String(d)).toBe(false);
-    expect(termsArgs('k', 'Un taco', 8, 21, null)).toEqual({ p_workspace_id: 'k', p_reward: 'Un taco', p_stamps: 8, p_expiry_days: 21, p_conditions: '' });
+    expect(termsArgs('k', 'Un taco', 8, 21, null, 4, true)).toEqual({
+      p_workspace_id: 'k',
+      p_reward: 'Un taco',
+      p_stamps: 8,
+      p_expiry_days: 21,
+      p_conditions: '',
+      p_per_day: 4,
+      p_from_first: true,
+    });
+  });
+
+  it('several stamps a day (`10.9o`, the owner’s rulings of 2026-12-12): 1 to 12 or no limit, up to 12 in one give, each give once', () => {
+    expect([AL_DIA_MAX, SIN_LIMITE, SELLOS_POR_VEZ_MAX]).toEqual([12, 0, 12]);
+    const terms = ultimaQueDefine(SET_CARD_TERMS).body;
+    expect(terms).toContain(`p_per_day not between ${SIN_LIMITE} and ${AL_DIA_MAX}`);
+    const give = ultimaQueDefine(GIVE_STAMP).body;
+    expect(give).toContain(`p_stamps not between 1 and ${SELLOS_POR_VEZ_MAX}`);
+    expect(stampArgs('k', '123456', 'llave', '2026-12-12T18:00:00Z', 3, 'dada')).toEqual({
+      p_workspace_id: 'k',
+      p_code: '123456',
+      p_key: 'llave',
+      p_at: '2026-12-12T18:00:00Z',
+      p_stamps: 3,
+      p_give: 'dada',
+    });
   });
 
   it('her condition (`10.9m`): up to 60 characters, sent trimmed — none is `\'\'`, which clears it, never left out', () => {
@@ -166,9 +194,9 @@ describe('the bounds and the results, held to `0085`', () => {
     const terms = ultimaQueDefine(SET_CARD_TERMS).body;
     expect(terms).toContain('char_length(btrim(p_conditions)) > 60');
     expect(terms).toContain("else nullif(btrim(p_conditions), '') end");
-    expect(termsArgs('k', 'Un taco', 8, 21, '  Compra mínima de $80 ').p_conditions).toBe('Compra mínima de $80');
-    expect(termsArgs('k', 'Un taco', 8, 21, null).p_conditions).toBe('');
-    expect(termsArgs('k', 'Un taco', 8, 21, '   ').p_conditions).toBe('');
+    expect(termsArgs('k', 'Un taco', 8, 21, '  Compra mínima de $80 ', null, null).p_conditions).toBe('Compra mínima de $80');
+    expect(termsArgs('k', 'Un taco', 8, 21, null, null, null).p_conditions).toBe('');
+    expect(termsArgs('k', 'Un taco', 8, 21, '   ', null, null).p_conditions).toBe('');
   });
 
   it('a closed card is kept 30 days for those who started it (G12)', () => {
@@ -177,12 +205,18 @@ describe('the bounds and the results, held to `0085`', () => {
   });
 
   it('every result the database writes for a kitchen’s scan is one this app knows', () => {
+    const nuevo = readFileSync(join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.startsWith('0107_')) as string), 'utf8').replace(/\s+/g, ' ');
+    const desde = nuevo.indexOf('create function servicio.give_card_stamps(');
+    const dando = nuevo.slice(desde, nuevo.indexOf('$$;', nuevo.indexOf('$$', desde) + 2));
     const written = new Set(
       [...sql.matchAll(/jsonb_build_object\('result', '([a-z_]+)'/g)].map((m) => m[1]).concat(
         [...sql.matchAll(/return '([a-z_]+)';/g)].map((m) => m[1]),
+        // `0107`'s loop says why it stopped, and what it gave, in a `case`.
+        [...dando.matchAll(/v_stopped := '([a-z_]+)'|(?:then|else) '([a-z_]+)'/g)].map((m) => m[1] ?? m[2]),
       ),
     );
     written.delete('apagada'); // the trigger's alone, which answers nobody
+    for (const r of ['primer', 'sello', 'gano', 'ya_hoy', 'cerrada']) expect(dando, r).toContain(`'${r}'`);
     expect(written.size).toBeGreaterThanOrEqual(10);
     for (const r of written) expect(RESULTADOS as readonly string[], r).toContain(r);
   });
@@ -217,6 +251,21 @@ describe('the answers read', () => {
     expect(kitchenCardFrom({ ...card, terms: { ...card.terms, conditions: '' } })?.terms?.conditions).toBeNull();
     expect(cardFrom({ result: 'suya', stamps: 5, of: 8, conditions: 'Compra mínima de $80', rewards: [] })?.conditions).toBe('Compra mínima de $80');
     expect(cardFrom({ result: 'suya', stamps: 5, of: 8, rewards: [] })?.conditions).toBeNull();
+  });
+
+  it('several a day and the days from the first (`10.9o`): no limit is `null`; an answer from before `0107` is one a day, from the last', () => {
+    const antes = kitchenCardFrom(card)?.terms;
+    expect([antes?.per_day, antes?.from_first]).toEqual([1, false]);
+    const bar = kitchenCardFrom({ ...card, terms: { ...card.terms, per_day: 4, from_first: true } })?.terms;
+    expect([bar?.per_day, bar?.from_first]).toEqual([4, true]);
+    expect(kitchenCardFrom({ ...card, terms: { ...card.terms, per_day: null } })?.terms?.per_day).toBeNull();
+    expect(kitchenCardFrom(card)?.today.map((l) => l.given)).toEqual([null, null]);
+    expect(kitchenCardFrom({ ...card, today: [{ ...card.today[0], given: 3 }] })?.today[0].given).toBe(3);
+    const suya = cardFrom({ result: 'sello', given: 3, won: 0, stamps: 3, of: 4, stamped_today: true, stamps_today: 3, per_day: 4, from_first: true, rewards: [] });
+    expect([suya?.given, suya?.won, suya?.stamps_today, suya?.per_day, suya?.from_first]).toEqual([3, 0, 3, 4, true]);
+    const vieja = cardFrom({ result: 'sello', stamps: 3, of: 8, stamped_today: true, rewards: [] });
+    expect([vieja?.given, vieja?.stamps_today, vieja?.per_day, vieja?.from_first]).toEqual([undefined, 1, 1, false]);
+    expect(cardFrom({ result: 'suya', stamps: 0, stamped_today: false, per_day: null, rewards: [] })?.per_day).toBeNull();
   });
 
   it('anything else is `null` — never zeros that are not counts', () => {

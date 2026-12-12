@@ -143,6 +143,10 @@ export interface DoorCardRow {
   readonly expiry_days: number | null;
   /** `10.9m` (`0099`): the kitchen's condition, her words; `null` for none. */
   readonly conditions: string | null;
+  /** `10.9o` (`0107`): how many stamps in a day; `null` for no limit. */
+  readonly per_day: number | null;
+  /** `10.9o` (`0107`): the days counted from her first stamp there, not her last. */
+  readonly from_first: boolean;
 }
 
 /** `0080`: her stars, counted the day after, and her three most given good tags. */
@@ -379,6 +383,10 @@ export interface TarjetaDeCocina {
   readonly dias: number;
   /** `10.9m` (`0099`): the kitchen's condition — *Compra mínima de $80* — or `null`: none, and every word as before. */
   readonly condicion: string | null;
+  /** `10.9o` (`0107`): how many stamps in a day, 1 to 12; `0` is no limit. One, when the door does not say. */
+  readonly alDia: number;
+  /** `10.9o` (`0107`): the days counted from her first stamp, not her last. */
+  readonly desdePrimero: boolean;
 }
 
 /** A kitchen's stars, as the cards and her page draw them. */
@@ -604,7 +612,16 @@ export function tarjetaOf(value: unknown): TarjetaDeCocina | null {
   if (typeof dias !== 'number' || !Number.isInteger(dias) || (dias !== 0 && (dias < 14 || dias > 365))) return null;
   // `10.9m`: a condition this build cannot read is none — never the card dropped (her first stamp still works).
   const condicion = text(c.conditions);
-  return { premio, sellos, dias, condicion: condicion === '' || condicion.length > 60 ? null : condicion };
+  // `10.9o`: the same — a limit this build cannot read is one a day, the rule of every card before `0107`.
+  const alDia = c.per_day === null ? 0 : typeof c.per_day === 'number' && Number.isInteger(c.per_day) && c.per_day >= 1 && c.per_day <= 12 ? c.per_day : 1;
+  return {
+    premio,
+    sellos,
+    dias,
+    condicion: condicion === '' || condicion.length > 60 ? null : condicion,
+    alDia,
+    desdePrimero: dias !== 0 && c.from_first === true,
+  };
 }
 
 /** Who may reserve by score — a whole per cent, else everyone (`null`). */
