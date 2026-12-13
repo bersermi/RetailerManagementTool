@@ -13,8 +13,14 @@ import {
   PASO_MS,
   comeresDe,
   esDeEstePlatillo,
+  cabeElCuarto,
+  cercanaDe,
+  CUARTOS,
+  enPuntoDe,
   horaVigente,
   horasDe,
+  momentoDeHora,
+  posicionDeHora,
   inicialDe,
   pieDe,
   porCalificacion,
@@ -129,6 +135,62 @@ describe('her hour — a quarter hour, from the next one, until 15 minutes befor
     expect(clock([horaVigente(local(2026, 11, 10, 14, 30), horas) as Date])).toEqual(['14:45']);
     expect(clock([horaVigente(local(2026, 11, 10, 15, 0), horas) as Date])).toEqual(['15:00']);
     expect(horaVigente(local(2026, 11, 10, 15, 0), [])).toBeNull();
+  });
+});
+
+describe('her hour on two wheels (`10.9o-iii`)', () => {
+  const quedan = (horas: readonly Date[]) => {
+    const enPunto = enPuntoDe(horas);
+    // Every place the two wheels can be left on, and the hour it comes to rest at.
+    return enPunto.flatMap((_, hora) =>
+      CUARTOS.map((__, cuarto) => {
+        const p = { hora, cuarto };
+        return { dice: momentoDeHora(p, enPunto), queda: cercanaDe(momentoDeHora(p, enPunto), horas), cabe: cabeElCuarto(p, cuarto, enPunto, horas) };
+      }),
+    );
+  };
+
+  it('only the hours the kitchen hands over in, and every quarter that is not one of hers is faint and comes back', () => {
+    const horas = horasDe(oferta(local(2026, 12, 13, 14, 0), local(2026, 12, 13, 16, 0)), local(2026, 12, 13, 14, 7));
+    expect(clock(enPuntoDe(horas))).toEqual(['14:00', '15:00']);
+    const todas = quedan(horas);
+    expect(clock(todas.filter((t) => !t.cabe).map((t) => t.dice))).toEqual(['14:00']);
+    expect(clock(todas.map((t) => t.queda))).toEqual(['14:15', '14:15', '14:30', '14:45', '15:00', '15:15', '15:30', '15:45']);
+  });
+
+  it('wherever they are left, it is an hour the database takes — and every hour it takes can be reached', () => {
+    for (const [abre, cierra, ahora] of [
+      [local(2026, 12, 13, 17, 0), local(2026, 12, 13, 18, 0), local(2026, 12, 13, 12, 3)],
+      [local(2026, 12, 13, 13, 30), local(2026, 12, 13, 16, 15), local(2026, 12, 13, 13, 46)],
+      [local(2026, 12, 13, 20, 0), local(2026, 12, 14, 8, 0), local(2026, 12, 13, 20, 0)],
+    ]) {
+      const horas = horasDe(oferta(abre, cierra), ahora);
+      const suyas = new Set(horas.map((h) => h.getTime()));
+      const todas = quedan(horas);
+      for (const t of todas) expect(suyas.has(t.queda.getTime()), String(t.dice)).toBe(true);
+      expect(new Set(todas.filter((t) => t.cabe).map((t) => t.dice.getTime()))).toEqual(suyas);
+    }
+  });
+
+  it('a bar that closes at one turns through midnight — 22 · 23 · 0 — and the day comes with the hour', () => {
+    const horas = horasDe(oferta(local(2026, 12, 13, 22, 0), local(2026, 12, 14, 1, 0)), local(2026, 12, 13, 21, 0));
+    const enPunto = enPuntoDe(horas);
+    expect(enPunto.map((h) => h.getHours())).toEqual([22, 23, 0]);
+    expect(momentoDeHora({ hora: 2, cuarto: 1 }, enPunto)).toEqual(local(2026, 12, 14, 0, 15));
+  });
+
+  it('they open on her hour, each one at its own place', () => {
+    const horas = horasDe(oferta(local(2026, 12, 13, 13, 30), local(2026, 12, 13, 16, 15)), local(2026, 12, 13, 12, 0));
+    const enPunto = enPuntoDe(horas);
+    for (const h of horas) expect(momentoDeHora(posicionDeHora(h, enPunto), enPunto)).toEqual(h);
+  });
+
+  it('one row in *Apartar*, the wheels over it in the same Modal, and Android’s back closes them alone', () => {
+    const src = (path: string) => readFileSync(join(ROOT, 'itacate/src', path), 'utf8');
+    expect(src('ui/HojaApartar.tsx')).toMatch(/<FilaDeHora /);
+    expect(src('ui/HojaApartar.tsx')).not.toMatch(/horas\.map\(/);
+    expect(src('ui/HoraDeRecoger.tsx')).not.toMatch(/\bModal\b[^e]/);
+    expect(src('ui/Hoja.tsx')).toMatch(/onRequestClose=\{encima === null \? onCerrar : encima\.onCerrar\}/);
   });
 });
 

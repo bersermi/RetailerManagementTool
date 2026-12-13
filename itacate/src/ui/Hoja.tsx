@@ -20,20 +20,31 @@ import { ESQUINA } from '@/theme/density';
 // ⚠️ THE SHEET'S GROUND RUNS PAST THE FOOT OF THE SCREEN (`SOBRA`) so the spring's
 // overshoot lifts cream, never a gap. ⚠️ A TAP ON THE VEIL, OR ANDROID'S BACK, CLOSES
 // IT. NO CHECK CAN SEE IT MOVE (§2.11): the phone is the instrument.
+// ⚠️ ANOTHER SHEET OVER IT (`encima`, `10.9o-iii`: her hour's wheel over *Apartar*) is drawn in the SAME `Modal`, never a
+// second one; Android's back and the veil then close that one alone.
 // ============================================================================
 
 /** How far the sheet's ground runs below the screen's foot, in points. */
 const SOBRA = 48;
 
+/** A sheet over this one, for one choice of it. */
+export interface HojaEncima {
+  readonly titulo: string;
+  readonly onCerrar: () => void;
+  readonly contenido: ReactNode;
+}
+
 export function Hoja({
   visible,
   titulo,
   onCerrar,
+  encima = null,
   children,
 }: {
   visible: boolean;
   titulo: string;
   onCerrar: () => void;
+  encima?: HojaEncima | null;
   children: ReactNode;
 }) {
   return (
@@ -43,12 +54,24 @@ export function Hoja({
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onCerrar}
+      onRequestClose={encima === null ? onCerrar : encima.onCerrar}
     >
       {visible && (
-        <Contenido titulo={titulo} onCerrar={onCerrar}>
-          {children}
-        </Contenido>
+        <View style={styles.todo}>
+          {/* While another is over it, a screen reader hears that one alone. */}
+          <View style={styles.todo} accessibilityElementsHidden={encima !== null} importantForAccessibility={encima === null ? 'auto' : 'no-hide-descendants'}>
+            <Contenido titulo={titulo} onCerrar={onCerrar}>
+              {children}
+            </Contenido>
+          </View>
+          {encima !== null && (
+            <View style={StyleSheet.absoluteFill}>
+              <Contenido titulo={encima.titulo} onCerrar={encima.onCerrar}>
+                {encima.contenido}
+              </Contenido>
+            </View>
+          )}
+        </View>
       )}
     </Modal>
   );
@@ -94,6 +117,7 @@ function Contenido({ titulo, onCerrar, children }: { titulo: string; onCerrar: (
 }
 
 const styles = StyleSheet.create({
+  todo: { flex: 1 },
   pantalla: { flex: 1, justifyContent: 'flex-end' },
   velo: { backgroundColor: PALETTE.tinta },
   hoja: {

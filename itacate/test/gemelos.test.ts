@@ -374,6 +374,17 @@ describe('the card’s conditions — what a fonda set up is what her neighbour 
   });
 });
 
+describe('the wheel — Wera Cocina’s, code for code (`10.9o-iii`)', () => {
+  const sinComentarios = (text: string) =>
+    fold(text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
+
+  it('ui/Rueda.tsx is cocina/src/ui/Rueda.tsx, and only the colour is this app’s', () => {
+    expect(sinComentarios(itacate('ui/Rueda.tsx'))).toBe(sinComentarios(cocina('ui/Rueda.tsx')));
+    expect(itacate('ui/Rueda.tsx')).toContain('cocina/src/ui/Rueda.tsx');
+    expect(PALETTE.accion).not.toBe(PALETA_DE_COCINA.accion);
+  });
+});
+
 describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was shown (`10.9g-iii`)', () => {
   // ⚠️ *Así la verán en tu página* (`10.9g-ii`) is what her neighbour sees: the band's component code for code, the
   // words and kinds block for block, every word value for value, and the band's tint.

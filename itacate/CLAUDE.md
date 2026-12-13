@@ -276,10 +276,10 @@ from `itacate/` with the two local `EXPO_PUBLIC_SUPABASE_` values in the shell, 
   2026-11-10). A dish's page says how it is eaten and how she pays at the kitchen, and **its foot is the route's, never the
   page's** (`pie`, a slot `@/ui/PaginaDePlatillo` takes and Wera Cocina's copy leaves empty): `@/ui/PieDeApartar`, *Apartar · $60*
   or why not, chosen by `@/lib/apartar`'s `pieDe`. The sheet (`@/ui/HojaApartar`): her yes once, then how she eats it, her hour
-  in quarter hours, how she pays, the total, her code. Every rule in `@/lib/apartar` is one `reserve_plate` also enforces, worked
+  in quarter hours (a row that opens the wheels since `10.9o-iii`, below), how she pays, the total, her code. Every rule in `@/lib/apartar` is one `reserve_plate` also enforces, worked
   out again so the phone offers only what will be taken; the database answers last. ⚠️ **The reservation's id is made on the
   phone** (`@/lib/ids`), new for each changed choice, so a tap sent again after a lost answer is the same reservation — and so
-  **her code's hour is the one the database kept under that id**, never only the chip she tapped. ⚠️ **The sheet keeps the dish
+  **her code's hour is the one the database kept under that id**, never only the hour she picked. ⚠️ **The sheet keeps the dish
   it opened on**: once the LAST plate is hers the door stops sending the dish, and the page must not take her code with it.
   *Apartados* (`(vecino)/apartados` — a tab until `10.9d-ii`, now pushed over the tabs at the same address; `@/ui/BoletoApartado`,
   `@/lib/apartados`): her tickets, a kitchen's cancel while its
@@ -289,6 +289,12 @@ from `itacate/` with the two local `EXPO_PUBLIC_SUPABASE_` values in the shell, 
   on the kitchen's phone changes her limit. *Ya lo tengo* is a swipe (`@/ui/Deslizar`, `@/lib/deslizar`): how far is Wera's
   slide that sells (`app/src/cart/commit.ts`'s `COMMIT_AT`, read by `test/apartados.test.ts`). *Tú* shows her score from her
   third thumb, rounded down. Both reads are keyed on the login and held in memory only, as every read here.
+- **Her hour on the wheels** (`10.9o-iii`, the owner's ask of 2026-12-13; `@/ui/HoraDeRecoger`). `FilaDeHora` is the row in *Apartar*,
+  `RuedasDeHora` what it opens: *Hora · Minutos*, no wheel for the day (the offer has it; the hours come in order, 22 · 23 · 0). Which
+  hours and quarters there are is `@/lib/apartar`'s (`enPuntoDe`, `cabeElCuarto`, `cercanaDe`). ⚠️ **`@/ui/Rueda` is Wera Cocina's, code
+  for code** (`test/gemelos.test.ts`; its rules are in `cocina/CLAUDE.md`, *The wheels*): a fix to one is a fix to both. ⚠️ **A sheet over
+  a sheet is `Hoja`'s `encima`, in the same `Modal`**, never a second one, and Android's back goes to the upper one. ⚠️ ***Listo* on the hour she had keeps
+  the reservation's id**, and the clock stands still while she turns.
 - **After the plate** (`10.5b-iii-b`; `10.5b-ii`'s final design, *After Ya lo tengo*). **Her stars about the kitchen**
   (`@/ui/Calificar`): under *Ya lo tienes* the moment she swipes, and *Calificar* on a past plate she collected until the day
   after its window (`rate_until`, `porCalificar`); one tap of the stars is SENT AT ONCE (a rating is never lost to a screen she

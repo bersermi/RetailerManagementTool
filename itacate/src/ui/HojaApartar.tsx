@@ -14,13 +14,13 @@ import { pedirPermiso } from '@/lib/avisos';
 import { nuevoId } from '@/lib/ids';
 import { ventanaTexto } from '@/lib/lista';
 import { ANTES_MS } from '@/lib/recordatorio';
-import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Hoja } from '@/ui/Hoja';
+import { FilaDeHora, RuedasDeHora } from '@/ui/HoraDeRecoger';
 import { Opcion } from '@/ui/Opcion';
 
 // ============================================================================
@@ -39,14 +39,16 @@ import { Opcion } from '@/ui/Opcion';
 // the next (`horaVigente`) — keeping the id, so a tap sent again after a lost answer is
 // still the one reservation; ⚠️ AND SO HER CODE'S HOUR IS THE DATABASE'S: once her
 // reservations are read again it is the one kept under that id, with its day (*Pasa mañana
-// a la 1:00*) — never only the chip she tapped (found by the review of `10.5b-iii-a`).
+// a la 1:00*) — never only the hour she picked (found by the review of `10.5b-iii-a`).
+// ⚠️ SINCE `10.9o-iii` HER HOUR IS A ROW THAT OPENS WHEELS (`@/ui/HoraDeRecoger`), in a sheet over this one; *Listo* on the
+// hour she already had changes nothing, so the id stays.
 // ⚠️ SINCE `10.5b-iii-b`: her yes accepts the terms of use too (both links above it), and once
 // a reservation goes through her phone is asked — while it still lets Itacate ask — to let it
 // remind her 15 minutes before her hour (`@/lib/avisos`), said under her code when it will. NO CHECK CAN SEE THIS
 // SCREEN (ADR-035 §2.11): the phone is its instrument.
 // ============================================================================
 
-/** The sheet's body scrolls past this share of the screen — a long window has many hours. */
+/** The sheet's body scrolls past this share of the screen. */
 const ALTO_MAXIMO = 0.72;
 
 export function HojaApartar({
@@ -80,6 +82,7 @@ export function HojaApartar({
   const [comer, setComer] = useState<Comer>('llevar');
   const [pago, setPago] = useState<Pago>('efectivo');
   const [pagosAbiertos, setPagosAbiertos] = useState(false);
+  const [girando, setGirando] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   const [siDado, setSiDado] = useState(false);
   const [listo, setListo] = useState<{ readonly id: string; readonly codigo: string; readonly hora: Date } | null>(null);
@@ -93,6 +96,7 @@ export function HojaApartar({
     setComer(inicial.comer);
     setPago(inicial.pago);
     setPagosAbiertos(false);
+    setGirando(false);
     setFalla(null);
     setListo(null);
     setTeAvisamos(false);
@@ -106,7 +110,7 @@ export function HojaApartar({
   const comeres = comeresDe(platillo);
   const cuenta = totalDe(platillo, oferta, comer);
   const paso = listo !== null ? 'listo' : posicion?.siDesde === null && !siDado ? 'si' : 'elegir';
-  /** Her hour as the database kept it under this id, once read; the chip she tapped until then. */
+  /** Her hour as the database kept it under this id, once read; the one she picked until then. */
   const horaDelListo = listo === null ? null : (apartados.data?.find((a) => a.id === listo.id)?.hora ?? listo.hora);
   const titulo =
     paso === 'listo' ? ES.apartar.listo : paso === 'si' ? ES.apartar.antes.titulo : ES.apartar.titulo(platillo.name);
@@ -116,6 +120,13 @@ export function HojaApartar({
     hacer();
     setId(nuevoId());
     setFalla(null);
+  }
+
+  /** *Listo* on the wheels: judged by the clock again, and the hour she already had is no change — the id stays. */
+  function elegirHora(nueva: Date) {
+    setGirando(false);
+    const suya = horaVigente(nueva, horasDe(oferta, new Date()));
+    if (suya !== null && suya.getTime() !== horaElegida?.getTime()) cambia(() => setHora(suya));
   }
 
   async function aceptar() {
@@ -142,7 +153,20 @@ export function HojaApartar({
   }
 
   return (
-    <Hoja visible={visible} titulo={titulo} onCerrar={onCerrar}>
+    <Hoja
+      visible={visible}
+      titulo={titulo}
+      onCerrar={onCerrar}
+      encima={
+        girando && paso === 'elegir' && horaElegida !== null
+          ? {
+              titulo: ES.apartar.aQueHora,
+              onCerrar: () => setGirando(false),
+              contenido: <RuedasDeHora oferta={oferta} hora={horaElegida} onListo={elegirHora} />,
+            }
+          : null
+      }
+    >
       <ScrollView style={{ maxHeight: height * ALTO_MAXIMO }} contentContainerStyle={{ gap: SIZE.space }} bounces={false}>
         {paso === 'si' && (
           <>
@@ -198,7 +222,6 @@ export function HojaApartar({
                       texto={ES.apartar.forma[forma]}
                       icono={forma === 'llevar' ? 'shopping-outline' : 'silverware-fork-knife'}
                       elegida={comer === forma}
-                      ancha
                       onPress={() => cambia(() => setComer(forma))}
                     />
                   ))}
@@ -223,16 +246,9 @@ export function HojaApartar({
                 <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ES.apartar.sinHoras}</Text>
               ) : (
                 <>
-                  <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-                    {horas.map((h) => (
-                      <Ficha
-                        key={h.getTime()}
-                        texto={clockOf(h)}
-                        elegida={horaElegida !== null && h.getTime() === horaElegida.getTime()}
-                        onPress={() => cambia(() => setHora(h))}
-                      />
-                    ))}
-                  </View>
+                  {horaElegida !== null && (
+                    <FilaDeHora hora={horaElegida} ahora={ahora} unica={horas.length === 1} onAbrir={() => setGirando(true)} />
+                  )}
                   <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>
                     {comer === 'aqui' ? ES.apartar.notaAqui : ES.apartar.notaLlevar}
                   </Text>
@@ -345,18 +361,16 @@ function iconoDe(pago: Pago): 'cash' | 'credit-card-outline' | 'bank-transfer' {
   return pago === 'tarjeta' ? 'credit-card-outline' : pago === 'transferencia' ? 'bank-transfer' : 'cash';
 }
 
-/** One choice among a few — an hour, a way to eat it — Itacate's blue when chosen, never colour alone. */
+/** One of the two ways to eat it — Itacate's blue when chosen, never colour alone. */
 function Ficha({
   texto,
   icono,
   elegida,
-  ancha = false,
   onPress,
 }: {
   texto: string;
-  icono?: 'shopping-outline' | 'silverware-fork-knife';
+  icono: 'shopping-outline' | 'silverware-fork-knife';
   elegida: boolean;
-  ancha?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -366,9 +380,8 @@ function Ficha({
       accessibilityLabel={texto}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: ancha ? 1 : undefined,
+        flex: 1,
         minHeight: SIZE.tapTarget - 4,
-        minWidth: 64,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -381,8 +394,8 @@ function Ficha({
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      {icono !== undefined && <Icono name={icono} size={18} color={elegida ? PALETTE.superficie : PALETTE.tinta} />}
-      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: elegida ? PALETTE.superficie : PALETTE.tinta, fontVariant: ['tabular-nums'] }}>
+      <Icono name={icono} size={18} color={elegida ? PALETTE.superficie : PALETTE.tinta} />
+      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: elegida ? PALETTE.superficie : PALETTE.tinta }}>
         {texto}
       </Text>
     </Pressable>
