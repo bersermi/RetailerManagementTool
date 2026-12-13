@@ -934,7 +934,8 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
 ## The wheels (`10.9o-ii`)
 
 His request of 2026-12-12 — *«un control más tradicional funcionará con día y hora»* — as the playable page he said yes to draws them
-(https://claude.ai/artifact/Kv8evieWUqSFyb48HULx3w). **Drawn here, with no native part**, so an update carries them.
+(https://claude.ai/artifact/Kv8evieWUqSFyb48HULx3w). **Drawn here, with no native part**, so an update carries them. ⚠️ **`@/ui/Rueda` is
+copied in the neighbours' app** since `10.9o-iii` (her hour), code for code: `itacate/test/gemelos.test.ts` is red on a fix to one alone.
 
 - **`@/ui/Rueda`**: `Ruedas` is the band and the titles, `Rueda` a column of five rows of 44. It reports while it turns (`onCambio`) and once
   it is still (`onReposo`). ⚠️ **The parent's `indice` is the truth**: still on anything else, the wheel turns itself back — that is how an

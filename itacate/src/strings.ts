@@ -378,6 +378,10 @@ export const ES = {
     comoComes: '¿Para llevar o para comer aquí?',
     forma: { llevar: 'Para llevar', aqui: 'Para comer aquí' },
     aQueHora: '¿A qué hora pasas?',
+    /** What a screen reader says for her hour's row, which opens the wheels (`10.9o-iii`). */
+    elegirHora: (momento: string) => `¿A qué hora pasas? ${momento}. Toca para cambiarla`,
+    /** The wheels, and the button that keeps what they say. */
+    rueda: { hora: 'Hora', minutos: 'Minutos', listo: 'Listo' },
     notaLlevar: 'La cocina tendrá tu comida lista y empacada a esa hora.',
     notaAqui: 'La cocina te la sirve a esa hora, para comer ahí.',
     comoPagas: 'Cómo pagas',

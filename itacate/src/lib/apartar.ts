@@ -44,6 +44,52 @@ export function horasDe(oferta: Offer, ahora: Date): Date[] {
   return horas;
 }
 
+// ----------------------------------------------------------------------------
+// Her hour on two wheels (`10.9o-iii`)
+// ----------------------------------------------------------------------------
+
+/** The quarters of an hour, in the order the wheel holds them. */
+export const CUARTOS: readonly number[] = [0, 15, 30, 45];
+
+/** Where the two wheels stand: the hour among `enPuntoDe`'s, and the quarter among `CUARTOS`. */
+export interface PosicionDeHora {
+  readonly hora: number;
+  readonly cuarto: number;
+}
+
+/**
+ * The hours she may turn to, each at its o'clock, in the order they come — 22 · 23 · 0 · 1 for a window that crosses
+ * midnight, so the day needs no wheel of its own: the offer already has it, and the sentence under the wheels says it.
+ */
+export function enPuntoDe(horas: readonly Date[]): Date[] {
+  const enPunto = new Set(horas.map((h) => h.getTime() - h.getMinutes() * 60_000));
+  return [...enPunto].map((t) => new Date(t));
+}
+
+export function posicionDeHora(hora: Date, enPunto: readonly Date[]): PosicionDeHora {
+  const suya = hora.getTime() - hora.getMinutes() * 60_000;
+  return {
+    hora: Math.max(0, enPunto.findIndex((h) => h.getTime() === suya)),
+    cuarto: Math.floor(hora.getMinutes() / 15),
+  };
+}
+
+/** The moment the wheels say, whether or not it may be picked. */
+export function momentoDeHora(p: PosicionDeHora, enPunto: readonly Date[]): Date {
+  return new Date(enPunto[p.hora].getTime() + CUARTOS[p.cuarto] * 60_000);
+}
+
+/** …and the nearest she may pick: before the first is the first, after the last is the last. */
+export function cercanaDe(hora: Date, horas: readonly Date[]): Date {
+  return new Date(Math.min(horas[horas.length - 1].getTime(), Math.max(horas[0].getTime(), hora.getTime())));
+}
+
+/** Whether a quarter may be picked at the hour where the wheels stand. */
+export function cabeElCuarto(p: PosicionDeHora, cuarto: number, enPunto: readonly Date[], horas: readonly Date[]): boolean {
+  const at = momentoDeHora({ ...p, cuarto }, enPunto).getTime();
+  return horas.some((h) => h.getTime() === at);
+}
+
 /** The ways this dish may be eaten, *para llevar* first — a dish that says neither is *para llevar*. */
 export function comeresDe(platillo: Dish): Comer[] {
   const comeres: Comer[] = [];
