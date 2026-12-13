@@ -1,7 +1,7 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -36,7 +36,7 @@ import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { ICONO_DE_TIPO, hoyDe, seLeen } from '@/lib/promociones';
 import { deviceStore } from '@/lib/store';
-import { checkVentana, firstVentana, type Ventana } from '@/lib/ventana';
+import { checkVentana, firstVentana, type Extremo, type Ventana } from '@/lib/ventana';
 import { previaDe, recienTomadas } from '@/lib/vistaPrevia';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -44,7 +44,7 @@ import { ESQUINA } from '@/theme/density';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Formulario } from '@/ui/Formulario';
-import { Horario } from '@/ui/Horario';
+import { HojaHorario, Horario } from '@/ui/Horario';
 import { Renglon } from '@/ui/Renglon';
 import { TecladoListo } from '@/ui/TecladoListo';
 import { RecienTomadas } from '@/vecinos/ui/Foto';
@@ -165,6 +165,9 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
   const [eleccion] = useState(() => eleccionDe(kitchen.id));
   const [lines, setLines] = useState<LineDraft[]>(() => start?.lines ?? [emptyLine(newId(), eleccion)]);
   const [ventana, setVentana] = useState<Ventana>(() => start?.ventana ?? firstVentana(new Date()));
+  // `10.9o`: which hour's wheels are open over the screen.
+  const [girando, setGirando] = useState<Extremo | null>(null);
+  const cerrarRuedas = useCallback(() => setGirando(null), []);
   const [problem, setProblem] = useState<string | null>(null);
   const attempt = useRef<Attempt | null>(null);
   // `10.9g-ii`: the promotions running on the window's day, asked only while her kitchen uses them.
@@ -288,7 +291,7 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
         )}
 
         <Text style={section}>{ES.publicar.cuando}</Text>
-        <Horario ventana={ventana} onChange={(move) => setVentana(move)} disabled={busy} />
+        <Horario ventana={ventana} onAbrir={setGirando} disabled={busy} />
 
         <Text style={section}>{ES.publicar.asiLaVeran}</Text>
         <RecienTomadas.Provider value={recienTomadas(lines)}>
@@ -316,6 +319,18 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
         </View>
       </Formulario>
       <TecladoListo padId={PAD} label={ES.publicar.listo} />
+      {girando !== null && (
+        <HojaHorario
+          cual={girando}
+          ventana={ventana}
+          onCerrar={cerrarRuedas}
+          onListo={(nueva) => {
+            setGirando(null);
+            setVentana(nueva);
+            setProblem(null);
+          }}
+        />
+      )}
     </View>
   );
 }

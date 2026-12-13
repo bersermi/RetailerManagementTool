@@ -38,8 +38,6 @@ export const SELLOS_MAX = 12;
  */
 export const DIAS_MIN = 14;
 export const DIAS_MAX = 365;
-/** The chips, as days: *Nunca · 2 semanas · 1 mes · 2 meses · 3 meses* — a month is 30 days. *Otro…* is any in range. */
-export const DIAS_SIN_VENIR = [0, 14, 30, 60, 90] as const;
 /** 0 (*Nunca*) or a whole number of days from 14 to 365 — `diasValidos` says which. */
 export type DiasSinVenir = number;
 

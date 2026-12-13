@@ -1,9 +1,9 @@
 import {
+  AL_DIA_MAX,
   CONDICION_MAX,
   DEMASIADOS_INTENTOS,
   DIAS_MAX,
   DIAS_MIN,
-  DIAS_SIN_VENIR,
   FUERA_DE_RANGO,
   NO_ES_DUENA,
   NO_ES_SU_PREMIO,
@@ -11,6 +11,8 @@ import {
   PREMIO_MAX,
   SELLOS_MAX,
   SELLOS_MIN,
+  SELLOS_POR_VEZ_MAX,
+  SIN_LIMITE,
   diasValidos,
   type CardRow,
   type DiasSinVenir,
@@ -31,9 +33,9 @@ import { ES } from '@/strings';
 // answers (`@/api/tarjeta`) and the phone's own code (`@/lib/codigo`). The owner's rulings G4–G19, G23,
 // G34 and G35 of 2026-11-16 and 17, as the family-shell page draws stage 3:
 //   - THE SETUP ON ONE SCREEN (G34): the reward (up to 60 characters), 4 to 12 stamps, and when her
-//     stamps are erased — *Nunca · 2 semanas · 1 mes · 2 meses · 3 meses · Otro…*, 14 to 365 days typed
-//     (`10.9k`: `fichaDeDias`, `diasDeTexto`, `empujarDias`, `ejemploDeDias`) — NOTHING PRE-CHOSEN, hints
-//     only (`borradorDe`, `revisarBorrador`) — with the card as her neighbours will see it and its
+//     stamps are erased — on a wheel or typed, 14 to 365 days (`PLAZOS`, `diasDeTexto`, `empujarDias`,
+//     `ejemploDeDias`) — NOTHING PRE-CHOSEN (`borradorDe`, `revisarBorrador`); and, since `10.9o`, how many a day
+//     and from which stamp her days count, which start where every card before it was: one, from the last — with the card as her neighbours will see it and its
 //     conditions naming her kitchen (`condicionesDe`, G12);
 //   - *HOY*'S TILE (`enVivoDe`): *6 sellos hoy*, *1 premio por entregar* with its dot; ⚠️ CLOSED, IT
 //     STAYS while those who started it may finish it (`tarjetaGuardada`) — *Cerrar la tarjeta* turns
@@ -53,14 +55,27 @@ import { ES } from '@/strings';
 /** The stamps she may choose, in order (G7, round 3). */
 export const SELLOS: readonly number[] = Array.from({ length: SELLOS_MAX - SELLOS_MIN + 1 }, (_, i) => SELLOS_MIN + i);
 
-/** The hint drawn on the stamps' chips while she chose none — a hint, never a value (the page's `hint`). */
+/** Where the stamps' wheel opens while she chose none, and what the preview draws — a hint, never a value (the page's `hint`). */
 export const SELLOS_SUGERIDOS = 8;
+
+/** How many a day, as the wheel shows them (`10.9o`): 1 to 12, then no limit. */
+export const AL_DIA: readonly number[] = [...Array.from({ length: AL_DIA_MAX }, (_, i) => i + 1), SIN_LIMITE];
+
+/** The days' wheel (`10.9o`, the approved page): *Nunca*, weeks, months and a year; any other number is typed. */
+export const PLAZOS: readonly number[] = [0, 14, 21, 30, 60, 90, 120, 150, 180, 365];
+
+/** Where the days' wheel opens while she chose none — a month, a hint. */
+export const PLAZO_SUGERIDO = 30;
 
 /** The setup as she fills it: nothing chosen until she chooses. */
 export interface Borrador {
   readonly premio: string;
   readonly sellos: number | null;
   readonly dias: DiasSinVenir | null;
+  /** `10.9o`: how many stamps a neighbour may be given in a day; 0 is no limit. One until she says otherwise. */
+  readonly alDia: number;
+  /** `10.9o`: her days counted from a card's first stamp, not its last. */
+  readonly desdePrimero: boolean;
   /**
    * ⚠️ `10.9m`: her condition — `null` while the box is closed (*+ Agregar una condición*), else what she typed, empty
    * included. Nothing asks for it: a closed box, *Quitar* or an empty one are all none.
@@ -69,14 +84,21 @@ export interface Borrador {
 }
 
 /**
- * A first setup is empty (G34: nothing pre-chosen); a change starts from the terms the card has — her days
- * whatever they are, so a card set up on 15 or 45 before `10.9k` reopens as *Otro…*, *15 días*.
+ * A first setup is empty (G34: nothing pre-chosen) — but for the two choices of `10.9o`, which start at what every card
+ * was before them: one a day, from the last stamp. A change starts from the terms the card has, her days whatever they are.
  */
 export function borradorDe(terms: TermsRow | null): Borrador {
-  if (terms === null) return { premio: '', sellos: null, dias: null, condicion: null };
+  if (terms === null) return { premio: '', sellos: null, dias: null, alDia: 1, desdePrimero: false, condicion: null };
   const dias = terms.expiry_days ?? 0;
   // A kitchen that has one sees the box open, with her words (`10.9m`).
-  return { premio: terms.reward, sellos: terms.stamps, dias: diasValidos(dias) ? dias : null, condicion: terms.conditions };
+  return {
+    premio: terms.reward,
+    sellos: terms.stamps,
+    dias: diasValidos(dias) ? dias : null,
+    alDia: terms.per_day ?? SIN_LIMITE,
+    desdePrimero: terms.from_first && dias !== 0,
+    condicion: terms.conditions,
+  };
 }
 
 /** Her condition as it is saved: her words trimmed, else `null` — none (`10.9m`). */
@@ -96,25 +118,23 @@ export function revisarBorrador(b: Borrador): string | null {
 
 // ---- when her stamps are erased (`10.9k`, the owner's rulings of 2026-11-19) ---------------
 
-/**
- * The chip her days choose — one of `DIAS_SIN_VENIR` — else `null`: *Otro…*, which then reads *21 días*. A typed
- * 14, 30, 60 or 90 chooses its own chip, so one choice never shows twice.
- */
-export function fichaDeDias(dias: number | null): DiasSinVenir | null {
-  return dias !== null && (DIAS_SIN_VENIR as readonly number[]).includes(dias) ? dias : null;
+/** The wheel's days, with hers among them when she typed others: in order, each once (`10.9o`). */
+export function plazosCon(dias: number | null): readonly number[] {
+  if (dias === null || PLAZOS.includes(dias)) return PLAZOS;
+  return [...PLAZOS, dias].sort((a, b) => a - b);
 }
 
-/** A chip's words: *Nunca*, *2 semanas*, *1 mes*, *2 meses*, *3 meses* — any other number in days. */
+/** Her days as the row and the wheel say them: *Nunca*, *2 semanas*, *1 mes*, *1 año* — *20 días* when no week or month fits. */
 export function textoDeDias(dias: number): string {
-  return ES.prepararTarjeta.fichas[dias] ?? ES.prepararTarjeta.diasN(dias);
+  return ES.prepararTarjeta.plazo(dias);
 }
 
-/** Whether *Otro…* holds her choice: days chosen that are no chip's. */
-export function esOtro(dias: number | null): boolean {
-  return dias !== null && fichaDeDias(dias) === null;
+/** How many days it takes at least to complete a card of `sellos`, at her limit a day — one with no limit (`10.9o`). */
+export function diasParaCompletar(sellos: number, alDia: number): number {
+  return alDia === SIN_LIMITE ? 1 : Math.ceil(sellos / alDia);
 }
 
-/** *Otro…*'s box as she types: digits only, three at most — no decimals, no sign (the ruling). */
+/** The days' box as she types: digits only, three at most — no decimals, no sign (the ruling). */
 export function soloDigitos(texto: string): string {
   return texto.replace(/[^0-9]/g, '').slice(0, 3);
 }
@@ -137,11 +157,17 @@ export function empujarDias(dias: number | null, paso: 1 | -1): number {
 }
 
 /**
- * *Si su último sello fuera hoy, se borrarían el 10 de diciembre.* — her days after today, in the phone's zone (the
- * kitchen's, in the pilot), as `0085`'s `expires_on` counts them from a last stamp.
+ * *Si su último sello fuera hoy, se borrarían el 10 de diciembre.* — or, counted from the first (`10.9o`), *Si empezara
+ * hoy, tendría hasta el 10 de diciembre.* — her days after today, in the phone's zone (the kitchen's, in the pilot), as
+ * the database's `expires_on` counts them.
  */
-export function ejemploDeDias(dias: number, hoy: Date): string {
-  return ES.prepararTarjeta.hojaDias.ejemplo(diaDe(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias)));
+export function ejemploDeDias(dias: number, desdePrimero: boolean, hoy: Date): string {
+  return ES.prepararTarjeta.hojaDias.ejemplo(diaConAnio(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias), hoy), desdePrimero);
+}
+
+/** *10 de diciembre* — with its year when it is not this one: *11 de enero de 2027*. */
+function diaConAnio(at: Date, hoy: Date): string {
+  return at.getFullYear() === hoy.getFullYear() ? diaDe(at) : ES.fechas.delAnio(diaDe(at), at.getFullYear());
 }
 
 /** What the preview draws while she fills it: her choices, else the hint and *Tu premio*. */
@@ -149,6 +175,8 @@ export function previaDe(b: Borrador): {
   readonly premio: string;
   readonly sellos: number;
   readonly dias: number;
+  readonly alDia: number;
+  readonly desdePrimero: boolean;
   readonly condicion: string | null;
 } {
   const premio = b.premio.trim();
@@ -156,6 +184,8 @@ export function previaDe(b: Borrador): {
     premio: premio.length > 0 ? premio : ES.prepararTarjeta.premioDeMuestra,
     sellos: b.sellos ?? SELLOS_SUGERIDOS,
     dias: b.dias ?? 0,
+    alDia: b.alDia,
+    desdePrimero: b.desdePrimero,
     condicion: condicionDe(b),
   };
 }
@@ -187,13 +217,15 @@ export function condicionesDe(
   premio: string,
   dias: number,
   condicion: string | null = null,
+  alDia = 1,
+  desdePrimero = false,
 ): string {
   const suya = condicion === null ? '' : enOracion(condicion);
   return [
     ES.condiciones.junta(sellos, cocina, enFrase(premio)),
-    ES.condiciones.uno,
+    ES.condiciones.alDia(alDia),
     ...(suya === '' ? [] : [suya]),
-    dias > 0 ? ES.condiciones.seBorran(dias) : ES.condiciones.noSeBorran,
+    dias === 0 ? ES.condiciones.noSeBorran : desdePrimero ? ES.condiciones.desdeElPrimero(dias) : ES.condiciones.seBorran(dias),
     ES.condiciones.cierre,
     ES.condiciones.promesa(cocina, direccion),
   ].join(' ');
@@ -201,21 +233,32 @@ export function condicionesDe(
 
 // ---- Editar tu tarjeta (`10.9m`, the owner's approval of 2026-11-27) ----------------------
 
-/** Her terms as the screen compares them: the reward trimmed, the days (0 is *Nunca*), the condition or none. */
+/** Her terms as the screen compares them: the reward trimmed, the days (0 is *Nunca*), how many a day (0 is no limit), the condition or none. */
 interface Terminos {
   readonly premio: string;
   readonly sellos: number;
   readonly dias: number;
+  readonly alDia: number;
+  readonly desdePrimero: boolean;
   readonly condicion: string | null;
 }
 
 function terminosDe(terms: TermsRow): Terminos {
-  return { premio: terms.reward.trim(), sellos: terms.stamps, dias: terms.expiry_days ?? 0, condicion: terms.conditions };
+  const dias = terms.expiry_days ?? 0;
+  return {
+    premio: terms.reward.trim(),
+    sellos: terms.stamps,
+    dias,
+    alDia: terms.per_day ?? SIN_LIMITE,
+    desdePrimero: terms.from_first && dias !== 0,
+    condicion: terms.conditions,
+  };
 }
 
 function terminosDelBorrador(b: Borrador): Terminos | null {
   if (revisarBorrador(b) !== null || b.sellos === null || b.dias === null) return null;
-  return { premio: b.premio.trim(), sellos: b.sellos, dias: b.dias, condicion: condicionDe(b) };
+  // With *Nunca* there is nothing to count from: the database stores it as from the last.
+  return { premio: b.premio.trim(), sellos: b.sellos, dias: b.dias, alDia: b.alDia, desdePrimero: b.desdePrimero && b.dias !== 0, condicion: condicionDe(b) };
 }
 
 /** Whether the draft is not what her card already has — a save that writes a new version (`0099`). */
@@ -223,18 +266,25 @@ export function cambiaAlgo(terms: TermsRow, b: Borrador): boolean {
   const nuevo = terminosDelBorrador(b);
   if (nuevo === null) return false;
   const actual = terminosDe(terms);
-  return nuevo.premio !== actual.premio || nuevo.sellos !== actual.sellos || nuevo.dias !== actual.dias || nuevo.condicion !== actual.condicion;
+  return (
+    nuevo.premio !== actual.premio ||
+    nuevo.sellos !== actual.sellos ||
+    nuevo.dias !== actual.dias ||
+    nuevo.alDia !== actual.alDia ||
+    nuevo.desdePrimero !== actual.desdePrimero ||
+    nuevo.condicion !== actual.condicion
+  );
 }
 
-/** *Nunca* (0) is the most days. */
-function diasComoNumero(dias: number): number {
-  return dias === 0 ? Number.POSITIVE_INFINITY : dias;
+/** 0 is the most: *Nunca*, of the days; no limit, of the stamps a day. */
+function ceroEsElMayor(n: number): number {
+  return n === 0 ? Number.POSITIVE_INFINITY : n;
 }
 
 /**
  * ⚠️ THE RULE ADDED TO G12, AS THE SCREEN CAN TELL IT (`0099`'s `servicio.card_terms_easier`): the draft only makes her
- * card easier — the same reward (capitals and end spaces do not count), no more stamps, no fewer days, and the same
- * condition or none. Compared with the CURRENT terms, as the page draws it; the database compares each card with its own.
+ * card easier — the same reward (capitals and end spaces do not count), no more stamps, no fewer days and never from the
+ * first stamp when they counted from the last, no fewer stamps a day (`0107`, `10.9o`), and the same condition or none. Compared with the CURRENT terms, as the page draws it; the database compares each card with its own.
  */
 export function soloMasFacil(terms: TermsRow, b: Borrador): boolean {
   const nuevo = terminosDelBorrador(b);
@@ -243,7 +293,9 @@ export function soloMasFacil(terms: TermsRow, b: Borrador): boolean {
   return (
     nuevo.premio.toLowerCase() === actual.premio.toLowerCase() &&
     nuevo.sellos <= actual.sellos &&
-    diasComoNumero(nuevo.dias) >= diasComoNumero(actual.dias) &&
+    ceroEsElMayor(nuevo.dias) >= ceroEsElMayor(actual.dias) &&
+    (nuevo.dias === 0 || actual.desdePrimero || !nuevo.desdePrimero) &&
+    ceroEsElMayor(nuevo.alDia) >= ceroEsElMayor(actual.alDia) &&
     (nuevo.condicion === null || (actual.condicion !== null && nuevo.condicion.toLowerCase() === actual.condicion.toLowerCase()))
   );
 }
@@ -415,6 +467,7 @@ export function lineaDe(row: TodayRow): LineaDeHoy {
   let que: string;
   if (row.kind === 'cobro') que = ES.sellar.cobro(enFrase(row.reward ?? ''));
   else if (row.kind === 'gano') que = ES.sellar.gano;
+  else if (row.given !== null && row.given > 1) que = ES.sellar.sellos(row.given, row.stamps ?? 0, row.of ?? 0);
   else que = ES.sellar.sello(row.stamps ?? 0, row.of ?? 0);
   const extra = row.kind === 'cobro' ? ES.sellar.entregaselo : row.via === 'entrega' ? ES.sellar.alEntregar : null;
   return {
@@ -479,6 +532,27 @@ export function momentoDeLaLlamada(e: Escaneo, ahora: Date): string | null {
   return ahora.getTime() - e.en.getTime() < RELOJ_DEL_SERVIDOR_MS ? null : e.en.toISOString();
 }
 
+/**
+ * ⚠️ `10.9o`: HOW MANY STAMPS SHE MAY STILL BE GIVEN TODAY, in one give — her card's limit a day less what she has, 12 at
+ * most, 12 with no limit, 0 when she has them all. The database checks the same and gives what fits (`0107`).
+ */
+export function sellosQueCaben(card: CardRow): number {
+  const hoy = card.stamps_today ?? (card.stamped_today === true ? 1 : 0);
+  const alDia = card.per_day === undefined ? 1 : card.per_day;
+  return alDia === null ? SELLOS_POR_VEZ_MAX : Math.max(0, Math.min(SELLOS_POR_VEZ_MAX, alDia - hoy));
+}
+
+/** Whether her card takes several a day, so the counter asks how many (`10.9o`); with one a day it never does. */
+export function variosAlDia(alDia: number | null | undefined): boolean {
+  return alDia === null || (alDia !== undefined && alDia > 1);
+}
+
+/** How many a give with no signal may be: her kitchen's terms as this phone has them — the database gives what fits. */
+export function sellosSinSenal(terms: TermsRow | null | undefined): number {
+  if (terms === null || terms === undefined) return 1;
+  return Math.min(SELLOS_POR_VEZ_MAX, terms.per_day ?? SELLOS_POR_VEZ_MAX);
+}
+
 /** The summary under her name: *5 de 8 · 2 premios*. */
 export function resumenDe(card: CardRow): string | null {
   if (card.of === null || card.of === undefined || card.stamps === undefined) return null;
@@ -501,14 +575,17 @@ export function resultadoDe(card: CardRow): { readonly texto: string; readonly t
     case 'suya':
       return null;
     case 'primer':
-      return { texto: R.primer(nombre, card.of ?? 0), tono: 'bien' };
+      return { texto: R.primer(nombre, card.given ?? 1, card.stamps ?? 1, card.of ?? 0), tono: 'bien' };
     case 'sello':
-      return { texto: R.sello(nombre, card.stamps ?? 0, card.of ?? 0), tono: 'bien' };
-    case 'gano':
-      // The reward just won is the newest; the card is back to zero (G17).
-      return { texto: R.gano(nombre, enFrase(card.rewards?.[0]?.reward ?? card.reward ?? '')), tono: 'bien' };
+      return { texto: R.sello(nombre, card.given ?? 1, card.stamps ?? 0, card.of ?? 0), tono: 'bien' };
+    case 'gano': {
+      // The reward just won is the newest; the card is back to zero (G17) — or, with several at once, on the next one.
+      const texto = R.gano(nombre, enFrase(card.rewards?.[0]?.reward ?? card.reward ?? ''), card.won ?? 1);
+      const sigue = (card.stamps ?? 0) > 0 ? R.enLaNueva(card.stamps ?? 0, card.of ?? 0) : '';
+      return { texto: `${texto}${sigue}`, tono: 'bien' };
+    }
     case 'ya_hoy':
-      return { texto: R.yaHoy(nombre), tono: 'nada' };
+      return { texto: R.yaHoy(nombre, Math.max(1, card.stamps_today ?? 1)), tono: 'nada' };
     case 'cobrado':
       return { texto: R.cobrado(nombre, enFrase(card.claimed ?? '')), tono: 'bien' };
     case 'ya_cobrado':
@@ -532,8 +609,8 @@ export function resultadoDe(card: CardRow): { readonly texto: string; readonly t
  * cliente*, turned as that place is on her card in Wera.
  */
 export function selloDado(card: CardRow): number | null {
-  if (card.result === 'primer') return 0;
-  if (card.result === 'sello') return Math.max(0, (card.stamps ?? 1) - 1);
+  if (card.result === 'primer' && (card.given ?? 1) === 1) return 0;
+  if (card.result === 'sello' || card.result === 'primer') return Math.max(0, (card.stamps ?? 1) - 1);
   if (card.result === 'gano') return Math.max(0, (card.of ?? 1) - 1);
   return null;
 }

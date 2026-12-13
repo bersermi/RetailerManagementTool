@@ -58,13 +58,15 @@ export function condicionesDe(
   premio: string,
   dias: number,
   condicion: string | null = null,
+  alDia = 1,
+  desdePrimero = false,
 ): string {
   const suya = condicion === null ? '' : enOracion(condicion);
   return [
     ES.condiciones.junta(sellos, cocina, enFrase(premio)),
-    ES.condiciones.uno,
+    ES.condiciones.alDia(alDia),
     ...(suya === '' ? [] : [suya]),
-    dias > 0 ? ES.condiciones.seBorran(dias) : ES.condiciones.noSeBorran,
+    dias === 0 ? ES.condiciones.noSeBorran : desdePrimero ? ES.condiciones.desdeElPrimero(dias) : ES.condiciones.seBorran(dias),
     ES.condiciones.cierre,
     ES.condiciones.promesa(cocina, direccion),
   ].join(' ');
@@ -83,7 +85,7 @@ export function direccionCorta(address: { readonly street: string; readonly numb
 export function condicionesDeCocina(cocina: Pick<Kitchen, 'name' | 'tarjeta'> & { readonly address: Address }): string | null {
   const t = cocina.tarjeta;
   if (t === null) return null;
-  return condicionesDe(cocina.name, direccionCorta(cocina.address), t.sellos, t.premio, t.dias, t.condicion);
+  return condicionesDe(cocina.name, direccionCorta(cocina.address), t.sellos, t.premio, t.dias, t.condicion, t.alDia, t.desdePrimero);
 }
 
 // ---- dates, in the phone's zone (the kitchen's, in the pilot) — Wera Cocina's ----------------
@@ -139,7 +141,7 @@ export interface VistaDeTarjeta {
   readonly premio: string;
   /** `10.9m`: HER card's condition — one small grey line — or `null`: none, and the card as before. */
   readonly condicion: string | null;
-  /** *Vence el 5 de diciembre si no vienes* — `null` with *Nunca*, or no stamp going. */
+  /** *Vence el 5 de diciembre si no vienes* — without *si no vienes* when her days count from her first stamp (`10.9o`); `null` with *Nunca*, or no stamp going. */
   readonly vence: string | null;
   /** Her rewards to claim, newest first, as the database sends them. */
   readonly premios: readonly RewardRow[];
@@ -164,7 +166,7 @@ export function vistaDe(card: MyCardRow, cocina: Pick<Kitchen, 'page' | 'giro'> 
     de: card.of,
     premio: card.reward,
     condicion: card.conditions,
-    vence: venceDia === null ? null : ES.tarjeta.vence(venceDia),
+    vence: venceDia === null ? null : ES.tarjeta.vence(venceDia, card.from_first),
     premios: card.rewards,
     cerradaHasta: card.open ? null : diaDeTexto(card.kept_until),
   };
@@ -188,6 +190,8 @@ export function condicionesDeSuTarjeta(card: MyCardRow, puerta: { readonly addre
     card.reward,
     card.expiry_days ?? 0,
     card.conditions,
+    card.per_day ?? 0,
+    card.from_first,
   );
 }
 
@@ -322,13 +326,17 @@ export function tituloDe(d: Desenlace): string {
   const R = ES.escanear.resultado;
   switch (d.kind) {
     case 'primer':
-      return R.primer(d.cocina.name);
+      // Her own scan of the kitchen's code gives one, always (`0107`).
+      return R.primer(d.cocina.name, 1);
     case 'sello':
-      return R.sello(d.cocina.name, d.card.stamps, d.card.of ?? 0);
+      return R.sello(d.cocina.name, 1, d.card.stamps, d.card.of ?? 0);
     case 'gano':
       return R.gano(d.cocina.name);
-    case 'yaHoy':
-      return R.yaHoy(d.cocina.name);
+    case 'yaHoy': {
+      // `10.9o`: her own scan is one a day; where her card takes more, the rest are the kitchen's scan of her code.
+      const hoy = Math.max(1, d.card.stamps_today);
+      return d.card.per_day === null || hoy < d.card.per_day ? R.yaHoyFaltan(d.cocina.name, hoy) : R.yaHoy(d.cocina.name, hoy);
+    }
     case 'cobrado':
       return R.cobrado(enFrase(d.premio), d.cocina.name);
     case 'yaCobrado':
@@ -367,14 +375,21 @@ export function tarjetaErrorMessage(thrown: unknown): string {
 
 /** What changed in her cards while *Mi código* was on the screen. */
 export type Novedad =
-  | { readonly kind: 'primer' | 'sello'; readonly cocina: { readonly id: string; readonly name: string }; readonly card: MyCardRow }
+  | {
+      readonly kind: 'primer' | 'sello';
+      readonly cocina: { readonly id: string; readonly name: string };
+      readonly card: MyCardRow;
+      /** `10.9o`: how many that scan gave her — a kitchen may give several at once. */
+      readonly dados: number;
+    }
   | { readonly kind: 'gano'; readonly cocina: { readonly id: string; readonly name: string }; readonly premio: RewardRow }
   | { readonly kind: 'cobrado'; readonly cocina: { readonly id: string; readonly name: string }; readonly premio: string };
 
 /**
  * ⚠️ THE KITCHEN SCANNED HER CODE: her phone is told nothing, so *Mi código* reads `my_cards` again and
  * compares. A reward that left her list was claimed; a reward new to it was won (G17: the card back to
- * zero that visit); a stamp is her count up, or her stamp of today new. A kitchen new to her list with
+ * zero that visit); a stamp is her count up, or her count of today — by how many, since a kitchen may give several
+ * at once (`10.9o`). A kitchen new to her list with
  * stamps is a card she just started — *Tu primer sello* with its conditions (her first ever, or the first
  * of a new card after a reward: either way, terms she starts on now). The claim comes first, then the
  * reward won, then the stamp: one visit, one thing said.
@@ -394,12 +409,12 @@ export function novedadDe(antes: readonly MyCardRow[], despues: readonly MyCardR
   for (const card of despues) {
     const previa = previas.get(card.id);
     if (previa === undefined) {
-      if (card.stamps > 0) return { kind: 'primer', cocina: { id: card.id, name: card.name }, card };
+      if (card.stamps > 0) return { kind: 'primer', cocina: { id: card.id, name: card.name }, card, dados: card.stamps };
       continue;
     }
-    if (card.stamps > previa.stamps || (card.stamped_today && !previa.stamped_today)) {
-      return { kind: 'sello', cocina: { id: card.id, name: card.name }, card };
-    }
+    // Past midnight her count of today starts over, so either one going up is a stamp.
+    const dados = Math.max(card.stamps_today - previa.stamps_today, card.stamps - previa.stamps);
+    if (dados > 0) return { kind: 'sello', cocina: { id: card.id, name: card.name }, card, dados };
   }
   return null;
 }

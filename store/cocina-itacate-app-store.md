@@ -130,7 +130,7 @@ RECOGE CON TU CÓDIGO
 Dices tu código o lo enseñas, y le pagas directo a la cocina. El apartado que tu teléfono ya leyó se ve también sin señal. Te recuerda tu hora 15 minutos antes, si tu teléfono permite notificaciones.
 
 JUNTA SELLOS
-En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarla, la cocina te da su premio.
+En las cocinas con tarjeta de lealtad, juntas sellos cuando vas. Al completarla, la cocina te da su premio.
 
 TUS COCINAS
 Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
@@ -176,7 +176,12 @@ Apple's definitions, read 2026-11-30 (*Age ratings values and definitions*).
 | Advertising | **No** | **No** — read again before kitchens' promotions are switched on |
 | Shared Location (*"sharing of real-world location with another person"*) | **Read Apple's full definition in the form**: her kitchen's address is shown to neighbours, as an address and not as where she is now | **No** — no kitchen and no neighbour receives where she is |
 | Contests · Loot boxes | **None** — a loyalty card's reward is the same for everyone who completes it, with no chance and no ranking | **None** |
+| **Alcohol, Tobacco, or Drug Use or References** | ⚠️ **Infrequent** — since his ruling of 2026-12-12 (`10.9o`; until then *None*): a kitchen with its licence may offer a drink, or give one as its card's reward, to people of 18 or more (the terms, section 5). Tobacco stays forbidden | ⚠️ **Infrequent** — it shows what those kitchens offer |
 | Everything else | **None** | **None** |
+
+**The alcohol answer is changed before any kitchen publishes alcohol**, by the form's own wording. Apple's guideline 1.4.3 (read
+2026-12-12) refuses an app that encourages excessive drinking, or minors to drink: a fifth beer after four is a card's reward,
+and no text of ours invites to drink more.
 
 ## 5. App Review information — both
 

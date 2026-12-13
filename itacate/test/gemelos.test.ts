@@ -352,9 +352,11 @@ describe('the card’s conditions — what a fonda set up is what her neighbour 
 
   it('the words, value for value', () => {
     expect(ES.condiciones.junta(8, 'Fonda Doña Mari', 'una comida corrida')).toBe(COCINA.condiciones.junta(8, 'Fonda Doña Mari', 'una comida corrida'));
-    expect(ES.condiciones.uno).toBe(COCINA.condiciones.uno);
-    // `10.9k`: the chips' weeks and months, *Otro…*'s days, and the days `0085` let in.
-    for (const dias of [14, 15, 21, 30, 45, 60, 90, 120, 365]) {
+    // `10.9o`: how many a day — 0 is no limit.
+    for (const n of [0, 1, 2, 12]) expect(ES.condiciones.alDia(n), String(n)).toBe(COCINA.condiciones.alDia(n));
+    // The wheel's weeks, months and year, and days she typed.
+    for (const dias of [14, 15, 20, 21, 30, 45, 60, 84, 90, 91, 120, 365]) {
+      expect(ES.condiciones.desdeElPrimero(dias), String(dias)).toBe(COCINA.condiciones.desdeElPrimero(dias));
       expect(ES.condiciones.seBorran(dias), String(dias)).toBe(COCINA.condiciones.seBorran(dias));
     }
     expect(ES.condiciones.noSeBorran).toBe(COCINA.condiciones.noSeBorran);

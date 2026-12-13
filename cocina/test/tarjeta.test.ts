@@ -12,7 +12,6 @@ import {
   DIAS_AL_CERRAR,
   DIAS_MAX,
   DIAS_MIN,
-  DIAS_SIN_VENIR,
   GIVE_REWARD,
   GIVE_STAMP,
   KITCHEN_CARD,
@@ -36,6 +35,7 @@ import {
   tarjetaKey,
   termsArgs,
 } from '@/api/tarjeta';
+import { PLAZOS } from '@/lib/tarjeta';
 
 // ============================================================================
 // THE LOYALTY CARD, AS WERA COCINA ASKS FOR IT. Plan task `10.9e-i`, on `0085`.
@@ -151,7 +151,7 @@ describe('the bounds and the results, held to `0085`', () => {
     expect(PREMIO_MAX).toBe(60);
     expect([SELLOS_MIN, SELLOS_MAX]).toEqual([4, 12]);
     expect([DIAS_MIN, DIAS_MAX]).toEqual([14, 365]);
-    expect([...DIAS_SIN_VENIR]).toEqual([0, 14, 30, 60, 90]);
+    expect([...PLAZOS]).toEqual([0, 14, 21, 30, 60, 90, 120, 150, 180, 365]);
     const terms = ultimaQueDefine(SET_CARD_TERMS).body;
     expect(terms).toContain('char_length(v_reward) not between 1 and 60');
     expect(terms).toContain('p_stamps not between 4 and 12');
@@ -160,7 +160,7 @@ describe('the bounds and the results, held to `0085`', () => {
   });
 
   it('the app takes the days the database takes: 0, every chip, 14 to 365 whole — never 13, 366, a fraction or a sign (`10.9k`)', () => {
-    for (const d of [0, ...DIAS_SIN_VENIR, 14, 15, 21, 45, 120, 365]) expect(diasValidos(d), String(d)).toBe(true);
+    for (const d of [...PLAZOS, 15, 45]) expect(diasValidos(d), String(d)).toBe(true);
     for (const d of [1, 7, 13, 366, 999, -14, 20.5, Number.NaN]) expect(diasValidos(d), String(d)).toBe(false);
     expect(termsArgs('k', 'Un taco', 8, 21, null, 4, true)).toEqual({
       p_workspace_id: 'k',

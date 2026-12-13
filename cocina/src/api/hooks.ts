@@ -1546,6 +1546,16 @@ export function useTarjeta(kitchenId: string | null, { activa = true, vivo = fal
   });
 }
 
+/** What *Activar* and *Guardar cambios* send: her card's terms, all of them (`10.9o`: how many a day — 0, no limit — and from which stamp). */
+interface Terminos {
+  readonly premio: string;
+  readonly sellos: number;
+  readonly dias: DiasSinVenir;
+  readonly alDia: number;
+  readonly desdePrimero: boolean;
+  readonly condicion: string | null;
+}
+
 /**
  * *Activar* and *Guardar* on the setup (`set_card_terms`) — the owner's. ⚠️ NOT DRAWN BEFORE IT LANDS:
  * the terms are what her neighbours start on, so the button waits and the database's answer is drawn.
@@ -1556,15 +1566,15 @@ export function useGuardarTerminos(kitchenId: string | null) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const mutation = useMutation({
-    mutationFn: (t: { premio: string; sellos: number; dias: DiasSinVenir; condicion: string | null }) =>
-      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion, null, null)),
+    mutationFn: (t: Terminos) =>
+      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion, t.alDia, t.desdePrimero)),
     onSuccess: (card) => {
       queries.setQueryData<KitchenCardRow>(tarjetaKey(userId, kitchenId), card);
       void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });
     },
   });
 
-  async function guardar(t: { premio: string; sellos: number; dias: DiasSinVenir; condicion: string | null }): Promise<string | null> {
+  async function guardar(t: Terminos): Promise<string | null> {
     if (kitchenId === null || mutation.isPending) return null;
     try {
       await mutation.mutateAsync(t);

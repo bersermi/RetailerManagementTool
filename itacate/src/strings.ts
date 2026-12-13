@@ -15,13 +15,14 @@
 
 /**
  * ⚠️ `10.9k`: HOW LONG HER STAMPS WAIT, AS THE KITCHEN CHOSE IT — Wera Cocina's, word for word (`cocina/src/strings.ts`,
- * held by `test/gemelos.test.ts`): 14, 60 and 90 days are *2 semanas*, *2 meses* and *3 meses*, 30 is *un mes* (one,
- * so *pasa*), any other number its days.
+ * held by `test/gemelos.test.ts`): whole months of 30 days, else whole weeks up to twelve, else days; 30 is *un mes* and 365
+ * *un año* (one, so *pasa*).
  */
 function siPasan(dias: number): { readonly pasa: string; readonly cuanto: string } {
   if (dias === 30) return { pasa: 'pasa', cuanto: 'un mes' };
-  const cuanto = dias === 14 ? '2 semanas' : dias === 60 ? '2 meses' : dias === 90 ? '3 meses' : `${dias} días`;
-  return { pasa: 'pasan', cuanto };
+  if (dias === 365) return { pasa: 'pasa', cuanto: 'un año' };
+  if (dias % 30 === 0) return { pasa: 'pasan', cuanto: `${dias / 30} meses` };
+  return { pasa: 'pasan', cuanto: dias % 7 === 0 && dias <= 84 ? `${dias / 7} semanas` : `${dias} días` };
 }
 
 export const ES = {
@@ -878,12 +879,15 @@ export const ES = {
    */
   condiciones: {
     junta: (de: number, cocina: string, premio: string) => `Junta ${de} sellos en ${cocina} y te dan ${premio}.`,
-    uno: 'Un sello por visita, uno al día.',
-    /** `10.9k`: *2 semanas*, *un mes*, *21 días* — as the kitchen chose them. */
+    /** `10.9o`: how many she may be given in a day — one, the sentence of every card before it; 0 is no limit. */
+    alDia: (n: number) => (n === 1 ? 'Un sello por visita, uno al día.' : n === 0 ? 'Sin límite de sellos al día.' : `Hasta ${n} sellos al día.`),
+    /** `10.9k`: *2 semanas*, *un mes*, *20 días* — as the kitchen chose them. */
     seBorran: (dias: number) => {
       const p = siPasan(dias);
-      return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
+      return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin un sello nuevo.`;
     },
+    /** `10.9o`: her days counted from her first stamp, not her last (the owner's ruling of 2026-12-12). */
+    desdeElPrimero: (dias: number) => `Tienes ${siPasan(dias).cuanto} para completarla desde tu primer sello.`,
     noSeBorran: 'Tus sellos no se borran.',
     /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes, and with the kitchen at once). */
     cierre: 'Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app.',
@@ -901,7 +905,8 @@ export const ES = {
     nombre: 'Tarjeta de lealtad',
     cuenta: (n: number, de: number) => `${n} de ${de}`,
     igual: (de: number, premio: string) => `${de} sellos = ${premio}`,
-    vence: (dia: string) => `Vence el ${dia} si no vienes`,
+    /** `10.9o`: a card counted from its first stamp ends that day whether she comes or not. */
+    vence: (dia: string, desdePrimero: boolean) => (desdePrimero ? `Vence el ${dia}` : `Vence el ${dia} si no vienes`),
     premios: (n: number) => (n === 1 ? '1 premio por cobrar' : `${n} premios por cobrar`),
     /** The first reward's words, and *y más* when there are more (the drawing's `rwd`). */
     yMas: (premio: string) => `${premio} y más`,
@@ -979,10 +984,15 @@ export const ES = {
     otro: 'Escanear otro código',
     entendido: 'Entendido',
     resultado: {
-      primer: (cocina: string) => `Tu primer sello en ${cocina}`,
-      sello: (cocina: string, n: number, de: number) => `Sello en ${cocina} · ${n} de ${de}`,
+      /** `10.9o`: a kitchen may give several at once, by scanning her code. */
+      primer: (cocina: string, dados: number) => (dados === 1 ? `Tu primer sello en ${cocina}` : `Tus primeros ${dados} sellos en ${cocina}`),
+      sello: (cocina: string, dados: number, n: number, de: number) =>
+        dados === 1 ? `Sello en ${cocina} · ${n} de ${de}` : `${dados} sellos en ${cocina} · ${n} de ${de}`,
       gano: (cocina: string) => `Completaste tu tarjeta en ${cocina}`,
-      yaHoy: (cocina: string) => `Hoy ya tienes tu sello en ${cocina}`,
+      yaHoy: (cocina: string, n: number) => (n === 1 ? `Hoy ya tienes tu sello en ${cocina}` : `Hoy ya tienes tus ${n} sellos en ${cocina}`),
+      /** `10.9o`: her own scan gives one a day; where the kitchen gives several, the rest are its scan of her code. */
+      yaHoyFaltan: (cocina: string, n: number) =>
+        `Hoy ya tienes ${n === 1 ? 'un sello' : `${n} sellos`} en ${cocina}. Para los que siguen, enséñales tu código.`,
       cobrado: (premio: string, cocina: string) => `Cobraste ${premio} en ${cocina}. Pídeselo.`,
       yaCobrado: (premio: string) => `Ya habías cobrado ${premio}.`,
       cerrada: (cocina: string) => `${cocina} no tiene tarjeta de lealtad ahora.`,

@@ -140,7 +140,7 @@ RECOGE CON TU CÓDIGO
 Dices tu código o lo enseñas, y le pagas directo a la cocina. El apartado que tu teléfono ya leyó se ve también sin señal. Te recuerda tu hora 15 minutos antes, si tu teléfono permite notificaciones.
 
 JUNTA SELLOS
-En las cocinas con tarjeta de lealtad, juntas un sello por visita. Al completarla, la cocina te da su premio.
+En las cocinas con tarjeta de lealtad, juntas sellos cuando vas. Al completarla, la cocina te da su premio.
 
 TUS COCINAS
 Sigue las que te gustan y mira cuál publicó hoy. Después de recoger, puedes calificar a la cocina.
@@ -277,7 +277,8 @@ The same answers for both:
 |---|---|
 | Email | `ayuda@tu-wera.com` |
 | Category | **All other app types** |
-| Violence, blood, fear; sexuality, nudity; offensive language; gambling; drugs; alcohol or tobacco | **No** to all |
+| Violence, blood, fear; sexuality, nudity; offensive language; gambling; drugs; tobacco | **No** to all |
+| Alcohol | ⚠️ **Yes, references, in both** — since his ruling of 2026-12-12 (`10.9o`; until then *No*): a kitchen with its licence may offer a drink, or give one as its card's reward, to people of 18 or more (the terms, section 5). The apps sell none: it is paid for and handed over at the kitchen's counter. **Answer the questionnaire again before any kitchen publishes alcohol**, by the form's own wording; the rating may go up, and both apps are already for 18 and over |
 | Users interact or exchange content with other users | **Yes, both**: what a kitchen publishes, her page and her photos reach the neighbours who sign in; a neighbour reserves at a kitchen; each rates the other (a kitchen with 👍 or 👎 and labels from a fixed list, a neighbour with stars and labels from a fixed list). Neither app has messages or public comments: a neighbour's note goes to Wera alone |
 | Shares the user's location with others | ⚠️ **Wera Cocina: Yes, since `10.5-iv-a-i`** (was *No*) — her kitchen's address and its point (hers, or where Google places her address) reach the neighbours, and a kitchen may be her home. **Itacate: No** — her location never leaves her phone |
 | Lets users buy digital goods | **No** |

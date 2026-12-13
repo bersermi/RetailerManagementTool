@@ -184,9 +184,9 @@ function LoQuePaso({
     novedad.kind === 'cobrado'
       ? ES.miCodigo.cobraste(enFrase(novedad.premio), novedad.cocina.name)
       : novedad.kind === 'primer'
-        ? R.primer(novedad.cocina.name)
+        ? R.primer(novedad.cocina.name, novedad.dados)
         : novedad.kind === 'sello'
-          ? R.sello(novedad.cocina.name, novedad.card.stamps, novedad.card.of ?? 0)
+          ? R.sello(novedad.cocina.name, novedad.dados, novedad.card.stamps, novedad.card.of ?? 0)
           : R.gano(novedad.cocina.name);
   const card = novedad.kind === 'primer' || novedad.kind === 'sello' ? novedad.card : null;
   const vista = card === null ? null : vistaDe(card, puerta);

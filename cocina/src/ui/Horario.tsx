@@ -1,90 +1,161 @@
-// ============================================================================
-// WHEN NEIGHBOURS MAY COME — *Desde* and *Hasta*, a quarter of an hour a tap.
-// Plan task `10.4b-iv-a`.
-//
-// ⚠️ EVERY RULE IS `@/lib/ventana`'s: this draws two rows and asks it what a tap
-// does and whether a button can be pressed. Moving *Desde* moves *Hasta* with it,
-// so the window keeps its length; *Hasta* stops a quarter after *Desde* and
-// twelve hours after it. Each tap is judged against the clock at that moment.
-// No keyboard, and no native picker — none is in this build.
-// ============================================================================
-
-import { Icono } from '@/ui/Icono';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { canMoveEnd, canMoveStart, momentOf, moveEnd, moveStart, type Ventana } from '@/lib/ventana';
+import {
+  CUARTOS,
+  HORAS,
+  alGirarLaHora,
+  cabeElCuarto,
+  cabeLaHora,
+  clockOf,
+  conDesde,
+  conHasta,
+  dayOf,
+  diasEntre,
+  limitesDe,
+  momentoDe,
+  posicionDe,
+  slotOf,
+  ventanaDeHoy,
+  type Extremo,
+  type Posicion,
+  type Ventana,
+} from '@/lib/ventana';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { HojaRueda } from '@/ui/HojaRueda';
+import { Icono } from '@/ui/Icono';
+import { Rueda, Ruedas } from '@/ui/Rueda';
 
-type Step = -1 | 1;
+// ============================================================================
+// WHEN NEIGHBOURS MAY COME — *Desde* and *Hasta*, each a row that opens *Día · Hora · Minutos* on wheels.
+// Plan tasks `10.4b-iv-a` and, since the owner's ask of 2026-12-12 (*«con día y hora»*), `10.9o`: until then two rows
+// of − and +, a quarter of an hour a tap.
+//
+// ⚠️ EVERY RULE IS `@/lib/ventana`'s: this draws, and asks it what fits. Moving *Desde* moves *Hasta* with it, so the
+// window keeps its length; what does not fit now is faint, and a wheel left on it comes back to the nearest that does.
+// The hours go round, 22 · 23 · 0 · 1, so a bar that closes at one turns five and not nineteen. Judged against the clock
+// again at *Listo*. Nothing turned, nothing changed — unless the window had ended while the
+// form stood open, and then *Listo* takes the same length from now.
+// ⚠️ `HojaHorario` IS THE SCREEN'S LAST CHILD, never the form's (`@/ui/HojaRueda`).
+// ============================================================================
 
-export function Horario({
-  ventana,
-  onChange,
-  disabled = false,
-}: {
-  ventana: Ventana;
-  onChange: (move: (v: Ventana) => Ventana) => void;
-  disabled?: boolean;
-}) {
+export function Horario({ ventana, onAbrir, disabled = false }: { ventana: Ventana; onAbrir: (cual: Extremo) => void; disabled?: boolean }) {
   const now = new Date();
-
-  const button = (label: string, step: Step, can: boolean, onPress: () => void) => (
+  const fila = (cual: Extremo, que: string, at: Date) => (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled || !can }}
-      disabled={disabled || !can}
-      onPress={onPress}
-      style={{
-        width: SIZE.tapTarget,
-        height: SIZE.tapTarget,
+      accessibilityLabel={`${que}: ${ES.fechas.momento(dayOf(at, now), clockOf(at))}`}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={() => onAbrir(cual)}
+      style={({ pressed }) => ({
+        minHeight: SIZE.tapTarget + 4,
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: ESQUINA.boton,
-        borderWidth: 1,
-        borderColor: can ? PALETTE.accion : PALETTE.linea,
-        backgroundColor: can ? PALETTE.accionSuave : PALETTE.superficie,
+        gap: SIZE.rowGap,
+        paddingHorizontal: SIZE.space,
+        backgroundColor: pressed ? PALETTE.accionSuave : PALETTE.superficie,
         opacity: disabled ? 0.6 : 1,
-      }}
+      })}
     >
-      <Icono
-        name={step < 0 ? 'minus' : 'plus'}
-        size={SIZE.iconSize}
-        color={can ? PALETTE.accion : PALETTE.tintaApagada}
-      />
+      <Text style={{ flex: 1, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{que}</Text>
+      <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{dayOf(at, now)}</Text>
+      <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{clockOf(at)}</Text>
+      <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />
     </Pressable>
   );
-
-  const row = (which: string, at: Date, can: (step: Step) => boolean, move: (step: Step) => void) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
-      <Text style={{ width: SIZE.tapTarget + SIZE.space, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{which}</Text>
-      {button(ES.publicar.mover(which, false), -1, can(-1), () => move(-1))}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ flex: 1, textAlign: 'center', fontSize: SIZE.bodySize + 2, fontWeight: '700', color: PALETTE.tinta }}
-      >
-        {momentOf(at, now)}
-      </Text>
-      {button(ES.publicar.mover(which, true), 1, can(1), () => move(1))}
+  return (
+    <View style={{ borderRadius: ESQUINA.campo, borderWidth: 1, borderColor: PALETTE.linea, overflow: 'hidden' }}>
+      {fila('desde', ES.publicar.desde, ventana.start)}
+      <View style={{ height: 1, backgroundColor: PALETTE.linea }} />
+      {fila('hasta', ES.publicar.hasta, ventana.end)}
     </View>
   );
+}
+
+export function HojaHorario({
+  cual,
+  ventana,
+  onCerrar,
+  onListo,
+}: {
+  cual: Extremo;
+  ventana: Ventana;
+  onCerrar: () => void;
+  onListo: (v: Ventana) => void;
+}) {
+  const [now] = useState(() => new Date());
+  const [girada, setGirada] = useState(false);
+  const base = ventanaDeHoy(ventana, now);
+  const limites = limitesDe(cual, base, now);
+  const dias = diasEntre(limites);
+  const con = (v: Ventana, at: Date, hoy: Date) => (cual === 'desde' ? conDesde(v, at, hoy) : conHasta(v, at, hoy));
+  const extremo = (v: Ventana) => (cual === 'desde' ? v.start : v.end);
+  // Where a moment stands on the wheels, brought to the nearest that fits.
+  const enLasRuedas = (at: Date) => posicionDe(extremo(con(base, at, now)), dias);
+  const [p, setP] = useState<Posicion>(() => enLasRuedas(extremo(base)));
+
+  const girar = (nueva: (antes: Posicion) => Posicion) => {
+    setGirada(true);
+    setP(nueva);
+  };
+  const alQuedar = () => setP((q) => enLasRuedas(momentoDe(q, dias)));
+  const listo = () => {
+    const hoy = new Date();
+    const suya = ventanaDeHoy(ventana, hoy);
+    onListo(girada ? con(suya, momentoDe(p, dias), hoy) : suya);
+  };
+  const queda = girada ? con(base, momentoDe(p, dias), now) : base;
 
   return (
-    <View style={{ gap: SIZE.rowGap }}>
-      {row(
-        ES.publicar.desde,
-        ventana.start,
-        (step) => canMoveStart(ventana, step, now),
-        (step) => onChange((v) => moveStart(v, step, new Date())),
-      )}
-      {row(
-        ES.publicar.hasta,
-        ventana.end,
-        (step) => canMoveEnd(ventana, step, now),
-        (step) => onChange((v) => moveEnd(v, step, new Date())),
-      )}
-    </View>
+    <HojaRueda
+      titulo={cual === 'desde' ? ES.publicar.desdeQueHora : ES.publicar.hastaQueHora}
+      onCerrar={onCerrar}
+      onListo={listo}
+      vivo={{
+        linea: (
+          <>
+            {`${ES.publicar.puedenPasar}\n`}
+            <Text style={{ fontWeight: '700' }}>{slotOf(queda, now)}</Text>
+          </>
+        ),
+        nota: null,
+      }}
+      lineas={1}
+    >
+      <Ruedas
+        titulos={[
+          { texto: ES.publicar.dia, ancho: 1.5 },
+          { texto: ES.publicar.hora, ancho: 1 },
+          { texto: ES.publicar.minutos, ancho: 1 },
+        ]}
+      >
+        <Rueda
+          etiqueta={ES.publicar.dia}
+          ancho={1.5}
+          opciones={dias.map((d) => ({ texto: dayOf(d, now) }))}
+          indice={p.dia}
+          onCambio={(dia) => girar((q) => ({ ...q, dia }))}
+          onReposo={alQuedar}
+        />
+        <Rueda
+          etiqueta={ES.publicar.hora}
+          daLaVuelta
+          opciones={HORAS.map((h) => ({ texto: String(h), cabe: cabeLaHora(cual, p, h, dias, limites) }))}
+          indice={p.hora}
+          onCambio={(hora) => girar((q) => alGirarLaHora(cual, { ...q, hora }, dias, limites))}
+          onReposo={alQuedar}
+        />
+        <Rueda
+          etiqueta={ES.publicar.minutos}
+          opciones={CUARTOS.map((m, i) => ({ texto: String(m).padStart(2, '0'), cabe: cabeElCuarto(cual, p, i, dias, limites) }))}
+          indice={p.cuarto}
+          onCambio={(cuarto) => girar((q) => alGirarLaHora(cual, { ...q, cuarto }, dias, limites))}
+          onReposo={alQuedar}
+        />
+      </Ruedas>
+    </HojaRueda>
   );
 }

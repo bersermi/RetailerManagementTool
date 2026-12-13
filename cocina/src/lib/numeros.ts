@@ -173,10 +173,15 @@ function bajoElPiso(clave: ClaveDeTarjeta, pregunta: string): Respuesta {
  * (1) her visits that got a stamp, of all, and where (at a handover · at the counter); (2) rewards won, and claimed in the
  * period · waiting now; (3) cards going now against one period earlier (*hace una semana*), and how many are one stamp
  * away; (4) new cards; (5) the middle gap between two stamps; (6) cards erased, under it her rule today and *Cambiar
- * cuándo se borran ›*. `dias` is her rule — `null` *Nunca*, `undefined` not read (nothing said under it).
+ * cuándo se borran ›*. `regla` is her rule — its `dias` `null` *Nunca*, counted from the last stamp or the first (`10.9o`);
+ * `undefined` not read (nothing said under it).
  * ⚠️ THE FLOOR IS THE DATABASE'S: (3), (4) and (5) arrive `null` under five, and say *Aparece desde cinco vecinos*.
  */
-export function tarjetaDe(numeros: Numeros, periodo: Periodo, dias: number | null | undefined): Respuesta[] {
+export function tarjetaDe(
+  numeros: Numeros,
+  periodo: Periodo,
+  regla: { readonly dias: number | null; readonly desdePrimero: boolean } | undefined,
+): Respuesta[] {
   const p = numeros[periodo];
   const antes = p.prev;
   const q = ES.numeros.preguntasTarjeta;
@@ -239,14 +244,15 @@ export function tarjetaDe(numeros: Numeros, periodo: Periodo, dias: number | nul
           debajo: ES.numeros.laMitad,
         };
 
-  const regla = dias === undefined ? null : dias === null ? ES.numeros.nuncaSeBorran : ES.numeros.porPasar(textoDeDias(dias));
+  const suRegla =
+    regla === undefined ? null : regla.dias === null ? ES.numeros.nuncaSeBorran : ES.numeros.porPasar(textoDeDias(regla.dias), regla.desdePrimero);
   const borradas: Respuesta = {
     clave: 'borradas',
     pregunta: q.borradas,
     respuesta: cifra(p.cards_erased),
     detalle: contra(cifra(antes.cards_erased)),
     barra: null,
-    ...(regla !== null ? { debajo: regla } : {}),
+    ...(suRegla !== null ? { debajo: suRegla } : {}),
     cambiar: true,
   };
 

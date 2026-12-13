@@ -7,12 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { esDuena } from '@/api/equipo';
 import { useGuardarTerminos, useKitchen, usePage, usePlace, useSuRol, useTarjeta } from '@/api/hooks';
 import { colorOf } from '@/api/pagina';
-import { CONDICION_MAX, DIAS_SIN_VENIR, PREMIO_MAX } from '@/api/tarjeta';
+import { CONDICION_MAX, PREMIO_MAX } from '@/api/tarjeta';
 import { useNota } from '@/lib/NotaProvider';
 import { deviceStore } from '@/lib/store';
 import {
-  SELLOS,
-  SELLOS_SUGERIDOS,
   avisoAlGuardar,
   borradorDe,
   cambiaElCartel,
@@ -20,8 +18,6 @@ import {
   condicionesDe,
   direccionCorta,
   enVivoDe,
-  esOtro,
-  fichaDeDias,
   lineaDelCambio,
   marcarCartel,
   previaDe,
@@ -36,9 +32,10 @@ import { ESQUINA } from '@/theme/density';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
-import { Fichas } from '@/ui/Fichas';
+import { FilaDeRueda } from '@/ui/FilaDeRueda';
 import { Formulario } from '@/ui/Formulario';
 import { HojaDias } from '@/ui/HojaDias';
+import { HojaAlDia, HojaPlazo, HojaSellos } from '@/ui/HojasDeTarjeta';
 import { Llega } from '@/ui/Llega';
 import { Mosaicos } from '@/ui/Mosaicos';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
@@ -48,10 +45,12 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 // family-shell page's `cSetup`). Plan task `10.9e-ii`. Opened by *Activar* (`PREPARAR`), by her dashed
 // tile on *Hoy* through the card's screen, by *Cambiar el premio, los sellos o cuándo se borran*, and
 // by *Abrirla otra vez* once closed.
-//   - *¿Qué les das al completarla?* (up to 60 characters, a hint in the box), *¿Cuántos sellos?* (4 to
-//     12, the 8 dashed as a hint), *¿Cuándo se borran sus sellos si no vuelve?* — since `10.9k` (the owner's
-//     rulings of 2026-11-19) *Nunca · 2 semanas · 1 mes · 2 meses · 3 meses · Otro…*, *Otro…* opening a box
-//     she types her days in, 14 to 365 (`@/ui/HojaDias`), then reading *21 días*, chosen;
+//   - *¿Qué les das al completarla?* (up to 60 characters, a hint in the box), then — since `10.9o` (the owner's
+//     rulings of 2026-12-12; chips until then) — THREE ROWS, each opening a wheel (`@/ui/HojasDeTarjeta`): *¿Cuántos
+//     sellos?* (4 to 12), *¿Cuántos puede juntar al día?* (1 to 12, or no limit) and *¿Cuándo se borran sus sellos?*
+//     (*Nunca*, two weeks to a year, or typed, 14 to 365 — `@/ui/HojaDias`), counted from her last stamp or her first.
+//     The stamps and the days read *Elige* until she chooses; a day's limit and the way of counting start where every
+//     card before them was — one a day, from the last;
 //   - *Así la verán tus vecinos*: the card in her kitchen's colour and logo, and its conditions naming her
 //     kitchen and its address (G12, G41) — what Itacate shows before her first stamp (`10.9e-iii`);
 //   - ⚠️ `10.9m` (the owner's approval of 2026-11-27): HER CONDITION, DISCREET AND FULLY OPTIONAL — one quiet line at
@@ -59,13 +58,17 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 //     grey. Nothing asks for it: *Activar* and *Guardar cambios* never wait for it, and without one every word here is
 //     as before;
 //   - *Activar* the first time — then *Listo, ya está en tu Hoy* with her tile and *Ver mi Hoy*; once open the screen
-//     is *Editar tu tarjeta* (`10.9m`), the chips her card has now dashed, *Guardar cambios* — and above it, only while
+//     is *Editar tu tarjeta* (`10.9m`), *Guardar cambios* — and above it, only while
 //     someone holds her card, what her change does to them (`lineaDelCambio`: what only makes it easier reaches them
 //     today, anything else waits for their next card); *Abrirla otra vez* once closed (a new version opens it).
 // ⚠️ `set_card_terms` IS AWAITED: what her neighbours start on is the database's answer, never a guess.
 // ⚠️ THE OWNER'S (G18): a helper never reaches it — no door to it is drawn for her — and if she did, the
 // screen says whose it is. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11): the phone is its instrument.
 // ============================================================================
+
+type Hoja =
+  | { readonly cual: 'sellos' | 'alDia' | 'plazo' }
+  | { readonly cual: 'escribir'; readonly inicial: number | null; readonly desdePrimero: boolean };
 
 export default function PrepararTarjeta() {
   const insets = useSafeAreaInsets();
@@ -80,10 +83,11 @@ export default function PrepararTarjeta() {
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
-  const [otroAbierto, setOtroAbierto] = useState(false);
+  // `10.9o`: what is open over the screen — a wheel, or the days' box with the way of counting chosen on its wheel.
+  const [hoja, setHoja] = useState<Hoja | null>(null);
   // The box opens with the keyboard up only when she taps *+ Agregar una condición* — never when the screen opens.
   const [enfocarCondicion, setEnfocarCondicion] = useState(false);
-  const cerrarOtro = useCallback(() => setOtroAbierto(false), []);
+  const cerrarHoja = useCallback(() => setHoja(null), []);
   const enviando = useRef(false);
 
   // Filled once, from the card as it is read: empty the first time, her terms after (`borradorDe`).
@@ -199,6 +203,8 @@ export default function PrepararTarjeta() {
       premio: borrador.premio,
       sellos: borrador.sellos as number,
       dias: borrador.dias as number,
+      alDia: borrador.alDia,
+      desdePrimero: borrador.desdePrimero,
       condicion: condicionDe(borrador),
     });
     enviando.current = false;
@@ -229,25 +235,19 @@ export default function PrepararTarjeta() {
             {ES.prepararTarjeta.cuenta(borrador.premio.length, PREMIO_MAX)}
           </Text>
         </View>
-        <Fichas
+        <FilaDeRueda
           titulo={ES.prepararTarjeta.sellos}
-          opciones={SELLOS.map((n) => ({ valor: n, texto: String(n) }))}
-          elegida={borrador.sellos}
-          sugerida={SELLOS_SUGERIDOS}
-          actual={terms?.stamps ?? null}
-          onElegir={(sellos) => cambiar({ sellos })}
+          valor={borrador.sellos === null ? ES.prepararTarjeta.elige : ES.prepararTarjeta.sellosN(borrador.sellos)}
+          falta={borrador.sellos === null}
+          onPress={() => setHoja({ cual: 'sellos' })}
         />
-        <Fichas
+        <FilaDeRueda titulo={ES.prepararTarjeta.alDia} valor={ES.prepararTarjeta.alDiaN(borrador.alDia)} onPress={() => setHoja({ cual: 'alDia' })} />
+        <FilaDeRueda
           titulo={ES.prepararTarjeta.dias}
-          opciones={DIAS_SIN_VENIR.map((d) => ({ valor: d as number, texto: textoDeDias(d) }))}
-          elegida={fichaDeDias(borrador.dias)}
-          actual={terms === null ? null : fichaDeDias(terms.expiry_days ?? 0)}
-          onElegir={(dias) => cambiar({ dias })}
-          otro={{
-            texto: esOtro(borrador.dias) ? textoDeDias(borrador.dias as number) : ES.prepararTarjeta.otro,
-            elegido: esOtro(borrador.dias),
-            onAbrir: () => setOtroAbierto(true),
-          }}
+          valor={borrador.dias === null ? ES.prepararTarjeta.elige : textoDeDias(borrador.dias)}
+          nota={borrador.dias === null || borrador.dias === 0 ? null : borrador.desdePrimero ? ES.prepararTarjeta.delPrimero : ES.prepararTarjeta.delUltimo}
+          falta={borrador.dias === null}
+          onPress={() => setHoja({ cual: 'plazo' })}
         />
         {borrador.condicion === null ? (
           <Pressable
@@ -293,10 +293,11 @@ export default function PrepararTarjeta() {
             de={previa.sellos}
             premio={previa.premio}
             dias={previa.dias}
+            desdePrimero={previa.desdePrimero}
             condicion={previa.condicion}
           />
           <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>
-            {condicionesDe(kitchen.displayName, direccion, previa.sellos, previa.premio, previa.dias, previa.condicion)}
+            {condicionesDe(kitchen.displayName, direccion, previa.sellos, previa.premio, previa.dias, previa.condicion, previa.alDia, previa.desdePrimero)}
           </Text>
         </View>
         {linea !== null && (
@@ -314,15 +315,52 @@ export default function PrepararTarjeta() {
         {problema !== null && <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
         <BotonLleno variante="principal" label={etiqueta} busy={busy} onPress={() => void enviar()} />
       </View>
-      <HojaDias
-        visible={otroAbierto}
-        inicial={esOtro(borrador.dias) ? borrador.dias : null}
-        onCerrar={cerrarOtro}
-        onListo={(dias) => {
-          setOtroAbierto(false);
-          cambiar({ dias });
-        }}
-      />
+      {hoja?.cual === 'sellos' && (
+        <HojaSellos
+          sellos={borrador.sellos}
+          alDia={borrador.alDia}
+          premio={previa.premio}
+          onCerrar={cerrarHoja}
+          onListo={(sellos) => {
+            setHoja(null);
+            cambiar({ sellos });
+          }}
+        />
+      )}
+      {hoja?.cual === 'alDia' && (
+        <HojaAlDia
+          alDia={borrador.alDia}
+          sellos={borrador.sellos}
+          onCerrar={cerrarHoja}
+          onListo={(alDia) => {
+            setHoja(null);
+            cambiar({ alDia });
+          }}
+        />
+      )}
+      {hoja?.cual === 'plazo' && (
+        <HojaPlazo
+          dias={borrador.dias}
+          desdePrimero={borrador.desdePrimero}
+          onCerrar={cerrarHoja}
+          onListo={(dias, desdePrimero) => {
+            setHoja(null);
+            cambiar({ dias, desdePrimero });
+          }}
+          onEscribir={(inicial, desdePrimero) => setHoja({ cual: 'escribir', inicial, desdePrimero })}
+        />
+      )}
+      {hoja?.cual === 'escribir' && (
+        <HojaDias
+          inicial={hoja.inicial}
+          desdePrimero={hoja.desdePrimero}
+          onCerrar={cerrarHoja}
+          onListo={(dias) => {
+            setHoja(null);
+            cambiar({ dias, desdePrimero: hoja.desdePrimero });
+          }}
+        />
+      )}
     </View>
   );
 }

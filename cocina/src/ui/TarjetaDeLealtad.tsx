@@ -32,6 +32,7 @@ export function TarjetaDeLealtad({
   de,
   premio,
   dias,
+  desdePrimero = false,
   condicion = null,
 }: {
   cocinaId: string;
@@ -42,8 +43,10 @@ export function TarjetaDeLealtad({
   sellos: number;
   de: number;
   premio: string;
-  /** Days without coming before the stamps go; 0 is *Nunca*. */
+  /** Days before the stamps go; 0 is *Nunca*. */
   dias: number;
+  /** `10.9o`: those days counted from the card's first stamp, not its last. */
+  desdePrimero?: boolean;
   /** `10.9m`: her condition, or `null` — none, and the card exactly as before. */
   condicion?: string | null;
 }) {
@@ -103,12 +106,12 @@ export function TarjetaDeLealtad({
         <Text style={{ fontWeight: '800' }}>{enFrase(premio)}</Text>
       </Text>
       {condicion === null ? (
-        dias > 0 && <Text style={{ fontSize: SIZE.smallSize - 1, color: claro }}>{ES.tarjeta.venceSiNoVienen(dias)}</Text>
+        dias > 0 && <Text style={{ fontSize: SIZE.smallSize - 1, color: claro }}>{ES.tarjeta.vence(dias, desdePrimero)}</Text>
       ) : (
         // Her condition and the date as one quiet pair — without one, the card is exactly as before.
         <View style={{ gap: 2 }}>
           <Text style={{ fontSize: SIZE.smallSize - 1, color: claro }}>{condicion}</Text>
-          {dias > 0 && <Text style={{ fontSize: SIZE.smallSize - 1, color: claro }}>{ES.tarjeta.venceSiNoVienen(dias)}</Text>}
+          {dias > 0 && <Text style={{ fontSize: SIZE.smallSize - 1, color: claro }}>{ES.tarjeta.vence(dias, desdePrimero)}</Text>}
         </View>
       )}
     </View>

@@ -151,7 +151,7 @@ export default function Sellar() {
               <Renglon
                 key={`cola:${e.reserva}`}
                 icono="cloud-upload-outline"
-                arriba={e.tipo === 'sello' ? ES.sellar.enCola.sello : ES.sellar.enCola.premio}
+                arriba={e.tipo === 'sello' ? ES.sellar.enCola.sello(e.sellos) : ES.sellar.enCola.premio}
                 abajo={ES.sellar.enCola.detalle(clockOf(new Date(e.en)))}
               />
             ))}

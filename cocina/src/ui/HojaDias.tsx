@@ -10,15 +10,16 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 
 // ============================================================================
-// *OTRO…* — HOW MANY DAYS WITHOUT A VISIT, TYPED. Plan task `10.9k`, the owner's rulings of 2026-11-19
+// *ESCRIBIR LOS DÍAS* — HOW MANY BEFORE HER STAMPS ARE ERASED, TYPED. Opened from the days' wheel
+// (`@/ui/HojasDeTarjeta`, `10.9o`; from the chip *Otro…* until then). Plan task `10.9k`, the owner's rulings of 2026-11-19
 // (*"the user should be able to type the number instead of using endless clicks"*) as the proposals page
 // draws them (https://claude.ai/artifact/TcLcAcHLDiCZ4QPgWKfVxX, version 3):
-//   - *¿Cuántos días sin venir?*, THE CURSOR IN THE BOX AND THE NUMBER KEYPAD UP on opening; three digits
+//   - *¿Cuántos días?*, THE CURSOR IN THE BOX AND THE NUMBER KEYPAD UP on opening; three digits
 //     at most, no decimals (`soloDigitos`); − / + beside it nudge by one (`empujarDias`);
-//   - a live line, *Se borran si pasan* **21 días** *sin venir.*, and *Si su último sello fuera hoy, se
-//     borrarían el 10 de diciembre.* (`ejemploDeDias`);
+//   - a live line, *Se borran si pasan* **3 semanas** *sin un sello nuevo.* — or, counted from her first stamp,
+//     *Tiene* **3 semanas** *para completarla desde su primer sello.* — and an example date (`ejemploDeDias`);
 //   - out of range, *Elige de 14 a 365 días.* in words, and *Listo* off until it fits — no shake, no sound;
-//   - reopened with her days in the box, all of it selected, so what she types replaces it.
+//   - opened with the wheel's days in the box, all of it selected, so what she types replaces it.
 //
 // ⚠️ NOT A `Modal`: on Android a `Modal` is a window of its own, and Wera's price sheet measured that the
 // number pad then waits for a tap on the box whatever asks for focus (`app/src/ui/HojaPrecio.tsx`, R9) —
@@ -34,43 +35,37 @@ import { ESQUINA } from '@/theme/density';
 const ANDROID_EDGE_TO_EDGE_API = 35;
 
 export function HojaDias({
-  visible,
   inicial,
+  desdePrimero,
   onCerrar,
   onListo,
 }: {
-  visible: boolean;
-  /** Her days when *Otro…* already holds them, else `null` — the box opens empty. */
+  /** The days the wheel stood on, or `null` with *Nunca* — the box opens empty. */
   inicial: number | null;
+  /** Counted from a card's first stamp, not its last: the live line's words. */
+  desdePrimero: boolean;
   onCerrar: () => void;
   onListo: (dias: number) => void;
 }) {
   const insets = useSafeAreaInsets();
   const teclado = useAlturaDelTeclado();
-  const [texto, setTexto] = useState('');
+  // Mounted only while open: each opening starts from the wheel's days.
+  const [texto, setTexto] = useState(inicial === null ? '' : String(inicial));
   const caja = useRef<TextInput>(null);
-
-  // Each time it opens: her days, or an empty box.
-  useEffect(() => {
-    if (visible) setTexto(inicial === null ? '' : String(inicial));
-  }, [visible, inicial]);
 
   // The hardware back closes the sheet, never the screen under it (Android closes the keyboard first).
   useEffect(() => {
-    if (!visible) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onCerrar();
       return true;
     });
     return () => sub.remove();
-  }, [visible, onCerrar]);
-
-  if (!visible) return null;
+  }, [onCerrar]);
 
   const dias = diasDeTexto(texto);
   const cabe = diasQueCaben(dias);
   const fuera = dias !== null && !cabe;
-  const vivo = cabe ? ES.prepararTarjeta.hojaDias.vivo(dias) : null;
+  const vivo = cabe ? ES.prepararTarjeta.hojaDias.vivo(dias, desdePrimero) : null;
   const hace = Platform.OS === 'android' && Number(Platform.Version) < ANDROID_EDGE_TO_EDGE_API;
   const sitio = teclado > 0 && !hace ? teclado + (Platform.OS === 'android' ? insets.bottom : 0) : 0;
   const empujar = (paso: 1 | -1) => setTexto(String(empujarDias(dias, paso)));
@@ -128,6 +123,8 @@ export function HojaDias({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
           {signo(-1)}
           <Pressable
+            // The box speaks for itself: one element of its own here would hide it from a screen reader.
+            accessible={false}
             onPress={() => caja.current?.focus()}
             style={{
               flex: 1,
@@ -152,6 +149,11 @@ export function HojaDias({
               maxLength={3}
               autoFocus
               selectTextOnFocus
+              onFocus={() => {
+                // ⚠️ iOS DOES NOT SELECT IT when the box takes focus as it mounts: the cursor stood after the 30, where
+                // typing 45 makes 304, a number that fits (the iPhone Simulator, 2026-12-12). Once it is up, asked for by name.
+                if (Platform.OS === 'ios') requestAnimationFrame(() => caja.current?.setSelection(0, texto.length));
+              }}
               returnKeyType="done"
               onSubmitEditing={listo}
               cursorColor={fuera ? PALETTE.error : PALETTE.accion}
@@ -178,7 +180,7 @@ export function HojaDias({
                 <Text style={{ fontWeight: '700', color: PALETTE.marca }}>{vivo.cuanto}</Text>
                 {vivo.despues}
               </Text>
-              <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ejemploDeDias(dias as number, new Date())}</Text>
+              <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ejemploDeDias(dias as number, desdePrimero, new Date())}</Text>
             </>
           )}
           {fuera && (

@@ -331,7 +331,7 @@ describe('what the screen says — `10.9l`: the summary row and *Tu tarjeta de l
   });
 
   it('THIS WEEK: the six answers, her rule under the last', () => {
-    expect(tarjetaDe(conTarjetaLeida(), 'semana', 14)).toEqual([
+    expect(tarjetaDe(conTarjetaLeida(), 'semana', { dias: 14, desdePrimero: false })).toEqual([
       {
         clave: 'sellos',
         pregunta: '¿Cuántas de tus visitas juntaron sello?',
@@ -371,14 +371,14 @@ describe('what the screen says — `10.9l`: the summary row and *Tu tarjeta de l
         respuesta: '0',
         detalle: 'Esta semana · la anterior, 1',
         barra: null,
-        debajo: 'Por pasar 2 semanas sin venir',
+        debajo: 'Por pasar 2 semanas sin un sello nuevo',
         cambiar: true,
       },
     ]);
   });
 
   it('TODAY: the cards going against yesterday at this hour; new cards and the gaps wait for five; *Nunca* said as hers', () => {
-    const r = tarjetaDe(conTarjetaLeida(), 'dia', null);
+    const r = tarjetaDe(conTarjetaLeida(), 'dia', { dias: null, desdePrimero: false });
     expect(r.map((x) => [x.respuesta, x.detalle, x.debajo])).toEqual([
       ['3 de 4', '75% · ayer, 100%', '0 al entregar un apartado · 3 en el mostrador'],
       ['0', 'Hoy · ayer, 1', '1 por entregar'],
@@ -398,9 +398,10 @@ describe('what the screen says — `10.9l`: the summary row and *Tu tarjeta de l
     expect(r[5]).toEqual({ clave: 'borradas', pregunta: '¿Cuántas tarjetas se borraron?', respuesta: '2', detalle: 'Este mes · el anterior, 0', barra: null, cambiar: true });
   });
 
-  it('her rule in `10.9k`’s words: *1 mes*, *21 días*', () => {
-    expect(tarjetaDe(conTarjetaLeida(), 'semana', 30)[5].debajo).toBe('Por pasar 1 mes sin venir');
-    expect(tarjetaDe(conTarjetaLeida(), 'semana', 21)[5].debajo).toBe('Por pasar 21 días sin venir');
+  it('her rule in the wheel’s words — *1 mes*, *3 semanas* — counted from the last stamp, or the first (`10.9o`)', () => {
+    expect(tarjetaDe(conTarjetaLeida(), 'semana', { dias: 30, desdePrimero: false })[5].debajo).toBe('Por pasar 1 mes sin un sello nuevo');
+    expect(tarjetaDe(conTarjetaLeida(), 'semana', { dias: 21, desdePrimero: false })[5].debajo).toBe('Por pasar 3 semanas sin un sello nuevo');
+    expect(tarjetaDe(conTarjetaLeida(), 'semana', { dias: 30, desdePrimero: true })[5].debajo).toBe('Por pasar 1 mes desde su primer sello');
   });
 
   it('one of each is said as one; nothing under an answer with nothing to split; no visit at all has no share', () => {
@@ -410,16 +411,16 @@ describe('what the screen says — `10.9l`: the summary row and *Tu tarjeta de l
       rewards_waiting: 0,
       semana: { ...n.semana, stamps: 0, stamps_handover: 0, rewards_claimed: 0, cards_going: 5, cards_one_away: 1, return_days: 1 },
     };
-    const r = tarjetaDe(uno, 'semana', 14);
+    const r = tarjetaDe(uno, 'semana', { dias: 14, desdePrimero: false });
     expect(r[0]).toMatchObject({ respuesta: '0 de 16', detalle: '0% · la anterior, 100%' });
     expect(r[0].debajo).toBeUndefined();
     expect(r[1].debajo).toBeUndefined();
     expect(r[2]).toMatchObject({ respuesta: '5 tarjetas', debajo: '1 está a un sello del premio' });
     expect(r[4].respuesta).toBe('1 día');
     const nadie = { ...n, dia: { ...n.dia, visits: 0, stamps: 0, stamps_handover: 0, prev: { ...n.dia.prev, visits: 0, stamps: 0 } } };
-    expect(tarjetaDe(nadie, 'dia', 14)[0]).toMatchObject({ respuesta: '0', detalle: 'Hoy · ayer, sin visitas', barra: null });
+    expect(tarjetaDe(nadie, 'dia', { dias: 14, desdePrimero: false })[0]).toMatchObject({ respuesta: '0', detalle: 'Hoy · ayer, sin visitas', barra: null });
     const sinCercanos = { ...n, semana: { ...n.semana, cards_one_away: 0 } };
-    expect(tarjetaDe(sinCercanos, 'semana', 14)[2].debajo).toBeUndefined();
+    expect(tarjetaDe(sinCercanos, 'semana', { dias: 14, desdePrimero: false })[2].debajo).toBeUndefined();
   });
 
   it('without the card, the five answers are today’s, unchanged — the card’s section is the screen’s to leave out', () => {

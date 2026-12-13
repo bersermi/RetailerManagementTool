@@ -154,6 +154,8 @@ describe('her card, as drawn (G41)', () => {
   it('*3 de 8*, her card’s own terms, *Vence el … si no vienes* only with stamps going and days set', () => {
     const vista = vistaDe(card(), null);
     expect(vista).toMatchObject({ sellos: 3, de: 8, premio: 'Una comida corrida', vence: 'Vence el 19 de diciembre si no vienes', cerradaHasta: null });
+    // `10.9o`: counted from her first stamp, it ends that day whether she comes or not.
+    expect(vistaDe(card({ from_first: true }), null)?.vence).toBe('Vence el 19 de diciembre');
     expect(vistaDe(card({ expiry_days: null, expires_on: null }), null)?.vence).toBeNull();
     expect(vistaDe(card({ stamps: 0, rewards: [premio('r1')] }), null)?.vence).toBeNull();
   });
@@ -178,7 +180,7 @@ describe('the invitation and its conditions (G12): the kitchen promises, with it
   it('from the door, before her first stamp — Wera Cocina’s words', () => {
     const k = kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null, alDia: 1, desdePrimero: false } });
     expect(condicionesDeCocina(k)).toBe(
-      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Un pan', sellos: 6, dias: 0, condicion: null, alDia: 1, desdePrimero: false } }))).toContain('Tus sellos no se borran.');
     expect(condicionesDeCocina(kitchen())).toBeNull();
@@ -242,6 +244,16 @@ describe('a scan — what her camera or her thumbs gave', () => {
   });
 });
 
+describe('`10.9o`: several stamps a day, and her days from her first — in the conditions she reads', () => {
+  it('from the door and from the card she holds, the same sentences', () => {
+    const puerta = kitchen({ tarjeta: { premio: 'Una cerveza', sellos: 4, dias: 30, condicion: null, alDia: 4, desdePrimero: true } });
+    const dice = 'te dan una cerveza. Hasta 4 sellos al día. Tienes un mes para completarla desde tu primer sello. Si cierra';
+    expect(condicionesDeCocina(puerta)).toContain(dice);
+    expect(condicionesDeSuTarjeta(card({ of: 4, reward: 'Una cerveza', per_day: 4, from_first: true }), puerta)).toContain(dice);
+    expect(condicionesDeSuTarjeta(card({ per_day: null }), null)).toContain('Sin límite de sellos al día. Tus sellos se borran si pasa un mes sin un sello nuevo.');
+  });
+});
+
 describe('what a scan gave, as `0085` answered it', () => {
   const k = { id: MARI, name: 'Fonda Doña Mari' };
   const estado = (over: Partial<MyCardRow> = {}) => {
@@ -255,6 +267,12 @@ describe('what a scan gave, as `0085` answered it', () => {
     expect(tituloDe(desenlaceDe(scan({ result: 'sello' })))).toBe('Sello en Fonda Doña Mari · 3 de 8');
     expect(tituloDe(desenlaceDe(scan({ result: 'gano', card: estado({ stamps: 0, rewards: [premio('r1')] }) })))).toBe('Completaste tu tarjeta en Fonda Doña Mari');
     expect(tituloDe(desenlaceDe(scan({ result: 'ya_hoy' })))).toBe('Hoy ya tienes tu sello en Fonda Doña Mari');
+    // `10.9o`: her own scan gives one a day — where her card takes more, the rest are the kitchen's scan of her code.
+    expect(tituloDe(desenlaceDe(scan({ result: 'ya_hoy', card: estado({ per_day: 4, stamps_today: 1 }) })))).toBe(
+      'Hoy ya tienes un sello en Fonda Doña Mari. Para los que siguen, enséñales tu código.',
+    );
+    expect(tituloDe(desenlaceDe(scan({ result: 'ya_hoy', card: estado({ per_day: null, stamps_today: 3 }) })))).toContain('3 sellos en Fonda Doña Mari. Para los que');
+    expect(tituloDe(desenlaceDe(scan({ result: 'ya_hoy', card: estado({ per_day: 4, stamps_today: 4 }) })))).toBe('Hoy ya tienes tus 4 sellos en Fonda Doña Mari');
     expect(tituloDe(desenlaceDe(scan({ result: 'cobrado', claimed: 'Una comida corrida' })))).toBe('Cobraste una comida corrida en Fonda Doña Mari. Pídeselo.');
     expect(tituloDe(desenlaceDe(scan({ result: 'ya_cobrado', claimed: 'Una comida corrida' })))).toBe('Ya habías cobrado una comida corrida.');
     expect(tituloDe(desenlaceDe(scan({ result: 'cerrada', card: null })))).toBe('Fonda Doña Mari no tiene tarjeta de lealtad ahora.');
@@ -300,7 +318,19 @@ describe('*Mi código*: what the kitchen’s scan did, read from her cards again
 
   it('a stamp: her count up, or her stamp of today new', () => {
     expect(novedadDe([card()], [card({ stamps: 4, stamped_today: true })])).toMatchObject({ kind: 'sello', cocina: { id: MARI } });
-    expect(novedadDe([card({ stamps: 3 })], [card({ stamps: 3, stamped_today: true })])?.kind).toBe('sello');
+    expect(novedadDe([card({ stamps: 3 })], [card({ stamps: 3, stamped_today: true, stamps_today: 1 })])?.kind).toBe('sello');
+  });
+
+  it('`10.9o`: how many that scan gave her — several at once, across midnight too', () => {
+    const deCuatro = { of: 4, per_day: 4 } as const;
+    expect(novedadDe([card({ ...deCuatro, stamps: 0 })], [card({ ...deCuatro, stamps: 3, stamps_today: 3 })])).toMatchObject({ kind: 'sello', dados: 3 });
+    expect(novedadDe([card({ ...deCuatro, stamps: 1, stamps_today: 1 })], [card({ ...deCuatro, stamps: 3, stamps_today: 3 })])).toMatchObject({ dados: 2 });
+    // Yesterday's two, and two more after midnight: her count of today went from 2 to 2.
+    expect(novedadDe([card({ ...deCuatro, stamps: 1, stamps_today: 2 })], [card({ ...deCuatro, stamps: 3, stamps_today: 2 })])).toMatchObject({ dados: 2 });
+    expect(novedadDe([], [card({ ...deCuatro, stamps: 3, stamps_today: 3 })])).toMatchObject({ kind: 'primer', dados: 3 });
+    const R = ES.escanear.resultado;
+    expect([1, 3].map((n) => R.primer('Bar Lola', n))).toEqual(['Tu primer sello en Bar Lola', 'Tus primeros 3 sellos en Bar Lola']);
+    expect([1, 3].map((n) => R.sello('Bar Lola', n, 3, 4))).toEqual(['Sello en Bar Lola · 3 de 4', '3 sellos en Bar Lola · 3 de 4']);
   });
 
   it('a kitchen new to her list with stamps: a card she just started — its conditions follow', () => {
@@ -437,10 +467,10 @@ describe('her condition (`10.9m`, the owner’s approval of 2026-11-27) — one 
 
   it('the invitation’s conditions carry the kitchen’s, one sentence after *Un sello por visita, uno al día.*; none, the words as before', () => {
     expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: CON, alDia: 1, desdePrimero: false } }))).toBe(
-      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(condicionesDeCocina(kitchen({ tarjeta: { premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null, alDia: 1, desdePrimero: false } }))).toBe(
-      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+      'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
   });
 

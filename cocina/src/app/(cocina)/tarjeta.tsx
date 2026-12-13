@@ -129,6 +129,7 @@ export default function Tarjeta() {
             de={terms.stamps}
             premio={terms.reward}
             dias={terms.expiry_days ?? 0}
+            desdePrimero={terms.from_first}
             condicion={terms.conditions}
           />
         </Llega>
