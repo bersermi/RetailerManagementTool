@@ -372,7 +372,7 @@ for d in 1 2 3; do
   CODE_THEN="$(code_at "$VSECRET" "$(unix_of "$AT")")"
   want=sello; (( d == 3 )) && want=gano
   n=$((d + 1)); (( d == 3 )) && n=0
-  if call g$d "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$CODE_THEN\"" null "\"$AT\"" 1 null)"; then
+  if call g$d "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$CODE_THEN\"" null "\"$AT\"" null)"; then
     check "a stamp $d day(s) back, from the queue with its moment, by Wera Cocina's names: $want, the app's keys" scan "$SCRATCH/g$d.json" "$C_GAVE_KEYS" "$want" "$n"
   fi
 done
@@ -397,23 +397,31 @@ if call t2 "$C_CARD" "$(by_names "$C_KITCHEN_ARGS" "\"$A\"")"; then
 fi
 
 # --- 9b. `10.9o`: up to four a day, and the days from the first -----------------------------------------
-# Her card here is at zero (the fourth stamp won), so her next one starts on the terms saved now: three at once, the same
-# give sent again gives nothing more, and with the one she scanned herself that is her four today — the next is refused.
-GIVE="$(python3 -c 'import uuid; print(uuid.uuid4())')"; GIVE2="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+# Her card here is at zero (the fourth stamp won), so her next one starts on the terms saved now. One scan is one stamp, by
+# its own id: the same scan sent again gives nothing more, the same code scanned again gives another — and with the one
+# she scanned herself the third is her fourth today, so the next is refused.
+GIVES=(); for _ in 1 2 3 4; do GIVES+=("$(python3 -c 'import uuid; print(uuid.uuid4())')"); done
 if call t3 "$C_TERMS" "$(by_names "$C_TERMS_ARGS" "\"$A\"" '"Un agua fresca"' 4 30 "\"$COND\"" 4 true)"; then
   check "up to four a day by Wera Cocina's names: saved, and read back in her terms" said "$SCRATCH/t3.json" terms.per_day 4 int
   check "the days counted from the first stamp: saved, and read back in her terms" said "$SCRATCH/t3.json" terms.from_first true bool
 fi
 VCODE="$(code_at "$VSECRET" "$(date +%s)")"
-if call b1 "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null 3 "\"$GIVE\"")"; then
-  check "three stamps in one give, by Wera Cocina's names: three on her card" scan "$SCRATCH/b1.json" "$C_GAVE_KEYS" sello 3
-  check "the answer says it gave three" said "$SCRATCH/b1.json" given 3 int
+give() { call "$1" "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null "\"$2\"")"; }
+if give b1 "${GIVES[0]}"; then
+  check "a scan with its own id, by Wera Cocina's names: one on her card" scan "$SCRATCH/b1.json" "$C_GAVE_KEYS" sello 1
+  check "the answer says it gave one" said "$SCRATCH/b1.json" given 1 int
 fi
-if call b2 "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null 3 "\"$GIVE\"")"; then
-  check "the same give sent again: still three, nothing more" scan "$SCRATCH/b2.json" "$C_GAVE_KEYS" sello 3
+if give b2 "${GIVES[0]}"; then
+  check "the same scan sent again: still one, nothing more" scan "$SCRATCH/b2.json" "$C_GAVE_KEYS" sello 1
 fi
-if call b3 "$C_STAMP" "$(by_names "$C_STAMP_ARGS" "\"$A\"" "\"$VCODE\"" "\"$VKEY\"" null 1 "\"$GIVE2\"")"; then
-  check "a fifth stamp today: refused, her card as it was" scan "$SCRATCH/b3.json" "$C_GAVE_KEYS" ya_hoy 3
+if give b3 "${GIVES[1]}"; then
+  check "the same code scanned again: another stamp" scan "$SCRATCH/b3.json" "$C_GAVE_KEYS" sello 2
+fi
+if give b4 "${GIVES[2]}"; then
+  check "and again: three on her card, four today" scan "$SCRATCH/b4.json" "$C_GAVE_KEYS" sello 3
+fi
+if give b5 "${GIVES[3]}"; then
+  check "a fifth stamp today: refused, her card as it was" scan "$SCRATCH/b5.json" "$C_GAVE_KEYS" ya_hoy 3
 fi
 
 # --- 10. refused with the codes the apps read --------------------------------------------------------

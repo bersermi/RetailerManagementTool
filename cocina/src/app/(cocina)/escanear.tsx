@@ -7,15 +7,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEscaneo, useKitchen, useTarjeta, type Respuesta } from '@/api/hooks';
 import type { CardRow } from '@/api/tarjeta';
 import { digitosDe } from '@/lib/codigo';
+import { newId } from '@/lib/ids';
 import {
+  cabeOtroSello,
   conTarjeta,
   escaneoDe,
   premiosDe,
   resultadoDe,
   resumenDe,
   selloDado,
-  sellosQueCaben,
-  sellosSinSenal,
+  sellosDeHoy,
   tecleadoDe,
   variosAlDia,
   type Escaneo,
@@ -29,7 +30,6 @@ import { useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
-import { CuantosSellos } from '@/ui/CuantosSellos';
 import { Escaner } from '@/ui/Escaner';
 import { Formulario } from '@/ui/Formulario';
 import { SelloVaca } from '@/ui/Mostrador';
@@ -45,10 +45,10 @@ import { Cae } from '@/ui/Movimientos';
 //     *Ya tiene su sello de hoy* — and *Entregar premio* → *¿Cuál le das?* (she chose; the kitchen gives
 //     the one she says). ⚠️ HER *COBRAS: …* CODE NAMES ITS REWARD, so it is given at once, with no
 //     choosing (`give_reward`, its `p_reward_id`).
-//   - ⚠️ `10.9o` (the owner's ruling of 2026-12-12): WHERE HER CARD TAKES SEVERAL A DAY, *¿Cuántos sellos le das?* with
-//     − and + (`@/ui/CuantosSellos`), up to what fits today, and *Hoy lleva 3 de 4*; with one a day nothing is asked and
-//     the screen is as before. The database gives what fits and says how many (`given`). With no signal the limit is the
-//     card's as this phone last read it.
+//   - ⚠️ `10.9o` (the owner's ruling of 2026-12-12, night: *«cada sello es un scan»*): ONE SCAN GIVES ONE STAMP, and nobody
+//     is asked how many. Where HER card takes several a day, *Hoy lleva 2 de 4* and, once this scan gave its own,
+//     *Escanear otra vez*; with one a day the screen is as it always was. ⚠️ *Dar sello* stays a tap: the camera reads the
+//     code still in front of it the moment it opens, and would stamp by itself.
 //   - ⚠️ EVERY CALL CHECKED AT THE SCAN'S MOMENT (`@/api/hooks`' `momentoDeLaLlamada`): a stamp given a minute
 //     after the camera read her code still fits it. ⚠️ ONE REWARD A SCAN (`0085`): once this scan gave one,
 //     *Entregar premio* goes and the screen says to scan her next minute's code.
@@ -76,6 +76,8 @@ type Paso =
       readonly dijo: { texto: string; tono: Tono } | null;
       /** This scan gave a reward already, or was told it could not: another needs her next code. */
       readonly premioDado: boolean;
+      /** `10.9o`: this scan gave its stamp: another is another scan. */
+      readonly selloYaDado: boolean;
     }
   | { readonly tipo: 'sinSenal'; readonly escaneo: Escaneo }
   | { readonly tipo: 'guardado'; readonly texto: string }
@@ -102,7 +104,7 @@ export default function Escanear() {
   };
 
   /** What an answer draws: her card with what it said, or the sentence alone — only if still this neighbour's turn. */
-  function despues(t: number, escaneo: Escaneo, r: Respuesta, guardado: string, yaGuardado: string, premioDado = false) {
+  function despues(t: number, escaneo: Escaneo, r: Respuesta, guardado: string, yaGuardado: string, antes = { premioDado: false, selloYaDado: false }) {
     if (t !== turno.current || r.tipo === 'ocupado') return;
     if (r.tipo === 'enCola') return setPaso({ tipo: 'guardado', texto: guardado });
     if (r.tipo === 'yaEnCola') return setPaso({ tipo: 'guardado', texto: yaGuardado });
@@ -111,8 +113,9 @@ export default function Escanear() {
     const card = r.card;
     const dijo = card.result === 'suya' && card.of === null ? { texto: ES.escanearCliente.resultado.cerrada, tono: 'mal' as const } : resultadoDe(card);
     if (dijo !== null && (dijo.tono === 'bien' || card.result === 'ya_hoy' || card.result === 'ya_cobrado')) asi.usado();
-    const dado = premioDado || card.result === 'cobrado' || card.result === 'ya_cobrado' || card.result === 'ya_usado';
-    if (conTarjeta(card)) return setPaso({ tipo: 'suya', escaneo, card, eligiendo: false, dijo, premioDado: dado });
+    const premioDado = antes.premioDado || card.result === 'cobrado' || card.result === 'ya_cobrado' || card.result === 'ya_usado';
+    const selloYaDado = antes.selloYaDado || selloDado(card) !== null;
+    if (conTarjeta(card)) return setPaso({ tipo: 'suya', escaneo, card, eligiendo: false, dijo, premioDado, selloYaDado });
     return setPaso({ tipo: 'dijo', texto: dijo?.texto ?? '', tono: dijo?.tono ?? 'nada' });
   }
 
@@ -122,12 +125,14 @@ export default function Escanear() {
     const t = ++turno.current;
     setPaso({ tipo: 'buscando', escaneo });
     // Her *Cobras: …* code: that reward, at once.
-    if (escaneo.premio !== null) return despues(t, escaneo, await darPremio(escaneo, escaneo.premio), S.premioGuardado, S.premioYaGuardado, true);
+    if (escaneo.premio !== null) return despues(t, escaneo, await darPremio(escaneo, escaneo.premio), S.premioGuardado, S.premioYaGuardado, { premioDado: true, selloYaDado: false });
     despues(t, escaneo, await buscar(escaneo), '', '');
   }
 
   const banda = <Banda titulo={ES.escanearCliente.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.escanearCliente.volver, onPress: volver }} />;
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
+  // `10.9o`: this scan gave its stamp and the day still has room: the same neighbour may be next.
+  const sigue = paso.tipo === 'suya' && paso.selloYaDado && cabeOtroSello(paso.card);
 
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
@@ -140,7 +145,7 @@ export default function Escanear() {
             <Escaner
               textos={ES.escanearCliente.escaner}
               onLeido={(texto) => {
-                const escaneo = escaneoDe(texto, new Date());
+                const escaneo = escaneoDe(texto, new Date(), newId());
                 if (escaneo === null) return false;
                 void leido(escaneo);
                 return true;
@@ -160,7 +165,7 @@ export default function Escanear() {
                 variante="principal"
                 label={ES.escanearCliente.buscar}
                 onPress={() => {
-                  const escaneo = tecleadoDe(escrito, new Date());
+                  const escaneo = tecleadoDe(escrito, new Date(), newId());
                   if (escaneo !== null) void leido(escaneo);
                 }}
               />
@@ -179,10 +184,10 @@ export default function Escanear() {
           <SuTarjeta
             paso={paso}
             busy={busy}
-            onSello={async (n) => despues(turno.current, paso.escaneo, await darSello(paso.escaneo, n), S.guardado, S.yaGuardado, paso.premioDado)}
+            onSello={async () => despues(turno.current, paso.escaneo, await darSello(paso.escaneo, variosAlDia(paso.card.per_day)), S.guardado, S.yaGuardado, paso)}
             onPremios={() => setPaso({ ...paso, eligiendo: true, dijo: null })}
             onCancelar={() => setPaso({ ...paso, eligiendo: false })}
-            onPremio={async (id) => despues(turno.current, paso.escaneo, await darPremio(paso.escaneo, id), S.premioGuardado, S.premioYaGuardado, true)}
+            onPremio={async (id) => despues(turno.current, paso.escaneo, await darPremio(paso.escaneo, id), S.premioGuardado, S.premioYaGuardado, { ...paso, premioDado: true })}
           />
         )}
 
@@ -193,10 +198,13 @@ export default function Escanear() {
               <Text style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>{ES.escanearCliente.sinSenal.titulo}</Text>
             </View>
             <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.escanearCliente.sinSenal.texto}</Text>
-            <DarSinSenal
-              max={sellosSinSenal(suya?.terms)}
+            <BotonLleno
+              variante="principal"
+              icon="stamper"
+              label={ES.escanearCliente.sinSenal.darSello}
               busy={busy}
-              onSello={async (n) => despues(turno.current, paso.escaneo, await darSello(paso.escaneo, n), S.guardado, S.yaGuardado)}
+              // Her card cannot be read here: whether it takes several a day is the kitchen's card's, as this phone last read it.
+              onPress={async () => despues(turno.current, paso.escaneo, await darSello(paso.escaneo, variosAlDia(suya?.terms?.per_day)), S.guardado, S.yaGuardado)}
             />
           </View>
         )}
@@ -216,7 +224,7 @@ export default function Escanear() {
 
         {paso.tipo !== 'leyendo' && paso.tipo !== 'buscando' && (
           <View style={{ gap: SIZE.rowGap, marginTop: SIZE.space }}>
-            <BotonLleno icon="camera-outline" label={ES.escanearCliente.otroCliente} busy={busy} onPress={otraVez} />
+            <BotonLleno icon="camera-outline" label={sigue ? ES.escanearCliente.otraVez : ES.escanearCliente.otroCliente} busy={busy} onPress={otraVez} />
             <BotonLleno variante="discreto" label={ES.escanearCliente.listo} onPress={volver} />
           </View>
         )}
@@ -235,7 +243,7 @@ function SuTarjeta({
 }: {
   paso: Extract<Paso, { tipo: 'suya' }>;
   busy: boolean;
-  onSello: (n: number) => void;
+  onSello: () => void;
   onPremios: () => void;
   onCancelar: () => void;
   onPremio: (id: string) => void;
@@ -245,12 +253,8 @@ function SuTarjeta({
   const resumen = resumenDe(card);
   const premios = premiosDe(card);
   const dado = selloDado(card);
-  // `10.9o`: how many this time — one until she says more, and never past what fits today.
-  const [pedidos, setPedidos] = useState(1);
-  const caben = sellosQueCaben(card);
-  const n = Math.max(1, Math.min(pedidos, caben));
-  const varios = variosAlDia(card.per_day);
-  const hoy = card.stamps_today ?? (card.stamped_today === true ? 1 : 0);
+  const cabe = cabeOtroSello(card);
+  const hoy = sellosDeHoy(card);
   const nueva = card.stamps === 0 && premios.length === 0 && card.result === 'suya' && card.open !== false && card.stamped_today !== true;
   return (
     <View style={{ gap: SIZE.space, padding: SIZE.space * 1.25, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -308,27 +312,17 @@ function SuTarjeta({
         </View>
       ) : (
         <View style={{ gap: SIZE.rowGap }}>
-          {caben === 0 ? (
+          {!cabe ? (
             <View style={{ minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center', borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>
               <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.accion }}>{ES.escanearCliente.yaTiene(Math.max(1, hoy))}</Text>
             </View>
           ) : (
             card.of !== null && (
               <>
-                {varios && (
-                  <CuantosSellos n={n} max={caben} nota={ES.escanearCliente.cuantos.hoyLleva(hoy, card.per_day ?? null)} disabled={busy} onCambio={setPedidos} />
+                {variosAlDia(card.per_day) && (
+                  <Text style={{ fontSize: SIZE.smallSize + 1, color: PALETTE.tintaApagada }}>{ES.escanearCliente.hoyLleva(hoy, card.per_day ?? null)}</Text>
                 )}
-                <BotonLleno
-                  variante="principal"
-                  icon="stamper"
-                  label={ES.escanearCliente.darSello(n)}
-                  busy={busy}
-                  onPress={() => {
-                    // The next give starts at one again: four more are four taps, never a leftover.
-                    setPedidos(1);
-                    onSello(n);
-                  }}
-                />
+                {!paso.selloYaDado && <BotonLleno variante="principal" icon="stamper" label={ES.escanearCliente.darSello} busy={busy} onPress={onSello} />}
               </>
             )
           )}
@@ -338,18 +332,6 @@ function SuTarjeta({
           {premios.length > 0 && paso.premioDado && <Text style={{ fontSize: SIZE.smallSize + 1, color: PALETTE.tintaApagada }}>{ES.escanearCliente.otroPremio}</Text>}
         </View>
       )}
-    </View>
-  );
-}
-
-/** *Dar sello sin señal* — how many, when her card takes several a day, and the button that keeps it on this phone. */
-function DarSinSenal({ max, busy, onSello }: { max: number; busy: boolean; onSello: (n: number) => void }) {
-  const [pedidos, setPedidos] = useState(1);
-  const n = Math.min(pedidos, max);
-  return (
-    <View style={{ gap: SIZE.space }}>
-      {max > 1 && <CuantosSellos n={n} max={max} nota={null} disabled={busy} onCambio={setPedidos} />}
-      <BotonLleno variante="principal" icon="stamper" label={ES.escanearCliente.sinSenal.darSello(n)} busy={busy} onPress={() => onSello(n)} />
     </View>
   );
 }

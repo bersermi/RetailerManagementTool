@@ -18,6 +18,7 @@ import {
   avisoAlEliminar,
   avisoAlGuardar,
   borradorDe,
+  cabeOtroSello,
   cambiaAlgo,
   cambiaElCartel,
   cambiaEn,
@@ -53,8 +54,7 @@ import {
   revisarBorrador,
   seLee,
   selloDado,
-  sellosQueCaben,
-  sellosSinSenal,
+  sellosDeHoy,
   soloDigitos,
   soloMasFacil,
   tarjetaErrorMessage,
@@ -276,41 +276,26 @@ describe('how many stamps a day, and from which stamp her days count (`10.9o`, t
     expect(cambiaAlgo(nunca, { ...borradorDe(nunca), desdePrimero: true })).toBe(false);
   });
 
-  it('at the counter: what fits today, 12 a give at most; one a day never asks how many', () => {
+  it('at the counter: whether another stamp fits today, and whether her card takes several', () => {
     const suya = (over: Partial<CardRow>): CardRow => ({ result: 'suya', name: 'Ana R.', stamps: 3, of: 4, ...over });
-    expect(sellosQueCaben(suya({ per_day: 1, stamps_today: 0 }))).toBe(1);
-    expect(sellosQueCaben(suya({ per_day: 1, stamps_today: 1 }))).toBe(0);
-    expect(sellosQueCaben(suya({ per_day: 4, stamps_today: 3 }))).toBe(1);
-    expect(sellosQueCaben(suya({ per_day: 2, stamps_today: 3 }))).toBe(0);
-    expect(sellosQueCaben(suya({ per_day: null, stamps_today: 30 }))).toBe(12);
+    expect(cabeOtroSello(suya({ per_day: 1, stamps_today: 0 }))).toBe(true);
+    expect(cabeOtroSello(suya({ per_day: 1, stamps_today: 1 }))).toBe(false);
+    expect(cabeOtroSello(suya({ per_day: 4, stamps_today: 3 }))).toBe(true);
+    expect(cabeOtroSello(suya({ per_day: 4, stamps_today: 4 }))).toBe(false);
+    expect(cabeOtroSello(suya({ per_day: 2, stamps_today: 3 }))).toBe(false);
+    expect(cabeOtroSello(suya({ per_day: null, stamps_today: 30 }))).toBe(true);
     // An answer from before `0107`: one a day.
-    expect(sellosQueCaben(suya({ stamped_today: false }))).toBe(1);
-    expect(sellosQueCaben(suya({ stamped_today: true }))).toBe(0);
+    expect([false, true].map((stamped_today) => cabeOtroSello(suya({ stamped_today })))).toEqual([true, false]);
+    expect([suya({ stamps_today: 3 }), suya({ stamped_today: true }), suya({})].map(sellosDeHoy)).toEqual([3, 1, 0]);
     expect([1, 2, null, undefined].map(variosAlDia)).toEqual([false, true, true, false]);
-    expect([undefined, null, TERMS, { ...TERMS, per_day: 4 }, { ...TERMS, per_day: null }].map(sellosSinSenal)).toEqual([1, 1, 1, 4, 12]);
   });
 
-  it('what an answer says of several: how many, how many cards they completed, and where the next one stands', () => {
-    const r = (over: Partial<CardRow>): CardRow => ({ result: 'sello', name: 'Ana R.', stamps: 3, of: 4, ...over });
-    const chela = { id: 'x', reward: 'Una cerveza', won_at: '2026-11-19T23:00:00Z' };
-    expect(resultadoDe(r({ given: 3 }))?.texto).toBe('3 sellos para Ana R. · 3 de 4');
-    expect(resultadoDe(r({ result: 'primer', given: 3 }))?.texto).toBe('Primeros 3 sellos de Ana R. aquí · 3 de 4');
-    expect(resultadoDe(r({ result: 'gano', given: 4, won: 1, stamps: 0, rewards: [chela] }))?.texto).toBe('Ana R. completó su tarjeta: ganó una cerveza');
-    expect(resultadoDe(r({ result: 'gano', given: 3, won: 1, stamps: 1, rewards: [chela] }))?.texto).toBe('Ana R. completó su tarjeta: ganó una cerveza · 1 de 4 en la nueva');
-    expect(resultadoDe(r({ result: 'gano', given: 9, won: 2, stamps: 1, rewards: [chela, chela] }))?.texto).toBe(
-      'Ana R. completó 2 tarjetas y ganó 2 premios: una cerveza · 1 de 4 en la nueva',
-    );
-    expect(resultadoDe(r({ result: 'ya_hoy', stamps_today: 4, per_day: 4 }))?.texto).toBe('Ana R. ya tiene sus 4 sellos de hoy');
-    expect(resultadoDe(r({ result: 'ya_hoy', stamps_today: 1, per_day: 1 }))?.texto).toBe('Ana R. ya tiene su sello de hoy');
-    // The stamp drawn beside it is the last one given, on her card.
-    expect(selloDado(r({ result: 'primer', given: 3 }))).toBe(2);
-    expect([1, 3].map(ES.escanearCliente.darSello)).toEqual(['Dar sello', 'Dar 3 sellos']);
-    expect([1, 3].map(ES.sellar.enCola.sello)).toEqual(['Un sello escaneado sin señal', '3 sellos escaneados sin señal']);
-  });
-
-  it('today’s line says how many were given at once', () => {
-    const row: TodayRow = { at: '2026-11-19T23:12:00Z', kind: 'sello', name: 'Ana R.', stamps: 3, of: 4, reward: null, via: 'su_codigo', given: 3 };
-    expect(lineaDe(row).que).toBe('3 sellos · va en 3 de 4');
+  it('what the counter says: how many she has today, and that she has them all', () => {
+    const r = (over: Partial<CardRow>): CardRow => ({ result: 'ya_hoy', name: 'Ana R.', stamps: 3, of: 4, ...over });
+    expect(resultadoDe(r({ stamps_today: 4, per_day: 4 }))?.texto).toBe('Ana R. ya tiene sus 4 sellos de hoy');
+    expect(resultadoDe(r({ stamps_today: 1, per_day: 1 }))?.texto).toBe('Ana R. ya tiene su sello de hoy');
+    expect(ES.escanearCliente.hoyLleva(2, 4)).toBe('Hoy lleva 2 de 4');
+    expect(ES.escanearCliente.hoyLleva(2, null)).toBe('Hoy lleva 2, sin límite');
   });
 });
 
@@ -402,24 +387,33 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
   const EN = new Date('2026-11-19T23:00:05Z');
 
   it('a neighbour’s QR, with the reward her *Cobras: …* names; a kitchen’s code, or anything else, is none', () => {
-    expect(escaneoDe(textoDelQR('v', KEY, '731904'), EN)).toEqual({ code: '731904', key: KEY, premio: null, en: EN });
-    expect(escaneoDe(textoDelQR('v', KEY, '731904', PREMIO), EN)).toEqual({ code: '731904', key: KEY, premio: PREMIO, en: EN });
-    expect(escaneoDe(textoDelQR('c', KEY, '482190'), EN)).toBeNull();
-    expect(escaneoDe('https://tu-wera.com/cocina/?k=x', EN)).toBeNull();
+    expect(escaneoDe(textoDelQR('v', KEY, '731904'), EN, 'E1')).toEqual({ code: '731904', key: KEY, premio: null, en: EN, id: 'E1' });
+    expect(escaneoDe(textoDelQR('v', KEY, '731904', PREMIO), EN, 'E1')).toEqual({ code: '731904', key: KEY, premio: PREMIO, en: EN, id: 'E1' });
+    expect(escaneoDe(textoDelQR('c', KEY, '482190'), EN, 'E1')).toBeNull();
+    expect(escaneoDe('https://tu-wera.com/cocina/?k=x', EN, 'E1')).toBeNull();
     // A reward is a neighbour's alone: a kitchen's code never carries one.
     expect(textoDelQR('c', KEY, '482190', PREMIO)).toBe(`WERA1:c:${KEY}:482190`);
   });
 
   it('six digits typed name no phone and no reward', () => {
-    expect(tecleadoDe('731 904', EN)).toEqual({ code: '731904', key: null, premio: null, en: EN });
-    expect(tecleadoDe('7319', EN)).toBeNull();
+    expect(tecleadoDe('731 904', EN, 'E1')).toEqual({ code: '731904', key: null, premio: null, en: EN, id: 'E1' });
+    expect(tecleadoDe('7319', EN, 'E1')).toBeNull();
   });
 
   it('⚠️ one send per scan: the same code read twice is one; a reward names its reward', () => {
-    const a = escaneoDe(textoDelQR('v', KEY, '731904'), EN)!;
-    expect(escaneoId(a)).toBe(escaneoId({ ...a, en: new Date(EN.getTime() + 2_000) }));
+    const a = escaneoDe(textoDelQR('v', KEY, '731904'), EN, 'E1')!;
+    expect(escaneoId(a)).toBe(escaneoId({ ...a, en: new Date(EN.getTime() + 2_000), id: 'E2' }));
     expect(escaneoId(a)).not.toBe(escaneoId({ ...a, premio: PREMIO }));
-    expect(escaneoId(tecleadoDe('731904', EN)!)).toBe('tecleado:731904:sello');
+    expect(escaneoId(tecleadoDe('731904', EN, 'E1')!)).toBe('tecleado:731904:sello');
+  });
+
+  it('⚠️ `10.9o`: where the card takes several a day, each scan is one send — the same code again is another stamp', () => {
+    const a = tecleadoDe('731904', EN, 'E1')!;
+    const b = tecleadoDe('731904', EN, 'E2')!;
+    expect(escaneoId(a, true)).not.toBe(escaneoId(b, true));
+    expect(escaneoId(a, true)).toBe(escaneoId({ ...a, en: new Date(EN.getTime() + 2_000) }, true));
+    // A reward is one a minute whatever the card takes.
+    expect(escaneoId({ ...a, premio: PREMIO }, true)).toBe(escaneoId({ ...b, premio: PREMIO }, true));
   });
 
   it('*Ana R. · 5 de 8 · 2 premios*, and her rewards to pick from, newest first', () => {
@@ -475,12 +469,10 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
 
   it('⚠️ every call is at the scan’s moment, and a scan with no signal goes to the queue (`@/api/hooks`)', () => {
     const hooks = code('api/hooks.ts');
-    expect(hooks).toContain('giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), sellos, dada))');
+    expect(hooks).toContain('giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), e.id))');
     expect(hooks).toContain('giveReward(rewardArgs(kitchenId as string, e.code, premio, e.key, momentoDeLaLlamada(e, new Date())))');
-    expect(hooks).toContain("hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key, sellos, dada })");
-    // ⚠️ `10.9o`: a tap again after a failure is the same give; a new id only once it landed or is queued.
-    expect(hooks).toContain("if (porDar.current === null || porDar.current.id !== id) porDar.current = { id, dada: newId() };");
-    expect(hooks).toContain("if (respuesta.tipo === 'tarjeta' || respuesta.tipo === 'enCola') porDar.current = null;");
+    // ⚠️ `10.9o`: the scan's own id goes with it, sent or queued — a tap again after a failure is the same scan.
+    expect(hooks).toContain("hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), reserva: id, codigo: e.code, llave: e.key, dada: e.id })");
     expect(hooks).toContain("if (cola.envios.some((envio) => envio.usuario === userId && envio.reserva === id)) return { tipo: 'yaEnCola' };");
     // The same scan again with no signal: never queued twice, and a reward not handed over again.
     expect(hooks).toContain("if (cola.envios.some((e) => e.usuario === userId && e.reserva === encolar.id)) return { tipo: 'yaEnCola' };");
@@ -493,10 +485,13 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
     expect(escanear).toContain("if (t !== turno.current || r.tipo === 'ocupado') return;");
     // One reward a scan: once given, *Entregar premio* goes.
     expect(escanear).toContain('{premios.length > 0 && !paso.premioDado && (');
+    // ⚠️ `10.9o`: one stamp a scan, and nobody asked how many: once given, *Dar sello* goes; another is another scan.
+    expect(escanear).toContain('{!paso.selloYaDado && <BotonLleno variante="principal" icon="stamper" label={ES.escanearCliente.darSello}');
+    expect(escanear).toContain("const sigue = paso.tipo === 'suya' && paso.selloYaDado && cabeOtroSello(paso.card);");
   });
 
   it('⚠️ `p_at` with signal: the database’s clock within a minute of the scan, the scan’s moment after', () => {
-    const e = tecleadoDe('731904', EN)!;
+    const e = tecleadoDe('731904', EN, 'E1')!;
     expect(momentoDeLaLlamada(e, new Date(EN.getTime() + 59_000))).toBeNull();
     expect(momentoDeLaLlamada(e, new Date(EN.getTime() + 60_000))).toBe(EN.toISOString());
   });

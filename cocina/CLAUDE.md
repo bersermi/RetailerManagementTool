@@ -901,18 +901,20 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
   Today's lines read every five seconds **only while it is in front** (`useIsFocused`), a new one of the last two minutes said in a toast;
   then the scans waiting on the phone and the ones that went late and gave nothing.
 - ***Escanear a tu cliente*** (`(cocina)/escanear`, `@/ui/Escaner`): her QR (`WERA1:v:…`) or her six digits typed. With signal,
-  `card_of_code` → *Ana R. · 5 de 8 · 2 premios*, *Dar sello* / *Ya tiene su sello de hoy*, *Entregar premio* → *¿Cuál le das?*. **Where
-  HER card takes several a day** (`10.9o-ii`, `SuTarjeta`): ***¿Cuántos sellos le das?*** with − / + (`@/ui/CuantosSellos`) up to what still
-  fits that day (`sellosQueCaben`), *Hoy lleva 2 de 4*, *Dar 3 sellos*, back to 1 after each; with no limit, up to 12 in one give. ⚠️ **The
-  limit is the one she started on, never the kitchen's of today.** ⚠️ **A give carries its id from the first press** (`p_give`), so one sent
-  twice gives once; a build that sends none gives one a day. Her own scan of *Sellar* is one a day always. ⚠️ **Her
+  `card_of_code` → *Ana R. · 5 de 8 · 2 premios*, *Dar sello* / *Ya tiene su sello de hoy*, *Entregar premio* → *¿Cuál le das?*. ⚠️ **One scan
+  gives one stamp, and nobody is asked how many** (the owner's ruling of 2026-12-12, night: *«cada sello es un scan»*; a − / + was built that
+  day and taken out before it merged). Where HER card takes several a day: *Hoy lleva 2 de 4*, and once this scan gave its own (`selloYaDado`)
+  *Dar sello* goes and the button reads *Escanear otra vez* while another fits (`cabeOtroSello`). ⚠️ **The limit is the one she started on,
+  never the kitchen's of today.** ⚠️ **Each scan has its own id** (`Escaneo.id`, `p_give`): sent twice it gives once, and the same code
+  scanned again within its minute is another stamp; a build that sends none gives one a day. ⚠️ **`p_stamps` is never sent** (`0107` could
+  give twelve at once). ⚠️ ***Dar sello* stays a tap**: the camera opens on the code still in front of it and would stamp by itself. Her own scan of *Sellar* is one a day always. ⚠️ **Her
   *Cobras: …* code names its reward** (a fifth part, `@/lib/codigo`, both apps) **and is given at once**. ⚠️ **Each call checked at the scan's
   moment**: by the database's clock within a minute of the scan, by the scan's own after (`momentoDeLaLlamada` — a phone whose clock is off
   does not miss). ⚠️ **One reward a scan** (`0085`): once given, *Entregar premio* goes. ⚠️ **One neighbour at a time** (`turno`).
 - ⚠️⚠️ **With no signal** whose code it is cannot be read: *Dar sello sin señal* — and a *Cobras* code's reward — go to her queue
   (`@/api/cola`'s kinds `sello` and `premio`, about no order: `reserva` is the scan's id) with the scan's moment; the same scan again is
-  *ya está guardado* and goes once — a reward is not handed over twice. Several go in one line of the queue, up to the limit the phone last
-  read of the kitchen's card (`sellosSinSenal`), and the answer says how many landed. ⚠️ **A scan is ANSWERED, not refused**: a landed answer that gave
+  *ya está guardado* and goes once — a reward is not handed over twice. Where the kitchen's card,
+  as the phone last read it, takes several a day, each scan is a send of its own (`escaneoId`' `varios`) and the database gives what fits. ⚠️ **A scan is ANSWERED, not refused**: a landed answer that gave
   nothing (`no_valido`, `ya_hoy`, and a queued reward's `ya_cobrado` — claimed elsewhere first) is drawn on *Sellar* for a day, with her name
   and the reason; a refusal keeps the database's code and words. ⚠️ **The card's `42501` has its own pattern** (`NO_ES_SU_COCINA_DE_TARJETA`):
   `NO_ES_DE_SU_COCINA` is read word for word by the handover's contract check and its falsifier.

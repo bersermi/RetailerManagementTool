@@ -20,7 +20,6 @@ import {
   RESULTADOS,
   SELLOS_MAX,
   SELLOS_MIN,
-  SELLOS_POR_VEZ_MAX,
   SET_CARD_TERMS,
   SIN_LIMITE,
   TARJETA_KEY,
@@ -96,7 +95,7 @@ describe('the names and their arguments, held to `0085` (and `0089`, `0099`, `01
     [
       GIVE_STAMP,
       /give_stamp\( p_workspace_id uuid, p_code text, p_key uuid default null, p_at timestamptz default null, p_stamps integer default 1, p_give uuid default null \) returns jsonb/,
-      Object.keys(stampArgs('k', '123456', null, null, 1, null)),
+      Object.keys(stampArgs('k', '123456', null, null, null)),
     ],
     [
       GIVE_REWARD,
@@ -111,7 +110,8 @@ describe('the names and their arguments, held to `0085` (and `0089`, `0099`, `01
       expect(file.startsWith(DEFINIDA_EN[name] ?? '0085_'), file).toBe(true);
       expect(body).toMatch(signature);
       const declared = [...body.slice(0, body.indexOf(') returns')).matchAll(/\b(p_[a-z_]+) /g)].map((m) => m[1]);
-      expect(args).toEqual(declared);
+      // ⚠️ `10.9o`: how many stamps is never sent — a stamp is a scan (the owner, 2026-12-12); the database's default is one.
+      expect(args).toEqual(name === GIVE_STAMP ? declared.filter((a) => a !== 'p_stamps') : declared);
     });
   }
 });
@@ -173,18 +173,16 @@ describe('the bounds and the results, held to `0085`', () => {
     });
   });
 
-  it('several stamps a day (`10.9o`, the owner’s rulings of 2026-12-12): 1 to 12 or no limit, up to 12 in one give, each give once', () => {
-    expect([AL_DIA_MAX, SIN_LIMITE, SELLOS_POR_VEZ_MAX]).toEqual([12, 0, 12]);
+  it('several stamps a day (`10.9o`, the owner’s rulings of 2026-12-12): 1 to 12 or no limit, one a scan, each scan once', () => {
+    expect([AL_DIA_MAX, SIN_LIMITE]).toEqual([12, 0]);
     const terms = ultimaQueDefine(SET_CARD_TERMS).body;
     expect(terms).toContain(`p_per_day not between ${SIN_LIMITE} and ${AL_DIA_MAX}`);
-    const give = ultimaQueDefine(GIVE_STAMP).body;
-    expect(give).toContain(`p_stamps not between 1 and ${SELLOS_POR_VEZ_MAX}`);
-    expect(stampArgs('k', '123456', 'llave', '2026-12-12T18:00:00Z', 3, 'dada')).toEqual({
+    // ⚠️ How many is never sent (the owner's ruling of 2026-12-12): the database's own default is one.
+    expect(stampArgs('k', '123456', 'llave', '2026-12-12T18:00:00Z', 'dada')).toEqual({
       p_workspace_id: 'k',
       p_code: '123456',
       p_key: 'llave',
       p_at: '2026-12-12T18:00:00Z',
-      p_stamps: 3,
       p_give: 'dada',
     });
   });

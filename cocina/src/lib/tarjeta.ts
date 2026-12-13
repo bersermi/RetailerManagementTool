@@ -11,7 +11,6 @@ import {
   PREMIO_MAX,
   SELLOS_MAX,
   SELLOS_MIN,
-  SELLOS_POR_VEZ_MAX,
   SIN_LIMITE,
   diasValidos,
   type CardRow,
@@ -467,7 +466,6 @@ export function lineaDe(row: TodayRow): LineaDeHoy {
   let que: string;
   if (row.kind === 'cobro') que = ES.sellar.cobro(enFrase(row.reward ?? ''));
   else if (row.kind === 'gano') que = ES.sellar.gano;
-  else if (row.given !== null && row.given > 1) que = ES.sellar.sellos(row.given, row.stamps ?? 0, row.of ?? 0);
   else que = ES.sellar.sello(row.stamps ?? 0, row.of ?? 0);
   const extra = row.kind === 'cobro' ? ES.sellar.entregaselo : row.via === 'entrega' ? ES.sellar.alEntregar : null;
   return {
@@ -494,30 +492,37 @@ export interface Escaneo {
   readonly premio: string | null;
   /** When it was read — the moment every call about it is checked at (`p_at`). */
   readonly en: Date;
+  /**
+   * ⚠️ `10.9o` (the owner's ruling of 2026-12-12, night: *«cada sello es un scan»*): THIS SCAN'S OWN ID, and the stamp's it
+   * gives (`0107`'s `p_give`). The same scan sent twice gives once; the same code scanned again is another scan.
+   */
+  readonly id: string;
 }
 
 /**
  * A QR the camera read: a neighbour's code (`WERA1:v:…`), with the reward her *Cobras: …* names. A
  * kitchen's own code, or anything not ours, is `null` — the camera says *Ese no es…* and reads on.
  */
-export function escaneoDe(texto: string, en: Date): Escaneo | null {
+export function escaneoDe(texto: string, en: Date, id: string): Escaneo | null {
   const leido = leerQR(texto);
   if (leido === null || leido.lado !== 'v') return null;
-  return { code: leido.code, key: leido.key, premio: leido.premio ?? null, en };
+  return { code: leido.code, key: leido.key, premio: leido.premio ?? null, en, id };
 }
 
 /** Six digits she typed under the camera — no phone named, no reward: the kitchen picks. */
-export function tecleadoDe(texto: string, en: Date): Escaneo | null {
+export function tecleadoDe(texto: string, en: Date, id: string): Escaneo | null {
   const code = digitosDe(texto);
-  return code === null ? null : { code, key: null, premio: null, en };
+  return code === null ? null : { code, key: null, premio: null, en, id };
 }
 
 /**
  * The scan's identity in the queue: the same code read twice — the camera fires on every frame, a
  * nervous double tap — is one send. ⚠️ A reward's names its reward: one stamp and one reward a minute.
+ * ⚠️ `10.9o`: WHERE THE CARD TAKES SEVERAL A DAY each scan is one stamp (`varios`), the same code within its minute too:
+ * a round of three is three scans, and three sends.
  */
-export function escaneoId(e: Escaneo): string {
-  return `${e.key ?? 'tecleado'}:${e.code}:${e.premio ?? 'sello'}`;
+export function escaneoId(e: Escaneo, varios = false): string {
+  return `${e.key ?? 'tecleado'}:${e.code}:${e.premio ?? (varios ? `sello:${e.id}` : 'sello')}`;
 }
 
 /** How long after the scan the database's own clock still fits her code: a code lives its minute and the one before. */
@@ -532,25 +537,23 @@ export function momentoDeLaLlamada(e: Escaneo, ahora: Date): string | null {
   return ahora.getTime() - e.en.getTime() < RELOJ_DEL_SERVIDOR_MS ? null : e.en.toISOString();
 }
 
-/**
- * ⚠️ `10.9o`: HOW MANY STAMPS SHE MAY STILL BE GIVEN TODAY, in one give — her card's limit a day less what she has, 12 at
- * most, 12 with no limit, 0 when she has them all. The database checks the same and gives what fits (`0107`).
- */
-export function sellosQueCaben(card: CardRow): number {
-  const hoy = card.stamps_today ?? (card.stamped_today === true ? 1 : 0);
-  const alDia = card.per_day === undefined ? 1 : card.per_day;
-  return alDia === null ? SELLOS_POR_VEZ_MAX : Math.max(0, Math.min(SELLOS_POR_VEZ_MAX, alDia - hoy));
+/** How many stamps she has been given here today: the database's count, or what an answer from before `0107` says of it. */
+export function sellosDeHoy(card: CardRow): number {
+  return card.stamps_today ?? (card.stamped_today === true ? 1 : 0);
 }
 
-/** Whether her card takes several a day, so the counter asks how many (`10.9o`); with one a day it never does. */
+/**
+ * ⚠️ `10.9o`: WHETHER ANOTHER STAMP STILL FITS TODAY — under HER card's limit a day, or with none. The database checks the
+ * same, and gives none that does not (`0107`).
+ */
+export function cabeOtroSello(card: CardRow): boolean {
+  const alDia = card.per_day === undefined ? 1 : card.per_day;
+  return alDia === null || sellosDeHoy(card) < alDia;
+}
+
+/** Whether a card takes several a day (`10.9o`): then each scan is a stamp, and the same neighbour is scanned again. */
 export function variosAlDia(alDia: number | null | undefined): boolean {
   return alDia === null || (alDia !== undefined && alDia > 1);
-}
-
-/** How many a give with no signal may be: her kitchen's terms as this phone has them — the database gives what fits. */
-export function sellosSinSenal(terms: TermsRow | null | undefined): number {
-  if (terms === null || terms === undefined) return 1;
-  return Math.min(SELLOS_POR_VEZ_MAX, terms.per_day ?? SELLOS_POR_VEZ_MAX);
 }
 
 /** The summary under her name: *5 de 8 · 2 premios*. */
@@ -575,17 +578,14 @@ export function resultadoDe(card: CardRow): { readonly texto: string; readonly t
     case 'suya':
       return null;
     case 'primer':
-      return { texto: R.primer(nombre, card.given ?? 1, card.stamps ?? 1, card.of ?? 0), tono: 'bien' };
+      return { texto: R.primer(nombre, card.of ?? 0), tono: 'bien' };
     case 'sello':
-      return { texto: R.sello(nombre, card.given ?? 1, card.stamps ?? 0, card.of ?? 0), tono: 'bien' };
-    case 'gano': {
-      // The reward just won is the newest; the card is back to zero (G17) — or, with several at once, on the next one.
-      const texto = R.gano(nombre, enFrase(card.rewards?.[0]?.reward ?? card.reward ?? ''), card.won ?? 1);
-      const sigue = (card.stamps ?? 0) > 0 ? R.enLaNueva(card.stamps ?? 0, card.of ?? 0) : '';
-      return { texto: `${texto}${sigue}`, tono: 'bien' };
-    }
+      return { texto: R.sello(nombre, card.stamps ?? 0, card.of ?? 0), tono: 'bien' };
+    case 'gano':
+      // The reward just won is the newest; the card is back to zero (G17).
+      return { texto: R.gano(nombre, enFrase(card.rewards?.[0]?.reward ?? card.reward ?? '')), tono: 'bien' };
     case 'ya_hoy':
-      return { texto: R.yaHoy(nombre, Math.max(1, card.stamps_today ?? 1)), tono: 'nada' };
+      return { texto: R.yaHoy(nombre, Math.max(1, sellosDeHoy(card))), tono: 'nada' };
     case 'cobrado':
       return { texto: R.cobrado(nombre, enFrase(card.claimed ?? '')), tono: 'bien' };
     case 'ya_cobrado':
@@ -609,8 +609,8 @@ export function resultadoDe(card: CardRow): { readonly texto: string; readonly t
  * cliente*, turned as that place is on her card in Wera.
  */
 export function selloDado(card: CardRow): number | null {
-  if (card.result === 'primer' && (card.given ?? 1) === 1) return 0;
-  if (card.result === 'sello' || card.result === 'primer') return Math.max(0, (card.stamps ?? 1) - 1);
+  if (card.result === 'primer') return 0;
+  if (card.result === 'sello') return Math.max(0, (card.stamps ?? 1) - 1);
   if (card.result === 'gano') return Math.max(0, (card.of ?? 1) - 1);
   return null;
 }

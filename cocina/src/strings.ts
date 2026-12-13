@@ -1946,15 +1946,13 @@ export const ES = {
     /** Today's lines (`kitchen_card`'s `today`). */
     alguien: 'Alguien',
     sello: (n: number, de: number) => `sello ${n} de ${de}`,
-    /** `10.9o`: several given at once — *3 sellos · va en 3 de 4*. */
-    sellos: (dados: number, n: number, de: number) => `${dados} sellos · va en ${n} de ${de}`,
     gano: 'completó su tarjeta',
     cobro: (premio: string) => `cobra su premio: ${premio}`,
     entregaselo: 'entrégaselo',
     alEntregar: 'al entregar su apartado',
     /** A scan of hers still on this phone. */
     enCola: {
-      sello: (n: number) => (n === 1 ? 'Un sello escaneado sin señal' : `${n} sellos escaneados sin señal`),
+      sello: 'Un sello escaneado sin señal',
       premio: 'Un premio escaneado sin señal',
       detalle: (hora: string) => `${hora} · se envía solo cuando vuelva la señal`,
     },
@@ -1985,25 +1983,22 @@ export const ES = {
     resumen: (n: number, de: number, premios: number) =>
       premios === 0 ? `${n} de ${de}` : `${n} de ${de} · ${premios === 1 ? '1 premio' : `${premios} premios`}`,
     sinTarjeta: 'Todavía no tiene tu tarjeta: con este sello la empieza',
-    darSello: (n: number) => (n === 1 ? 'Dar sello' : `Dar ${n} sellos`),
+    darSello: 'Dar sello',
     yaTiene: (n: number) => (n === 1 ? 'Ya tiene su sello de hoy' : `Ya tiene sus ${n} sellos de hoy`),
-    /** `10.9o`: where a card takes several a day — how many this time, and how many she has today. */
-    cuantos: {
-      pregunta: '¿Cuántos sellos le das?',
-      menos: 'Un sello menos',
-      mas: 'Un sello más',
-      hoyLleva: (n: number, de: number | null) => (de === null ? `Hoy lleva ${n}, sin límite` : `Hoy lleva ${n} de ${de}`),
-    },
+    /** `10.9o`: where her card takes several a day — how many she has today; each scan gives one. */
+    hoyLleva: (n: number, de: number | null) => (de === null ? `Hoy lleva ${n}, sin límite` : `Hoy lleva ${n} de ${de}`),
     entregarPremio: 'Entregar premio',
     cualLeDas: '¿Cuál le das?',
     ganadoEl: (dia: string) => `Ganado el ${dia}`,
     listo: 'Listo',
     otroCliente: 'Escanear a otro cliente',
+    /** `10.9o`: this scan gave its stamp and another still fits today — the same neighbour, or the next. */
+    otraVez: 'Escanear otra vez',
     /** With no signal: nothing can be read about her, so the stamp waits on the phone. */
     sinSenal: {
       titulo: 'Sin señal',
       texto: 'Ahora no podemos ver su tarjeta. Su sello se guarda en este teléfono y se envía solo cuando vuelva la señal.',
-      darSello: (n: number) => (n === 1 ? 'Dar sello sin señal' : `Dar ${n} sellos sin señal`),
+      darSello: 'Dar sello sin señal',
       guardado: 'Guardado en este teléfono. Se envía solo cuando vuelva la señal.',
       premioGuardado: 'Su premio se guardó en este teléfono y se envía solo cuando vuelva la señal. Entrégaselo.',
       /** The same scan again, still on the phone: it goes once. */
@@ -2014,14 +2009,9 @@ export const ES = {
     otroPremio: 'Para darle otro premio, escanea su código otra vez cuando cambie.',
     /** What each answer says (`0085`'s results). */
     resultado: {
-      primer: (nombre: string, dados: number, n: number, de: number) =>
-        dados === 1 ? `Primer sello de ${nombre} aquí · ${n} de ${de}` : `Primeros ${dados} sellos de ${nombre} aquí · ${n} de ${de}`,
-      sello: (nombre: string, dados: number, n: number, de: number) =>
-        dados === 1 ? `Sello para ${nombre} · ${n} de ${de}` : `${dados} sellos para ${nombre} · ${n} de ${de}`,
-      /** `10.9o`: several at once may complete more than one card, and start the next. */
-      gano: (nombre: string, premio: string, tarjetas: number) =>
-        tarjetas === 1 ? `${nombre} completó su tarjeta: ganó ${premio}` : `${nombre} completó ${tarjetas} tarjetas y ganó ${tarjetas} premios: ${premio}`,
-      enLaNueva: (n: number, de: number) => ` · ${n} de ${de} en la nueva`,
+      primer: (nombre: string, de: number) => `Primer sello de ${nombre} aquí · 1 de ${de}`,
+      sello: (nombre: string, n: number, de: number) => `Sello para ${nombre} · ${n} de ${de}`,
+      gano: (nombre: string, premio: string) => `${nombre} completó su tarjeta: ganó ${premio}`,
       yaHoy: (nombre: string, n: number) => (n === 1 ? `${nombre} ya tiene su sello de hoy` : `${nombre} ya tiene sus ${n} sellos de hoy`),
       cerrada: 'Tu tarjeta está cerrada y no tiene una en curso aquí.',
       propia: 'Trabaja en tu cocina: aquí no junta sellos.',
