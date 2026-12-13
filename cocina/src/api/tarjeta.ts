@@ -38,8 +38,6 @@ export const SELLOS_MAX = 12;
  */
 export const DIAS_MIN = 14;
 export const DIAS_MAX = 365;
-/** The chips, as days: *Nunca · 2 semanas · 1 mes · 2 meses · 3 meses* — a month is 30 days. *Otro…* is any in range. */
-export const DIAS_SIN_VENIR = [0, 14, 30, 60, 90] as const;
 /** 0 (*Nunca*) or a whole number of days from 14 to 365 — `diasValidos` says which. */
 export type DiasSinVenir = number;
 
@@ -60,8 +58,6 @@ export const CONDICION_MAX = 60;
  */
 export const AL_DIA_MAX = 12;
 export const SIN_LIMITE = 0;
-/** The most one *Dar sellos* gives (`0107`): a full card's worth. */
-export const SELLOS_POR_VEZ_MAX = 12;
 
 /** How long a closed card is kept for those who started it (G12). */
 export const DIAS_AL_CERRAR = 30;
@@ -103,11 +99,10 @@ export interface StampArgs {
   readonly p_code: string;
   readonly p_key: string | null;
   readonly p_at: string | null;
-  /** `10.9o` (`0107`): how many stamps this give is, 1 to 12; what does not fit in the day is not given. */
-  readonly p_stamps: number;
   /**
-   * ⚠️ `10.9o`: THIS GIVE'S OWN ID, made on this phone when she taps — so the same give sent twice (a signal lost before the
-   * answer came) gives nothing more. `null`, a build from before it: never more than one a day.
+   * ⚠️ `10.9o`: THIS SCAN'S OWN ID (`0107`), made on this phone — so the same scan sent twice (a signal lost before the answer
+   * came) gives nothing more. `null`, a build from before it: never more than one a day. ⚠️ `0107` can also give up to
+   * twelve at once (`p_stamps`, one unless said): never sent — the owner's ruling of 2026-12-12, a stamp is a scan.
    */
   readonly p_give: string | null;
 }
@@ -145,15 +140,8 @@ export function kitchenArgs(kitchenId: string): KitchenArgs {
 export function codeArgs(kitchenId: string, code: string, key: string | null): CodeArgs {
   return { p_workspace_id: kitchenId, p_code: code, p_key: key };
 }
-export function stampArgs(
-  kitchenId: string,
-  code: string,
-  key: string | null,
-  at: string | null,
-  stamps: number,
-  give: string | null,
-): StampArgs {
-  return { p_workspace_id: kitchenId, p_code: code, p_key: key, p_at: at, p_stamps: stamps, p_give: give };
+export function stampArgs(kitchenId: string, code: string, key: string | null, at: string | null, give: string | null): StampArgs {
+  return { p_workspace_id: kitchenId, p_code: code, p_key: key, p_at: at, p_give: give };
 }
 export function rewardArgs(
   kitchenId: string,
@@ -216,7 +204,7 @@ export interface CardRow {
   readonly result: Resultado;
   readonly name?: string | null;
   readonly claimed?: string;
-  /** `10.9o` (`0107`): how many stamps `give_stamp` gave, and how many cards that completed. */
+  /** `10.9o` (`0107`): how many stamps `give_stamp` gave, and how many cards that completed — one, or none, a scan. */
   readonly given?: number;
   readonly won?: number;
   readonly stamps?: number;

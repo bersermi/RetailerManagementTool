@@ -186,8 +186,8 @@ switch `promociones` keeps them off for everyone. The code on
   `docs/runbooks/delete-a-kitchen.sh`, which can never delete a login.
 - **What she publishes is `0072`'s, checked first on the phone** (`src/api/listing.ts`, `src/lib/ventana.ts`,
   `10.4b-iv-a`): one to ten lines, each a dish or a surprise bag with its *vale* (proposal B, his choice of
-  2026-10-29), and a pickup window moved by quarter-hour steppers that stop where `publish_listing` would refuse —
-  no native time picker is in this build. The form's limits and tags are held to the migration's TEXT
+  2026-10-29), and a pickup window turned on a wheel since `10.9o-ii` (*The wheels*, below) that comes back from what
+  `publish_listing` would refuse — no native time picker is in this build. The form's limits and tags are held to the migration's TEXT
   (`test/listing.test.ts`), and the window's local-time arithmetic runs under a pinned zone (`test/ventana.test.ts`).
   ⚠️ **The id is the phone's, kept for a retry of the same form and new after any edit** (`attemptFor`): the
   database answers an id it holds with that publication as it was, unread. ⚠️ **Each line's keys are a claim**:
@@ -856,19 +856,24 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
   the owner is sent to the setup and a helper reads that it is not. ⚠️ **Closed, it stays while its 30 days run** (`tarjetaGuardada`, and
   `mosaicosDe`' `ademas` keeps its tile though her choice is off): those who started it still finish and claim, and need *Sellar* for it;
   *Abrirla otra vez* opens the setup.
-- **The setup** (`(cocina)/preparar-tarjeta`, `PREPARAR`): the reward (60), 4–12 stamps, and since `10.9k` (`0089`, the owner's rulings of
-  2026-11-19) ***Nunca · 2 semanas · 1 mes · 2 meses · 3 meses · Otro…*** — kept as 0, 14, 30, 60, 90 days — **nothing pre-chosen**, the
-  8 dashed as a hint (`@/ui/Fichas`) — the card and its conditions naming her kitchen and its address (`condicionesDe`, the words Itacate
-  shows before her first stamp since `10.9e-iii`, held to these by Itacate's `test/gemelos.test.ts`); *Activar* → *Listo, ya está en tu Hoy* with her tile; *Guardar*; awaited (`set_card_terms`).
-- ***Otro…*** (`@/ui/HojaDias`, `10.9k`): dashed until it holds her days, then *21 días*, chosen; a tap opens ***¿Cuántos días sin venir?***
-  with **the number pad up** — typed, never clicked through (his words) — three digits, no decimals (`soloDigitos`), − / + by one held to
-  14…365 (`empujarDias`, from an empty box 14), the live *Se borran si pasan* **21 días** *sin venir.* and *Si su último sello fuera hoy, se
-  borrarían el 11 de diciembre.* (`ejemploDeDias`); out of range *Elige de 14 a 365 días.* in red and *Listo* off; a typed 14, 30, 60 or 90
-  chooses its own chip (`fichaDeDias`). A card set up on 15 or 45 before `10.9k` reopens as *Otro…*. ⚠️ **NOT A `Modal`**: on Android a
-  `Modal`'s window leaves the pad down until the box is tapped (Wera's `HojaPrecio`, R9), so the sheet is drawn over the screen, standing on
-  the keyboard by its height (+ the gesture bar on Android 15+, nothing below 15); the hardware back closes the pad, then the sheet. Seen on the
-  emulator (`mInputShown=true` on opening). How long the stamps wait is said as she chose it — `siPasan` in `@/strings`: *2 semanas*, *un
-  mes* (*pasa*), *2 meses*, *3 meses*, else its days — in the conditions, the card's line and the sheet; Itacate's copy is held to it.
+- **The setup** (`(cocina)/preparar-tarjeta`, `PREPARAR`): the reward (60), then three rows that each open a wheel since `10.9o-ii` (the
+  owner's words of 2026-12-12: *«los múltiples botones se ven muy aparatosos»*; until then `@/ui/Fichas`' chips) — ***¿Cuántos sellos?***
+  4–12, ***¿Cuántos puede juntar al día?*** *1 al día* … *Hasta 12 al día* · *Sin límite*, ***¿Cuándo se borran sus sellos?*** — and the card
+  and its conditions naming her kitchen and its address (`condicionesDe`, the words Itacate shows before her first stamp since
+  `10.9e-iii`, held to these by Itacate's `test/gemelos.test.ts`); *Activar* → *Listo, ya está en tu Hoy* with her tile; *Guardar
+  cambios*; awaited (`set_card_terms`). On a new card the stamps and the days read *Elige* and *Activar* waits for both; **one a day, from
+  her last stamp, is already there** — what every card was before `0107`.
+- **Several a day, and from when the days count** (`0107`; `AL_DIA`, `PLAZOS`, `Borrador.alDia` and `.desdePrimero` in `@/lib/tarjeta`).
+  The days' sheet (`HojaPlazo`) has a switch over its wheel, ***Desde su último sello*** · ***Desde su primer sello*** (off with *Nunca*), and
+  under it the rule in a sentence with a date (`ejemploDeDias`): *Si su último sello fuera hoy, se borrarían el …*, or *Si empezara hoy,
+  tendría hasta el …*. ***Escribir los días*** opens `@/ui/HojaDias` — **the number pad up** (`10.9k`, his words: typed, never clicked
+  through), − / + by one held to 14…365 (`empujarDias`), *Elige de 14 a 365 días.* in red and *Listo* off; a number the wheel does not
+  carry joins it in its place (`plazosCon`). ⚠️ **iOS does not select the number by itself** when the box takes focus as it mounts: `onFocus` asks for it,
+  or typing 45 after a 30 makes 304. ⚠️ **No sheet with a text box is a `Modal`**: on Android a `Modal`'s window leaves the pad down
+  until the box is tapped (Wera's `HojaPrecio`, R9), so it is drawn over the screen, standing on the keyboard by its height (+ the gesture
+  bar on Android 15+, nothing below 15); the hardware back closes the pad, then the sheet. How long the stamps wait is said as she chose
+  it — `siPasan` in `@/strings`: *2 semanas*, *un mes* (*pasa*), *3 meses*, *un año*, else its days — Itacate's copy held to it. ⚠️ **No
+  sentence says *sin venir* any more**: what restarts the clock is a stamp, not a visit (*sin un sello nuevo*), and from the first nothing does.
 - ⚠️ **Her condition, and *Editar tu tarjeta* (`10.9m`, `0099`; the owner's approval of 2026-11-27: *"discrete and fully
   optional"*).** At the setup's end one quiet line, ***+ Agregar una condición***; tapped, ***Condición*** with ***Quitar***
   (`@/ui/Campo`'s `accion`) and a box of up to 60 (`CONDICION_MAX`), its hint *Compra mínima de $80* grey, the keyboard up only on
@@ -876,11 +881,11 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
   and `null`, `''` and *Quitar* all save none (`termsArgs` sends `''`, which clears it: never left out). **Without one every word
   is as before** (`condicionesDe`' sixth argument defaults to none; `test/tarjetaCocina.test.ts` holds the old sentence); with one,
   ONE small grey line in the date's style on the card (`@/ui/TarjetaDeLealtad`' `condicion`), under her name on the scan panel —
-  HER card's (`CardRow.conditions`, none for a card started before it) — and on the poster (`.cond`), and one sentence after *Un
-  sello por visita, uno al día.* (`enOracion`, Itacate's copy held by `test/gemelos.test.ts`). Once open the setup is ***Editar tu
-  tarjeta***, the card's row renamed with `pencil-outline`, its chips' current value dashed (`@/ui/Fichas`' `actual`), ***Guardar
-  cambios***. ⚠️ **G12 plus one rule** (`0099`'s `servicio.card_terms_easier`): a version that only makes a card easier — the same
-  reward (capitals and end spaces ignored), no more stamps, no fewer days, the same condition or none — moves every card going
+  HER card's (`CardRow.conditions`, none for a card started before it) — and on the poster (`.cond`), and one sentence after how many
+  a day (`enOracion`, Itacate's copy held by `test/gemelos.test.ts`). Once open the setup is ***Editar tu tarjeta***, the card's row
+  renamed with `pencil-outline`, ***Guardar cambios***. ⚠️ **G12 plus one rule** (`0099`'s `servicio.card_terms_easier`, `0107`'s
+  since `10.9o-i`): a version that only makes a card easier — the same reward (capitals and end spaces ignored), no more stamps, no fewer a
+  day, no fewer days, never from the first where it was from the last, the same condition or none — moves every card going
   there the same day, and one at the new number wins its reward then. The line above *Guardar cambios* (`lineaDelCambio`) draws
   it only while `kitchen_card.cards` > 0 and the draft changes something, the draft against the CURRENT terms (`soloMasFacil`;
   the database compares each card with its own version); its toast `avisoAlGuardar`; no *Deshacer*. A save that changes what the
@@ -896,13 +901,20 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
   Today's lines read every five seconds **only while it is in front** (`useIsFocused`), a new one of the last two minutes said in a toast;
   then the scans waiting on the phone and the ones that went late and gave nothing.
 - ***Escanear a tu cliente*** (`(cocina)/escanear`, `@/ui/Escaner`): her QR (`WERA1:v:…`) or her six digits typed. With signal,
-  `card_of_code` → *Ana R. · 5 de 8 · 2 premios*, *Dar sello* / *Ya tiene su sello de hoy*, *Entregar premio* → *¿Cuál le das?*. ⚠️ **Her
+  `card_of_code` → *Ana R. · 5 de 8 · 2 premios*, *Dar sello* / *Ya tiene su sello de hoy*, *Entregar premio* → *¿Cuál le das?*. ⚠️ **One scan
+  gives one stamp, and nobody is asked how many** (the owner's ruling of 2026-12-12, night: *«cada sello es un scan»*; a − / + was built that
+  day and taken out before it merged). Where HER card takes several a day: *Hoy lleva 2 de 4*, and once this scan gave its own (`selloYaDado`)
+  *Dar sello* goes and the button reads *Escanear otra vez* while another fits (`cabeOtroSello`). ⚠️ **The limit is the one she started on,
+  never the kitchen's of today.** ⚠️ **Each scan has its own id** (`Escaneo.id`, `p_give`): sent twice it gives once, and the same code
+  scanned again within its minute is another stamp; a build that sends none gives one a day. ⚠️ **`p_stamps` is never sent** (`0107` could
+  give twelve at once). ⚠️ ***Dar sello* stays a tap**: the camera opens on the code still in front of it and would stamp by itself. Her own scan of *Sellar* is one a day always. ⚠️ **Her
   *Cobras: …* code names its reward** (a fifth part, `@/lib/codigo`, both apps) **and is given at once**. ⚠️ **Each call checked at the scan's
   moment**: by the database's clock within a minute of the scan, by the scan's own after (`momentoDeLaLlamada` — a phone whose clock is off
   does not miss). ⚠️ **One reward a scan** (`0085`): once given, *Entregar premio* goes. ⚠️ **One neighbour at a time** (`turno`).
 - ⚠️⚠️ **With no signal** whose code it is cannot be read: *Dar sello sin señal* — and a *Cobras* code's reward — go to her queue
   (`@/api/cola`'s kinds `sello` and `premio`, about no order: `reserva` is the scan's id) with the scan's moment; the same scan again is
-  *ya está guardado* and goes once — a reward is not handed over twice. ⚠️ **A scan is ANSWERED, not refused**: a landed answer that gave
+  *ya está guardado* and goes once — a reward is not handed over twice. Where the kitchen's card,
+  as the phone last read it, takes several a day, each scan is a send of its own (`escaneoId`' `varios`) and the database gives what fits. ⚠️ **A scan is ANSWERED, not refused**: a landed answer that gave
   nothing (`no_valido`, `ya_hoy`, and a queued reward's `ya_cobrado` — claimed elsewhere first) is drawn on *Sellar* for a day, with her name
   and the reason; a refusal keeps the database's code and words. ⚠️ **The card's `42501` has its own pattern** (`NO_ES_SU_COCINA_DE_TARJETA`):
   `NO_ES_DE_SU_COCINA` is read word for word by the handover's contract check and its falsifier.
@@ -919,6 +931,26 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
   screen before: tap it by coordinates. ⚠️ **A *Cobras* QR for the camera is a code for one coming minute**: once the camera is allowed it
   opens on arrival and reads at once, so time the arrival into the code's minute.
 
+## The wheels (`10.9o-ii`)
+
+His request of 2026-12-12 — *«un control más tradicional funcionará con día y hora»* — as the playable page he said yes to draws them
+(https://claude.ai/artifact/Kv8evieWUqSFyb48HULx3w). **Drawn here, with no native part**, so an update carries them.
+
+- **`@/ui/Rueda`**: `Ruedas` is the band and the titles, `Rueda` a column of five rows of 44. It reports while it turns (`onCambio`) and once
+  it is still (`onReposo`). ⚠️ **The parent's `indice` is the truth**: still on anything else, the wheel turns itself back — that is how an
+  hour that does not fit is refused, faint in its row and never a message. ⚠️ **`snapToOffsets`, never `snapToInterval`**: Android cuts the
+  interval to whole pixels, and by hour 23 the row rests off the band. ⚠️ **The hours go round** (`daLaVuelta`: the options three times
+  over, back to the middle time once still), so from 18 to 1 is seven rows and not seventeen. A tap on a row goes to it; a screen reader
+  gets one `adjustable`. ⚠️ **Less motion is read from `AccessibilityInfo`**, not Reanimated: `test/pestanas.test.ts` names the five files
+  that may import it.
+- **`@/ui/HojaRueda`** is the sheet: the question, the wheel, what it would say if she stopped now, *Listo*. The veil and the hardware back
+  close it unchanged. ⚠️ **The last child of its screen**, drawn over it, not a `Modal`. ⚠️ **The live sentence keeps its lines' room**
+  (`lineas`): the sheet grows upwards, and a line more would move the wheel under her finger. `@/ui/FilaDeRueda` is the row that opens one.
+- **The pickup window** (`@/ui/Horario`, `@/lib/ventana`, `test/ventana.test.ts`): *Desde* and *Hasta*, each a row; the sheet has day, hour and
+  minutes by quarters. Moving *Desde* keeps the window's length where it fits (`conDesde`). ⚠️ **Only for *Hasta* does the hour after 23
+  change the day** (`alGirarLaHora`): a bar that closes at one turns through midnight and *Mañana* comes by itself. Judged by the clock
+  again at *Listo*; *Listo* without turning changes nothing.
+
 ## Her numbers — *Tus números* (`10.9f`, and the card's since `10.9l`)
 
 The owner's rulings G24–G27 of 2026-11-17, as the family-shell page draws stage 4 (`cNumeros`, the tile's `41 platos`), on `0086`'s
@@ -933,7 +965,7 @@ and `CON_TARJETA`, from `supabase/tests/0091_her_numbers_with_the_card.sql`'s, b
   all (*14 de 16*, *88% · la anterior, 100%*, a bar; under it *2 al entregar un apartado · 12 en el mostrador*); rewards won (under it
   *Cobraron 1 esta semana · 1 por entregar*); cards going now against ONE PERIOD EARLIER (*hace una semana, 14*; *ayer a esta hora*,
   *hace un mes*) and *N están a un sello del premio*; new cards (her first stamp ever here); the middle gap between two stamps (*2 días*,
-  *la mitad tarda menos*); cards erased, under it her rule today in `10.9k`'s words (*Por pasar 2 semanas sin venir*, *Elegiste que nunca
+  *la mitad tarda menos*); cards erased, under it her rule today (`10.9o-ii`'s words: *Por pasar 2 semanas sin un sello nuevo*, or since the first; *Elegiste que nunca
   se borren*; nothing while `kitchen_card` is unread) and ***Cambiar cuándo se borran ›*** to `(cocina)/preparar-tarjeta`. The drawing's
   *NUEVA* marks were the proposal's, not the screen's. ⚠️ **Every figure is the database's** (`0091`): the floor of five on cards going,
   new cards (the period's neighbours, as `returning`) and the gaps' people — `null`, *Aparece desde cinco vecinos*; a gap before under it

@@ -123,11 +123,11 @@ echo "C15 how many a day misspelt in the terms — Guardar cambios finds no func
 run C15 red "set_card_terms answered 404" \
   '/^export interface TermsArgs {/,/^}/s/^  readonly p_per_day: number | null;/  readonly p_a_day: number | null;/'
 
-echo "C16 the give's own id misspelt — Dar sellos finds no function (10.9o)"
+echo "C16 the scan's own id misspelt — Dar sello finds no function (10.9o)"
 run C16 red "give_stamp answered 404" \
   '/^export interface StampArgs {/,/^}/s/^  readonly p_give: string | null;/  readonly p_dada: string | null;/'
 
-echo "C17 how many were given under another key — the screen never says three (10.9o)"
+echo "C17 whether a scan gave one under another key — the answer is not the app's (10.9o)"
 run C17 red "the answer carried no 'gave'" \
   '/^export interface CardRow {/,/^}/s/^  readonly given?: number;/  readonly gave?: number;/'
 

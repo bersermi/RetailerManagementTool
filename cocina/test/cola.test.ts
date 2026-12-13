@@ -450,7 +450,7 @@ describe('the wiring — what no node suite can run, held by its text', () => {
 // ----------------------------------------------------------------------------
 
 describe('⚠️ `10.9e-ii`: the card’s two kinds — a scan the phone could not send', () => {
-  const sello = (id: string, min = 0, codigo = '731904'): Nuevo => ({ tipo: 'sello', usuario: 'u1', cocina: 'k1', reserva: id, en: at(min), codigo, llave: 'L1', sellos: 1, dada: `D-${id}` });
+  const sello = (id: string, min = 0, codigo = '731904'): Nuevo => ({ tipo: 'sello', usuario: 'u1', cocina: 'k1', reserva: id, en: at(min), codigo, llave: 'L1', dada: `D-${id}` });
   const premio = (id: string, min = 0): Nuevo => ({
     tipo: 'premio',
     usuario: 'u1',
@@ -470,26 +470,24 @@ describe('⚠️ `10.9e-ii`: the card’s two kinds — a scan the phone could n
 
   it('each goes with the scan’s moment — `give_stamp` and `give_reward`’s own arguments', () => {
     const [s1, p1] = cola(sello('a', 2), premio('c', 3)).envios;
-    expect(llamadaDe(s1)).toEqual({ tipo: 'sello', args: { p_workspace_id: 'k1', p_code: '731904', p_key: 'L1', p_at: at(2).toISOString(), p_stamps: 1, p_give: 'D-a' } });
+    expect(llamadaDe(s1)).toEqual({ tipo: 'sello', args: { p_workspace_id: 'k1', p_code: '731904', p_key: 'L1', p_at: at(2).toISOString(), p_give: 'D-a' } });
     expect(llamadaDe(p1)).toEqual({
       tipo: 'premio',
       args: { p_workspace_id: 'k1', p_code: '731904', p_reward_id: 'R1', p_key: null, p_at: at(3).toISOString() },
     });
   });
 
-  it('⚠️ `10.9o`: several stamps in one give, with the id its try had; a send kept by a build from before it is one, with none', () => {
+  it('⚠️ `10.9o`: a stamp goes with its scan’s own id, read back after a restart; a send kept by a build from before it has none', () => {
     const leer = (envio: unknown) => {
       const store = memoria();
       store.setItem(COLA_KEY, JSON.stringify({ forma: COLA_FORMA, envios: [envio], rechazos: [] }));
       return leerCola(store).envios[0];
     };
-    const tres = cola({ ...sello('a'), sellos: 3, dada: 'D1' } as Nuevo).envios[0];
-    expect(llamadaDe(tres).args).toMatchObject({ p_stamps: 3, p_give: 'D1' });
-    expect(leer(tres)).toEqual(tres);
-    const { sellos: _s, dada: _d, ...vieja } = tres as unknown as Record<string, unknown>;
-    expect(llamadaDe(leer(vieja)).args).toMatchObject({ p_stamps: 1, p_give: null });
-    // Several with no id could be given twice: read as one.
-    expect(llamadaDe(leer({ ...vieja, sellos: 5 })).args).toMatchObject({ p_stamps: 1, p_give: null });
+    const uno = cola(sello('a')).envios[0];
+    expect(leer(uno)).toEqual(uno);
+    const { dada: _d, ...vieja } = uno as unknown as Record<string, unknown>;
+    expect(llamadaDe(leer(vieja)).args).toMatchObject({ p_give: null });
+    expect(llamadaDe(leer(vieja)).args).not.toHaveProperty('p_stamps');
   });
 
   it('about no order: never drawn over her reservations, counted apart on the counter’s line', () => {

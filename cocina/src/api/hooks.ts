@@ -1546,6 +1546,16 @@ export function useTarjeta(kitchenId: string | null, { activa = true, vivo = fal
   });
 }
 
+/** What *Activar* and *Guardar cambios* send: her card's terms, all of them (`10.9o`: how many a day — 0, no limit — and from which stamp). */
+interface Terminos {
+  readonly premio: string;
+  readonly sellos: number;
+  readonly dias: DiasSinVenir;
+  readonly alDia: number;
+  readonly desdePrimero: boolean;
+  readonly condicion: string | null;
+}
+
 /**
  * *Activar* and *Guardar* on the setup (`set_card_terms`) — the owner's. ⚠️ NOT DRAWN BEFORE IT LANDS:
  * the terms are what her neighbours start on, so the button waits and the database's answer is drawn.
@@ -1556,15 +1566,15 @@ export function useGuardarTerminos(kitchenId: string | null) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const mutation = useMutation({
-    mutationFn: (t: { premio: string; sellos: number; dias: DiasSinVenir; condicion: string | null }) =>
-      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion, null, null)),
+    mutationFn: (t: Terminos) =>
+      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion, t.alDia, t.desdePrimero)),
     onSuccess: (card) => {
       queries.setQueryData<KitchenCardRow>(tarjetaKey(userId, kitchenId), card);
       void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });
     },
   });
 
-  async function guardar(t: { premio: string; sellos: number; dias: DiasSinVenir; condicion: string | null }): Promise<string | null> {
+  async function guardar(t: Terminos): Promise<string | null> {
     if (kitchenId === null || mutation.isPending) return null;
     try {
       await mutation.mutateAsync(t);
@@ -1740,22 +1750,18 @@ export function useEscaneo(kitchenId: string | null) {
   const base = (e: Escaneo) => ({ usuario: userId as string, cocina: kitchenId as string, reserva: escaneoId(e), en: e.en });
 
   /**
-   * ⚠️ `10.9o`: THE GIVE'S OWN ID (`0107`), made at her first tap on a scan and kept until it lands or is queued — a tap again
-   * after a failure is the same give, so a stamp whose answer never arrived is not given twice.
+   * ⚠️ `10.9o` (the owner's ruling of 2026-12-12): ONE SCAN, ONE STAMP, with the scan's own id (`0107`) — a tap again after a
+   * failure is the same scan, so a stamp whose answer never arrived is not given twice. `varios`: the card takes several a
+   * day, so the same code scanned again is another stamp, and with no signal another send (`escaneoId`).
    */
-  const porDar = useRef<{ readonly id: string; readonly dada: string } | null>(null);
-  async function darSello(e: Escaneo, sellos: number): Promise<Respuesta> {
-    const id = escaneoId(e);
-    // ⚠️ This scan's stamps are already on this phone: they go from the queue, once — signal back or not.
+  async function darSello(e: Escaneo, varios: boolean): Promise<Respuesta> {
+    const id = escaneoId(e, varios);
+    // ⚠️ This scan's stamp is already on this phone: it goes from the queue, once — signal back or not.
     if (cola.envios.some((envio) => envio.usuario === userId && envio.reserva === id)) return { tipo: 'yaEnCola' };
-    if (porDar.current === null || porDar.current.id !== id) porDar.current = { id, dada: newId() };
-    const { dada } = porDar.current;
-    const respuesta = await llamar(
-      () => giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), sellos, dada)),
-      { id, hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key, sellos, dada }) },
-    );
-    if (respuesta.tipo === 'tarjeta' || respuesta.tipo === 'enCola') porDar.current = null;
-    return respuesta;
+    return llamar(() => giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), e.id)), {
+      id,
+      hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), reserva: id, codigo: e.code, llave: e.key, dada: e.id }),
+    });
   }
 
   return {

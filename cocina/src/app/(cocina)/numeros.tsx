@@ -68,7 +68,8 @@ export default function TusNumeros() {
   const usaTarjeta = conTarjeta(servicios.data);
   // Her rule for erasing stamps, said under *¿Cuántas tarjetas se borraron?* — read only while she uses the card.
   const tarjeta = useTarjeta(kitchenId, { activa: duena && usaTarjeta });
-  const diasSinVenir = tarjeta.data?.terms != null ? tarjeta.data.terms.expiry_days : undefined;
+  const terminos = tarjeta.data?.terms;
+  const regla = terminos == null ? undefined : { dias: terminos.expiry_days, desdePrimero: terminos.from_first };
   const { elegir, busy: quitando } = useElegirServicios(kitchenId);
   const { avisar } = useNota();
   const ahora = useAhora(60_000);
@@ -141,7 +142,7 @@ export default function TusNumeros() {
               {usaTarjeta && (
                 <>
                   <Seccion icono={ICONO_DE.tarjeta} titulo={ES.numeros.tarjeta} tono="tarjeta" />
-                  {tarjetaDe(hoy, periodo, diasSinVenir).map((r, i) => (
+                  {tarjetaDe(hoy, periodo, regla).map((r, i) => (
                     <Llega key={r.clave} i={7 + i}>
                       <Tarjeta respuesta={r} onCambiar={r.cambiar ? () => router.push('/preparar-tarjeta') : undefined} />
                     </Llega>

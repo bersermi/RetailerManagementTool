@@ -12,7 +12,6 @@ import {
   DIAS_AL_CERRAR,
   DIAS_MAX,
   DIAS_MIN,
-  DIAS_SIN_VENIR,
   GIVE_REWARD,
   GIVE_STAMP,
   KITCHEN_CARD,
@@ -21,7 +20,6 @@ import {
   RESULTADOS,
   SELLOS_MAX,
   SELLOS_MIN,
-  SELLOS_POR_VEZ_MAX,
   SET_CARD_TERMS,
   SIN_LIMITE,
   TARJETA_KEY,
@@ -36,6 +34,7 @@ import {
   tarjetaKey,
   termsArgs,
 } from '@/api/tarjeta';
+import { PLAZOS } from '@/lib/tarjeta';
 
 // ============================================================================
 // THE LOYALTY CARD, AS WERA COCINA ASKS FOR IT. Plan task `10.9e-i`, on `0085`.
@@ -96,7 +95,7 @@ describe('the names and their arguments, held to `0085` (and `0089`, `0099`, `01
     [
       GIVE_STAMP,
       /give_stamp\( p_workspace_id uuid, p_code text, p_key uuid default null, p_at timestamptz default null, p_stamps integer default 1, p_give uuid default null \) returns jsonb/,
-      Object.keys(stampArgs('k', '123456', null, null, 1, null)),
+      Object.keys(stampArgs('k', '123456', null, null, null)),
     ],
     [
       GIVE_REWARD,
@@ -111,7 +110,8 @@ describe('the names and their arguments, held to `0085` (and `0089`, `0099`, `01
       expect(file.startsWith(DEFINIDA_EN[name] ?? '0085_'), file).toBe(true);
       expect(body).toMatch(signature);
       const declared = [...body.slice(0, body.indexOf(') returns')).matchAll(/\b(p_[a-z_]+) /g)].map((m) => m[1]);
-      expect(args).toEqual(declared);
+      // ⚠️ `10.9o`: how many stamps is never sent — a stamp is a scan (the owner, 2026-12-12); the database's default is one.
+      expect(args).toEqual(name === GIVE_STAMP ? declared.filter((a) => a !== 'p_stamps') : declared);
     });
   }
 });
@@ -151,7 +151,7 @@ describe('the bounds and the results, held to `0085`', () => {
     expect(PREMIO_MAX).toBe(60);
     expect([SELLOS_MIN, SELLOS_MAX]).toEqual([4, 12]);
     expect([DIAS_MIN, DIAS_MAX]).toEqual([14, 365]);
-    expect([...DIAS_SIN_VENIR]).toEqual([0, 14, 30, 60, 90]);
+    expect([...PLAZOS]).toEqual([0, 14, 21, 30, 60, 90, 120, 150, 180, 365]);
     const terms = ultimaQueDefine(SET_CARD_TERMS).body;
     expect(terms).toContain('char_length(v_reward) not between 1 and 60');
     expect(terms).toContain('p_stamps not between 4 and 12');
@@ -160,7 +160,7 @@ describe('the bounds and the results, held to `0085`', () => {
   });
 
   it('the app takes the days the database takes: 0, every chip, 14 to 365 whole — never 13, 366, a fraction or a sign (`10.9k`)', () => {
-    for (const d of [0, ...DIAS_SIN_VENIR, 14, 15, 21, 45, 120, 365]) expect(diasValidos(d), String(d)).toBe(true);
+    for (const d of [...PLAZOS, 15, 45]) expect(diasValidos(d), String(d)).toBe(true);
     for (const d of [1, 7, 13, 366, 999, -14, 20.5, Number.NaN]) expect(diasValidos(d), String(d)).toBe(false);
     expect(termsArgs('k', 'Un taco', 8, 21, null, 4, true)).toEqual({
       p_workspace_id: 'k',
@@ -173,18 +173,16 @@ describe('the bounds and the results, held to `0085`', () => {
     });
   });
 
-  it('several stamps a day (`10.9o`, the owner’s rulings of 2026-12-12): 1 to 12 or no limit, up to 12 in one give, each give once', () => {
-    expect([AL_DIA_MAX, SIN_LIMITE, SELLOS_POR_VEZ_MAX]).toEqual([12, 0, 12]);
+  it('several stamps a day (`10.9o`, the owner’s rulings of 2026-12-12): 1 to 12 or no limit, one a scan, each scan once', () => {
+    expect([AL_DIA_MAX, SIN_LIMITE]).toEqual([12, 0]);
     const terms = ultimaQueDefine(SET_CARD_TERMS).body;
     expect(terms).toContain(`p_per_day not between ${SIN_LIMITE} and ${AL_DIA_MAX}`);
-    const give = ultimaQueDefine(GIVE_STAMP).body;
-    expect(give).toContain(`p_stamps not between 1 and ${SELLOS_POR_VEZ_MAX}`);
-    expect(stampArgs('k', '123456', 'llave', '2026-12-12T18:00:00Z', 3, 'dada')).toEqual({
+    // ⚠️ How many is never sent (the owner's ruling of 2026-12-12): the database's own default is one.
+    expect(stampArgs('k', '123456', 'llave', '2026-12-12T18:00:00Z', 'dada')).toEqual({
       p_workspace_id: 'k',
       p_code: '123456',
       p_key: 'llave',
       p_at: '2026-12-12T18:00:00Z',
-      p_stamps: 3,
       p_give: 'dada',
     });
   });

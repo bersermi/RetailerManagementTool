@@ -11,14 +11,16 @@
 // ============================================================================
 
 /**
- * ⚠️ `10.9k`: HOW LONG HER STAMPS WAIT, AS THE CHIPS SAY IT (the owner's rulings of 2026-11-19) — 14, 60 and 90
- * days are *2 semanas*, *2 meses* and *3 meses*, 30 is *un mes* (one, so *pasa*), any other number its days.
+ * ⚠️ `10.9k`: HOW LONG HER STAMPS WAIT, AS THE WHEEL SAYS IT (the owner's rulings of 2026-11-19 and, since `10.9o`,
+ * 2026-12-12) — whole months of 30 days, else whole weeks up to twelve, else days; 30 is *un mes* and 365 *un año* (one,
+ * so *pasa*).
  * Itacate's copy is held to this one by its `test/gemelos.test.ts`.
  */
 function siPasan(dias: number): { readonly pasa: string; readonly cuanto: string } {
   if (dias === 30) return { pasa: 'pasa', cuanto: 'un mes' };
-  const cuanto = dias === 14 ? '2 semanas' : dias === 60 ? '2 meses' : dias === 90 ? '3 meses' : `${dias} días`;
-  return { pasa: 'pasan', cuanto };
+  if (dias === 365) return { pasa: 'pasa', cuanto: 'un año' };
+  if (dias % 30 === 0) return { pasa: 'pasan', cuanto: `${dias / 30} meses` };
+  return { pasa: 'pasan', cuanto: dias % 7 === 0 && dias <= 84 ? `${dias / 7} semanas` : `${dias} días` };
 }
 
 export const ES = {
@@ -494,8 +496,13 @@ export const ES = {
     asiLaVeran: 'Así la verán en Wera',
     desde: 'Desde',
     hasta: 'Hasta',
-    /** The steppers' two buttons, for a screen reader: `Desde: más temprano`. */
-    mover: (cual: string, mas: boolean) => `${cual}: ${mas ? 'más tarde' : 'más temprano'}`,
+    /** `10.9o`: each row's sheet, its three wheels, and what they say as they turn. */
+    desdeQueHora: '¿Desde qué hora?',
+    hastaQueHora: '¿Hasta qué hora?',
+    dia: 'Día',
+    hora: 'Hora',
+    minutos: 'Minutos',
+    puedenPasar: 'Pueden pasar',
     publicar: 'Publicar',
     /** The bar above the number pads on an iPhone. */
     listo: 'Listo',
@@ -1571,7 +1578,7 @@ export const ES = {
     /** A middle gap from a period before under the floor: *menos de cinco* would read as days. */
     conMenosDeCinco: 'con menos de cinco vecinos',
     /** Under *¿Cuántas tarjetas se borraron?*: her rule today, in `10.9k`'s words (*2 semanas*, *1 mes*, *21 días*). */
-    porPasar: (cuanto: string) => `Por pasar ${cuanto} sin venir`,
+    porPasar: (cuanto: string, desdePrimero: boolean) => (desdePrimero ? `Por pasar ${cuanto} desde su primer sello` : `Por pasar ${cuanto} sin un sello nuevo`),
     nuncaSeBorran: 'Elegiste que nunca se borren',
     cambiarCuando: 'Cambiar cuándo se borran',
     sinNombresConSellos: 'Cuentas de tus entregas y tus sellos, sin nombres.',
@@ -1749,10 +1756,10 @@ export const ES = {
     nombre: 'Tarjeta de lealtad',
     cuenta: (n: number, de: number) => `${n} de ${de}`,
     igual: (de: number, premio: string) => `${de} sellos = ${premio}`,
-    /** `10.9k`: *2 semanas*, *un mes*, *21 días* — as she chose them. */
-    venceSiNoVienen: (dias: number) => {
+    /** `10.9k`: *2 semanas*, *un mes*, *20 días* — as she chose them; `10.9o`: from the last stamp, or the first. */
+    vence: (dias: number, desdePrimero: boolean) => {
       const p = siPasan(dias);
-      return `Los sellos se borran si ${p.pasa} ${p.cuanto} sin venir`;
+      return desdePrimero ? `Hay ${p.cuanto} para completarla desde el primer sello` : `Los sellos se borran si ${p.pasa} ${p.cuanto} sin uno nuevo`;
     },
     kpi: {
       tarjetas: (n: number) => (n === 1 ? 'tarjeta activa' : 'tarjetas activas'),
@@ -1806,27 +1813,55 @@ export const ES = {
     premio: '¿Qué les das al completarla?',
     premioEjemplo: 'Una comida corrida',
     cuenta: (n: number, de: number) => `${n} de ${de}`,
-    sellos: '¿Cuántos sellos?',
-    dias: '¿Cuándo se borran sus sellos si no vuelve?',
     /**
-     * ⚠️ `10.9k` (the owner's rulings of 2026-11-19): the chips by their days — a month is 30 days — and *Otro…*,
-     * which opens a box she types in and reads *21 días* once chosen.
+     * ⚠️ `10.9o` (the owner's rulings of 2026-12-12): THREE ROWS, each opening a wheel — how many stamps, how many a
+     * neighbour may be given in a day, and when hers are erased, counted from her last one or her first.
      */
-    fichas: { 0: 'Nunca', 14: '2 semanas', 30: '1 mes', 60: '2 meses', 90: '3 meses' } as Readonly<Record<number, string>>,
-    otro: 'Otro…',
-    diasN: (n: number) => `${n} días`,
-    /** `10.9k`: *Otro…*'s sheet — typed, never clicked through (his words: *"type the number instead of using endless clicks"*). */
+    sellos: '¿Cuántos sellos?',
+    sellosN: (n: number) => `${n} sellos`,
+    alDia: '¿Cuántos puede juntar al día?',
+    alDiaN: (n: number) => (n === 0 ? 'Sin límite' : n === 1 ? '1 al día' : `Hasta ${n} al día`),
+    dias: '¿Cuándo se borran sus sellos?',
+    /** The row before she chose. */
+    elige: 'Elige',
+    desdeCuando: 'Desde cuándo se cuenta',
+    desdeUltimo: 'Desde su último sello',
+    desdePrimero: 'Desde su primer sello',
+    delUltimo: 'desde el último',
+    delPrimero: 'desde el primero',
+    /** `10.9k`: her days in the row and on the wheel — a month is 30 days. */
+    plazo: (dias: number) => (dias === 0 ? 'Nunca' : dias === 30 ? '1 mes' : dias === 365 ? '1 año' : siPasan(dias).cuanto),
+    /** Under each wheel, what the choice does — the approved page's lines. */
+    rueda: {
+      junta: (n: number) => ({ antes: 'Junta ', cuanto: `${n} sellos`, despues: '' }),
+      yTeDan: (premio: string) => ` y te dan ${premio}.`,
+      /** How many days it takes at least, at her limit a day. */
+      tarda: (dias: number, alDia: number) =>
+        dias === 1
+          ? alDia === 0
+            ? 'Sin límite al día, puede completarla en un solo día.'
+            : 'Con tu límite, puede completarla en un solo día.'
+          : `Con tu límite de ${alDia === 1 ? 'uno' : alDia} al día, tarda al menos ${dias} días.`,
+      completa: (sellos: number, dias: number) =>
+        dias === 1 ? `Puede completar sus ${sellos} sellos en un solo día.` : `Para completar sus ${sellos} sellos tiene que venir al menos ${dias} días.`,
+      nunca: 'Sus sellos no se borran.',
+      escribir: 'Escribir los días',
+    },
+    /** `10.9k`: the days typed, never clicked through (his words: *"type the number instead of using endless clicks"*). */
     hojaDias: {
-      titulo: '¿Cuántos días sin venir?',
+      titulo: '¿Cuántos días?',
       unidad: 'días',
       menos: 'Un día menos',
       mas: 'Un día más',
-      /** The live line: *Se borran si pasan* **21 días** *sin venir.* — the days drawn bold. */
-      vivo: (dias: number) => {
+      /** The live line: *Se borran si pasan* **3 semanas** *sin un sello nuevo.* — how long, drawn bold. */
+      vivo: (dias: number, desdePrimero: boolean) => {
         const p = siPasan(dias);
-        return { antes: `Se borran si ${p.pasa} `, cuanto: p.cuanto, despues: ' sin venir.' };
+        return desdePrimero
+          ? { antes: 'Tiene ', cuanto: p.cuanto, despues: ' para completarla desde su primer sello.' }
+          : { antes: `Se borran si ${p.pasa} `, cuanto: p.cuanto, despues: ' sin un sello nuevo.' };
       },
-      ejemplo: (dia: string) => `Si su último sello fuera hoy, se borrarían el ${dia}.`,
+      ejemplo: (dia: string, desdePrimero: boolean) =>
+        desdePrimero ? `Si empezara hoy, tendría hasta el ${dia}.` : `Si su último sello fuera hoy, se borrarían el ${dia}.`,
       rango: (min: number, max: number) => `Elige de ${min} a ${max} días.`,
       listo: 'Listo',
       cerrar: 'Cerrar',
@@ -1866,22 +1901,21 @@ export const ES = {
       hastaCompletarla: (sellos: number, premio: string) =>
         `hasta completarla: ${sellos} sellos y ${premio}. Lo nuevo es para las tarjetas nuevas.`,
     },
-    /** What a screen reader says of the chip her card has now, drawn dashed while she chose another (`10.9m`). */
-    actual: 'el que tiene ahora',
     abierta: 'Tu tarjeta está abierta otra vez',
-    /** What a screen reader says of a hint chip. */
-    sugerido: 'sugerido',
   },
 
   /** `10.9e-ii` (G12, G41): the card's conditions, naming the kitchen as the one who promises. */
   condiciones: {
     junta: (de: number, cocina: string, premio: string) => `Junta ${de} sellos en ${cocina} y te dan ${premio}.`,
-    uno: 'Un sello por visita, uno al día.',
-    /** `10.9k`: *2 semanas*, *un mes*, *21 días* — as she chose them. */
+    /** `10.9o`: how many she may be given in a day — one, the sentence of every card before it; 0 is no limit. */
+    alDia: (n: number) => (n === 1 ? 'Un sello por visita, uno al día.' : n === 0 ? 'Sin límite de sellos al día.' : `Hasta ${n} sellos al día.`),
+    /** `10.9k`: *2 semanas*, *un mes*, *20 días* — as she chose them. */
     seBorran: (dias: number) => {
       const p = siPasan(dias);
-      return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin que vengas.`;
+      return `Tus sellos se borran si ${p.pasa} ${p.cuanto} sin un sello nuevo.`;
     },
+    /** `10.9o`: her days counted from her first stamp, not her last (the owner's ruling of 2026-12-12). */
+    desdeElPrimero: (dias: number) => `Tienes ${siPasan(dias).cuanto} para completarla desde tu primer sello.`,
     noSeBorran: 'Tus sellos no se borran.',
     /** `10.5b-vi-a`: G12's 30 days, until then only in the aviso (`0085`: cards and unclaimed rewards go 30 days after it closes, and with the kitchen at once). */
     cierre: 'Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app.',
@@ -1950,12 +1984,16 @@ export const ES = {
       premios === 0 ? `${n} de ${de}` : `${n} de ${de} · ${premios === 1 ? '1 premio' : `${premios} premios`}`,
     sinTarjeta: 'Todavía no tiene tu tarjeta: con este sello la empieza',
     darSello: 'Dar sello',
-    yaTiene: 'Ya tiene su sello de hoy',
+    yaTiene: (n: number) => (n === 1 ? 'Ya tiene su sello de hoy' : `Ya tiene sus ${n} sellos de hoy`),
+    /** `10.9o`: where her card takes several a day — how many she has today; each scan gives one. */
+    hoyLleva: (n: number, de: number | null) => (de === null ? `Hoy lleva ${n}, sin límite` : `Hoy lleva ${n} de ${de}`),
     entregarPremio: 'Entregar premio',
     cualLeDas: '¿Cuál le das?',
     ganadoEl: (dia: string) => `Ganado el ${dia}`,
     listo: 'Listo',
     otroCliente: 'Escanear a otro cliente',
+    /** `10.9o`: this scan gave its stamp and another still fits today — the same neighbour, or the next. */
+    otraVez: 'Escanear otra vez',
     /** With no signal: nothing can be read about her, so the stamp waits on the phone. */
     sinSenal: {
       titulo: 'Sin señal',
@@ -1964,7 +2002,7 @@ export const ES = {
       guardado: 'Guardado en este teléfono. Se envía solo cuando vuelva la señal.',
       premioGuardado: 'Su premio se guardó en este teléfono y se envía solo cuando vuelva la señal. Entrégaselo.',
       /** The same scan again, still on the phone: it goes once. */
-      yaGuardado: 'Ese sello ya está guardado en este teléfono. Se envía una sola vez.',
+      yaGuardado: 'Lo de ese código ya está guardado en este teléfono. Se envía una sola vez.',
       premioYaGuardado: 'Ese premio ya está guardado en este teléfono. No lo entregues otra vez.',
     },
     /** This scan gave a reward (one a scan, `0085`). */
@@ -1974,7 +2012,7 @@ export const ES = {
       primer: (nombre: string, de: number) => `Primer sello de ${nombre} aquí · 1 de ${de}`,
       sello: (nombre: string, n: number, de: number) => `Sello para ${nombre} · ${n} de ${de}`,
       gano: (nombre: string, premio: string) => `${nombre} completó su tarjeta: ganó ${premio}`,
-      yaHoy: (nombre: string) => `${nombre} ya tiene su sello de hoy`,
+      yaHoy: (nombre: string, n: number) => (n === 1 ? `${nombre} ya tiene su sello de hoy` : `${nombre} ya tiene sus ${n} sellos de hoy`),
       cerrada: 'Tu tarjeta está cerrada y no tiene una en curso aquí.',
       propia: 'Trabaja en tu cocina: aquí no junta sellos.',
       noValido: 'Ese código ya no sirve. Pídele que lo enseñe otra vez.',
@@ -2027,6 +2065,14 @@ export const ES = {
     /** `10.9e-ii`: *18 de diciembre* — a card's last day, a reward's — `Date.getMonth()`'s order. */
     meses: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
     delMes: (dia: number, mes: string) => `${dia} de ${mes}`,
+    /** `10.9o`: a day of another year — *11 de enero de 2027*. */
+    delAnio: (diaDelMes: string, anio: number) => `${diaDelMes} de ${anio}`,
+  },
+
+  /** `10.9o`: the sheet a wheel opens in (`@/ui/HojaRueda`). */
+  rueda: {
+    listo: 'Listo',
+    cerrar: 'Cerrar sin cambiar',
   },
 
   /** Her trade, changed or given from her kitchen's screen — a door of its own since `10.4h`. */

@@ -2,22 +2,31 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   AHEAD_MS,
+  CUARTOS,
+  HORAS,
   LONGEST_MS,
   STEP_MINUTES,
-  canMoveEnd,
-  canMoveStart,
+  alGirarLaHora,
+  cabeElCuarto,
+  cabeLaHora,
   checkVentana,
   clockOf,
+  conDesde,
+  conHasta,
   dayOf,
   daysFrom,
+  diasEntre,
   firstVentana,
+  limitesDe,
   momentOf,
-  moveEnd,
-  moveStart,
+  momentoDe,
+  posicionDe,
   quarterAfter,
   quarterOf,
   repeatVentana,
   slotOf,
+  ventanaDeHoy,
+  type Extremo,
   type Ventana,
 } from '@/lib/ventana';
 
@@ -74,68 +83,134 @@ describe('quarters of an hour, in the kitchen’s time', () => {
   });
 });
 
-describe('moving Desde', () => {
+describe('turning Desde', () => {
   it('moves Hasta with it: the window keeps its length', () => {
     const now = at(2026, 10, 31, 16, 40);
-    const v = moveStart(firstVentana(now), 1, now);
+    const v = conDesde(firstVentana(now), at(2026, 10, 31, 17), now);
     expect(span(v)).toEqual(['17:00', '18:00']);
-    expect(span(moveStart(v, -1, now))).toEqual(['16:45', '17:45']);
+    expect(span(conDesde(v, at(2026, 10, 31, 20, 30), now))).toEqual(['20:30', '21:30']);
   });
 
   it('goes back as far as the quarter now is in — a window already open — and no further', () => {
     const now = at(2026, 10, 31, 16, 40);
-    const open = moveStart(firstVentana(now), -1, now);
-    expect(span(open)).toEqual(['16:30', '17:30']);
-    expect(canMoveStart(open, -1, now)).toBe(false);
-    expect(moveStart(open, -1, now)).toBe(open);
+    expect(span(conDesde(firstVentana(now), at(2026, 10, 31, 9), now))).toEqual(['16:30', '17:30']);
   });
 
   it('goes forward until the last quarter within a day, and no further', () => {
     const now = at(2026, 10, 31, 16, 40);
-    let v = firstVentana(now);
-    for (let i = 0; i < 200; i += 1) v = moveStart(v, 1, now);
+    const v = conDesde(firstVentana(now), at(2026, 11, 1, 23, 45), now);
     expect(v.start).toEqual(at(2026, 11, 1, 16, 30));
     expect(v.start.getTime()).toBeLessThanOrEqual(now.getTime() + AHEAD_MS);
-    expect(canMoveStart(v, 1, now)).toBe(false);
     expect(checkVentana(v, now)).toBeNull();
   });
 
-  it('a window left behind by time passing jumps to now on +, so she is never stuck', () => {
-    const opened = at(2026, 10, 31, 16, 40);
-    const stale = firstVentana(opened);
+  it('a window that ended while the form stood open comes back to now with its length; one still open is hers, untouched', () => {
+    const stale = firstVentana(at(2026, 10, 31, 16, 40));
     const later = at(2026, 10, 31, 18, 50);
     expect(checkVentana(stale, later)).toBe('ended');
-    expect(canMoveStart(stale, -1, later)).toBe(false);
-    const fresh = moveStart(stale, 1, later);
+    const fresh = ventanaDeHoy(stale, later);
     expect(span(fresh)).toEqual(['18:45', '19:45']);
     expect(checkVentana(fresh, later)).toBeNull();
+    expect(ventanaDeHoy(stale, at(2026, 10, 31, 17, 20))).toBe(stale);
   });
 });
 
-describe('moving Hasta', () => {
-  it('stops a quarter after Desde', () => {
+describe('turning Hasta', () => {
+  it('stops a quarter after Desde, and twelve hours after it — the database’s longest window', () => {
     const now = at(2026, 10, 31, 16, 40);
-    let v = firstVentana(now);
-    for (let i = 0; i < 10; i += 1) v = moveEnd(v, -1, now);
-    expect(span(v)).toEqual(['16:45', '17:00']);
-    expect(canMoveEnd(v, -1, now)).toBe(false);
-  });
-
-  it('stops twelve hours after Desde — the database’s longest window', () => {
-    const now = at(2026, 10, 31, 16, 40);
-    let v = firstVentana(now);
-    for (let i = 0; i < 100; i += 1) v = moveEnd(v, 1, now);
-    expect(v.end.getTime() - v.start.getTime()).toBe(LONGEST_MS);
-    expect(v.end).toEqual(at(2026, 11, 1, 4, 45));
-    expect(canMoveEnd(v, 1, now)).toBe(false);
-    expect(checkVentana(v, now)).toBeNull();
+    const v = firstVentana(now);
+    expect(span(conHasta(v, at(2026, 10, 31, 9), now))).toEqual(['16:45', '17:00']);
+    const largo = conHasta(v, at(2026, 11, 1, 16), now);
+    expect(largo.end.getTime() - largo.start.getTime()).toBe(LONGEST_MS);
+    expect(largo.end).toEqual(at(2026, 11, 1, 4, 45));
+    expect(checkVentana(largo, now)).toBeNull();
   });
 
   it('never ends at or before now, even when Desde was left in the past', () => {
     const now = at(2026, 10, 31, 16, 40);
-    const open: Ventana = { start: at(2026, 10, 31, 16, 30), end: at(2026, 10, 31, 16, 45) };
-    expect(canMoveEnd(open, -1, now)).toBe(false);
-    expect(moveEnd(open, -1, now)).toBe(open);
+    const open: Ventana = { start: at(2026, 10, 31, 15), end: at(2026, 10, 31, 17, 45) };
+    expect(span(conHasta(open, at(2026, 10, 31, 15, 30), now))).toEqual(['15:00', '16:45']);
+  });
+});
+
+describe('the three wheels — Día · Hora · Minutos (`10.9o`)', () => {
+  const now = () => at(2026, 10, 31, 16, 40);
+  const ruedas = (cual: Extremo, v: Ventana, hoy: Date) => {
+    const limites = limitesDe(cual, v, hoy);
+    return { limites, dias: diasEntre(limites) };
+  };
+
+  it('the hours of a day and its quarters; today and tomorrow for the start, and for the end the days it can fall on', () => {
+    expect(HORAS).toHaveLength(24);
+    expect([...CUARTOS]).toEqual([0, 15, 30, 45]);
+    const v = firstVentana(now());
+    expect(ruedas('desde', v, now()).dias.map((d) => dayOf(d, now()))).toEqual(['Hoy', 'Mañana']);
+    expect(ruedas('hasta', v, now()).dias.map((d) => dayOf(d, now()))).toEqual(['Hoy', 'Mañana']);
+    // A window in the morning ends the same day: one day on the wheel.
+    const temprano = at(2026, 10, 31, 8, 5);
+    expect(ruedas('hasta', firstVentana(temprano), temprano).dias.map((d) => dayOf(d, temprano))).toEqual(['Hoy']);
+  });
+
+  it('a moment stands on the wheels and comes back from them', () => {
+    const { dias } = ruedas('desde', firstVentana(now()), now());
+    const p = posicionDe(at(2026, 11, 1, 9, 15), dias);
+    expect(p).toEqual({ dia: 1, hora: 9, cuarto: 1 });
+    expect(momentoDe(p, dias)).toEqual(at(2026, 11, 1, 9, 15));
+  });
+
+  it('⚠️ for the end, the 1 after the 20 is tomorrow’s — and turned back to 23 it is today’s again', () => {
+    const v: Ventana = { start: at(2026, 10, 31, 20), end: at(2026, 10, 31, 21) };
+    const { limites, dias } = ruedas('hasta', v, now());
+    const una = alGirarLaHora('hasta', { ...posicionDe(v.end, dias), hora: 1 }, dias, limites);
+    expect(una).toEqual({ dia: 1, hora: 1, cuarto: 0 });
+    expect(slotOf(conHasta(v, momentoDe(una, dias), now()), now())).toBe('Hoy · 20:00 a mañana 1:00');
+    expect(alGirarLaHora('hasta', { ...una, hora: 23 }, dias, limites)).toEqual({ dia: 0, hora: 23, cuarto: 0 });
+  });
+
+  it('an hour no day takes leaves the wheels where they are, and the window at the nearest that fits', () => {
+    const v: Ventana = { start: at(2026, 10, 31, 20), end: at(2026, 10, 31, 21) };
+    const { limites, dias } = ruedas('hasta', v, now());
+    const doce = { ...posicionDe(v.end, dias), hora: 12 };
+    expect(alGirarLaHora('hasta', doce, dias, limites)).toBe(doce);
+    expect(span(conHasta(v, momentoDe(doce, dias), now()))).toEqual(['20:00', '20:15']);
+  });
+
+  it('the start’s day is hers to say: an hour already past today is not taken for tomorrow’s', () => {
+    const v = firstVentana(now());
+    const { limites, dias } = ruedas('desde', v, now());
+    const nueve = { ...posicionDe(v.start, dias), hora: 9 };
+    expect(alGirarLaHora('desde', nueve, dias, limites)).toBe(nueve);
+    expect(cabeLaHora('desde', nueve, 9, dias, limites)).toBe(false);
+    expect(cabeLaHora('desde', { ...nueve, dia: 1 }, 9, dias, limites)).toBe(true);
+  });
+
+  it('what does not fit is faint: the quarters before now in this hour, and the end’s past twelve hours', () => {
+    const v = firstVentana(now());
+    const inicio = ruedas('desde', v, now());
+    const p = posicionDe(v.start, inicio.dias); // 16:45 today
+    expect(CUARTOS.map((_, i) => cabeElCuarto('desde', p, i, inicio.dias, inicio.limites))).toEqual([false, false, true, true]);
+    const fin = ruedas('hasta', v, now());
+    const q = posicionDe(v.end, fin.dias);
+    expect(HORAS.filter((h) => cabeLaHora('hasta', q, h, fin.dias, fin.limites))).toEqual([0, 1, 2, 3, 4, 17, 18, 19, 20, 21, 22, 23]);
+  });
+
+  it('⚠️ wherever the wheels stop, at any hour of the day, *Listo* leaves a window the database takes', () => {
+    for (let h = 0; h < 24; h += 1) {
+      const hoy = at(2026, 10, 31, h, 50);
+      const v = firstVentana(hoy);
+      for (const cual of ['desde', 'hasta'] as const) {
+        const { limites, dias } = ruedas(cual, v, hoy);
+        for (let dia = 0; dia < dias.length; dia += 1) {
+          for (const hora of HORAS) {
+            for (let cuarto = 0; cuarto < CUARTOS.length; cuarto += 1) {
+              const m = momentoDe(alGirarLaHora(cual, { dia, hora, cuarto }, dias, limites), dias);
+              const queda = cual === 'desde' ? conDesde(v, m, hoy) : conHasta(v, m, hoy);
+              if (checkVentana(queda, hoy) !== null) throw new Error(`${cual} ${h}: ${m.toISOString()}`);
+            }
+          }
+        }
+      }
+    }
   });
 });
 

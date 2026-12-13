@@ -12,10 +12,13 @@ import { codigoEn, secretoDe, textoDelQR } from '@/lib/codigo';
 import { guardarLlave, leerLlave, LLAVES_KEY } from '@/lib/llave';
 import { MARGEN_QR, matrizQR } from '@/lib/qr';
 import {
+  AL_DIA,
+  PLAZOS,
   SELLOS,
   avisoAlEliminar,
   avisoAlGuardar,
   borradorDe,
+  cabeOtroSello,
   cambiaAlgo,
   cambiaElCartel,
   cambiaEn,
@@ -30,6 +33,7 @@ import {
   momentoDeLaLlamada,
   dio,
   diasDeTexto,
+  diasParaCompletar,
   diasQueCaben,
   direccionCorta,
   diaDeTexto,
@@ -37,19 +41,20 @@ import {
   empujarDias,
   enOracion,
   enVivoDe,
-  esOtro,
   escaneoDe,
   escaneoId,
-  fichaDeDias,
   lineaDe,
   lineaDelCambio,
   marcarCartel,
+  plazosCon,
   premiosDe,
   previaDe,
   resultadoDe,
   resumenDe,
   revisarBorrador,
   seLee,
+  selloDado,
+  sellosDeHoy,
   soloDigitos,
   soloMasFacil,
   tarjetaErrorMessage,
@@ -57,6 +62,7 @@ import {
   tarjetaViva,
   tecleadoDe,
   textoDeDias,
+  variosAlDia,
 } from '@/lib/tarjeta';
 import type { DeviceStore } from '@/lib/store';
 import { ES } from '@/strings';
@@ -88,6 +94,9 @@ afterAll(() => {
 const AHORA = new Date('2026-11-19T23:00:00Z'); // 17:00 in Mexico City
 const TERMS = { reward: 'Una comida corrida', stamps: 8, expiry_days: 30, conditions: null, per_day: 1, from_first: false, since: '2026-11-19T18:00:00Z' };
 
+/** A draft's two choices of `10.9o` where every card before it was: one a day, from the last stamp. */
+const UNA = { alDia: 1, desdePrimero: false } as const;
+
 function card(over: Partial<KitchenCardRow> = {}): KitchenCardRow {
   return { terms: TERMS, open: true, closed_at: null, kept_until: null, cards: 23, stamps_today: 6, rewards_to_give: 0, today: [], ...over };
 }
@@ -104,30 +113,30 @@ const COCINA = '11111111-2222-4333-8444-555555555555';
 describe('the setup — on one screen, nothing pre-chosen (G34)', () => {
   it('4 to 12 stamps; a first setup is empty, a change starts from the terms the card has', () => {
     expect(SELLOS).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(borradorDe(null)).toEqual({ premio: '', sellos: null, dias: null, condicion: null });
-    expect(borradorDe(TERMS)).toEqual({ premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null });
+    expect(borradorDe(null)).toEqual({ ...UNA, premio: '', sellos: null, dias: null, condicion: null });
+    expect(borradorDe(TERMS)).toEqual({ ...UNA, premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: null });
     // *Nunca* is the database's null, the phone's 0.
     expect(borradorDe({ ...TERMS, expiry_days: null }).dias).toBe(0);
   });
 
   it('asks what is missing in the order the screen asks it — the page’s three sentences', () => {
-    expect(revisarBorrador({ premio: '  ', sellos: 8, dias: 0, condicion: null })).toBe('Escribe qué les das al completarla.');
-    expect(revisarBorrador({ premio: 'x'.repeat(61), sellos: 8, dias: 0, condicion: null })).toBe('Escribe qué les das al completarla.');
-    expect(revisarBorrador({ premio: 'Un café', sellos: null, dias: 0, condicion: null })).toBe('Elige cuántos sellos.');
-    expect(revisarBorrador({ premio: 'Un café', sellos: 13, dias: 0, condicion: null })).toBe('Elige cuántos sellos.');
-    expect(revisarBorrador({ premio: 'Un café', sellos: 6, dias: null, condicion: null })).toBe('Elige cuándo se borran sus sellos.');
-    expect(revisarBorrador({ premio: 'Un café', sellos: 6, dias: 0, condicion: null })).toBeNull();
+    expect(revisarBorrador({ ...UNA, premio: '  ', sellos: 8, dias: 0, condicion: null })).toBe('Escribe qué les das al completarla.');
+    expect(revisarBorrador({ ...UNA, premio: 'x'.repeat(61), sellos: 8, dias: 0, condicion: null })).toBe('Escribe qué les das al completarla.');
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: null, dias: 0, condicion: null })).toBe('Elige cuántos sellos.');
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 13, dias: 0, condicion: null })).toBe('Elige cuántos sellos.');
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 6, dias: null, condicion: null })).toBe('Elige cuándo se borran sus sellos.');
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 6, dias: 0, condicion: null })).toBeNull();
   });
 
   it('the preview draws a hint until she chooses — 8 and *Tu premio*, never sent', () => {
-    expect(previaDe({ premio: '', sellos: null, dias: null, condicion: null })).toEqual({ premio: 'Tu premio', sellos: 8, dias: 0, condicion: null });
-    expect(previaDe({ premio: ' Un café ', sellos: 5, dias: 15, condicion: null })).toEqual({ premio: 'Un café', sellos: 5, dias: 15, condicion: null });
+    expect(previaDe({ ...UNA, premio: '', sellos: null, dias: null, condicion: null })).toEqual({ ...UNA, premio: 'Tu premio', sellos: 8, dias: 0, condicion: null });
+    expect(previaDe({ ...UNA, premio: ' Un café ', sellos: 5, dias: 15, condicion: null })).toEqual({ ...UNA, premio: 'Un café', sellos: 5, dias: 15, condicion: null });
   });
 
   it('the conditions name the kitchen as the one who promises, with its address (G12, G41)', () => {
     expect(condicionesDe('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera', 8, 'Una comida corrida', 30)).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. ' +
-        'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+        'Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(condicionesDe('Fonda Doña Mari', null, 6, 'Un café', 0)).toContain('Tus sellos no se borran. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari.');
     expect(direccionCorta({ street: ' Sabino ', number: '52', colonia: 'Santa María la Ribera' })).toBe('Sabino 52, Santa María la Ribera');
@@ -135,33 +144,25 @@ describe('the setup — on one screen, nothing pre-chosen (G34)', () => {
   });
 });
 
-describe('when her stamps are erased — the chips and *Otro…*, typed (`10.9k`, the owner’s rulings of 2026-11-19)', () => {
-  it('the chips, nothing pre-chosen: Nunca · 2 semanas · 1 mes · 2 meses · 3 meses, kept as 0, 14, 30, 60, 90 — then Otro…', () => {
-    expect([0, 14, 30, 60, 90].map(textoDeDias)).toEqual(['Nunca', '2 semanas', '1 mes', '2 meses', '3 meses']);
-    expect(ES.prepararTarjeta.otro).toBe('Otro…');
+describe('when her stamps are erased — on a wheel, or typed (`10.9k`’s days, `10.9o`’s wheel)', () => {
+  it('the wheel: Nunca, weeks, months and a year, kept as days — a month is 30 — and nothing chosen until she does', () => {
+    expect(PLAZOS.map(textoDeDias)).toEqual(['Nunca', '2 semanas', '3 semanas', '1 mes', '2 meses', '3 meses', '4 meses', '5 meses', '6 meses', '1 año']);
     expect(borradorDe(null).dias).toBeNull();
-    expect(fichaDeDias(null)).toBeNull();
-    expect(esOtro(null)).toBe(false);
+    expect(plazosCon(null)).toEqual(PLAZOS);
+    expect(plazosCon(60)).toEqual(PLAZOS);
   });
 
-  it('a typed 14, 30, 60 or 90 chooses its own chip; any other number is Otro…, reading *21 días*, chosen', () => {
-    for (const d of [0, 14, 30, 60, 90]) {
-      expect(fichaDeDias(d)).toBe(d);
-      expect(esOtro(d)).toBe(false);
-    }
-    expect(fichaDeDias(21)).toBeNull();
-    expect(esOtro(21)).toBe(true);
-    expect(textoDeDias(21)).toBe('21 días');
-    expect(textoDeDias(365)).toBe('365 días');
+  it('any other number, typed, is on the wheel with the rest, in its place and in words', () => {
+    expect(plazosCon(45)).toEqual([0, 14, 21, 30, 45, 60, 90, 120, 150, 180, 365]);
+    expect([20, 28, 45, 84, 91, 100, 210, 360].map(textoDeDias)).toEqual(['20 días', '4 semanas', '45 días', '12 semanas', '91 días', '100 días', '7 meses', '12 meses']);
   });
 
-  it('a card set up on 15 or 45 days before `10.9k` reopens as Otro…, its days kept; days out of range are none chosen', () => {
+  it('a card set up on 15 or 45 days keeps them; days out of range are none chosen', () => {
     expect(borradorDe({ ...TERMS, expiry_days: 45 }).dias).toBe(45);
-    expect(esOtro(borradorDe({ ...TERMS, expiry_days: 15 }).dias)).toBe(true);
     expect(textoDeDias(15)).toBe('15 días');
     expect(borradorDe({ ...TERMS, expiry_days: 7 }).dias).toBeNull();
-    expect(revisarBorrador({ premio: 'Un café', sellos: 6, dias: 21, condicion: null })).toBeNull();
-    expect(revisarBorrador({ premio: 'Un café', sellos: 6, dias: 13, condicion: null })).toBe('Elige cuándo se borran sus sellos.');
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 6, dias: 21, condicion: null })).toBeNull();
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 6, dias: 13, condicion: null })).toBe('Elige cuándo se borran sus sellos.');
   });
 
   it('the box: digits only, three at most, no decimals or sign; empty is none', () => {
@@ -178,7 +179,7 @@ describe('when her stamps are erased — the chips and *Otro…*, typed (`10.9k`
     expect([13, 14, 365, 366].map(diasQueCaben)).toEqual([false, true, true, false]);
     expect(diasQueCaben(null)).toBe(false);
     expect(ES.prepararTarjeta.hojaDias.rango(14, 365)).toBe('Elige de 14 a 365 días.');
-    expect(ES.prepararTarjeta.hojaDias.titulo).toBe('¿Cuántos días sin venir?');
+    expect(ES.prepararTarjeta.hojaDias.titulo).toBe('¿Cuántos días?');
   });
 
   it('− / + nudge by one day, held to 14…365; from an empty box, the shortest', () => {
@@ -192,28 +193,109 @@ describe('when her stamps are erased — the chips and *Otro…*, typed (`10.9k`
     expect(empujarDias(999, -1)).toBe(365);
   });
 
-  it('the live line and the example date, as drawn: 21 days from 19 November is 10 December', () => {
-    const vivo = ES.prepararTarjeta.hojaDias.vivo(21);
-    expect(`${vivo.antes}${vivo.cuanto}${vivo.despues}`).toBe('Se borran si pasan 21 días sin venir.');
-    expect(vivo.cuanto).toBe('21 días');
-    const mes = ES.prepararTarjeta.hojaDias.vivo(30);
-    expect(`${mes.antes}${mes.cuanto}${mes.despues}`).toBe('Se borran si pasa un mes sin venir.');
-    expect(ejemploDeDias(21, new Date('2026-11-19T18:00:00Z'))).toBe('Si su último sello fuera hoy, se borrarían el 10 de diciembre.');
+  it('the live line and the example date, from her last stamp and from her first: 21 days from 19 November is 10 December', () => {
+    const dice = (dias: number, primero: boolean) => {
+      const v = ES.prepararTarjeta.hojaDias.vivo(dias, primero);
+      return `${v.antes}${v.cuanto}${v.despues}`;
+    };
+    expect(dice(21, false)).toBe('Se borran si pasan 3 semanas sin un sello nuevo.');
+    expect(dice(30, false)).toBe('Se borran si pasa un mes sin un sello nuevo.');
+    expect(dice(21, true)).toBe('Tiene 3 semanas para completarla desde su primer sello.');
+    expect(dice(365, true)).toBe('Tiene un año para completarla desde su primer sello.');
+    const hoy = new Date('2026-11-19T18:00:00Z');
+    expect(ejemploDeDias(21, false, hoy)).toBe('Si su último sello fuera hoy, se borrarían el 10 de diciembre.');
+    expect(ejemploDeDias(21, true, hoy)).toBe('Si empezara hoy, tendría hasta el 10 de diciembre.');
     // Late at night in Mexico City it is still the 19th there.
-    expect(ejemploDeDias(14, new Date('2026-11-20T05:30:00Z'))).toBe('Si su último sello fuera hoy, se borrarían el 3 de diciembre.');
-    expect(ejemploDeDias(365, new Date('2026-11-19T18:00:00Z'))).toBe('Si su último sello fuera hoy, se borrarían el 19 de noviembre.');
+    expect(ejemploDeDias(14, false, new Date('2026-11-20T05:30:00Z'))).toBe('Si su último sello fuera hoy, se borrarían el 3 de diciembre.');
+    // Another year says which.
+    expect(ejemploDeDias(365, false, hoy)).toBe('Si su último sello fuera hoy, se borrarían el 19 de noviembre de 2027.');
   });
 
   it('what a neighbour reads, for each choice — the conditions and the card’s line', () => {
-    expect(ES.condiciones.seBorran(14)).toBe('Tus sellos se borran si pasan 2 semanas sin que vengas.');
-    expect(ES.condiciones.seBorran(30)).toBe('Tus sellos se borran si pasa un mes sin que vengas.');
-    expect(ES.condiciones.seBorran(60)).toBe('Tus sellos se borran si pasan 2 meses sin que vengas.');
-    expect(ES.condiciones.seBorran(90)).toBe('Tus sellos se borran si pasan 3 meses sin que vengas.');
-    expect(ES.condiciones.seBorran(21)).toBe('Tus sellos se borran si pasan 21 días sin que vengas.');
-    expect(ES.condiciones.seBorran(45)).toBe('Tus sellos se borran si pasan 45 días sin que vengas.');
-    expect(ES.tarjeta.venceSiNoVienen(21)).toBe('Los sellos se borran si pasan 21 días sin venir');
-    expect(ES.tarjeta.venceSiNoVienen(30)).toBe('Los sellos se borran si pasa un mes sin venir');
-    expect(ES.tarjeta.venceSiNoVienen(14)).toBe('Los sellos se borran si pasan 2 semanas sin venir');
+    expect([14, 21, 30, 45, 60, 120, 365].map(ES.condiciones.seBorran)).toEqual([
+      'Tus sellos se borran si pasan 2 semanas sin un sello nuevo.',
+      'Tus sellos se borran si pasan 3 semanas sin un sello nuevo.',
+      'Tus sellos se borran si pasa un mes sin un sello nuevo.',
+      'Tus sellos se borran si pasan 45 días sin un sello nuevo.',
+      'Tus sellos se borran si pasan 2 meses sin un sello nuevo.',
+      'Tus sellos se borran si pasan 4 meses sin un sello nuevo.',
+      'Tus sellos se borran si pasa un año sin un sello nuevo.',
+    ]);
+    expect(ES.condiciones.desdeElPrimero(30)).toBe('Tienes un mes para completarla desde tu primer sello.');
+    expect(ES.tarjeta.vence(21, false)).toBe('Los sellos se borran si pasan 3 semanas sin uno nuevo');
+    expect(ES.tarjeta.vence(30, false)).toBe('Los sellos se borran si pasa un mes sin uno nuevo');
+    expect(ES.tarjeta.vence(30, true)).toBe('Hay un mes para completarla desde el primer sello');
+  });
+});
+
+describe('how many stamps a day, and from which stamp her days count (`10.9o`, the owner’s rulings of 2026-12-12)', () => {
+  it('the wheel: one to twelve, then no limit; a card before it reopens on one a day, from the last', () => {
+    expect(AL_DIA).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0]);
+    expect([1, 4, 0].map(ES.prepararTarjeta.alDiaN)).toEqual(['1 al día', 'Hasta 4 al día', 'Sin límite']);
+    expect(borradorDe(null)).toMatchObject({ alDia: 1, desdePrimero: false });
+    expect(borradorDe({ ...TERMS, per_day: 4, from_first: true })).toMatchObject({ alDia: 4, desdePrimero: true });
+    // No limit is the database's null, the phone's 0; with *Nunca* there is nothing to count from.
+    expect(borradorDe({ ...TERMS, per_day: null, expiry_days: null, from_first: true })).toMatchObject({ alDia: 0, dias: 0, desdePrimero: false });
+  });
+
+  it('the conditions say both: *Hasta 4 sellos al día*, *Sin límite de sellos al día*, *Tienes un mes … desde tu primer sello*', () => {
+    const dice = (alDia: number, primero: boolean) => condicionesDe('La Fonda', null, 4, 'Una cerveza', 30, null, alDia, primero);
+    expect(dice(4, true)).toContain('te dan una cerveza. Hasta 4 sellos al día. Tienes un mes para completarla desde tu primer sello. Si cierra');
+    expect(dice(0, false)).toContain('Sin límite de sellos al día. Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra');
+    expect(condicionesDe('La Fonda', null, 4, 'Una cerveza', 0, null, 4, true)).toContain('Tus sellos no se borran.');
+  });
+
+  it('what each wheel says under it: how many days it takes at least', () => {
+    expect([diasParaCompletar(4, 1), diasParaCompletar(8, 3), diasParaCompletar(4, 4), diasParaCompletar(12, 0)]).toEqual([4, 3, 1, 1]);
+    const R = ES.prepararTarjeta.rueda;
+    expect(R.tarda(8, 1)).toBe('Con tu límite de uno al día, tarda al menos 8 días.');
+    expect(R.tarda(2, 4)).toBe('Con tu límite de 4 al día, tarda al menos 2 días.');
+    expect(R.tarda(1, 4)).toBe('Con tu límite, puede completarla en un solo día.');
+    expect(R.tarda(1, 0)).toBe('Sin límite al día, puede completarla en un solo día.');
+    expect(R.completa(8, 2)).toBe('Para completar sus 8 sellos tiene que venir al menos 2 días.');
+    expect(R.completa(4, 1)).toBe('Puede completar sus 4 sellos en un solo día.');
+  });
+
+  it('a change of either is a change; more a day, or from the last, only makes it easier — as the database judges it', () => {
+    const B = (over: object) => ({ ...borradorDe(TERMS), ...over });
+    expect(cambiaAlgo(TERMS, B({ alDia: 4 }))).toBe(true);
+    expect(cambiaAlgo(TERMS, B({ desdePrimero: true }))).toBe(true);
+    expect(soloMasFacil(TERMS, B({ alDia: 4 }))).toBe(true);
+    expect(soloMasFacil(TERMS, B({ alDia: 0 }))).toBe(true);
+    expect(soloMasFacil(TERMS, B({ desdePrimero: true }))).toBe(false);
+    expect(soloMasFacil(TERMS, B({ desdePrimero: true, dias: 365 }))).toBe(false);
+    const cuatro = { ...TERMS, per_day: 4, from_first: true };
+    const C = (over: object) => ({ ...borradorDe(cuatro), ...over });
+    expect(soloMasFacil(cuatro, C({ alDia: 2 }))).toBe(false);
+    expect(soloMasFacil(cuatro, C({ desdePrimero: false }))).toBe(true);
+    expect(soloMasFacil(cuatro, C({ dias: 0 }))).toBe(true);
+    const sinLimite = { ...TERMS, per_day: null };
+    expect(soloMasFacil(sinLimite, { ...borradorDe(sinLimite), alDia: 12 })).toBe(false);
+    // *Nunca* counted from anywhere is *Nunca*: no change to send.
+    const nunca = { ...TERMS, expiry_days: null };
+    expect(cambiaAlgo(nunca, { ...borradorDe(nunca), desdePrimero: true })).toBe(false);
+  });
+
+  it('at the counter: whether another stamp fits today, and whether her card takes several', () => {
+    const suya = (over: Partial<CardRow>): CardRow => ({ result: 'suya', name: 'Ana R.', stamps: 3, of: 4, ...over });
+    expect(cabeOtroSello(suya({ per_day: 1, stamps_today: 0 }))).toBe(true);
+    expect(cabeOtroSello(suya({ per_day: 1, stamps_today: 1 }))).toBe(false);
+    expect(cabeOtroSello(suya({ per_day: 4, stamps_today: 3 }))).toBe(true);
+    expect(cabeOtroSello(suya({ per_day: 4, stamps_today: 4 }))).toBe(false);
+    expect(cabeOtroSello(suya({ per_day: 2, stamps_today: 3 }))).toBe(false);
+    expect(cabeOtroSello(suya({ per_day: null, stamps_today: 30 }))).toBe(true);
+    // An answer from before `0107`: one a day.
+    expect([false, true].map((stamped_today) => cabeOtroSello(suya({ stamped_today })))).toEqual([true, false]);
+    expect([suya({ stamps_today: 3 }), suya({ stamped_today: true }), suya({})].map(sellosDeHoy)).toEqual([3, 1, 0]);
+    expect([1, 2, null, undefined].map(variosAlDia)).toEqual([false, true, true, false]);
+  });
+
+  it('what the counter says: how many she has today, and that she has them all', () => {
+    const r = (over: Partial<CardRow>): CardRow => ({ result: 'ya_hoy', name: 'Ana R.', stamps: 3, of: 4, ...over });
+    expect(resultadoDe(r({ stamps_today: 4, per_day: 4 }))?.texto).toBe('Ana R. ya tiene sus 4 sellos de hoy');
+    expect(resultadoDe(r({ stamps_today: 1, per_day: 1 }))?.texto).toBe('Ana R. ya tiene su sello de hoy');
+    expect(ES.escanearCliente.hoyLleva(2, 4)).toBe('Hoy lleva 2 de 4');
+    expect(ES.escanearCliente.hoyLleva(2, null)).toBe('Hoy lleva 2, sin límite');
   });
 });
 
@@ -305,24 +387,33 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
   const EN = new Date('2026-11-19T23:00:05Z');
 
   it('a neighbour’s QR, with the reward her *Cobras: …* names; a kitchen’s code, or anything else, is none', () => {
-    expect(escaneoDe(textoDelQR('v', KEY, '731904'), EN)).toEqual({ code: '731904', key: KEY, premio: null, en: EN });
-    expect(escaneoDe(textoDelQR('v', KEY, '731904', PREMIO), EN)).toEqual({ code: '731904', key: KEY, premio: PREMIO, en: EN });
-    expect(escaneoDe(textoDelQR('c', KEY, '482190'), EN)).toBeNull();
-    expect(escaneoDe('https://tu-wera.com/cocina/?k=x', EN)).toBeNull();
+    expect(escaneoDe(textoDelQR('v', KEY, '731904'), EN, 'E1')).toEqual({ code: '731904', key: KEY, premio: null, en: EN, id: 'E1' });
+    expect(escaneoDe(textoDelQR('v', KEY, '731904', PREMIO), EN, 'E1')).toEqual({ code: '731904', key: KEY, premio: PREMIO, en: EN, id: 'E1' });
+    expect(escaneoDe(textoDelQR('c', KEY, '482190'), EN, 'E1')).toBeNull();
+    expect(escaneoDe('https://tu-wera.com/cocina/?k=x', EN, 'E1')).toBeNull();
     // A reward is a neighbour's alone: a kitchen's code never carries one.
     expect(textoDelQR('c', KEY, '482190', PREMIO)).toBe(`WERA1:c:${KEY}:482190`);
   });
 
   it('six digits typed name no phone and no reward', () => {
-    expect(tecleadoDe('731 904', EN)).toEqual({ code: '731904', key: null, premio: null, en: EN });
-    expect(tecleadoDe('7319', EN)).toBeNull();
+    expect(tecleadoDe('731 904', EN, 'E1')).toEqual({ code: '731904', key: null, premio: null, en: EN, id: 'E1' });
+    expect(tecleadoDe('7319', EN, 'E1')).toBeNull();
   });
 
   it('⚠️ one send per scan: the same code read twice is one; a reward names its reward', () => {
-    const a = escaneoDe(textoDelQR('v', KEY, '731904'), EN)!;
-    expect(escaneoId(a)).toBe(escaneoId({ ...a, en: new Date(EN.getTime() + 2_000) }));
+    const a = escaneoDe(textoDelQR('v', KEY, '731904'), EN, 'E1')!;
+    expect(escaneoId(a)).toBe(escaneoId({ ...a, en: new Date(EN.getTime() + 2_000), id: 'E2' }));
     expect(escaneoId(a)).not.toBe(escaneoId({ ...a, premio: PREMIO }));
-    expect(escaneoId(tecleadoDe('731904', EN)!)).toBe('tecleado:731904:sello');
+    expect(escaneoId(tecleadoDe('731904', EN, 'E1')!)).toBe('tecleado:731904:sello');
+  });
+
+  it('⚠️ `10.9o`: where the card takes several a day, each scan is one send — the same code again is another stamp', () => {
+    const a = tecleadoDe('731904', EN, 'E1')!;
+    const b = tecleadoDe('731904', EN, 'E2')!;
+    expect(escaneoId(a, true)).not.toBe(escaneoId(b, true));
+    expect(escaneoId(a, true)).toBe(escaneoId({ ...a, en: new Date(EN.getTime() + 2_000) }, true));
+    // A reward is one a minute whatever the card takes.
+    expect(escaneoId({ ...a, premio: PREMIO }, true)).toBe(escaneoId({ ...b, premio: PREMIO }, true));
   });
 
   it('*Ana R. · 5 de 8 · 2 premios*, and her rewards to pick from, newest first', () => {
@@ -378,12 +469,10 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
 
   it('⚠️ every call is at the scan’s moment, and a scan with no signal goes to the queue (`@/api/hooks`)', () => {
     const hooks = code('api/hooks.ts');
-    expect(hooks).toContain('giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), sellos, dada))');
+    expect(hooks).toContain('giveStamp(stampArgs(kitchenId as string, e.code, e.key, momentoDeLaLlamada(e, new Date()), e.id))');
     expect(hooks).toContain('giveReward(rewardArgs(kitchenId as string, e.code, premio, e.key, momentoDeLaLlamada(e, new Date())))');
-    expect(hooks).toContain("hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), codigo: e.code, llave: e.key, sellos, dada })");
-    // ⚠️ `10.9o`: a tap again after a failure is the same give; a new id only once it landed or is queued.
-    expect(hooks).toContain("if (porDar.current === null || porDar.current.id !== id) porDar.current = { id, dada: newId() };");
-    expect(hooks).toContain("if (respuesta.tipo === 'tarjeta' || respuesta.tipo === 'enCola') porDar.current = null;");
+    // ⚠️ `10.9o`: the scan's own id goes with it, sent or queued — a tap again after a failure is the same scan.
+    expect(hooks).toContain("hacer: () => encolarEnvio({ tipo: 'sello', ...base(e), reserva: id, codigo: e.code, llave: e.key, dada: e.id })");
     expect(hooks).toContain("if (cola.envios.some((envio) => envio.usuario === userId && envio.reserva === id)) return { tipo: 'yaEnCola' };");
     // The same scan again with no signal: never queued twice, and a reward not handed over again.
     expect(hooks).toContain("if (cola.envios.some((e) => e.usuario === userId && e.reserva === encolar.id)) return { tipo: 'yaEnCola' };");
@@ -396,10 +485,13 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
     expect(escanear).toContain("if (t !== turno.current || r.tipo === 'ocupado') return;");
     // One reward a scan: once given, *Entregar premio* goes.
     expect(escanear).toContain('{premios.length > 0 && !paso.premioDado && (');
+    // ⚠️ `10.9o`: one stamp a scan, and nobody asked how many: once given, *Dar sello* goes; another is another scan.
+    expect(escanear).toContain('{!paso.selloYaDado && <BotonLleno variante="principal" icon="stamper" label={ES.escanearCliente.darSello}');
+    expect(escanear).toContain("const sigue = paso.tipo === 'suya' && paso.selloYaDado && cabeOtroSello(paso.card);");
   });
 
   it('⚠️ `p_at` with signal: the database’s clock within a minute of the scan, the scan’s moment after', () => {
-    const e = tecleadoDe('731904', EN)!;
+    const e = tecleadoDe('731904', EN, 'E1')!;
     expect(momentoDeLaLlamada(e, new Date(EN.getTime() + 59_000))).toBeNull();
     expect(momentoDeLaLlamada(e, new Date(EN.getTime() + 60_000))).toBe(EN.toISOString());
   });
@@ -528,7 +620,7 @@ describe('the counter poster (G35) — her kitchen’s, its QR her address on tu
 describe('her condition — discreet and fully optional (`10.9m`, the owner’s approval of 2026-11-27)', () => {
   const ANTES =
     'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. ' +
-    'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.';
+    'Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.';
 
   it('the words, as approved: one quiet line, Condición with Quitar, a grey hint that is never a value', () => {
     expect(ES.prepararTarjeta.agregarCondicion).toBe('+ Agregar una condición');
@@ -542,7 +634,7 @@ describe('her condition — discreet and fully optional (`10.9m`, the owner’s 
     expect(condicionesDe('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera', 8, 'Una comida corrida', 30)).toBe(ANTES);
     expect(condicionesDe('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera', 8, 'Una comida corrida', 30, null)).toBe(ANTES);
     for (const condicion of [null, '', '   ']) expect(condicionDe({ condicion })).toBeNull();
-    expect(previaDe({ premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: '  ' }).condicion).toBeNull();
+    expect(previaDe({ ...UNA, premio: 'Una comida corrida', sellos: 8, dias: 30, condicion: '  ' }).condicion).toBeNull();
     expect(borradorDe(null).condicion).toBeNull();
     expect(borradorDe(TERMS).condicion).toBeNull();
   });
@@ -550,7 +642,7 @@ describe('her condition — discreet and fully optional (`10.9m`, the owner’s 
   it('with one, ONE sentence after *Un sello por visita, uno al día.* — her words with a first capital and a full stop', () => {
     expect(condicionesDe('Fonda Doña Mari', 'Sabino 52, Santa María la Ribera', 8, 'Una comida corrida', 30, 'compra mínima de $80')).toBe(
       'Junta 8 sellos en Fonda Doña Mari y te dan una comida corrida. Un sello por visita, uno al día. Compra mínima de $80. ' +
-        'Tus sellos se borran si pasa un mes sin que vengas. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
+        'Tus sellos se borran si pasa un mes sin un sello nuevo. Si cierra su tarjeta, tienes 30 días para completarla, si tus sellos no se borran antes, y para cobrar tus premios. Si deja Wera, tus sellos y tus premios se borran de la app. La promesa es de Fonda Doña Mari, Sabino 52, Santa María la Ribera.',
     );
     expect(enOracion('compra mínima de $80')).toBe('Compra mínima de $80.');
     expect(enOracion(' Solo en efectivo. ')).toBe('Solo en efectivo.');
@@ -567,8 +659,8 @@ describe('her condition — discreet and fully optional (`10.9m`, the owner’s 
   });
 
   it('nothing asks for it: a draft with no condition may go — the same three questions as before', () => {
-    expect(revisarBorrador({ premio: 'Un café', sellos: 6, dias: 0, condicion: null })).toBeNull();
-    expect(revisarBorrador({ premio: 'Un café', sellos: 6, dias: 0, condicion: '' })).toBeNull();
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 6, dias: 0, condicion: null })).toBeNull();
+    expect(revisarBorrador({ ...UNA, premio: 'Un café', sellos: 6, dias: 0, condicion: '' })).toBeNull();
   });
 });
 
