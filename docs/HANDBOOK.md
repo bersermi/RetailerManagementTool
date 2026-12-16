@@ -2818,7 +2818,9 @@ bash docs/runbooks/demo-polleria.sh <its email>
 It writes only what is missing, up to the minute you run it, never twice, and ends with the shop month
 by month. It touches nothing but the shop that email owns, and refuses an email that owns more than one
 shop. It writes to the live database, so a session runs it only with your OK. To try it safely first,
-add `--local`.
+add `--local`. A sale or delivery somebody types in the app on the demo shop stays as it is, and the
+refresh fills the days around it (since 16 December: before, one sale typed on 1 December would have
+left 21 November to 1 December empty).
 
 Where each thing shows:
 

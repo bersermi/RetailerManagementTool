@@ -13,7 +13,9 @@
 #
 # Run it from the repository folder. The first run fills May to now; every
 # later run writes only what is missing, up to the minute it runs — so run it
-# the morning of a demo and today has sales. Nothing is ever written twice.
+# the morning of a demo and today has sales. Nothing is ever written twice. A
+# sale typed in the app on the demo shop is left alone and does not move where
+# the next run starts (see section 6 of the SQL).
 #
 # ⚠️ IT WRITES TO THE HOSTED DATABASE, to the one shop the email owns, through
 # `supabase db query --linked` (the Management API, no database password). The
