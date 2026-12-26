@@ -156,10 +156,11 @@ export default function Cerca() {
     [cocinas.data, soloOfertas, ahora],
   );
   const pines = useMemo(() => pinesDe(mostradas, buscados, ahora), [mostradas, buscados, ahora]);
-  const { enElMapa, resto } = useMemo(() => {
+  const aLaVista = useMemo(() => {
     const ids = new Set(mostradas.map((cocina) => cocina.id));
-    return partir(tarjetas.filter((tarjeta) => ids.has(tarjeta.cocina.id)), elegidas);
-  }, [tarjetas, mostradas, elegidas]);
+    return tarjetas.filter((tarjeta) => ids.has(tarjeta.cocina.id));
+  }, [tarjetas, mostradas]);
+  const { enElMapa, resto } = useMemo(() => partir(aLaVista, elegidas), [aLaVista, elegidas]);
 
   // The sheet's three heights: full leaves the phone's clock free.
   const arriba = insets.top + SIZE.rowGap;

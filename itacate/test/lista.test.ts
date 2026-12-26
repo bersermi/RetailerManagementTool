@@ -229,7 +229,7 @@ describe('⚠️ the list stops at 3 km — his ruling D7 of 2026-11-19 (`10.5-i
     const lista = readFileSync(new URL('../src/app/(vecino)/(tabs)/index.tsx', import.meta.url), 'utf8');
     expect(lista).toMatch(/<Aviso texto=\{tarjetas\.length === 0 \? ES\.cerca\.vacio : soloOfertas \? ES\.cerca\.soloOfertas\.vacio : ES\.mapa\.nadaAqui\} dibujo=\"mapa\" \/>/);
     // The list draws `partir`'s cards — those within 3 km, and the ones she tapped on the map.
-    expect(lista).toMatch(/const \{ enElMapa, resto \} = useMemo\(\(\) => partir\(tarjetas, elegidas\), \[tarjetas, elegidas\]\);/);
+    expect(lista).toMatch(/const \{ enElMapa, resto \} = useMemo\(\(\) => partir\(aLaVista, elegidas\), \[aLaVista, elegidas\]\);/);
     expect(lista).toMatch(/data=\{resto\}/);
   });
 });
@@ -367,7 +367,8 @@ describe('Solo cocinas con ofertas (card wera-mx/pendientes#87)', () => {
     const pantalla = readFileSync(new URL('../src/app/(vecino)/(tabs)/index.tsx', import.meta.url), 'utf8');
     expect(pantalla).toContain('const [soloOfertas, setSoloOfertas] = useState(false);');
     expect(pantalla).toContain('pinesDe(mostradas, buscados, ahora)');
-    expect(pantalla).toContain('partir(tarjetas.filter((tarjeta) => ids.has(tarjeta.cocina.id)), elegidas)');
+    expect(pantalla).toContain('return tarjetas.filter((tarjeta) => ids.has(tarjeta.cocina.id));');
+    expect(pantalla).toContain('partir(aLaVista, elegidas)');
     // Her pages keep every kitchen's distance, hidden or not.
     expect(pantalla).toContain('distanciasDe(tarjetas)');
   });
