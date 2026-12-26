@@ -75,17 +75,13 @@ echo "  ok    read from the runbook: steps 0 to 6 and the two that turn promotio
 no_semi() { sed -E '$ s/;[[:space:]]*$//' "$1"; }
 
 # --- the local database -----------------------------------------------------
+. docs/checks/lib/local-db.sh || exit 1
 DB_URL="$(supabase status -o env 2>/dev/null | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
-CONTAINER="$(docker ps --format '{{.Names}}' 2>/dev/null | grep -m1 '^supabase_db_' || true)"
-if [[ -z "$DB_URL" && -z "$CONTAINER" ]]; then
-  echo "FAIL: no local Supabase. Run \`supabase start\` and \`supabase db reset\` from the repository root."
-  exit 1
-fi
 run_psql() { # the script on stdin
   if command -v psql > /dev/null && [[ -n "$DB_URL" ]]; then
     psql "$DB_URL" -X -q -At -v ON_ERROR_STOP=1 -f -
   else
-    docker exec -i "$CONTAINER" psql -U postgres -d postgres -X -q -At -v ON_ERROR_STOP=1 -f -
+    docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -X -q -At -v ON_ERROR_STOP=1 -f -
   fi
 }
 

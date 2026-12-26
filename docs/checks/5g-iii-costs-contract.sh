@@ -476,13 +476,14 @@ verdict "the order is real, and the tempting spelling is shown not to be" \
 #
 # ⚠️ `docker exec` AND NOT `psql` — there is no psql on this machine, which is
 # recorded rather than rediscovered.
-psql_su() { docker exec -i supabase_db_RetailerManagementTool \
+. docs/checks/lib/local-db.sh || exit 1
+psql_su() { docker exec -i "$DB_CONTAINER" \
               psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
 
 note
 if ! psql_su -c 'select 1' > /dev/null 2>&1; then
   fail "cannot reach the local Postgres container, so the void rule could not be exercised"
-  echo "      The container is supabase_db_RetailerManagementTool; \`supabase start\`"
+  echo "      The container is $DB_CONTAINER; \`supabase start\`"
   echo "      brings it up. This assertion needs it because a purchase reversal cannot"
   echo "      be written through the API at all — see the header."
 else
