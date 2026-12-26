@@ -85,16 +85,17 @@ describe('what it may ask for', () => {
     expect(location.isAndroidForegroundServiceEnabled).toBe(false);
   });
 
-  it('`10.5d-i`: Android may ask while the app is open, never in the background — as the neighbours’ app', () => {
-    for (const p of ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION']) {
-      expect(app.android.blockedPermissions).not.toContain(p);
-    }
-    for (const p of ['android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE_LOCATION']) {
-      expect(app.android.blockedPermissions).toContain(p);
+  // ⚠️ Google's precise-location rule binds from 2027-01-27 (Play Console Help, answer 17033915), and nothing in
+  // this app asks for a location: the precise permission leaves the build (card wera-mx/pendientes#25). The
+  // approximate one stays, for one reading at her counter if it ever ships.
+  it('Android: the approximate location only, while the app is open — never the precise one, never in the background', () => {
+    const blocked = app.android.blockedPermissions as string[];
+    expect(blocked).not.toContain('android.permission.ACCESS_COARSE_LOCATION');
+    for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE_LOCATION']) {
+      expect(blocked).toContain(`android.permission.${p}`);
     }
     const itacate = JSON.parse(readFileSync(new URL('../../itacate/app.json', import.meta.url), 'utf8')).expo;
-    const location = (list: string[]) => list.filter((p) => /LOCATION/.test(p)).sort();
-    expect(location(app.android.blockedPermissions)).toEqual(location(itacate.android.blockedPermissions));
+    expect(itacate.android.blockedPermissions).not.toContain('android.permission.ACCESS_FINE_LOCATION');
   });
 
   it('`10.5d-i`: `expo-location` at the neighbours’ app’s exact version — one copy in the shared tree, no range', () => {

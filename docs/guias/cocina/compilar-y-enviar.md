@@ -18,7 +18,8 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   `microphonePermission` off). ⚠️ **Location: in the build since `10.5d-i` (2026-12-02), asked by nothing** — `expo-location`
   57.0.20, pinned at the neighbours' app's version (the lockfile only added), its plugin with the owner's when-in-use
   sentence alone (no *always*, no background, no motion), `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` no
-  longer blocked, `ACCESS_BACKGROUND_LOCATION` and `FOREGROUND_SERVICE_LOCATION` blocked, as in `itacate/app.json`.
+  longer blocked, `ACCESS_BACKGROUND_LOCATION` and `FOREGROUND_SERVICE_LOCATION` blocked, as in `itacate/app.json`. ⚠️ **The precise one
+  is blocked again since card wera-mx/pendientes#25** (Google's rule of 2027-01-27; nothing here asks for it): the approximate one stays.
   It is there so `10.5d-iii` (one reading at her counter) ships by update; until then no file in `src/` imports it,
   nothing asks at the launch, and a fonda's pin is still set on a map — `test/identity.test.ts` and
   `test/buscar.test.ts` hold all of it. A module missing at the public release waits for
