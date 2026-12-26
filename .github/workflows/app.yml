@@ -101,6 +101,10 @@ on:
       # Wera's copies (`src/marca/vacios/`) to `brand/dibujos/png/`, byte for byte, and every place to `dibujos.json`.
       - "brand/dibujos/png/**"
       - "brand/dibujos/dibujos.json"
+      # ⚠️ Card `wera-mx/pendientes#90`: AND WHAT THE MONTH'S STATEMENT DRAWS — `app/test/estado.test.ts`
+      # holds `src/export/estadoMarca.ts` to the trades' drawings and the cow.
+      - "brand/giros/**"
+      - "brand/wera-mark.svg"
       # ⚠️ `15` (2026-11-29): AND THE TABLET LANE'S WATCH. Only its falsifier runs here — it
       # builds a repository of its own. The watch itself never runs in CI against the real
       # map: a red there would stop every other lane over a tablet concern (the script's header).

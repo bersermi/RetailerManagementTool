@@ -90,12 +90,14 @@ const SCOPED = [
  * `shopSales` since `12.2` (`daily_sales`, `0095`: one json answer, which no
  * `max_rows` truncates). No `.from(`, so the assertions over `shopRows` cannot
  * see it; it is held below to hand the open shop over by name, and its hook to
- * the same three rules as the sixteen. That the function reads only that shop is
+ * the same three rules as the fifteen. That the function reads only that shop is
  * the database's: `docs/checks/7a-sales-contract.sh` and
  * `supabase/tests/0095_sales_in_one_answer.sql`.
  */
 const SCOPED_BY_ARGUMENT: Readonly<Record<string, RegExp>> = {
   shopSales: /supabase\.rpc\(SALES_FUNCTION, salesArgs\(shopId, /,
+  // `0112`: a month added up, for the PDF statement; `supabase/tests/0112_a_month_added_up.sql`.
+  monthStatement: /supabase\.rpc\(STATEMENT_FUNCTION, statementArgs\(shopId, /,
 };
 
 /**
@@ -175,8 +177,8 @@ describe('every hook over those reads asks for the open shop, and keys on it', (
     }),
   );
 
-  it('finds every one of the sixteen called, so nothing below can pass vacuously', () => {
-    expect(READS).toHaveLength(16);
+  it('finds every one of the seventeen called, so nothing below can pass vacuously', () => {
+    expect(READS).toHaveLength(17);
     expect(new Set(sites.map((site) => site.name)).size).toBe(READS.length);
     expect(sites.length).toBeGreaterThanOrEqual(READS.length);
   });

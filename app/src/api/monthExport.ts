@@ -92,7 +92,7 @@ export const EXPORT_TIEBREAK: readonly string[] = ['occurred_at', 'kind', 'docum
  */
 export const EXPORT_PAGE = 500;
 
-/** The kinds, in the order the PDF draws them — `0033`'s `kind` values. */
+/** The kinds — `0033`'s `kind` values. */
 export const EXPORT_KINDS = ['sale', 'purchase', 'waste'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
@@ -156,7 +156,7 @@ export function monthRange(month: string): { readonly from: string; readonly to:
   return { from: month, to: monthShift(month, 1) };
 }
 
-/** *septiembre 2026* — the picker's label, the PDF's heading. */
+/** *septiembre 2026* — the picker's label, the statement's heading. */
 export function monthTitle(month: string): string {
   const name = ES.dates.months[Number(month.slice(5, 7)) - 1] ?? '';
   return `${name} ${month.slice(0, 4)}`;
@@ -168,8 +168,8 @@ export function monthTitle(month: string): string {
  * ⚠️ THE MONTH AS DIGITS AND NOT AS A WORD, so a folder of them sorts in time
  * order — the one place the machine-shaped label is the right one.
  */
-export function exportFileName(month: string, extension: 'csv' | 'pdf'): string {
-  return `${ES.monthExport.fileStem}-${month.slice(0, 7)}.${extension}`;
+export function exportFileName(month: string): string {
+  return `${ES.monthExport.fileStem}-${month.slice(0, 7)}.csv`;
 }
 
 /**

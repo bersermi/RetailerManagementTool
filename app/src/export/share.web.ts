@@ -7,12 +7,17 @@
 // screen in view and ignores the page it is handed.
 // ============================================================================
 
+import type { PaperUnit } from '@/export/estadoHtml';
+
+/** A browser prints 96 pixels to the inch, so the statement is measured in points. */
+export const PAPER_UNIT: PaperUnit = 'pt';
+
 export type ShareOutcome = 'shared' | 'unavailable' | 'failed';
 
 /** Long enough for any browser to have read the page or the file it was handed. */
 const SOLTAR_MS = 60_000;
 
-export async function shareHtmlAsPdf(html: string, _name: string): Promise<ShareOutcome> {
+export async function shareHtmlAsPdf(html: string, _name: string, _fileName?: string): Promise<ShareOutcome> {
   try {
     const marco = document.createElement('iframe');
     marco.setAttribute('aria-hidden', 'true');

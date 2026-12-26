@@ -4,7 +4,6 @@ import type { MemberRow } from '@/api/members';
 import {
   EXPORT_COLUMNS,
   EXPORT_DAY_COLUMN,
-  EXPORT_KINDS,
   EXPORT_PAGE,
   EXPORT_TIEBREAK,
   EXPORT_VIEW,
@@ -28,7 +27,7 @@ import {
   type ExportRow,
 } from '@/api/monthExport';
 import { shouldPersistKey } from '@/api/persist';
-import { CSV_BOM, CSV_EOL, csvColumnCount, csvText, monthCsv, monthHtml } from '@/export/monthFile';
+import { CSV_BOM, CSV_EOL, csvColumnCount, csvText, monthCsv } from '@/export/monthFile';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -36,7 +35,7 @@ import { ES } from '@/strings';
 //
 // ⚠️ §2.11 allows a suite that pins a VALUE a customer sees or the ledger
 // stores. Everything below is that: which days a month covers, who may ask,
-// what a row parses to, and what the two files SAY. Whether a phone opens and
+// what a row parses to, and what the file SAYS. Whether a phone opens and
 // shares them is `R9`'s and is the owner's to look at.
 //
 // ⚠️ THE CALENDAR IS ASSERTED AGAINST A CALENDAR — literal dates, never the
@@ -163,8 +162,7 @@ describe('the month', () => {
   });
 
   it('names the file so a folder of them sorts in time order', () => {
-    expect(exportFileName('2026-09-01', 'csv')).toBe('movimientos-2026-09.csv');
-    expect(exportFileName('2026-09-01', 'pdf')).toBe('movimientos-2026-09.pdf');
+    expect(exportFileName('2026-09-01')).toBe('movimientos-2026-09.csv');
   });
 });
 
@@ -362,56 +360,5 @@ describe('the CSV', () => {
 
   it('never carries a uuid', () => {
     expect(csv).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
-  });
-});
-
-describe('the PDF', () => {
-  const month = lines([
-    row({}),
-    row({ line_id: 'l2', is_reversal: true, line_gross: '-180.00', line_net: '-155.17', tax_amount: '-24.83' }),
-    row({ kind: 'waste', document_id: WASTE_DOC, line_id: 'w1', waste_reason: 'caducado', line_gross: '840.00', line_net: '840.00', tax_amount: '0.00', variant_name: 'Pan <dulce> & más' }),
-  ]);
-  const html = monthHtml(month, '2026-09-01', '2026-10-01');
-
-  it('is headed by the month', () => {
-    expect(html).toContain('<h2>septiembre 2026</h2>');
-  });
-
-  it('draws the kinds in order, a section each', () => {
-    const at = EXPORT_KINDS.map((kind) => html.indexOf(`<h3>${ES.monthExport.section[kind]}</h3>`));
-    expect(at.every((one) => one >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
-  });
-
-  it('says a kind was empty rather than leaving it out', () => {
-    expect(html).toContain(ES.monthExport.noneOfKind.purchase);
-  });
-
-  it('totals the sales net of the cancellation', () => {
-    expect(html).toContain(`${ES.monthExport.kindTotal} <b>$0</b>`);
-  });
-
-  it('carries no money at all in the write-off section — área 9', () => {
-    const waste = html.slice(html.indexOf(`<h3>${ES.monthExport.section.waste}</h3>`));
-    expect(waste).not.toContain('$840');
-    expect(waste).not.toContain(ES.monthExport.kindTotal);
-    expect(waste).toContain(ES.waste.reason.caducado);
-  });
-
-  it('marks the cancellation in words, not by colour alone', () => {
-    expect(html).toContain(ES.monthExport.reversalMark);
-  });
-
-  it('escapes a name a shopkeeper typed', () => {
-    expect(html).toContain('Pan &lt;dulce&gt; &amp; más');
-    expect(html).not.toContain('<dulce>');
-  });
-
-  it('fetches nothing — the shop is offline half the day', () => {
-    expect(html).not.toMatch(/<link|<img|<script|https?:/);
-  });
-
-  it('says when it was made', () => {
-    expect(html).toContain(`${ES.costs.fileMadeOn} 2026-10-01`);
   });
 });

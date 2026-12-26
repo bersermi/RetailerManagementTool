@@ -10,8 +10,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isoDay } from '@/api/catalog';
 import { shownAmount } from '@/api/documents';
-import { useMonthExport, useMonthReport, usePurchasePrices, useSaleHours, useSales } from '@/api/hooks';
+import { statementFileName } from '@/api/estado';
+import { useMonthExport, useMonthReport, usePurchasePrices, useSaleHours, useSales, useWorkspace } from '@/api/hooks';
 import { useRefresh } from '@/offline/useRefresh';
 import { Jalar } from '@/ui/Jalar';
 import type { Online } from '@/api/connectivity';
@@ -71,8 +73,9 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { FAMILIA_NUMERO, letraTitulo } from '@/theme/letra';
-import { monthCsv, monthHtml } from '@/export/monthFile';
-import { shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
+import { statementHtml } from '@/export/estadoHtml';
+import { monthCsv } from '@/export/monthFile';
+import { PAPER_UNIT, shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
 import { Boton } from '@/ui/Boton';
 import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
@@ -1169,7 +1172,8 @@ function Fila({ row, opens }: { row: ReportRow; opens: boolean }) {
  */
 function Descarga({ month }: { month: string }) {
   const { scale } = useDensity();
-  const { allowed, members, fetch } = useMonthExport();
+  const { allowed, members, fetch, fetchStatement } = useMonthExport();
+  const shop = useWorkspace();
   const [busy, setBusy] = useState<'csv' | 'pdf' | null>(null);
   const [note, setNote] = useState('');
 
@@ -1178,28 +1182,35 @@ function Descarga({ month }: { month: string }) {
 
   if (!allowed) return null;
 
-  async function go(format: 'csv' | 'pdf'): Promise<void> {
-    if (busy !== null) return;
-    setBusy(format);
-    setNote('');
+  /** `null` when there was no file to send: the note already says why. */
+  async function sendCsv(): Promise<ShareOutcome | null> {
     const got = await fetch(month);
     const line = exportLine(got.state, got.failed, month);
     if (line !== '') {
       setNote(line);
-      setBusy(null);
-      return;
+      return null;
     }
+    return shareCsv(monthCsv(got.lines, members), exportFileName(month), ES.monthExport.shareTitle);
+  }
+
+  async function sendPdf(today: string): Promise<ShareOutcome | null> {
+    const got = await fetchStatement(month, today);
+    if (got.state !== 'lines') {
+      setNote(exportLine(got.state, got.failed, month));
+      return null;
+    }
+    const who = { name: shop?.displayName ?? '', giro: shop?.giroPrincipal ?? null };
+    return shareHtmlAsPdf(statementHtml(got.statement, who, today, PAPER_UNIT), ES.statement.title, statementFileName(month));
+  }
+
+  async function go(format: 'csv' | 'pdf'): Promise<void> {
+    if (busy !== null) return;
+    setBusy(format);
+    setNote('');
     // ⚠️ `new Date()` IS READ HERE AND PASSED IN — `R3` at the boundary, the
-    // arrangement `Compartir` on `costos/[id].tsx` uses.
-    const madeOn = new Date().toISOString().slice(0, 10);
-    const outcome: ShareOutcome =
-      format === 'csv'
-        ? await shareCsv(
-            monthCsv(got.lines, members),
-            exportFileName(month, 'csv'),
-            ES.monthExport.shareTitle,
-          )
-        : await shareHtmlAsPdf(monthHtml(got.lines, month, madeOn), ES.monthExport.shareTitle);
+    // arrangement `Costos` uses for the date its file was made on.
+    const today = isoDay(new Date());
+    const outcome = format === 'csv' ? await sendCsv() : await sendPdf(today);
     if (outcome === 'unavailable') setNote(ES.monthExport.cannotShare);
     if (outcome === 'failed') setNote(ES.monthExport.failed);
     setBusy(null);

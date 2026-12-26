@@ -56,6 +56,12 @@
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
+
+import type { PaperUnit } from '@/export/estadoHtml';
+
+/** What a 72nd of an inch is called on this phone's printed page — `estadoHtml`'s header says why. */
+export const PAPER_UNIT: PaperUnit = Platform.OS === 'ios' ? 'px' : 'pt';
 
 /**
  * What happened, as a KEY of `ES.costs` and never as Spanish (`R4`, the shape
@@ -88,19 +94,22 @@ export type ShareOutcome = 'shared' | 'unavailable' | 'failed';
  * gave (§2.6's rule about never showing a confirmation the source did not give,
  * pointed at a share sheet instead of at a database).
  *
- * ⚠️ `name` BECOMES A FILENAME, SO IT IS SANITISED HERE AND NOT BY THE CALLER.
- * `expo-print` names the file itself with a random stem; the copy step that
- * would give it a readable name needs `expo-file-system`, which this app does
- * not have — so what the caller passes shapes the share sheet's title only.
- * ⚠️ **This is a named limitation and not a bug**: the shopkeeper sees a PDF
- * whose internal `<title>` names the product (`costsHtml` sets it) and whose
- * filename is a random stem. Whether that matters is a question for the phone.
+ * ⚠️ `name` IS THE SHARE SHEET'S TITLE. `expo-print` gives the file a random stem, so a
+ * caller that wants a readable one passes `fileName`, which has to be a safe name already
+ * (`statementFileName`); without it the file keeps the random one.
  */
-export async function shareHtmlAsPdf(html: string, name: string): Promise<ShareOutcome> {
+export async function shareHtmlAsPdf(html: string, name: string, fileName?: string): Promise<ShareOutcome> {
   try {
     const can = await Sharing.isAvailableAsync();
     if (!can) return 'unavailable';
-    const { uri } = await Print.printToFileAsync({ html });
+    // ⚠️ `textZoom` 100: an Android set to large letters would grow the page's words out of
+    // rows of a fixed height. ⚠️ No margins of the phone's own: the page brings its own.
+    const { uri: made } = await Print.printToFileAsync({
+      html,
+      textZoom: 100,
+      margins: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
+    const uri = fileName === undefined ? made : named(made, fileName);
     await Sharing.shareAsync(uri, {
       // ⚠️ BOTH, BECAUSE THE TWO PLATFORMS READ DIFFERENT ONES. Android goes by
       // the MIME type and iOS by the UTI; giving only one makes the other
@@ -120,6 +129,18 @@ export async function shareHtmlAsPdf(html: string, name: string): Promise<ShareO
   }
 }
 
+/** The file under a readable name, beside the CSV. ⚠️ If it cannot be renamed it is still sent. */
+function named(uri: string, fileName: string): string {
+  try {
+    const file = new File(Paths.cache, fileName);
+    if (file.exists) file.delete();
+    new File(uri).copySync(file);
+    return file.uri;
+  } catch {
+    return uri;
+  }
+}
+
 /**
  * Write this CSV into the cache under `fileName` and offer it to whatever the
  * phone can send it with. Plan task `7d`.
@@ -127,7 +148,7 @@ export async function shareHtmlAsPdf(html: string, name: string): Promise<ShareO
  * ⚠️ `isAvailableAsync` FIRST, `shareHtmlAsPdf`'s order and for its reason.
  *
  * ⚠️ THE NAME IS THE CALLER'S AND IS READABLE — `movimientos-2026-09.csv` —
- * which the PDF cannot have: `printToFileAsync` picks its own random stem.
+ * and the PDF gets its own by a copy (`named`).
  * `overwrite` because a second tap for the same month is the same file.
  *
  * ⚠️ `text/csv` AND `public.comma-separated-values-text`, both, for the reason
