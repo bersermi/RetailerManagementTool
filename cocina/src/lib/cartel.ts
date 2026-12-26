@@ -88,6 +88,12 @@ function partes(d: DatosDelCartel): { color: string; circulo: string; titulo: st
   return { color, circulo, titulo, cond };
 }
 
+/**
+ * ⚠️ WITHOUT IT AN iPHONE PRINTS NO BACKGROUND: her band, her circle and the white initials on it go, on paper and in the
+ * PDF. Seen on the simulator on 2026-12-26; a browser on a Mac prints them either way, so only the phone's own PDF says.
+ */
+const CON_COLOR = '-webkit-print-color-adjust: exact; print-color-adjust: exact;';
+
 /** A letter page, in CSS: 8.5 × 11 in. */
 const CARTA = 'width: 215.9mm; height: 279mm;';
 
@@ -100,7 +106,7 @@ export function cartelHtml(d: DatosDelCartel): string {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapar(`${ES.cartel.archivo} · ${d.nombre}`)}</title>
 <style>
 @page { size: letter; margin: 0; }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; ${CON_COLOR} }
 html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif; color: ${PALETTE.tinta}; }
 .hoja { ${CARTA} display: flex; flex-direction: column; }
 .banda { background: ${color}; height: 70mm; flex: none; display: flex; align-items: center; justify-content: center; }
@@ -132,7 +138,7 @@ function hojaChica(d: DatosDelCartel, titulo: string, estilo: string, cuerpo: st
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapar(`${titulo} · ${d.nombre}`)}</title>
 <style>
 @page { size: letter; margin: 0; }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; ${CON_COLOR} }
 html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif; color: ${PALETTE.tinta}; }
 .ini { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
 .nombre { font-weight: 800; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

@@ -648,6 +648,8 @@ describe('the table card and the stickers (`I3-d`) — the poster’s design on 
     for (const pagina of [html, cartelHtml(datos)]) {
       expect(pagina).toContain('@page { size: letter; margin: 0; }');
       expect(pagina).toContain('.hoja { width: 215.9mm; height: 279mm;');
+      // An iPhone drops her colour from the paper without it.
+      expect(pagina).toContain('* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
     }
     expect(hoja({ ...datos, tarjeta: null })).toContain('Mira lo que hay hoy');
     expect(hoja({ ...datos, color: 'red;}body{display:none' })).not.toContain('display:none');
