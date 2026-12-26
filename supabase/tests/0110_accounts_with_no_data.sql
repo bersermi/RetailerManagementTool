@@ -78,6 +78,7 @@ $$;
 \set usada '''0110aaaa-0000-4000-8000-000000000008'''
 \set sello '''0110aaaa-0000-4000-8000-000000000009'''
 \set tel   '''0110aaaa-0000-4000-8000-000000000011'''
+\set tarde '''0110aaaa-0000-4000-8000-000000000012'''
 \set guard '''0110aaaa-0000-4000-8000-000000000010'''
 
 update servicio.feature_switch set is_on = true where name = 'tarjeta';
@@ -85,11 +86,11 @@ select public._login(:cook, false, 'cook@0110.invalid'), public._login(:ana, fal
        public._login(:otra, false, 'otra@0110.invalid'), public._login(:sin, true), public._login(:sin2, true),
        public._login(:sin3, true) \g /dev/null
 
--- Eight kitchens of the cook's, each with a card of 4 stamps, no days, one a day.
+-- Nine kitchens of the cook's, each with a card of 4 stamps, no days, one a day.
 create table public._k (name text primary key, id uuid);
 insert into public._k
 select k.name, (public._as(:cook, format('select to_jsonb(public.onboard_workspace(%L, true, null, ''cocina''))', k.name)) #>> '{}')::uuid
-  from unnest(array['suma', 'llena', 'nueva', 'mismodia', 'vencida', 'propia', 'cerrada', 'sigue']) as k(name);
+  from unnest(array['suma', 'llena', 'nueva', 'mismodia', 'vencida', 'propia', 'cerrada', 'tarde', 'sigue']) as k(name);
 insert into servicio.card_terms (workspace_id, reward, stamps, expiry_days, created_by)
 select k.id, 'Una comida', 4, case when k.name = 'vencida' then 14 end, :cook from public._k k where k.name <> 'sigue';
 create function public._w(p text) returns uuid language sql stable as $$ select id from public._k where name = p $$;
@@ -224,11 +225,25 @@ select public._as(:sin2, 'select public.make_join_token()') ->> 'token' as tok2 
 select public._as(:sin3, 'select public.make_join_token()') ->> 'token' as tok3 \gset
 update auth.users set is_anonymous = false, email = 'sin2@0110.invalid' where id = :sin2;
 update servicio.join_token set expires_at = now() where user_id = :sin3;
+select public.chk('⚠️ it lasts ninety days, as long as the account it opens can go unused',
+  (select bool_and(expires_at - made_at = interval '90 days') from servicio.join_token where user_id = :sin2));
 select public._as(:ana, format('select public.join_my_account(%L)', :'tok2')) as r \gset
 select public._as(:ana, format('select public.join_my_account(%L)', :'tok3')) as s \gset
-select public.chk('⚠️ saved meanwhile, it stays its own; an hour after, the token is nothing',
+select public.chk('⚠️ saved meanwhile, it stays its own; past its days, the token is nothing',
   :'r'::jsonb = '{"result": "ya_guardada"}' and :'s'::jsonb = '{"result": "no_valido"}'
   and (select count(*) = 2 from auth.users where id in (:sin2, :sin3)), concat_ws(' ', :'r', :'s'));
+-- She signs in, loses her signal before joining, and comes back eleven weeks later; the nightly job ran meanwhile.
+select public._login(:tarde, true, null, now() - interval '80 days') \g /dev/null
+select public._as(:tarde, 'select public.make_join_token()') ->> 'token' as tokt \gset
+update servicio.join_token set made_at = made_at - interval '80 days', expires_at = expires_at - interval '80 days' where user_id = :tarde;
+select public._stamps(public._w('tarde'), :tarde, :cook, 3, 1) \g /dev/null
+select servicio.forget_accounts_with_no_data() \g /dev/null
+select public._as(:ana, format('select public.join_my_account(%L)', :'tokt')) as r \gset
+select public._as(:otra, format('select public.join_my_account(%L)', :'tokt')) as s \gset
+select public.chk('⚠️ back eighty days later her stamps are joined, once, and to nobody else',
+  :'r'::jsonb ->> 'result' = 'juntada' and :'r'::jsonb ->> 'stamps' = '3' and :'s'::jsonb = '{"result": "no_valido"}'
+  and public._card(public._w('tarde'), :ana) = '3/4 0' and not exists (select 1 from auth.users where id = :tarde),
+  concat_ws(' ', :'r', :'s'));
 select public.chk('saved, it may now open a business',
   public._as(:sin2, 'select to_jsonb(public.onboard_workspace(''Ya guardada'', true, null, ''cocina''))') -> 'error' is null);
 
