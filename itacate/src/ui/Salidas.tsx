@@ -19,6 +19,8 @@
 // there is nothing to tap. *Cerrar sesión* is always there.
 // ⚠️ SINCE `10.9e-iii` THE REWARDS SHE WOULD LOSE: her loyalty cards' rewards still to claim and her stamps
 // going, named by kitchen (`@/lib/tarjeta`'s `alEliminarDe`) — said, never a block (`0085` deletes them).
+// ⚠️ SINCE `10.9p-ii-a` NO *CERRAR SESIÓN* ON A LOGIN WITH NO DATA (the approved mockup): nobody can sign into it
+// again, so signing out would lose her stamps with no warning. *Eliminar mi cuenta* stays, and says what goes.
 // ============================================================================
 
 import { useState } from 'react';
@@ -27,6 +29,7 @@ import { Pressable, Text, View } from 'react-native';
 import { confirmWords, deleteArgs, deletionFrom, namesReady, pendingIds, takesAShop, typedLabel, type Typed } from '@/api/account';
 import { useBusinessesThatGo, useDeleteMyAccount, useTarjetas } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
+import { sinDatos } from '@/auth/sinCuenta';
 import { alEliminarDe } from '@/lib/tarjeta';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -35,7 +38,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 
 export function Salidas() {
-  const { signOut } = useAuth();
+  const { session, signOut } = useAuth();
   const goes = useBusinessesThatGo();
   const { remove, busy: removing } = useDeleteMyAccount();
   const [signingOut, setSigningOut] = useState(false);
@@ -80,7 +83,9 @@ export function Salidas() {
 
   return (
     <View style={{ gap: SIZE.space }}>
-      <BotonLleno variante="discreto" label={ES.auth.signOut} busy={signingOut} onPress={() => void leave()} />
+      {!sinDatos(session?.user) && (
+        <BotonLleno variante="discreto" label={ES.auth.signOut} busy={signingOut} onPress={() => void leave()} />
+      )}
 
       {!open ? (
         deletion.kind !== 'unknown' && cardsLeidas && (
@@ -114,7 +119,7 @@ export function Salidas() {
               ))}
             </>
           ) : (
-            <Text style={words}>{ES.account.aloneWarning}</Text>
+            <Text style={words}>{sinDatos(session?.user) ? ES.account.sinGuardarWarning : ES.account.aloneWarning}</Text>
           )}
 
           {tarjeta !== null && <Text style={quiet}>{tarjeta}</Text>}

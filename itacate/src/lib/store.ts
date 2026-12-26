@@ -33,6 +33,14 @@ export function readKey(store: DeviceStore | undefined, key: string): string | n
 }
 
 /**
+ * One key read, and a read that failed THROWS — for the one question where *could not look* must not be taken for
+ * *nothing there*: a new login over a session the phone still holds (`@/auth/AuthProvider`'s `empezar`).
+ */
+export function readKeyOrThrow(store: DeviceStore | undefined, key: string): string | null {
+  return store === undefined ? null : store.getItem(key);
+}
+
+/**
  * One key written, with every failure swallowed — `10.9e-iii`: her phone's *Mi código* key
  * (`@/lib/llave`) and the last reward celebrated (`@/lib/festejado`). Wera's, copied.
  */

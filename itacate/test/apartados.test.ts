@@ -184,7 +184,7 @@ describe('the seven functions, by their names — every one in the migrations’
     expect(definicion(CONFIRM_MY_PICKUP)).toContain("errcode = 'TD018'");
     // `10.5b-iii-b`: her stars refused once there is nothing to rate.
     expect(definicion(RATE_KITCHEN)).toContain("errcode = 'TD022'");
-    expect(Object.keys(POR_CODIGO).sort()).toEqual(['22023', '42501', 'PGRST301', 'TD015', 'TD016', 'TD017', 'TD018', 'TD020', 'TD021', 'TD022']);
+    expect(Object.keys(POR_CODIGO).sort()).toEqual(['22023', '42501', 'PGRST301', 'TD015', 'TD016', 'TD017', 'TD018', 'TD020', 'TD021', 'TD022', 'TD033']);
   });
 
   it('the calls send these names, through the arguments’ builders', () => {
@@ -283,6 +283,7 @@ describe('when a call is refused', () => {
     expect(fallaDe({ code: 'TD016' })).toBe('limite');
     expect(fallaDe({ code: 'TD020' })).toBe('calificacion');
     expect(fallaDe({ code: 'TD021' })).toBe('sinSi');
+    expect(fallaDe({ code: 'TD033' })).toBe('sinCuenta');
     expect(fallaDe({ code: '22023' })).toBe('cambio');
     expect(fallaDe({ code: 'TD018' })).toBe('yaNoPendiente');
     expect(fallaDe({ code: '42501' })).toBe('sesion');

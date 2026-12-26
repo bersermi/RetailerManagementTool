@@ -367,7 +367,10 @@ describe('her way out, on *Tú*, the last tab, one tap from anywhere', () => {
     // ⚠️ `10.5b-iv-c`: with every business that goes, so the database is asked before Apple's sheet.
     expect(block).toMatch(/remove\(deleteArgs\(deletion, typed\), pendingIds\(deletion\)\)/);
     expect(block).toMatch(/disabled=\{removing \|\| !ready\}/);
-    expect(block).toMatch(/label=\{ES\.auth\.signOut\}/);
+    // ⚠️ `10.9p-ii-a`: with nothing saved, the warning names what goes, never an address or a password she never gave;
+    expect(block).toMatch(/sinDatos\(session\?\.user\) \? ES\.account\.sinGuardarWarning : ES\.account\.aloneWarning/);
+    // and *Cerrar sesión* is never on a login with no data — nobody can sign into it again.
+    expect(block).toMatch(/\{!sinDatos\(session\?\.user\) && \(\s*<BotonLleno variante="discreto" label=\{ES\.auth\.signOut\}/);
     // Offered once what goes is known — and, since `10.9e-iii`, once her cards are read: the card's line comes first.
     expect(block).toMatch(/deletion\.kind !== 'unknown' && cardsLeidas && \(/);
   });
