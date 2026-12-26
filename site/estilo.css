@@ -679,6 +679,96 @@ footer.pie {
 }
 
 /* ============================================================================
+   The door to the computer, the vision, the promise, and what is ready beside what is being built.
+   ============================================================================ */
+
+.cabecera nav { align-items: center; }
+.cabecera nav a.entrar {
+  padding: 5px 14px;
+  border: 2px solid var(--tinta);
+  border-radius: 3px;
+}
+.cabecera nav a.entrar::after { content: none; }
+.cabecera nav a.entrar:hover,
+.cabecera nav a.entrar[aria-current="page"] { background: var(--tinta); color: #FFFFFF; }
+
+/* On a phone the door sits beside the mark, not under the sections. */
+@media (max-width: 639px) {
+  .cabecera .envoltura { position: relative; }
+  .cabecera nav a.entrar { position: absolute; right: 20px; top: 14px; }
+}
+
+.boton-linea {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 2px solid var(--tinta);
+  border-radius: 3px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.boton-linea:hover { background: var(--tinta); color: #FFFFFF; }
+
+.vision-grande {
+  max-width: 54rem;
+  font-size: clamp(1.5rem, 1.1rem + 1.9vw, 2.6rem);
+  font-weight: 800;
+  font-stretch: 108%;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.sitio h2.nota-cab { font-size: 1.35rem; line-height: 1.2; }
+
+/* Per app: ticked, what a phone does today; dashed, what is on the bench. */
+.avances { display: grid; gap: 22px; }
+.avance {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  align-content: start;
+  min-width: 0;
+  padding: 20px 22px 24px;
+  background: var(--hoja);
+  box-shadow: var(--sombra-papel);
+}
+.avance-nombre { display: flex; align-items: center; gap: 9px; color: var(--acento); font-size: 1.22rem; font-weight: 850; font-stretch: 115%; }
+.avance-nombre .vaca { width: 28px; height: 28px; }
+.avance h4 { margin: 18px 0 6px; font-size: 1rem; font-weight: 750; }
+.listo, .obra-lista { margin: 0; padding: 0; list-style: none; }
+.listo li, .obra-lista li { position: relative; margin: 0; padding: 6px 0 6px 30px; line-height: 1.4; }
+.listo li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 11px;
+  width: 14px;
+  height: 7px;
+  border-left: 3px solid var(--acento);
+  border-bottom: 3px solid var(--acento);
+  rotate: -45deg;
+}
+.obra-lista li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  border: 2px dashed var(--acento);
+  border-radius: 50%;
+}
+.avance .obra-lista { padding: 8px 12px; border: 2px dashed var(--punteado); border-radius: 4px; }
+.obra { max-width: 46rem; padding: 22px 24px 24px; border: 2px dashed var(--punteado); border-radius: 4px; }
+.obra .titulo { margin-bottom: 8px; }
+
+.direccion { color: var(--tenue); font-size: 0.95rem; }
+
+@media (min-width: 900px) {
+  .avances { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .talones.puertas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .puertas .talon { max-width: 30rem; }
+}
+
+/* ============================================================================
    Movement — only for a phone that has not asked for less.
    ============================================================================ */
 

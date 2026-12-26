@@ -10,9 +10,10 @@
 </head>
 <body class="sitio tono-wera">
 <svg class="tinta-def" aria-hidden="true" focusable="false"><filter id="tinta" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="4" result="r1"/><feDisplacementMap in="SourceGraphic" in2="r1" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="11" result="r2"/><feColorMatrix in="r2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.05" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
-<!-- Plan 5R-r: the home page, and still the SUPPORT page both stores' listings give
-     (https://tu-wera.com/) — so its help block (#ayuda) stays here, with the two in-app paths.
-     Plan 5R-s: drawn as the counter's paperwork (estilo.css). The loyalty card is a drawing (aria-hidden). -->
+<!-- The home page, and still the SUPPORT page both stores' listings give (https://tu-wera.com/), so its help
+     block (#ayuda) stays here with the two in-app paths. Drawn as the counter's paperwork (estilo.css); the loyalty
+     card is a drawing (aria-hidden). ⚠️ "Ya lo puedes usar" holds only what a store build does today, switched on;
+     "Lo estamos construyendo" only what the owner has approved. site/README.md says what moves when. -->
 <header class="cabecera">
   <div class="envoltura">
     <a class="marca" href="./">Wera</a>
@@ -21,16 +22,20 @@
       <a href="para-cocinas/">Cocinas</a>
       <a href="vecinos/">Vecinos</a>
       <a href="ayuda/">Ayuda</a>
+      <a class="entrar" href="entrar/">Entrar</a>
     </nav>
   </div>
 </header>
 <main>
-
 <section class="portada">
   <div class="envoltura con-tarjeta">
     <div class="portada-texto">
       <h1>Apps para las tiendas, las cocinas y <span class="subraya">los vecinos.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="100" d="M3 13 C 55 5, 110 17, 165 10 S 262 6, 297 12"/></svg></span></h1>
       <p class="entrada">¡Queremos darte las herramientas que tu negocio necesita!</p>
+      <p class="botones">
+        <a class="boton-acento" href="#apps">Elige tu app</a>
+        <a class="boton-linea" href="entrar/">Entrar en la computadora</a>
+      </p>
     </div>
     <div class="tarjeta" aria-hidden="true">
       <div class="tarjeta-cab"><span class="tarjeta-nombre">Tu cocina</span><span class="tarjeta-meta">Tarjeta de lealtad</span></div>
@@ -45,8 +50,7 @@
     </div>
   </div>
 </section>
-
-<section class="seccion">
+<section class="seccion" id="apps">
   <div class="envoltura talones">
     <article class="talon tono-wera">
       <h2 class="estampa"><a href="tienda/"><span class="vaca" aria-hidden="true"></span>Wera Tienda</a></h2>
@@ -60,17 +64,109 @@
     <article class="talon tono-cocina">
       <h2 class="estampa"><a href="para-cocinas/"><span class="vaca" aria-hidden="true"></span>Wera Cocina</a></h2>
       <p>¡Tu cocina, tus ofertas y tus estrategias! Usa todas las herramientas de Wera Cocina para atraer a tus clientes y personalízalas a tu gusto.</p>
-      <p class="estado">Ya en manos de sus primeros usuarios. Para todos, a fin de año.</p>
+      <p class="botones">
+        <a class="boton-tienda" href="https://apps.apple.com/mx/app/id6837963326">Descárgala en el App Store</a>
+      </p>
+      <p class="estado">Para Android, muy pronto.</p>
     </article>
     <article class="talon tono-itacate">
-      <h2 class="estampa"><a href="vecinos/"><span class="vaca" aria-hidden="true"></span>Wera</a></h2>
+      <h2 class="estampa"><a href="vecinos/"><span class="vaca" aria-hidden="true"></span>Wera, para vecinos</a></h2>
       <p>La comida nunca ha sabido mejor: a mejor precio y apoyando a las cocinas de tu colonia.</p>
-      <p class="estado">Ya en manos de sus primeros usuarios. Para todos, a fin de año.</p>
+      <p class="botones">
+        <a class="boton-tienda" href="https://apps.apple.com/mx/app/id6837963460">Descárgala en el App Store</a>
+      </p>
+      <p class="estado">Para Android, muy pronto.</p>
     </article>
     <p class="nota-mano"><svg viewBox="0 0 46 34" aria-hidden="true" focusable="false"><path d="M40 30 C 30 30, 14 26, 10 8 M4 14 L10 6 L16 13"/></svg>Una sola cuenta para las tres.</p>
   </div>
 </section>
-
+<section class="seccion" id="vision">
+  <div class="envoltura">
+    <h2 class="titulo">Nuestra visión</h2>
+    <p class="vision-grande">Que cada negocio local tenga las mejores herramientas, y siga siendo dueño de su precio, de su marca y de sus números.</p>
+  </div>
+</section>
+<section class="seccion" id="promesa">
+  <div class="envoltura">
+    <div class="nota">
+      <h2 class="nota-cab"><span class="vaca" aria-hidden="true"></span>Nuestra promesa</h2>
+      <div class="renglon">
+        <h3 class="sellito">Tú mandas</h3>
+        <p>Tu precio, tu horario y tu marca los decides tú. Wera se adapta a tu negocio, no al revés.</p>
+      </div>
+      <div class="renglon">
+        <h3 class="sellito">Te pagan a ti</h3>
+        <p>Tus clientes te pagan en tu mostrador. Wera no toca ese dinero.</p>
+      </div>
+      <div class="renglon">
+        <h3 class="sellito">Tus datos son tuyos</h3>
+        <p>Wera no los vende ni los renta, y ninguna otra tienda ni cocina ve tus números. <a href="datos/">Tus datos, en claro</a></p>
+      </div>
+      <div class="renglon">
+        <h3 class="sellito">Con señal o sin señal</h3>
+        <p>En tu teléfono sigues vendiendo y entregando aunque se vaya el internet. Todo se envía cuando vuelve.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="seccion" id="avance">
+  <div class="envoltura">
+    <h2 class="titulo">Lo que ya tienes y lo que viene</h2>
+    <div class="avances">
+      <article class="avance tono-wera">
+        <h3 class="avance-nombre"><span class="vaca" aria-hidden="true"></span>Wera Tienda</h3>
+        <h4>Ya lo puedes usar</h4>
+        <ul class="listo">
+          <li>Vende por pieza o por kilo, aunque no haya señal</li>
+          <li>Anota tus compras y ve cómo cambian tus costos</li>
+          <li>Lleva tu merma</li>
+          <li>Tus números por día, semana o mes, y el mes para tu contador</li>
+          <li>Tu equipo, cada quien con su cuenta</li>
+        </ul>
+        <h4>Lo estamos construyendo</h4>
+        <ul class="obra-lista">
+          <li>Wera Tienda en tu computadora, con tu misma cuenta</li>
+        </ul>
+      </article>
+      <article class="avance tono-cocina">
+        <h3 class="avance-nombre"><span class="vaca" aria-hidden="true"></span>Wera Cocina</h3>
+        <h4>Ya lo puedes usar</h4>
+        <ul class="listo">
+          <li>Tu oferta del día: tu precio, cuántos y a qué hora</li>
+          <li>Apartados que entregas con un código, también sin señal</li>
+          <li>Tu tarjeta de lealtad, con tu premio</li>
+          <li>Tus números: visitas y clientes que regresan</li>
+          <li>Tu página, con tu color, tus fotos y cómo llegar</li>
+        </ul>
+        <h4>Lo estamos construyendo</h4>
+        <ul class="obra-lista">
+          <li>Wera Cocina en la computadora de tu mostrador</li>
+          <li>Promociones por día y por hora</li>
+          <li>Tu menú en tu página</li>
+          <li>Tarjetas de mesa y calcomanías con tu código QR</li>
+          <li>La app para Android</li>
+        </ul>
+      </article>
+      <article class="avance tono-itacate">
+        <h3 class="avance-nombre"><span class="vaca" aria-hidden="true"></span>Wera, para vecinos</h3>
+        <h4>Ya lo puedes usar</h4>
+        <ul class="listo">
+          <li>Lo que ofrecen hoy las cocinas cerca de ti</li>
+          <li>Aparta sin pagar por adelantado</li>
+          <li>Recoge con tu código y págale a la cocina</li>
+          <li>Junta sellos y gana premios</li>
+          <li>Sigue a tus cocinas favoritas</li>
+        </ul>
+        <h4>Lo estamos construyendo</h4>
+        <ul class="obra-lista">
+          <li>Empieza a usarla sin registrarte</li>
+          <li>El menú y las promociones de cada cocina</li>
+          <li>La app para Android</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
 <section class="seccion">
   <div class="envoltura dos">
     <div class="libreta" id="ayuda">
@@ -88,13 +184,13 @@
     </div>
   </div>
 </section>
-
 </main>
 <footer class="pie">
   <div class="envoltura">
     <p class="despedida">¡Amos a comer!</p>
-    <p><a href="bernardo/">Wera nace del amor por México.</a></p>
+    <p><a href="./#vision">Wera nace del amor por México.</a></p>
     <nav aria-label="Enlaces">
+      <a href="entrar/">Entrar</a>
       <a href="ayuda/">Ayuda</a>
       <a href="datos/">Tus datos</a>
       <a href="privacidad/">Aviso de privacidad</a>

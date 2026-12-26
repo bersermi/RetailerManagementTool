@@ -15,21 +15,33 @@ header says how each piece is drawn).
 ⚠️ **Rules for any word on the site's own pages** (his rulings): never *barrio* — *local*, *comercios
 locales*, *colonia* only for a place; never *gratis* for Wera Cocina (a fee may come later; true, and said in person rather
 than on the site since his review of 2026-11-20: *Durante el piloto no cobramos comisión*); never «lo que
-sobra» where a fonda or neighbour reads (ruled 2026-11-05) — *aprovechar*, *vender hasta el último plato*; Wera Cocina and Wera (vecinos) are in no store yet — no store button for them, and
-their line is *Ya en manos de sus primeros usuarios. Para todos, a fin de año.*; no prices; no phone number
+sobra» where a fonda or neighbour reads (ruled 2026-11-05) — *aprovechar*, *vender hasta el último plato*; Wera Cocina and Wera (vecinos) are in the App Store since 2026-12-07 and
+not on Google Play yet — an App Store button and *Para Android, muy pronto.*; no prices; no phone number
 in any file (the placeholders below); ⚠️ **never a sentence that talks down to whoever reads it** — his
 ruling of 2026-11-20 on *Reglas claras sobre tus datos, en palabras de mostrador* (*"un poco denigrante"*), which
 took with it *Sabe por fin…*, *para que una tienda sepa por fin…* and *les ayudo a entender sus números*: say what
 the tool does for them, never what they lacked before it.
 
+## What changes by itself outside this folder, and what to edit here the same day
+
+| The day | Edit |
+|---|---|
+| Google Play opens Wera Cocina or Wera (vecinos) to everyone | `grep -rn "Para Android, muy pronto\|La app para Android" site`: the button in place of the line (`?id=mx.wera.cocina`, `?id=mx.wera.vecino`), the line out of *Lo estamos construyendo*. `cocina/index.html` is where a neighbour with an Android phone lands from a poster |
+| `tienda.tu-wera.com` or `cocina.tu-wera.com` answers | `entrar/index.html`: delete the block marked `cerrada`, uncomment `abierta` beside it; its line leaves *Lo estamos construyendo*. **Both avisos first**: they name who hosts it |
+| Something in *Lo estamos construyendo* reaches phones, switched on | It moves to *Ya lo puedes usar*, on `index.html` and on the app's page |
+
+*Ya lo puedes usar* holds only what a store build does today, switched on. *Lo estamos construyendo* holds only what the
+owner approved: nothing paused, no idea still being weighed, no date.
+
 | Page | URL once published | What it is for |
 |---|---|---|
 | `index.html` | `tu-wera.com/` | Where the *Wera* mark on every page points, and the **support page** the store listings ask for (Wera's *Website* and *Support URL*, and the *Website* of Wera Cocina's and Itacate's Play listings). **Since `5R-r` the home page**: the three apps, each with its icon, colour and page — Wera's with its two store buttons —, *Una sola cuenta para las tres*, and a help block (`#ayuda`) keeping the two in-app paths (forgotten password, deleting an account), *Toda la ayuda* and `ayuda@tu-wera.com`, beside *Tus datos, en claro*. Until `5R-r` it was the help page itself, which moved to `ayuda/` |
+| `entrar/index.html` | `tu-wera.com/entrar/` | **The door to the apps on the computer**, linked from every header as *Entrar*. It asks for nothing: each app signs its people in at its own address, because a browser keeps a session per address, this site promises no cookies and carries no scripts, and GitHub Pages is not a place for passwords |
 | `tienda/index.html` | `tu-wera.com/tienda/` | **Wera Tienda** (`5R-r`; *Wera: tu tienda* until `13.3`): what it does in four blocks (Vender, Comprar, Merma, Números), the team line (*Tu equipo*, his words of 2026-12-02), *Gratis, para siempre.* with the two store buttons, and three of its Play screenshots (`img/tienda-*.jpg`, `store/google-play/captura-2…4`, made smaller) — an invented shop, *con datos de ejemplo* |
 | `para-cocinas/index.html` | `tu-wera.com/para-cocinas/` | **Wera Cocina** (`5R-r`): three blocks (the loyalty card, her offers, her numbers — the poster and *¿Quieres probarla en tu cocina?* came off by his ruling of 2026-12-02), how she is paid, its line, its aviso and deletion page. ⚠️ **Never `/cocina/`** — that path is each kitchen's address (`10.9c`, G40) |
 | `vecinos/index.html` | `tu-wera.com/vecinos/` | **Wera (vecinos)** — the neighbours' app, *Itacate* until the owner's naming ruling of 2026-11-22; `13.3` renamed the page and moved it here from `/itacate/` (`5R-r`): four blocks (what is near, reserving, paying the kitchen, stamps), *Es gratis para ti* (it said *Itacate es gratis para ti*), *Sin esperar al repartidor* (no deliveries, said as what she gains — his ruling of 2026-12-02), its line, its aviso, terms and deletion page. The nav calls it *Vecinos*, beside *Tienda* and *Cocinas* |
 | `itacate/index.html` | `tu-wera.com/itacate/` | **The old address, kept** (`13.3`): no page of its own, a `meta refresh` to `/vecinos/` (no script — the build check allows one only on `cocina/`), `noindex`, and a link for a browser that does not follow the refresh, so a link anyone kept still arrives. Nothing in the apps or the store texts ever linked here (grepped 2026-11-22) |
-| `bernardo/index.html` | `tu-wera.com/bernardo/` | **The owner's page** (`5R-r`), *usted*, linked from every footer: who he is, his vision, his story, his mission, *En qué le ayudo* (three groups; the four that wait for Wera Cocina and Itacate marked *A fin de año*), *Cómo trabajo*, the three apps, and *Hablemos* — **his WhatsApp from two placeholders** (below) and `ayuda@tu-wera.com`. No photo yet, no prices |
+| `bernardo/index.html` | `tu-wera.com/bernardo/` | **The owner's page** (`5R-r`), *usted*, linked from no page since the vision moved to the home page (`#vision`, where every footer's *Wera nace del amor por México* points): who he is, his vision, his story, his mission, *En qué le ayudo* (three groups; the four that wait for Wera Cocina and Itacate marked *A fin de año*), *Cómo trabajo*, the three apps, and *Hablemos* — **his WhatsApp from two placeholders** (below) and `ayuda@tu-wera.com`. No photo yet, no prices |
 | `datos/index.html` | `tu-wera.com/datos/` | ***Tus datos, en claro*** (`5R-r`): two certainties since his ruling of 2026-12-02 (which reworded the first and removed two), each standing on the avisos (the claims table), and links to both avisos and the deletion page. ⚠️ One about statistics waits for the new aviso, and the authorities' line stays in the avisos (his review of 2026-11-20) |
 | `ayuda/index.html` | `tu-wera.com/ayuda/` | **The help the home page carried until `5R-r`**, moved unchanged in substance (the three apps' names since `13.3`: *Wera Tienda*, *Wera Cocina*, *Wera*): the two in-app paths and *Para cualquier otra cosa*; Wera's line — no longer *inventario* (no screen shows stock) nor *en prueba* (it is in both stores); Wera Cocina's and Itacate's paragraphs with their aviso and deletion links, *en prueba* replaced by their line; *Tus datos* |
 | `privacidad/index.html` | `tu-wera.com/privacidad/` | The *aviso de privacidad integral* (LFPDPPP 2025, Art. 15). Its top box, *En resumen*, is the **simplified aviso** of Art. 16.II: the responsable and domicilio, the data, the purposes, how to limit use, and where the integral is |
