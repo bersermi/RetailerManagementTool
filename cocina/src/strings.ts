@@ -1804,7 +1804,6 @@ export const ES = {
     primerSello: 'Diste tu primer sello',
   },
 
-  /** `10.9e-ii` (G7, G8, G15, G34): the setup on one screen, nothing pre-chosen, hints only. */
   /** *Llega lleno* (card wera-mx/pendientes#79): over an empty form, a proposal and one tap that fills it. */
   propuesta: {
     titulo: 'Para empezar rápido',
@@ -1825,6 +1824,8 @@ export const ES = {
       `Con ${sellos} sellos, ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
     promocion: (tipo: string, que: string) => `${tipo}: ${que}. Por dos semanas.`,
   },
+
+  /** `10.9e-ii` (G7, G8, G15, G34): the setup on one screen, nothing pre-chosen, hints only. */
   prepararTarjeta: {
     titulo: 'Tu tarjeta de lealtad',
     /** `10.9m`: the same screen once her card is open — *Editar tu tarjeta*, *Guardar cambios*. */
