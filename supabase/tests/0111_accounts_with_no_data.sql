@@ -215,7 +215,7 @@ select public.chk('⚠️ asked again it repeats its answer and gives nothing mo
 select public._as(:sin, 'select public.reserve_plate(gen_random_uuid(), gen_random_uuid(), 1, now(), ''efectivo'')') as r \gset
 select public._as(:sin, 'select to_jsonb(public.onboard_workspace(''Mi fonda'', true, null, ''cocina''))') as s \gset
 select public.chk('an id with no login: neither of the two, a business refused as it always was',
-  :'r'::jsonb ->> 'error' = 'TD033' and :'s'::jsonb ->> 'error' = '23503', concat_ws(' ', :'r', :'s'));
+  :'r'::jsonb ->> 'error' = '42501' and :'s'::jsonb ->> 'error' = '23503', concat_ws(' ', :'r', :'s'));
 select servicio.give_card_stamps(public._w('nueva'), :sin, now(), :cook, 'su_codigo', null, 1, null) ->> 'result' as r \gset
 select public.chk('a stamp on its way to the joined account lands on her saved one',
   :'r' = 'sello' and public._card(public._w('nueva'), :ana) = '3/4 1'

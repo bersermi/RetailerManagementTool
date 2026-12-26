@@ -176,7 +176,7 @@ begin
 end;
 $$;
 
--- `0088`'s body, word for word, but for the one refusal.
+-- `0110`'s body, word for word, but for the one refusal.
 create or replace function public.reserve_plate(
   p_id         uuid,
   p_listing_id uuid,
@@ -207,6 +207,10 @@ declare
 begin
   if v_user is null then
     raise exception 'reserve_plate requires an authenticated caller' using errcode = '42501';
+  end if;
+  -- New in 0110: the login is read, as `0053` reads it for a membership.
+  if not exists (select 1 from auth.users u where u.id = v_user) then
+    raise exception 'reserve_plate: no such login' using errcode = '42501';
   end if;
   -- New in 0111: the kitchen hands a plate to somebody, so she saves her account first.
   if servicio.sin_datos(v_user) then

@@ -114,10 +114,10 @@ export function PaginaDeCocina({
   const bandas = bandasDe(cocina);
   const titulo = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
 
-  return (
+  const pagina = (
     <ScrollView
-      style={{ flex: 1, backgroundColor: PALETTE.fondo }}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + SIZE.space * 3 }}
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + SIZE.space * 3 }}
       refreshControl={
         onRefrescar === undefined ? undefined : <RefreshControl refreshing={jalando} onRefresh={() => void refrescar()} />
       }
@@ -310,4 +310,6 @@ export function PaginaDeCocina({
       )}
     </ScrollView>
   );
+  // The clock's room is the frame's, never the scroll's: what is scrolled ends below it (card 116).
+  return <View style={{ flex: 1, backgroundColor: PALETTE.fondo, paddingTop: insets.top }}>{pagina}</View>;
 }
