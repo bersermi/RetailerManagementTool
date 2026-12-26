@@ -9,7 +9,7 @@
 
 El tablero es privado: necesita `gh` con el permiso `project`. Sale con 1 si una fecha ya pasó.
 """
-import datetime as dt, json, os, subprocess, sys
+import datetime as dt, json, os, subprocess, sys, time
 
 ORG = os.environ.get('TABLERO_ORG', 'wera-mx')
 REPO = os.environ.get('TABLERO_REPO', 'pendientes')
@@ -140,7 +140,10 @@ def main(a):
         if a[2] == 'Hecha' and k['abierta']:
             gh('issue', 'close', a[1], '--reason', 'completed')
         elif a[2] != 'Hecha' and not k['abierta']:
+            # Al reabrir, el tablero la pasa solo a En curso: se espera y se vuelve a pedir la columna.
             gh('issue', 'reopen', a[1])
+            time.sleep(5)
+            poner(int(a[1]), 'Status', a[2])
         print(f"#{k['n']} {k['t']} → {a[2]}")
     elif a[0] == 'poner' and len(a) == 4:
         k = poner(int(a[1]), a[2], a[3])
