@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import type { Kitchen } from '@/api/kitchen';
@@ -25,9 +24,21 @@ export interface Grupo {
   readonly vacio: string | null;
 }
 
-export function ApartadosAnchos({ grupos, kitchen, ahora }: { grupos: readonly Grupo[]; kitchen: Kitchen; ahora: Date }) {
+export function ApartadosAnchos({
+  grupos,
+  elegida,
+  onElegir,
+  kitchen,
+  ahora,
+}: {
+  grupos: readonly Grupo[];
+  /** The order drawn; one that is not in the list, or none, draws the first. */
+  elegida: string | null;
+  onElegir: (id: string | null) => void;
+  kitchen: Kitchen;
+  ahora: Date;
+}) {
   const { width } = useWindowDimensions();
-  const [elegida, setElegida] = useState<string | null>(null);
   const todas = grupos.flatMap((grupo) => grupo.ordenes);
   const orden = todas.find((una) => una.id === elegida) ?? todas[0] ?? null;
   const tres = cabenTres(width);
@@ -43,9 +54,9 @@ export function ApartadosAnchos({ grupos, kitchen, ahora }: { grupos: readonly G
               {grupo.ordenes.length === 0 && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{grupo.vacio}</Text>}
               {grupo.ordenes.map((una) =>
                 POR_ENTREGAR.includes(marcaDe(una, ahora)) ? (
-                  <RenglonOrden key={una.id} primero="codigo" orden={una} ahora={ahora} elegida={una === orden} onAbrir={() => setElegida(una.id)} />
+                  <RenglonOrden key={una.id} primero="codigo" orden={una} ahora={ahora} elegida={una === orden} onAbrir={() => onElegir(una.id)} />
                 ) : (
-                  <FilaOrden key={una.id} orden={una} ahora={ahora} elegida={una === orden} onAbrir={() => setElegida(una.id)} />
+                  <FilaOrden key={una.id} orden={una} ahora={ahora} elegida={una === orden} onAbrir={() => onElegir(una.id)} />
                 ),
               )}
             </View>
@@ -54,7 +65,7 @@ export function ApartadosAnchos({ grupos, kitchen, ahora }: { grupos: readonly G
       </ScrollView>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={relleno}>
         {tres ? null : caja}
-        {orden === null ? null : <ApartadoDetalle key={orden.id} orden={orden} kitchen={kitchen} ahora={ahora} onIrse={() => setElegida(null)} />}
+        {orden === null ? null : <ApartadoDetalle key={orden.id} orden={orden} kitchen={kitchen} ahora={ahora} onIrse={() => onElegir(null)} />}
       </ScrollView>
       {tres ? (
         <ScrollView style={{ width: CAJA_ANCHO, flexGrow: 0, flexShrink: 0 }} contentContainerStyle={relleno}>

@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { useApartados, useCalificarVecino, useEntregar, useKitchen } from '@/api/hooks';
@@ -62,6 +62,15 @@ function ApartadosDe({ kitchen }: { kitchen: Kitchen }) {
   const apartados = useApartados(kitchen.id);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
   const [mitad, setMitad] = useState<Mitad>('hoy');
+  // The order a wide window draws beside the list; a row of *Hoy*'s *Lo que sigue* names it, and
+  // `toque` tells a second press on the same row from the first.
+  const [elegida, setElegida] = useState<string | null>(null);
+  const { orden: pedida, toque } = useLocalSearchParams<{ orden?: string; toque?: string }>();
+  useEffect(() => {
+    if (pedida === undefined) return;
+    setMitad('hoy');
+    setElegida(pedida);
+  }, [pedida, toque]);
   const { entregar } = useEntregar(kitchen.id);
   const { calificar } = useCalificarVecino(kitchen.id);
   const terminos = useTerminos();
@@ -157,7 +166,7 @@ function ApartadosDe({ kitchen }: { kitchen: Kitchen }) {
         <View style={{ flex: 1, paddingHorizontal: SIZE.space * 1.5, gap: SIZE.space * 1.25 }}>
           <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
           <View style={{ width: LISTA_ANCHO }}>{segmento}</View>
-          <ApartadosAnchos key={mitad} grupos={grupos} kitchen={kitchen} ahora={ahora} />
+          <ApartadosAnchos key={mitad} grupos={grupos} elegida={elegida} onElegir={setElegida} kitchen={kitchen} ahora={ahora} />
         </View>
       </View>
     );

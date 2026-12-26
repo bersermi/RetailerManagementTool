@@ -42,7 +42,7 @@ export function RenglonOrden({
     </Text>
   );
   const quien = orden.vecino === null ? null : nombreTexto(orden.vecino);
-  const como = `${ES.loQueSigue.comer[orden.comer]} · ${formatMXN(orden.cobroCentavos)} ${ES.loQueSigue.pago[orden.pago]}`;
+  const como = ES.loQueSigue.comer[orden.comer];
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,8 +65,11 @@ export function RenglonOrden({
         <Text numberOfLines={1} style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.tinta }}>
           {queTexto(orden)}
         </Text>
-        <Text numberOfLines={2} style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada }}>
+        <Text numberOfLines={1} style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada }}>
           {quien === null ? como : `${quien} · ${como}`}
+        </Text>
+        <Text style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada }}>
+          {`${formatMXN(orden.cobroCentavos)} ${ES.loQueSigue.pago[orden.pago]}`}
         </Text>
       </View>
       {primero === 'hora' ? codigo : hora}

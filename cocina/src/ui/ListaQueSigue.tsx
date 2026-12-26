@@ -26,7 +26,7 @@ export function ListaQueSigue({ ordenes, ahora }: { ordenes: readonly Orden[]; a
         {ES.loQueSigue.titulo}
       </Text>
       {ordenes.slice(0, CUANTOS).map((orden) => (
-        <RenglonOrden key={orden.id} primero="hora" orden={orden} ahora={ahora} onAbrir={abrir} />
+        <RenglonOrden key={orden.id} primero="hora" orden={orden} ahora={ahora} onAbrir={() => router.navigate({ pathname: '/apartados', params: { orden: orden.id, toque: String(Date.now()) } })} />
       ))}
       {mas > 0 && <BotonLleno variante="discreto" label={ES.loQueSigue.mas(mas)} onPress={abrir} />}
     </View>
