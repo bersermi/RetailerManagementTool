@@ -23,6 +23,7 @@ import { TE_LO_COMPRO, recorridoPrometeTeLoCompro } from '@/navigation/pausa';
 import { TAP_SLOP, cardMs, destino, esUltima, gestoDe, recorridoDe, type Tarjeta } from '@/navigation/recorrido';
 import { marcarHistoria } from '@/offline/ensenar';
 import { ES } from '@/strings';
+import { ESQUINA } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
@@ -260,7 +261,7 @@ export default function Recorrido() {
               // the owner read *"the time bar at the top is not moving"*.
               <View
                 key={c}
-                style={{ flex: 1, height: scale.rowGap / 2, borderRadius: scale.rowGap, overflow: 'hidden' }}
+                style={{ flex: 1, height: scale.rowGap / 2, borderRadius: ESQUINA.marca, overflow: 'hidden' }}
               >
                 <View
                   style={{
@@ -410,7 +411,7 @@ function IrAVender() {
       style={{
         minHeight: scale.tapTarget,
         marginTop: scale.space,
-        borderRadius: scale.space * 0.75,
+        borderRadius: ESQUINA.boton,
         backgroundColor: PALETTE.superficie,
         alignItems: 'center',
         justifyContent: 'center',
@@ -451,7 +452,7 @@ function Pantalla({ picture }: { picture: Picture }) {
           style={{
             width: frame.width,
             height: frame.height,
-            borderRadius: scale.space,
+            borderRadius: ESQUINA.hoja,
             overflow: 'hidden',
             borderWidth: 1,
             borderColor: PALETTE.superficie,
