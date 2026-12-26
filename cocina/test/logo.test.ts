@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { bytesOf } from '@/api/fotos';
 import {
-  BLANCO, ENTERO, acercado, ajustado, base64Of, cuadroDeLogo, encuadre, escalaEnCirculo, escalaLlena, escribirPng, fondosDe,
+  BLANCO, ENTERO, acercado, ajustado, base64Of, cuadroDeLogo, encuadre, esP3, escalaEnCirculo, escalaLlena, escribirPng, fondosDe,
   inflate, leerPng, limites, lleno, lugarInicial, masCercano, muestraDe, rgbOf,
+  type Fondo,
 } from '@/api/logo';
 import { HUES } from '@/theme/colores';
 
@@ -188,11 +189,15 @@ describe('a PNG, opened and written', () => {
   });
 });
 
+const detras = (hex: string, cual: Fondo['cual'] = 'blanco'): Fondo => ({ cual, hex });
+/** A 4 × 4 square written by Apple's own ImageIO in Display P3. */
+const DE_APPLE_P3 = 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAABY2lDQ1BrQ0dDb2xvclNwYWNlRGlzcGxheVAzAAAokX2QsUvDUBDGv1aloHUQHRwcMolDlJIKuji0FURxCFXB6pS+pqmQxkeSIgU3/4GC/4EKzm4Whzo6OAiik+jm5KTgouV5L4mkInqP435877vjOCA5bnBu9wOoO75bXMorm6UtJfWMBL0gDObxnK6vSv6uP+P9PvTeTstZv///jcGK6TGqn5QZxl0fSKjE+p7PJe8Tj7m0FHFLshXyieRyyOeBZ71YIL4mVljNqBC/EKvlHt3q4brdYNEOcvu06WysyTmUE1jEDjxw2DDQhAId2T/8s4G/gF1yN+FSn4UafOrJkSInmMTLcMAwA5VYQ4ZSk3eO7ncX3U+NtYMnYKEjhLiItZUOcDZHJ2vH2tQ8MDIEXLW54RqB1EeZrFaB11NguASM3lDPtlfNauH26Tww8CjE2ySQOgS6LSE+joToHlPzA3DpfAEDp2ITpJYOWwAAAARjSUNQDA0AAW4D4+8AAAA4ZVhJZk1NACoAAAAIAAGHaQAEAAAAAQAAABoAAAAAAAKgAgAEAAAAAQAAAASgAwAEAAAAAQAAAAQAAAAA5qTcOAAAABZJREFUCB1jXOJs/J8BCTAhscFMwgIAijkCIbbawT8AAAAASUVORK5CYII=';
+
 describe('the square that is stored', () => {
   it('⚠️ a picture with no background shows the colour behind it, never black', () => {
     // three pixels: see-through black, half-through red, whole blue
     const data = Uint8Array.from([0, 0, 0, 0, 255, 0, 0, 128, 0, 0, 255, 255]);
-    const square = abierto(cuadroDeLogo(pngOf(data, 3, 1, 6), { x: 1, y: 2, width: 3, height: 1 }, 5, '#ffffff'));
+    const square = abierto(cuadroDeLogo(pngOf(data, 3, 1, 6), { x: 1, y: 2, width: 3, height: 1 }, 5, detras('#ffffff')));
     expect(pixel(square, 1, 2)).toEqual([255, 255, 255]);
     expect(pixel(square, 2, 2)).toEqual([255, 127, 127]);
     expect(pixel(square, 3, 2)).toEqual([0, 0, 255]);
@@ -201,29 +206,43 @@ describe('the square that is stored', () => {
   });
 
   it('gray, 16 bits, and a colour of hers behind', () => {
-    const gray = abierto(cuadroDeLogo(pngOf(Uint8Array.from([77, 255]), 1, 1, 4), { x: 0, y: 0, width: 1, height: 1 }, 2, '#0a1b2c'));
+    const gray = abierto(cuadroDeLogo(pngOf(Uint8Array.from([77, 255]), 1, 1, 4), { x: 0, y: 0, width: 1, height: 1 }, 2, detras('#0a1b2c')));
     expect(pixel(gray, 0, 0)).toEqual([77, 77, 77]);
     expect(pixel(gray, 1, 1)).toEqual([10, 27, 44]);
     const deep = Uint8Array.from([200, 1, 100, 2, 50, 3, 255, 255]);
-    expect(pixel(abierto(cuadroDeLogo(pngOf(deep, 1, 1, 6, 16), { x: 1, y: 1, width: 1, height: 1 }, 2, '#ffffff')), 1, 1)).toEqual([200, 100, 50]);
+    expect(pixel(abierto(cuadroDeLogo(pngOf(deep, 1, 1, 6, 16), { x: 1, y: 1, width: 1, height: 1 }, 2, detras('#ffffff'))), 1, 1)).toEqual([200, 100, 50]);
   });
 
   it('keeps an iPhone’s colours: the profile goes back with the picture, before its pixels', () => {
     const profile = chunk('iCCP', new TextEncoder().encode('Display P3\0\0x'));
-    const square = abierto(cuadroDeLogo(pngOf(noise(12, 1), 2, 2, 2, 8, { extra: [profile, chunk('eXIf', noise(9, 1))] }), { x: 0, y: 0, width: 2, height: 2 }, 2, '#ffffff'));
+    const square = abierto(cuadroDeLogo(pngOf(noise(12, 1), 2, 2, 2, 8, { extra: [profile, chunk('eXIf', noise(9, 1))] }), { x: 0, y: 0, width: 2, height: 2 }, 2, detras('#ffffff')));
     expect(square.names).toEqual(['IHDR', 'iCCP', 'IDAT', 'IEND']);
+  });
+
+  it('⚠️ behind a Display P3 picture, a colour of the app’s is said in P3; the picture’s own ground is not touched', () => {
+    const apple = bytesOf(DE_APPLE_P3);
+    expect(esP3(leerPng(apple).color)).toBe(true);
+    const at = { x: 1, y: 1, width: 1, height: 1 };
+    // the same two colours as CoreGraphics converts them
+    expect(pixel(abierto(cuadroDeLogo(apple, at, 3, detras('#2e6b3a', 'color'))), 0, 0)).toEqual([0x3e, 0x6a, 0x3f]);
+    expect(pixel(abierto(cuadroDeLogo(apple, at, 3, detras('#b23a2b', 'color'))), 0, 0)).toEqual([0xa4, 0x43, 0x33]);
+    expect(pixel(abierto(cuadroDeLogo(apple, at, 3, detras(BLANCO))), 0, 0)).toEqual([255, 255, 255]);
+    expect(pixel(abierto(cuadroDeLogo(apple, at, 3, detras('#2e6b3a', 'suyo'))), 0, 0)).toEqual([0x2e, 0x6b, 0x3a]);
+    // an sRGB picture, or a profile that does not open: as it is
+    expect(pixel(abierto(cuadroDeLogo(pngOf(noise(3, 1), 1, 1, 2), at, 3, detras('#2e6b3a', 'color'))), 0, 0)).toEqual([0x2e, 0x6b, 0x3a]);
+    expect(esP3([chunk('iCCP', new TextEncoder().encode('Display P3\0\0x'))])).toBe(false);
   });
 
   it('⚠️ a gray picture’s profile stays behind: it speaks of one sample, and the square has three', () => {
     const profile = chunk('iCCP', new TextEncoder().encode('Dot Gain 20%\0\0x'));
     for (const type of [0, 4] as const) {
       const gray = pngOf(noise(8, 1), 2, 2, type, 8, { extra: [profile] });
-      expect(abierto(cuadroDeLogo(gray, { x: 0, y: 0, width: 2, height: 2 }, 2, '#ffffff')).names).toEqual(['IHDR', 'IDAT', 'IEND']);
+      expect(abierto(cuadroDeLogo(gray, { x: 0, y: 0, width: 2, height: 2 }, 2, detras('#ffffff'))).names).toEqual(['IHDR', 'IDAT', 'IEND']);
     }
   });
 
   it('a resize a pixel too big is left out, not wrapped round', () => {
-    const square = abierto(cuadroDeLogo(pngOf(new Uint8Array(4 * 4 * 3), 4, 4, 2), { x: 1, y: 1, width: 3, height: 3 }, 4, '#ffffff'));
+    const square = abierto(cuadroDeLogo(pngOf(new Uint8Array(4 * 4 * 3), 4, 4, 2), { x: 1, y: 1, width: 3, height: 3 }, 4, detras('#ffffff')));
     expect(pixel(square, 0, 2)).toEqual([255, 255, 255]);
     expect(pixel(square, 3, 3)).toEqual([0, 0, 0]);
   });
@@ -292,23 +311,25 @@ describe('what goes behind it, and its colour', () => {
   it('a sign on a plain ground carries its own colour on, first', () => {
     const m = muestraDe(dibujo([250, 240, 200, 255], [170, 40, 30, 255]));
     expect(m).toMatchObject({ transparente: false, borde: '#faf0c8' });
-    expect(fondosDe(m, HUES.nopal)).toEqual(['#faf0c8', BLANCO, HUES.nopal.toLowerCase()]);
+    expect(fondosDe(m, HUES.nopal)).toEqual([detras('#faf0c8', 'suyo'), detras(BLANCO), detras(HUES.nopal.toLowerCase(), 'color')]);
     expect(masCercano(m.color!, HUES)).toBe('chile');
   });
 
   it('⚠️ no background: white behind it, or her colour when what is drawn is white', () => {
     const dark = muestraDe(dibujo([0, 0, 0, 0], [20, 20, 20, 255]));
     expect(dark).toEqual({ transparente: true, borde: null, clara: false, color: null });
-    expect(fondosDe(dark, HUES.mole)[0]).toBe(BLANCO);
+    expect(fondosDe(dark, HUES.mole)[0].cual).toBe('blanco');
     const white = muestraDe(dibujo([0, 0, 0, 0], [255, 255, 255, 255]));
     expect(white.clara).toBe(true);
-    expect(fondosDe(white, HUES.mole)[0]).toBe(HUES.mole.toLowerCase());
+    expect(fondosDe(white, HUES.mole)[0]).toEqual(detras(HUES.mole.toLowerCase(), 'color'));
   });
 
   it('a photo has no ground of its own; a white one is offered once', () => {
     const photo = muestraDe(pngOf(noise(24 * 24 * 3, 9), 24, 24, 2));
     expect(photo.borde).toBeNull();
     expect(fondosDe({ transparente: false, borde: BLANCO, clara: false, color: null }, HUES.mole)).toHaveLength(2);
+    // a JPEG's white is not quite white
+    expect(fondosDe({ transparente: false, borde: '#fdfdfd', clara: false, color: null }, HUES.mole).map((f) => f.cual)).toEqual(['suyo', 'color']);
   });
 
   it('each of the six is nearest to itself, lighter or darker', () => {

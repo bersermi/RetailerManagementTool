@@ -31,7 +31,7 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import * as ImagePicker from 'expo-image-picker';
 
 import { FILE_OF, PHOTO_SIDES, bytesOf, cropFor, pixelsOf, type Archivo, type Forma, type PhotoSize } from '@/api/fotos';
-import { base64Of, cuadroDeLogo, encuadre, lleno, muestraDe, type Lugar, type Muestra } from '@/api/logo';
+import { base64Of, cuadroDeLogo, encuadre, lleno, muestraDe, type Fondo, type Lugar, type Muestra } from '@/api/logo';
 
 /** JPEG quality after the resize, 0 to 1 — Wera's. */
 export const PHOTO_COMPRESS = 0.7;
@@ -168,7 +168,7 @@ export async function abrirImagen(uri: string): Promise<LogoAbierto> {
  * Her logo as its two files, where she put it. The phone cuts and shrinks; when something shows behind
  * the picture, `@/api/logo` paints the square, and the phone turns it into the JPEGs every screen reads.
  */
-export async function colocarLogo(logo: LogoAbierto, lugar: Lugar, fondo: string): Promise<FotoOutcome> {
+export async function colocarLogo(logo: LogoAbierto, lugar: Lugar, fondo: Fondo): Promise<FotoOutcome> {
   try {
     const lado = PHOTO_SIDES.grande;
     const place = encuadre(logo.width, logo.height, lugar, lado);

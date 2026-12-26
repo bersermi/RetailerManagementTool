@@ -35,4 +35,7 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   module inflates it, lays it on the colour and writes a PNG back, and the phone makes the JPEGs. A picture that fills the square with
   nothing see-through never takes that road. ⚠️ **What she moves about is this phone's re-encoded copy, never the original** (it may carry where it was
   taken), and it is not uploaded: *Acomodar* is there while the form is open, and a saved logo is placed again by choosing the picture again.
+  ⚠️ **What is behind it is kept as WHICH she chose** (`Fondo`: its own, white, her page's), not as a colour: her page's colour changed after
+  (`ponerColor`) makes the square again. An iPhone's photo is Display P3 and the square keeps its profile, so a colour of the app's is written in it
+  (`enP3`); the picture's own ground goes back as its numbers were. The circle takes the room the words and buttons leave, and the sheet scrolls.
   Her logo's nearest of the six colours is said under it (`masCercano`), never set for her. No new module: it ships by update.

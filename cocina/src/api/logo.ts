@@ -165,8 +165,8 @@ function fixedTables(): readonly [Uint16Array, Uint16Array] {
 
 const broken = () => new RangeError('not a picture this app can open');
 
-/** `data` from `at` inflated into exactly `size` bytes; throws on anything else. */
-export function inflate(data: Uint8Array, at: number, size: number): Uint8Array {
+/** `data` from `at` inflated into exactly `size` bytes; throws on anything else. With `hasta`, `size` is the most it may be. */
+export function inflate(data: Uint8Array, at: number, size: number, hasta = false): Uint8Array {
   const out = new Uint8Array(size);
   let pos = at;
   let hold = 0;
@@ -259,8 +259,8 @@ export function inflate(data: Uint8Array, at: number, size: number): Uint8Array 
       for (let i = 0; i < length; i += 1, o += 1) out[o] = out[o - back];
     }
   }
-  if (o !== size) throw broken();
-  return out;
+  if (o !== size && !hasta) throw broken();
+  return hasta ? out.subarray(0, o) : out;
 }
 
 // ----------------------------------------------------------------------------
@@ -360,6 +360,41 @@ export function leerPng(file: Uint8Array): Pixeles {
   return { width, height, bytes, hondo: depth === 16, data, color };
 }
 
+/**
+ * Whether a picture's numbers are Display P3's, as an iPhone's photos are: the profile's own red says so, or `cICP`.
+ * ⚠️ Read off the profile, never its name: a name is whatever the writer called it.
+ */
+export function esP3(color: readonly Uint8Array[]): boolean {
+  for (const chunk of color) {
+    const name = String.fromCharCode(chunk[4], chunk[5], chunk[6], chunk[7]);
+    if (name === 'cICP' && chunk[8] === 12) return true;
+    if (name !== 'iCCP') continue;
+    try {
+      // the name, a zero, the method, then zlib's two bytes
+      const perfil = inflate(chunk, chunk.indexOf(0, 8) + 4, 65536, true);
+      for (let i = 0, at = 132; i < u32(perfil, 128) && at + 12 <= perfil.length; i += 1, at += 12) {
+        if (u32(perfil, at) !== 0x7258595a) continue; // 'rXYZ'
+        // 0.5151 in P3; 0.4361 in sRGB and 0.6097 in Adobe RGB
+        if (Math.abs(u32(perfil, u32(perfil, at + 4) + 8) / 65536 - 0.5151) < 0.01) return true;
+      }
+    } catch {
+      // a profile that does not open is not P3
+    }
+  }
+  return false;
+}
+
+/** One of the app's colours, which are sRGB, in Display P3's numbers: the same colour, said the picture's way. */
+export function enP3(rgb: readonly [number, number, number]): readonly [number, number, number] {
+  const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  const byte = (v: number) => Math.round(255 * clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055, 0, 1));
+  return [
+    byte(0.8224621 * r + 0.177538 * g),
+    byte(0.0331941 * r + 0.9668058 * g),
+    byte(0.0170827 * r + 0.0723974 * g + 0.9105199 * b),
+  ];
+}
+
 let crcTable: Uint32Array | null = null;
 function crc(bytes: Uint8Array, from: number, to: number): number {
   if (crcTable === null) {
@@ -447,10 +482,13 @@ export function escribirPng(rgb: Uint8Array, lado: number, color: readonly Uint8
 /**
  * Her logo on its square: the cut picture (a PNG, already the size of `destino`) laid on `lado` ×
  * `lado` pixels of `fondo`, what is see-through showing that colour. The PNG of the whole square.
+ * ⚠️ The square keeps the picture's profile, so a colour of the app's is said in it (`enP3`); its OWN
+ * ground (`suyo`) was read off its numbers and goes back as they are.
  */
-export function cuadroDeLogo(png: Uint8Array, destino: Rect, lado: number, fondo: string): Uint8Array {
+export function cuadroDeLogo(png: Uint8Array, destino: Rect, lado: number, fondo: Fondo): Uint8Array {
   const pic = leerPng(png);
-  const [r, g, b] = rgbOf(fondo);
+  const plano = rgbOf(fondo.hex);
+  const [r, g, b] = fondo.cual !== 'suyo' && pic.bytes / (pic.hondo ? 2 : 1) >= 3 && esP3(pic.color) ? enP3(plano) : plano;
   const out = new Uint8Array(lado * lado * 3);
   for (let i = 0; i < out.length; i += 3) {
     out[i] = r;
@@ -493,6 +531,12 @@ export function cuadroDeLogo(png: Uint8Array, destino: Rect, lado: number, fondo
 // ----------------------------------------------------------------------------
 
 export const BLANCO = '#ffffff';
+
+/** What goes behind her logo: which of the three she chose, and its colour now — her page's may change after. */
+export interface Fondo {
+  readonly cual: 'suyo' | 'blanco' | 'color';
+  readonly hex: string;
+}
 
 export interface Muestra {
   /** Some of it is see-through: a logo saved with no background. */
@@ -556,11 +600,19 @@ export function lugarInicial(width: number, height: number, muestra: Muestra): L
   return { escala: (esFoto ? escalaLlena : escalaEnCirculo)(width, height), x: 0, y: 0 };
 }
 
+/** Two colours nobody tells apart in a dot: a JPEG's white is `#fdfdfd`. */
+const iguales = (a: string, b: string) => {
+  const other = rgbOf(b);
+  return rgbOf(a).every((v, i) => Math.abs(v - other[i]) <= 8);
+};
+
 /** What can go behind it, the one it opens with first, each once: its own ground, white, her page's colour. */
-export function fondosDe(muestra: Muestra, tuColor: string): readonly string[] {
-  const suyo = muestra.borde === null ? [] : [muestra.borde];
-  const rest = muestra.transparente && muestra.clara ? [tuColor, BLANCO] : [BLANCO, tuColor];
-  return [...new Set([...suyo, ...rest].map((hex) => hex.toLowerCase()))];
+export function fondosDe(muestra: Muestra, tuColor: string): readonly Fondo[] {
+  const blanco: Fondo = { cual: 'blanco', hex: BLANCO };
+  const color: Fondo = { cual: 'color', hex: tuColor.toLowerCase() };
+  const all: Fondo[] = muestra.transparente && muestra.clara ? [color, blanco] : [blanco, color];
+  if (muestra.borde !== null) all.unshift({ cual: 'suyo', hex: muestra.borde });
+  return all.filter((one, i) => !all.slice(0, i).some((before) => iguales(before.hex, one.hex)));
 }
 
 /** The nearest of some named colours to one, by hue first: a sign's red is *chile* whatever the light it was taken in. */
