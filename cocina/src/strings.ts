@@ -657,6 +657,12 @@ export const ES = {
     /** The toast after a feature's ✕, with *Deshacer*. */
     servicioQuitado: 'Lo encuentras en Mi cocina › Lo que usas',
   },
+  /** *Te recomendamos hoy* (card wera-mx/pendientes#78): one count of hers and one thing to do about it. */
+  recomendacion: {
+    titulo: 'Te recomendamos hoy',
+    aUnSello: (n: string) => `${n} vecinos están a un sello de su premio`,
+    publica: 'Publica hoy',
+  },
   /** *Hoy*'s tiles, one per feature she uses: a feature not set up yet, in its first-time state. */
   mosaicos: {
     primera: {

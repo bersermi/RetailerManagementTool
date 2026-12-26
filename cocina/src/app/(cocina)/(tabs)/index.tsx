@@ -38,6 +38,7 @@ import { deHoy, enVivoDe, seLee, tarjetaGuardada } from '@/lib/tarjeta';
 import { useAhora } from '@/lib/useAhora';
 import { useFestejoDelSello } from '@/lib/useFestejos';
 import { useAlAbrir } from '@/lib/useGoogle';
+import { recomendacionDe } from '@/lib/recomendacion';
 import { useRepetir } from '@/lib/useRepetir';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -53,6 +54,7 @@ import { Llega } from '@/ui/Llega';
 import { LoQueSigue } from '@/ui/LoQueSigue';
 import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
+import { Recomendacion } from '@/ui/Recomendacion';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -74,6 +76,8 @@ import { SinSenal } from '@/ui/SinSenal';
 //   3. THE ONE ACTION — *Publicar una oferta*, and her last day's offers as *Repetir*
 //      chips, one tap each, with *Deshacer* (`@/lib/useRepetir`). `10.9a-iii`: until her first
 //      offer it glows once each time she opens the app, on her first three days (`@/ui/Brillo`);
+//   3b. *TE RECOMENDAMOS HOY* (`@/ui/Recomendacion`, card wera-mx/pendientes#78) — the owner's, on a day she has not
+//      published: how many neighbours are one stamp from their reward, from five, and *Publica hoy*;
 //   4. `10.9a-iii`: THE TILES (`@/ui/Mosaicos`) — one per feature she uses, in the fixed order,
 //      each opening its one screen; dashed until set up. They took the place of *Tu página · 3 de 5*,
 //      gone with every count of what she has not done. ⚠️ `10.9e-ii`: THE CARD'S — *6 sellos hoy*,
@@ -241,6 +245,14 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
     // ⚠️ `10.9g-ii`: and promotions' — never *Crea tu primera promoción* over a kitchen that has one running.
     .filter((m) => m.servicio !== 'promociones' || promocionesVivas !== undefined);
 
+  const recomendacion = recomendacionDe({
+    duena,
+    numeros: numerosDeHoy,
+    tarjetaAbierta: tarjetaDeHoy?.open === true,
+    listings: listings.data,
+    ahora,
+  });
+
   function abrirLinea(linea: Linea) {
     router.push(linea.abre);
   }
@@ -346,6 +358,12 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
             </ScrollView>
           )}
         </Llega>
+
+        {recomendacion !== null && (
+          <Llega i={3}>
+            <Recomendacion vecinos={recomendacion.vecinos} onPublicar={() => router.push('/publicar')} />
+          </Llega>
+        )}
 
         {mosaicos.length > 0 && (
           <Llega i={3}>

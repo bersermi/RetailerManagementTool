@@ -37,6 +37,9 @@ and `CON_TARJETA`, from `supabase/tests/0091_her_numbers_with_the_card.sql`'s, b
   weighs two days against seven); dashed *Empiezan con tu primera entrega* until her first visit; it WAITS for its read, and a failed read
   says *— · No se pudieron leer* — never a first time that is not one; ⚠️ with no signal the read PAUSES (TanStack's
   online mode) instead of failing, and `fetchStatus === 'paused'` is read the same; a later refetch that fails never replaces today's read.
+- ***Te recomendamos hoy*** (`@/lib/recomendacion`, `@/ui/Recomendacion`, card `wera-mx/pendientes#78`): on *Hoy*, on a day she has not
+  published, *12 vecinos están a un sello de su premio* and *Publica hoy*. The owner's, over an open card, from today's read of her numbers.
+  ⚠️ **It keeps its own floor of five**: the database hides the cards going under five, and of five going two may be one away.
 - ⚠️ **The owner's alone** (G18): asked only on her phone (`veSusNumeros`: the owner, using them, this build carrying them); a helper has no
   tile (`mosaicosPara`) and one who reaches the screen is sent to *Hoy*; the database refuses anyone else.
 - ⚠️ **Never on the phone's disk** (`@/api/persist`'s list unchanged): a read from another day is read again (`leidoHoy`, by the phone's own
