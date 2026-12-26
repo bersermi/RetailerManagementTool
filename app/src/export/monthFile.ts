@@ -32,6 +32,8 @@ import {
   plainAmount,
   reasonWord,
   shortDocument,
+  supplierWord,
+  unitPriceOf,
   unitWordOf,
   whoOf,
   type ExportKind,
@@ -86,30 +88,32 @@ export function csvText(value: string): string {
 export function monthCsv(lines: readonly ExportLine[], members: readonly MemberRow[] | null): string {
   const c = ES.monthExport.columns;
   const head = [
-    c.day, c.hour, c.store, c.kind, c.document, c.product, c.family, c.qty, c.unit,
-    c.net, c.tax, c.gross, c.provider, c.reason, c.expiry, c.reversal, c.who,
+    c.day, c.hour, c.kind, c.document, c.product, c.family, c.qty, c.unit, c.unitPrice,
+    c.net, c.tax, c.gross, c.provider, c.reason, c.expiry, c.reversal, c.who, c.store,
   ];
-  const rows = lines.map((line) =>
-    [
+  const rows = lines.map((line) => {
+    const each = unitPriceOf(line);
+    return [
       line.day,
       line.hour,
-      csvText(line.store),
       kindWord(line.kind),
       shortDocument(line.documentId),
       csvText(line.product),
       csvText(line.family),
       line.qty,
       csvText(unitWordOf(line.unit)),
+      each === null ? '' : plainAmount(each),
       plainAmount(line.net),
       plainAmount(line.tax),
       plainAmount(line.gross),
-      csvText(line.provider ?? ''),
+      csvText(supplierWord(line.provider)),
       reasonWord(line.reason),
       line.expiry ?? '',
       line.isReversal ? ES.monthExport.yes : '',
       csvText(whoOf(members, line.createdBy)),
-    ].join(','),
-  );
+      csvText(line.store),
+    ].join(',');
+  });
   return CSV_BOM + [head.map(csvText).join(','), ...rows].join(CSV_EOL) + CSV_EOL;
 }
 
