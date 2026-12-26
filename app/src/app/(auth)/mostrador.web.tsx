@@ -69,18 +69,20 @@ export default function Mostrador() {
       <View
         style={{
           width: '100%',
-          maxWidth: ancha ? HOJA_ANCHO * 2 : HOJA_ANCHO,
+          maxWidth: ancha && !cerrada ? HOJA_ANCHO * 2 : HOJA_ANCHO,
           flexDirection: ancha ? 'row' : 'column',
           alignItems: ancha ? 'center' : 'stretch',
           gap: scale.space * 2,
         }}
       >
-        <Tarjeta titulo={words.tuya}>
-          <Text style={texto}>{words.tuyaTexto}</Text>
-          <BotonLleno variante="discreto" label={ES.auth.google} onPress={() => void signInWithGoogle().then(setMine)} />
-          <BotonLleno variante="discreto" label={words.conCorreo} onPress={() => router.push('/entrar')} />
-          {mine === null ? null : <Text style={{ ...texto, fontWeight: '600', color: PALETTE.error }}>{mine}</Text>}
-        </Tarjeta>
+        {cerrada ? null : (
+          <Tarjeta titulo={words.tuya}>
+            <Text style={texto}>{words.tuyaTexto}</Text>
+            <BotonLleno variante="discreto" label={ES.auth.google} onPress={() => void signInWithGoogle().then(setMine)} />
+            <BotonLleno variante="discreto" label={words.conCorreo} onPress={() => router.push('/entrar')} />
+            {mine === null ? null : <Text style={{ ...texto, fontWeight: '600', color: PALETTE.error }}>{mine}</Text>}
+          </Tarjeta>
+        )}
         <Tarjeta titulo={cerrada ? words.cerrada : words.titulo}>
           <Text style={texto}>{number === null && !cerrada ? words.antes : cerrada ? words.cerradaTexto : words.texto}</Text>
           {number === null ? (
@@ -92,7 +94,8 @@ export default function Mostrador() {
                 accessibilityLabel={number.split('').join(' ')}
                 style={{
                   ...letraNumero(scale),
-                  fontSize: scale.moneySize * 2.4,
+                  fontSize: scale.moneySize * 3.6,
+                  lineHeight: scale.moneySize * 4.6,
                   textAlign: 'center',
                   letterSpacing: scale.space / 4,
                   color: PALETTE.tinta,
@@ -110,6 +113,8 @@ export default function Mostrador() {
               <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.atencion }}>{words.sinEnviar(sinEnviar)}</Text>
             </View>
           )}
+          {/* ⚠️ Closed, the drawing leaves only the number; this is the way in for whoever has an account. */}
+          {cerrada ? <BotonLleno variante="discreto" label={words.conCorreo} onPress={() => router.push('/entrar')} /> : null}
         </Tarjeta>
       </View>
     </ScrollView>

@@ -21,6 +21,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { LETRA_MAX } from '@/theme/density';
 import { TITULO } from '@/theme/letra';
 import { OXIDO_DE_LA_VACA, PALETTE } from '@/theme/palette';
+import { HOJA_ANCHO } from '@/theme/ventana';
 import { Puertas } from '@/ui/Puertas';
 
 const VACA_OXIDO = require('@/marca/vaca-oxido.png') as number;
@@ -252,7 +253,15 @@ export default function Hola() {
           transform: [{ translateY: doors.interpolate({ inputRange: [0, 1], outputRange: [step, 0] }) }],
         }}
       >
-        <Puertas onAbrir={() => go('abrir')} onInvitada={() => go('invitada')} onEntrar={() => go(null)} onMostrador={EN_NAVEGADOR ? () => router.push('/mostrador') : null} />
+        {/* In a wide window the doors keep a sheet's width; a phone's screen is narrower than it. */}
+        <View style={EN_NAVEGADOR ? { width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' } : null}>
+          <Puertas
+            onAbrir={() => go('abrir')}
+            onInvitada={() => go('invitada')}
+            onEntrar={() => go(null)}
+            onMostrador={EN_NAVEGADOR ? () => router.push('/mostrador') : null}
+          />
+        </View>
       </Animated.View>
     </View>
   );

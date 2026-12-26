@@ -20,6 +20,7 @@ import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-nat
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
+import { letraNumero } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 
@@ -28,6 +29,7 @@ export function Campo({
   ref,
   grows = false,
   mostrable = false,
+  cifra = false,
   ...input
 }: TextInputProps & {
   label: string;
@@ -36,6 +38,8 @@ export function Campo({
   grows?: boolean;
   /** A password box: a switch beside it shows or hides what she typed. */
   mostrable?: boolean;
+  /** A number read off another screen (`0114`): large and centred, to compare at a glance. */
+  cifra?: boolean;
 }) {
   const { scale } = useDensity();
   const [visible, setVisible] = useState(false);
@@ -63,6 +67,7 @@ export function Campo({
             paddingRight: mostrable ? scale.tapTarget + scale.space / 2 : scale.space,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,
+            ...(cifra ? { ...letraNumero(scale), fontSize: scale.moneySize * 1.4, textAlign: 'center' } : null),
           }}
         />
         {mostrable ? (

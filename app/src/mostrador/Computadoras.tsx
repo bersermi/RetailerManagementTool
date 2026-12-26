@@ -92,6 +92,7 @@ export function AbrirComputadora({ onAbierta }: { onAbierta: () => void }) {
   return (
     <View style={{ backgroundColor: PALETTE.superficie, borderRadius: ESQUINA.hoja, padding: scale.space, gap: scale.space }}>
       <Campo
+        cifra
         label={WORDS.numero}
         value={groupedNumber(typed)}
         onChangeText={(text) => {
