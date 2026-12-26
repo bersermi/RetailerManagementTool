@@ -1820,6 +1820,27 @@ export const ES = {
     primerSello: 'Diste tu primer sello',
   },
 
+  /** *Llega lleno* (card wera-mx/pendientes#79): over an empty form, a proposal and one tap that fills it. */
+  propuesta: {
+    titulo: 'Para empezar rápido',
+    usar: 'Usar esta propuesta',
+    nota: 'Se llena aquí abajo y cambias lo que quieras.',
+    /** The card's reward by trade (`giro-*`); a trade without one is offered the plain meal. */
+    premio: 'Una comida corrida',
+    premios: {
+      'giro-restaurante': 'Un platillo del día',
+      'giro-cafeteria': 'Un café',
+      'giro-panaderia': 'Un pan dulce',
+      'giro-rosticeria': 'Medio pollo rostizado',
+      'giro-taqueria': 'Una orden de tacos',
+      'giro-antojitos': 'Un antojito',
+      'giro-mariscos': 'Un cóctel de camarón',
+    },
+    tarjeta: (sellos: number, premio: string, dias: string) =>
+      `Con ${sellos} sellos, ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
+    promocion: (tipo: string, que: string) => `${tipo}: ${que}. Por dos semanas.`,
+  },
+
   /** `10.9e-ii` (G7, G8, G15, G34): the setup on one screen, nothing pre-chosen, hints only. */
   prepararTarjeta: {
     titulo: 'Tu tarjeta de lealtad',
