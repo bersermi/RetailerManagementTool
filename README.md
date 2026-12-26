@@ -31,7 +31,6 @@ What is next is on the team's board, which is private.
 | [`.github/workflows/db.yml`](.github/workflows/db.yml) | Applies every migration from scratch on any PR touching `supabase/**` |
 | [`.github/workflows/app.yml`](.github/workflows/app.yml) | Typecheck, suite and conventions gate on any PR touching `app/**` |
 | [`.github/workflows/cocina-itacate.yml`](.github/workflows/cocina-itacate.yml) | Typecheck and suite of each sibling app on any PR touching `cocina/**` or `itacate/**` |
-| [`archive/power-platform/`](archive/power-platform/README.md) | Superseded Canvas/Dataverse era — history only |
 
 ## Running the database locally
 
