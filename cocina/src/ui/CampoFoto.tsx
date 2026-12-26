@@ -70,6 +70,7 @@ export function CampoFoto({
   onTomar,
   onElegir,
   onQuitar,
+  onAcomodar,
 }: {
   label: string;
   forma: Forma;
@@ -82,6 +83,8 @@ export function CampoFoto({
   onTomar: () => void;
   onElegir: () => void;
   onQuitar: () => void;
+  /** Her logo alone, while the picture she just chose is still open: back to where she places it. */
+  onAcomodar?: () => void;
 }) {
   const width = forma === 'portada' ? 112 : 64;
   const round = forma === 'logo';
@@ -108,6 +111,9 @@ export function CampoFoto({
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
           <Boton icon="camera-outline" label={ES.pagina.tomar} onPress={onTomar} disabled={busy} />
           <Boton icon="image-outline" label={ES.pagina.elegir} onPress={onElegir} disabled={busy} />
+          {onAcomodar !== undefined && (
+            <Boton icon="image-outline" label={ES.pagina.acomodar.boton} onPress={onAcomodar} disabled={busy} />
+          )}
           {foto.kind !== 'ninguna' && (
             <Pressable
               accessibilityRole="button"

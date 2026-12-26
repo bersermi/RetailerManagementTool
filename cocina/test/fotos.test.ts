@@ -213,6 +213,18 @@ describe('the wiring, read as text', () => {
     expect(foto).toMatch(/format: SaveFormat\.JPEG, base64: true/);
   });
 
+  it('`#21`: her logo is re-encoded the moment it is opened, and only this phone’s copy is ever cut', () => {
+    const foto = code('lib/foto.ts');
+    const abrir = foto.slice(foto.indexOf('export async function abrirImagen'), foto.indexOf('export async function colocarLogo'));
+    expect(abrir).toMatch(/ImageManipulator\.manipulate\(uri\)\.renderAsync\(\)/);
+    expect(abrir).toMatch(/return \{ uri: saved\.uri,/);
+    const colocar = foto.slice(foto.indexOf('export async function colocarLogo'));
+    expect(colocar).toMatch(/if \(lleno\(place, lado\) && !logo\.muestra\.transparente\) return await guardarTamanos\(cut, 'logo'\);/);
+    expect(colocar).toContain('data:image/png;base64,');
+    // her page keeps no other picture: the two files, as every one
+    expect(code('app/(cocina)/pagina.tsx')).toMatch(/kind: 'nueva', path: newPicturePath\(kitchen\.id, newId\(\)\), archivos: outcome\.archivos/);
+  });
+
   it('the pictures go up before her page is saved, and only when something changed', () => {
     const hooks = code('api/hooks.ts');
     const save = hooks.slice(hooks.indexOf('export function useSavePage'), hooks.indexOf('export function useFotoSource'));
