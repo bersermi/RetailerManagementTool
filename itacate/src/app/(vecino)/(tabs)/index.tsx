@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { SIN_DISTANCIAS, usePonerDistancias } from '@/lib/DistanciasProvider';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDondeBuscar } from '@/lib/DondeBuscarProvider';
-import { ORDEN_INICIAL, distanciasDe, tarjetasDe, type Orden, type Tarjeta } from '@/lib/lista';
+import { ORDEN_INICIAL, cercanas, conOfertas, distanciasDe, tarjetasDe, type Orden, type Tarjeta } from '@/lib/lista';
 import {
   NIVEL_INICIAL,
   claveDeOrigen,
@@ -132,6 +132,8 @@ export default function Cerca() {
   const insets = useSafeAreaInsets();
   const [jalando, setJalando] = useState(false);
   const [orden, setOrden] = useState<Orden>(ORDEN_INICIAL);
+  // Card wera-mx/pendientes#87: off each time the list opens.
+  const [soloOfertas, setSoloOfertas] = useState(false);
   const [alto, setAlto] = useState(0);
   const [cabeza, setCabeza] = useState(CABEZA_ANTES);
   const [nivel, setNivel] = useState<Nivel>(NIVEL_INICIAL);
@@ -148,11 +150,17 @@ export default function Cerca() {
     () => (mide === null || cocinas.data === undefined ? [] : tarjetasDe(cocinas.data, mide, buscados, ahora, orden)),
     [cocinas.data, mide, buscados, ahora, orden],
   );
-  const pines = useMemo(
-    () => (cocinas.data === undefined ? [] : pinesDe(cocinas.data, buscados, ahora)),
-    [cocinas.data, buscados, ahora],
+  // The kitchens drawn, on the map and in the list — every one, or those with a dish to reserve.
+  const mostradas = useMemo(
+    () => (cocinas.data === undefined ? [] : soloOfertas ? conOfertas(cocinas.data, ahora) : cocinas.data),
+    [cocinas.data, soloOfertas, ahora],
   );
-  const { enElMapa, resto } = useMemo(() => partir(tarjetas, elegidas), [tarjetas, elegidas]);
+  const pines = useMemo(() => pinesDe(mostradas, buscados, ahora), [mostradas, buscados, ahora]);
+  const aLaVista = useMemo(() => {
+    const ids = new Set(mostradas.map((cocina) => cocina.id));
+    return tarjetas.filter((tarjeta) => ids.has(tarjeta.cocina.id));
+  }, [tarjetas, mostradas]);
+  const { enElMapa, resto } = useMemo(() => partir(aLaVista, elegidas), [aLaVista, elegidas]);
 
   // The sheet's three heights: full leaves the phone's clock free.
   const arriba = insets.top + SIZE.rowGap;
@@ -263,7 +271,11 @@ export default function Cerca() {
             <Cabeza
               titulo={ES.cerca.titulo}
               enHoja
-              derecha={hayLista && visibles > 1 ? <Ordenar orden={orden} onOrden={setOrden} /> : null}
+              derecha={
+                hayLista && (visibles > 1 || soloOfertas) ? (
+                  <Ordenar orden={orden} onOrden={setOrden} soloOfertas={soloOfertas} onSoloOfertas={setSoloOfertas} />
+                ) : null
+              }
             >
               {origen.kind === 'zona' ? (
                 <EnEstaZona cp={codigo === null ? null : codigo.cp} onVolver={soltarZona} />
@@ -352,7 +364,7 @@ export default function Cerca() {
                     ) : cocinas.isError ? (
                       <Aviso texto={apiErrorMessage(cocinas.error)} />
                     ) : (
-                      <Aviso texto={tarjetas.length === 0 ? ES.cerca.vacio : ES.mapa.nadaAqui} dibujo="mapa" />
+                      <Aviso texto={tarjetas.length === 0 ? ES.cerca.vacio : soloOfertas && cercanas(tarjetas).length !== 0 ? ES.cerca.soloOfertas.vacio : ES.mapa.nadaAqui} dibujo="mapa" />
                     )}
                   </Llega>
                 )
