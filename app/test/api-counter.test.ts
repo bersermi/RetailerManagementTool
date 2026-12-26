@@ -29,7 +29,7 @@ describe("the counter's computer", () => {
   });
 
   it('keeps the computers out of the list of people', () => {
-    const open = [{ id: 'pc', opened_by: 'Ana', opened_at: 't', last_sale_at: null }];
+    const open = [{ id: 'pc', opened_by: 'Ana', opened_at: 't', last_used_at: null }];
     expect(withoutCounters([{ user_id: 'ana' }, { user_id: 'pc' }], open)).toEqual([{ user_id: 'ana' }]);
     expect(withoutCounters(undefined, open)).toBeUndefined();
   });

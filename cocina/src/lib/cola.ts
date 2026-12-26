@@ -19,6 +19,7 @@ import { useSyncExternalStore } from 'react';
 import { cancelOrder, changeOrder, changeSitting, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markLines, markSupply, moveTill, openSitting, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
   autorizado,
+  adoptar,
   crearDrenaje,
   encolar,
   escribirCola,
@@ -31,6 +32,7 @@ import {
 } from '@/api/cola';
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
+import { readKey, writeKey } from '@/lib/store';
 
 let estado: EstadoDeCola | null = null;
 const lectores = new Set<() => void>();
@@ -84,6 +86,39 @@ export function soltarEnvios(envios: readonly Envio[]): void {
   escribir(envios.reduce(soltado, actual()));
 }
 
+// ----------------------------------------------------------------------------
+// The counter's computer (`0115`): which logins were its openings, kept beside the queue
+// ----------------------------------------------------------------------------
+
+const APERTURAS_KEY = 'cocina.aperturas';
+
+function aperturas(): readonly string[] {
+  try {
+    const guardadas: unknown = JSON.parse(readKey(almacenDeCola(), APERTURAS_KEY) ?? '[]');
+    return Array.isArray(guardadas) ? guardadas.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** This opening of the counter's computer, at `cocina`: what earlier ones left unsent there is sent under it. */
+export function adoptarCola(id: string, cocina: string): void {
+  const antes = aperturas();
+  const siguiente = adoptar(actual(), antes, id, cocina);
+  if (siguiente !== null) escribir(siguiente);
+  // An opening is remembered while it has something unsent, and the one open now always.
+  const conAlgo = new Set(actual().envios.map((e) => e.usuario));
+  const ahora = [...antes.filter((una) => una !== id && conAlgo.has(una)), id];
+  if (ahora.join() !== antes.join()) writeKey(almacenDeCola(), APERTURAS_KEY, JSON.stringify(ahora));
+}
+
+/** How many records the counter's computer keeps unsent, whichever opening made them. */
+export function useDelMostrador(): number {
+  const { envios } = useCola();
+  const suyas = aperturas();
+  return envios.filter((e) => suyas.includes(e.usuario)).length;
+}
+
 let usuario: string | null = null;
 let alLlegar: ((envio: Envio, respuesta: unknown) => Promise<void>) | null = null;
 
@@ -112,6 +147,7 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
       leer: actual,
       escribir,
       usuario: () => (alLlegar === null ? null : usuario),
+      esMostrador: () => usuario !== null && aperturas().includes(usuario),
       enviar: (llamada) => {
         switch (llamada.tipo) {
           case 'entrega':

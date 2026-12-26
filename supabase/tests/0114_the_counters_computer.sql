@@ -108,7 +108,7 @@ select public.chk('waiting, it reads no shop',
 -- ---- 3. opening ------------------------------------------------------------------------
 select public.chk('⚠️ an Empleado opens none', public._open(:caja, :'loc', :'num') = '{"error": "42501"}');
 select public.chk('⚠️ nobody opens one in a shop that is not hers', public._open(:luis, :'locotra', :'num') = '{"error": "42501"}');
-select public.chk('nor in a kitchen', public._open(:ajena, :'locfonda', :'num') = '{"error": "42501"}');
+select public.chk('nor in a kitchen that is not hers', public._open(:luis, :'locfonda', :'num') = '{"error": "42501"}');
 select public.chk('nor does the computer open itself', public._open(:pc, :'loc', :'num') = '{"error": "42501"}');
 select public.chk('a number nobody shows opens nothing',
   public._open(:luis, :'loc', case when :'num' = '000000' then '000001' else '000000' end) = '{"result": "no_valido"}'
@@ -165,7 +165,7 @@ select public.chk('it opens no computer itself', public._open(:pc, :'loc', '1234
 select public._as(:ana, format('select jsonb_agg(c) from public.counters_of(%L) c', :'ws')) as lista \gset
 select public.chk('the Dueño sees it: who opened it, and its last sale',
   jsonb_array_length(:'lista'::jsonb) = 1 and :'lista'::jsonb -> 0 @> jsonb_build_object('id', :pc, 'opened_by', 'Luis')
-  and (:'lista'::jsonb -> 0 ->> 'last_sale_at')::timestamptz = now(), :'lista');
+  and (:'lista'::jsonb -> 0 ->> 'last_used_at')::timestamptz = now(), :'lista');
 select public.chk('an Empleado, the computer and a stranger see no list',
   public._as(:caja, format('select jsonb_agg(c) from public.counters_of(%L) c', :'ws')) = '{"error": "42501"}'
   and public._as(:pc, format('select jsonb_agg(c) from public.counters_of(%L) c', :'ws')) = '{"error": "42501"}'
@@ -194,6 +194,23 @@ select public.chk('⚠️ twenty wrong numbers refuse the next',
   public._open(:luis, :'loc', (select number from servicio.counter where user_id = :pc2)) = '{"error": "TD028"}');
 
 
+-- a kitchen's opens the same way (card wera-mx/pendientes#52)
+select public._open(:ajena, :'locfonda', (select number from servicio.counter where user_id = :pc2)) as fondaabre \gset
+select public.chk('a kitchen''s owner opens its computer, as a helper',
+  :'fondaabre' = '{"result": "abierta"}'
+  and public._as(:pc2, format('select to_jsonb(public.my_role(%L))', :'fonda')) = '"staff"'
+  and public._as(:ajena, format('select jsonb_agg(c) from public.counters_of(%L) c', :'fonda')) -> 0
+        @> jsonb_build_object('id', :pc2, 'last_used_at', null), :'fondaabre');
+select k.version as sello from servicio.kitchen_seal_key k where k.workspace_id = :'fonda' and k.retired_at is null \gset
+select public._as(:ajena, format('select to_jsonb(public.close_counter(%L)::text)', :pc2)) \g /dev/null
+select public.chk('⚠️ closed, the kitchen''s sealing secret is another',
+  public._as(:pc2, 'select public.my_counter()') = '{"state": "cerrada"}'
+  and (select k.version <> :'sello' from servicio.kitchen_seal_key k where k.workspace_id = :'fonda' and k.retired_at is null));
+delete from servicio.counter where user_id = :pc2;
+delete from public.workspace_member where user_id = :pc2;
+select public._as(:pc2, 'select public.ask_counter_number()') \g /dev/null
+
+
 -- ---- 6. what goes with an account or a shop --------------------------------------------
 select public.chk('the Dueño opens the second', public._open(:ana, :'loc', (select number from servicio.counter where user_id = :pc2)) = '{"result": "abierta"}');
 update auth.users set created_at = now() - interval '200 days' where id in (:pc2, :pc3);
@@ -217,8 +234,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 38 then
-    raise exception 'expected 38 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 40 then
+    raise exception 'expected 40 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

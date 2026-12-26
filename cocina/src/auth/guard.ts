@@ -41,7 +41,7 @@ import { pasos } from '@/lib/loQueUsas';
 export type RouteGroup = 'auth' | 'onboarding' | 'cocina' | null;
 
 /** Where the app is told to go, or `null` for "stay where you are". */
-export type Redirect = '/hola' | '/empezar' | '/que-mas' | '/ya-estas' | '/' | null;
+export type Redirect = '/hola' | '/mostrador' | '/empezar' | '/que-mas' | '/ya-estas' | '/' | null;
 
 /**
  * The sign-up's screen where *Registrar mi cocina* makes her kitchen (`(onboarding)/donde`): a kitchen
@@ -57,6 +57,8 @@ export interface GuardState {
   readonly group: RouteGroup;
   /** The screen inside the group — the route's second segment — or `null`. */
   readonly screen?: string | null;
+  /** Is it the counter's computer (`0115`), signed in with nobody's account? */
+  readonly mostrador?: boolean;
 }
 
 /**
@@ -67,10 +69,12 @@ export interface GuardState {
  * so she is sent where a kitchen is made, exactly as a new fonda is — her shop
  * stays Wera's.
  */
-export function redirectFor({ ready, hasSession, membership, group, screen = null }: GuardState): Redirect {
+export function redirectFor({ ready, hasSession, membership, group, screen = null, mostrador = false }: GuardState): Redirect {
   if (!ready) return null;
   if (!hasSession) return group === 'auth' ? null : '/hola';
   if (membership === 'unknown') return null;
+  // The counter's computer belongs nowhere until somebody types its number, and again once closed.
+  if (membership === 'none' && mostrador) return group === 'auth' ? null : '/mostrador';
   if (membership === 'none') return group === 'onboarding' ? null : '/empezar';
   if (group === 'onboarding') {
     if (screen !== DONDE_SE_REGISTRA) return '/';

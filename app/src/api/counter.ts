@@ -44,7 +44,7 @@ export interface CounterRow {
   readonly id: string;
   readonly opened_by: string | null;
   readonly opened_at: string;
-  readonly last_sale_at: string | null;
+  readonly last_used_at: string | null;
 }
 
 export function openCounterArgs(locationId: string, typed: string): { readonly p_location_id: string; readonly p_number: string } {

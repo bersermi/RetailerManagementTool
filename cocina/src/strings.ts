@@ -57,6 +57,56 @@ export const ES = {
     instalar: 'Instalar en esta computadora',
   },
   /**
+   * The counter's computer (`0115`, card wera-mx/pendientes#52): Wera Tienda's screens, which the owner
+   * approved on 2026-12-26, in this app's words. First what the computer says, then what the owner's phone does.
+   */
+  mostrador: {
+    nombre: 'Computadora del mostrador',
+    puerta: 'Es la computadora del mostrador',
+    tuya: 'Tu computadora',
+    tuyaTexto: 'Entra con tu cuenta, como en tu teléfono.',
+    conCorreo: 'Entrar con tu correo',
+    titulo: 'La computadora del mostrador',
+    texto: 'Para que entregue quien atienda, sin la cuenta de nadie. Escribe este número en tu teléfono:',
+    antes: 'Para que entregue quien atienda, sin la cuenta de nadie. Se abre con un número que escribes en tu teléfono.',
+    mostrar: 'Mostrar el número',
+    dura: 'Sirve 10 minutos y una sola vez.',
+    donde: 'En Wera Cocina: Mi cocina, Quién trabaja aquí, Abrir una computadora.',
+    cerrada: 'Esta computadora está cerrada',
+    cerradaTexto: 'Para volver a entregar aquí, escribe este número en tu teléfono:',
+    sinEnviar: (n: number) =>
+      n === 1
+        ? 'Hay 1 registro sin enviar. Sigue guardado aquí y se envía cuando la abras otra vez.'
+        : `Hay ${n} registros sin enviar. Siguen guardados aquí y se envían cuando la abras otra vez.`,
+    abrio: (nombre: string | null, hora: string) => (nombre === null ? `Abierta a las ${hora}` : `La abrió ${nombre} a las ${hora}`),
+    aNombre: 'Lo que se entrega aquí queda a nombre de quien la abrió.',
+    seCierra: 'Se cierra desde el teléfono de la dueña o el dueño, en Mi cocina.',
+  },
+  computadoras: {
+    abrir: 'Abrir una computadora',
+    abrirDetalle: 'La del mostrador, con el número que muestra',
+    texto: 'En la computadora, abre Wera Cocina y elige «Es la computadora del mostrador».',
+    numero: 'Escribe el número que ves en ella',
+    boton: 'Abrir',
+    cancelar: 'Cancelar',
+    abierta: 'Listo: la computadora ya puede entregar',
+    noValido: 'Ese número no abre ninguna. Revisa el que se ve ahora en la computadora.',
+    esperar: 'Van muchos números equivocados. Espera diez minutos.',
+    abrio: (nombre: string | null, cuando: string) => (nombre === null ? `Abierta ${cuando}` : `La abrió ${nombre} ${cuando}`),
+    entrego: (cuando: string) => `Entregó por última vez ${cuando}`,
+    sinEntregas: 'Todavía no entrega',
+    hoy: 'hoy',
+    ayer: 'ayer',
+    elDia: (fecha: string) => `el ${fecha}`,
+    aLas: (dia: string, hora: string) => `${dia} a las ${hora}`,
+    cerrarTitulo: '¿Cerrar la computadora del mostrador?',
+    cerrarTexto: 'Deja de entregar en ese momento. Lo que ya se registró se queda en tu cocina.',
+    cerrar: 'Cerrar computadora',
+    cerrando: 'Cerrando…',
+    dejar: 'Dejarla abierta',
+    cerrada: 'Cerraste la computadora del mostrador',
+  },
+  /**
    * ⚠️ `10.5-v-a`: THE APP'S LINE, where it first greets her — under the band of
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
    * family-shell page's call 10). The neighbours' app's is *Descubre los sabores,
@@ -125,6 +175,8 @@ export const ES = {
       notConfirmed: 'Todavía falta confirmar tu correo.',
       tooMany: 'Demasiados intentos. Espera un minuto y vuelve a intentar.',
       offline: 'Sin conexión a internet. Intenta de nuevo en un momento.',
+      /** The counter's computer, while the project does not allow it. */
+      counterOff: 'Todavía no se puede abrir así. Entra con tu cuenta.',
       googleFailed: 'No se pudo entrar con Google. Intenta de nuevo, o entra con tu correo.',
       appleFailed: 'No se pudo entrar con Apple. Intenta de nuevo, o entra con tu correo.',
       unknown: 'Algo salió mal. Intenta de nuevo.',

@@ -1,14 +1,14 @@
 -- ============================================================================
--- 0114 — the counter's computer, opened with a number
+-- 0115 — the counter's computer, opened with a number
 -- ============================================================================
--- Card wera-mx/pendientes#50, drawn and approved by the owner on 2026-12-26. A shop's computer
+-- Cards wera-mx/pendientes#50 and #52, drawn and approved by the owner on 2026-12-26. A shop's computer
 -- sells with nobody's account: it shows six digits, an Encargado or the Dueño types them on her
 -- phone, and from then on it sells, buys and writes off as an Empleado, until one of them closes it.
 --
--- HOW: the computer signs in with no data (`0113`), so to every policy it is a signed-in person,
+-- HOW: the computer signs in with no data (`0114`), so to every policy it is a signed-in person,
 -- and opening it gives that login one Empleado's membership at one store. ⚠️ SO NO POLICY AND NO
 -- `record_…` CHANGES: what an Empleado may do is what it may do, and it reads only what was
--- recorded on it (`0112`). ⚠️ NONE CAN EXIST UNTIL THE PROJECT ALLOWS ANONYMOUS SIGN-INS.
+-- recorded on it (`0113`). ⚠️ NONE CAN EXIST UNTIL THE PROJECT ALLOWS ANONYMOUS SIGN-INS.
 --
 -- THE DECISIONS THIS FILE TAKES ITSELF:
 --   a. ONE OPENING IS ONE LOGIN. Closed, a login never opens again: the computer takes a new one.
@@ -19,7 +19,8 @@
 --   c. THE NUMBER LASTS TEN MINUTES, IS SPENT ONCE, AND IS KEPT AS IT IS: it opens nothing by
 --      itself, and only the computer that shows it gains anything. Twenty wrong ones in ten minutes
 --      refuse whoever types them for the rest (`TD028`, `0085`'s count).
---   d. A SHOP, NOT A KITCHEN: Wera Cocina has no such screen. One line to allow.
+--   d. A KITCHEN'S OPENS THE SAME WAY, by its owner, as a helper: it hands over and publishes.
+--      Closing it ends a membership, so the kitchen's sealing secret is renewed (`0088`).
 --   e. IT NEVER HAS ANOTHER ROLE, whoever asks: the shop's owner may change a role in every build.
 --   f. WHOEVER OPENED IT MAY LEAVE THE SHOP AND IT STAYS OPEN: the Dueño sees it and closes it.
 --
@@ -53,14 +54,14 @@ revoke all on table servicio.counter from public, anon, authenticated;
 comment on table servicio.counter is
   'One row per counter computer: waiting, with the number on its screen, or opened at a shop. '
   'Whether it is still open is its membership''s is_active, so removing it in any way closes it. '
-  'Read by no client. 0114, card wera-mx/pendientes#50.';
+  'Read by no client. 0115, card wera-mx/pendientes#50.';
 
 
 -- ----------------------------------------------------------------------------
 -- 2. The membership of an account with no data, for this one case
 -- ----------------------------------------------------------------------------
 
--- `0113`'s body, word for word, but for the exception.
+-- `0114`'s body, word for word, but for the exception.
 create or replace function public.workspace_member_login_exists()
 returns trigger
 language plpgsql
@@ -72,8 +73,8 @@ begin
     raise exception 'no login % exists for a new membership', new.user_id
       using errcode = 'foreign_key_violation';
   end if;
-  -- New in 0113: every way into a business at once — opened, joined by a code, or
-  -- written by its owner. New in 0114: but a computer `open_counter` has just opened there.
+  -- New in 0114: every way into a business at once — opened, joined by a code, or
+  -- written by its owner. New in 0115: but a computer `open_counter` has just opened there.
   if servicio.sin_datos(new.user_id)
      and not exists (select 1 from servicio.counter c
                       where c.user_id = new.user_id and c.workspace_id = new.workspace_id) then
@@ -148,7 +149,7 @@ $$;
 comment on function public.my_counter() is
   'Asked by a counter''s computer: {state: ninguna | espera, number, expires_at | abierta, '
   'opened_by, opened_at | cerrada}. A closed one is closed for good: the computer signs in '
-  'again. 0114, card wera-mx/pendientes#50.';
+  'again. 0115, card wera-mx/pendientes#50.';
 
 create function public.ask_counter_number()
 returns jsonb
@@ -196,7 +197,7 @@ $$;
 
 comment on function public.ask_counter_number() is
   'The six digits a counter''s computer shows, good for ten minutes; asked again before that, the '
-  'same ones. Answers what my_counter does. 22023 for a saved account. 0114, card '
+  'same ones. Answers what my_counter does. 22023 for a saved account. 0115, card '
   'wera-mx/pendientes#50.';
 
 
@@ -224,10 +225,10 @@ begin
 
   select l.workspace_id into v_workspace
     from public.location l
-    join public.workspace w on w.id = l.workspace_id and w.is_active and w.kind = 'tienda'
+    join public.workspace w on w.id = l.workspace_id and w.is_active
    where l.id = p_location_id and l.id in (select public.my_locations());
   if v_workspace is null or not public.has_role(v_workspace, 'manager') then
-    raise exception 'open_counter: only a manager or the owner of that shop opens a computer in it'
+    raise exception 'open_counter: only a manager or the owner of that business opens a computer in it'
       using errcode = '42501';
   end if;
 
@@ -260,11 +261,11 @@ $$;
 comment on function public.open_counter(uuid, text) is
   'Opens the computer showing that number, at that store, as an Empleado named after whoever opens '
   'it. {result: abierta | no_valido}: unknown, spent or over ten minutes old. 42501 for anybody '
-  'under Encargado there or at a kitchen, TD028 after twenty wrong ones in ten minutes. 0114, card '
+  'under Encargado there, TD028 after twenty wrong ones in ten minutes. 0115, card '
   'wera-mx/pendientes#50.';
 
 create function public.counters_of(p_workspace_id uuid)
-returns table (id uuid, opened_by text, opened_at timestamptz, last_sale_at timestamptz)
+returns table (id uuid, opened_by text, opened_at timestamptz, last_used_at timestamptz)
 language plpgsql
 stable
 security definer
@@ -276,8 +277,11 @@ begin
   end if;
   return query
     select c.user_id, o.display_name, c.opened_at,
-           (select max(s.occurred_at) from public.sale s
-             where s.created_by = c.user_id and s.workspace_id = c.workspace_id and s.reversal_of is null)
+           greatest(
+             (select max(s.occurred_at) from public.sale s
+               where s.created_by = c.user_id and s.workspace_id = c.workspace_id and s.reversal_of is null),
+             (select max(r.handed_over_at) from public.reservation r
+               where r.handed_over_by = c.user_id and r.workspace_id = c.workspace_id))
       from servicio.counter c
       join public.workspace_member wm
         on wm.user_id = c.user_id and wm.workspace_id = c.workspace_id and wm.is_active
@@ -289,8 +293,8 @@ $$;
 
 comment on function public.counters_of(uuid) is
   'The computers open at a shop, for an Encargado or the Dueño: who opened each, when, and its last '
-  'sale. id is its login''s, the user_id of its row in workspace_member: how a list of people leaves '
-  'it out. 42501 for anybody else. 0114, card wera-mx/pendientes#50.';
+  'sale or handover. id is its login''s, the user_id of its row in workspace_member: how a list of people leaves '
+  'it out. 42501 for anybody else. 0115, card wera-mx/pendientes#50.';
 
 create function public.close_counter(p_id uuid)
 returns void
@@ -313,7 +317,7 @@ $$;
 
 comment on function public.close_counter(uuid) is
   'Closes a computer of the shop at once, and for good; closed already, it changes nothing. What it '
-  'recorded stays. 42501 for anybody under Encargado there. 0114, card wera-mx/pendientes#50.';
+  'recorded stays. 42501 for anybody under Encargado there. 0115, card wera-mx/pendientes#50.';
 
 
 -- ----------------------------------------------------------------------------

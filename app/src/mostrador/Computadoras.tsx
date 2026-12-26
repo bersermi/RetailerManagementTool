@@ -41,7 +41,7 @@ export function Computadoras({ onAbrir, onCerrar }: { onAbrir: () => void; onCer
 function Abierta({ one, onCerrar }: { one: CounterRow; onCerrar: () => void }) {
   const { scale } = useDensity();
   const abrio = formatMoment(one.opened_at);
-  const vendio = formatMoment(one.last_sale_at);
+  const vendio = formatMoment(one.last_used_at);
   const chico = { fontSize: scale.smallSize, color: PALETTE.tintaApagada } as const;
   return (
     <View
