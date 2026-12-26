@@ -72,6 +72,8 @@ analyst rules** (the plan's decisions block, since `10.9g-iii`): nothing of this
   when the fields change; *Que se escriban solas* puts them back), *Así la verán en tu página* — the band and the mark (`@/ui/BandaPromocion`).
   ⚠️ **Every rule checked before anything is sent** (`revisar`), conditions over 400 included (*Toca Cambiar y acórtalas* — never cut).
   ⚠️ **A retry is the same promotion**: the id is kept while what it sends is unchanged. Its photo goes up first (`useCrearPromocion`).
+- **Her first one, proposed whole** (`@/lib/propuestas`, card `wera-mx/pendientes#79`): over the empty form, *Para tus clientes* while her
+  card is open and *Un día especial* on Thursdays without one, two weeks, with *Usar esta propuesta*. Never for a kitchen that has published one.
 - ***Deshacer*, 8 seconds, at the root** (`undo_promotion`, the database's two minutes for a slow signal; `TD032` after says *termínala hoy*):
   ⚠️ `useDeshacerPromocion` is a plain call with the kitchen and the id — never a screen's mutation — because the form is gone by then. Her
   first is celebrated in the green and keeps its *Deshacer* (`NotaProvider`'s `avisar(…, festejo)`).
