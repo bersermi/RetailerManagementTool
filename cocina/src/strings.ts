@@ -10,6 +10,12 @@
 // is changed here too. The reasons behind each sentence live beside Wera's copy.
 // ============================================================================
 
+// ⚠️ NOT `@/`: Wera (vecinos)' tests read this file, and there `@/` is its own `src/`.
+import { EN_NAVEGADOR } from './lib/navegador';
+
+/** The device in her hands, for what it keeps until there is signal. */
+const AQUI = EN_NAVEGADOR ? 'esta computadora' : 'este teléfono';
+
 /**
  * ⚠️ `10.9k`: HOW LONG HER STAMPS WAIT, AS THE WHEEL SAYS IT (the owner's rulings of 2026-11-19 and, since `10.9o`,
  * 2026-12-12) — whole months of 30 days, else whole weeks up to twelve, else days; 30 is *un mes* and 365 *un año* (one,
@@ -25,6 +31,26 @@ function siPasan(dias: number): { readonly pasa: string; readonly cuanto: string
 
 export const ES = {
   nombre: 'Wera Cocina',
+  /** The menu at the left of a computer's screen: its rows take each screen's own title but this one. */
+  menu: { tuPagina: 'Tu página' },
+  /** What only a computer says: why nothing may be recorded on it now (`@/lib/useDetenida`). */
+  computadora: {
+    sinInternet: {
+      titulo: 'Sin internet',
+      texto: 'Aquí no se registra nada hasta que vuelva. Lo que estabas haciendo sigue como lo dejaste, y todo continúa solo.',
+    },
+    noGuarda: {
+      titulo: 'Esta computadora no está guardando',
+      texto: 'No hay espacio o el navegador no lo permite. Usa tu teléfono mientras lo revisas, para no perder nada.',
+    },
+    otraVentana: {
+      titulo: 'Wera Cocina ya está abierta',
+      texto: 'Está en otra ventana de esta computadora. Úsala ahí; si la cierras, esta continúa sola.',
+    },
+    porEnviar: (n: number) => (n === 1 ? 'Falta enviar 1 registro. No cierres esta ventana.' : `Faltan por enviar ${n} registros. No cierres esta ventana.`),
+    reintentar: 'Intentar de nuevo',
+    instalar: 'Instalar en esta computadora',
+  },
   /**
    * ⚠️ `10.5-v-a`: THE APP'S LINE, where it first greets her — under the band of
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
@@ -227,6 +253,8 @@ export const ES = {
   mapa: {
     titulo: 'Ajusta el punto',
     volver: 'Volver',
+    /** On a computer, until its own map arrives (`MapaPunto.web`): the phone's map library draws on no browser. */
+    enElTelefono: 'El mapa se ve y se mueve en Wera Cocina de tu teléfono.',
     /** The search box's hint, in muted ink — the magnifier says what the box is for. */
     buscar: 'Busca tu calle y número',
     buscarEtiqueta: 'Buscar tu calle en el mapa',
@@ -358,6 +386,24 @@ export const ES = {
       sentenceLong: 'La frase es muy larga: hasta 100 letras.',
       link: 'Ese enlace no es de Google Maps. En Google Maps, toca Compartir y copia el enlace.',
     },
+  },
+
+  /** Card 75: *Tu menú*, one text as she sends it on WhatsApp, with how neighbours will read it under it. */
+  tuMenu: {
+    titulo: 'Tu menú',
+    volver: 'Volver',
+    /** Its row in *Tu página*. */
+    sinMenu: 'Lo que vendes siempre, con sus precios',
+    caja: 'Escríbelo, o pega el que mandas por WhatsApp',
+    ejemplo: '# Desayunos\nChilaquiles - verdes o rojos, con huevo $75\nMolletes $45\n# Bebidas\nAgua de jamaica $20',
+    como: 'Un # abre una sección. El precio va al final del renglón. Después de un guion va la descripción.',
+    /** What the prices promise, and what the date says. */
+    aviso: 'Pon el precio completo que se paga. Tus vecinos ven el día en que lo guardaste: si sigue igual, guárdalo otra vez.',
+    cuenta: (n: number, max: number) => `${n} / ${max}`,
+    asiSeVe: 'Así lo leen tus vecinos',
+    vacio: 'Si lo dejas vacío, tu página no muestra menú.',
+    guardar: 'Guardar',
+    muyLargo: (max: number) => `Tu menú es muy largo: hasta ${max} letras.`,
   },
 
   /** `10.5-ii`: what a tap on *Tomar foto* or *Elegir* can come to, besides a photo. */
@@ -893,7 +939,7 @@ export const ES = {
      */
     noEstaSinSenal: (cuando: string) => `Ese código no está en tus apartados de ${cuando}. Sin señal no llegan los nuevos.`,
     /** `10.5b-iv-b`: under *Entregado* while her handover waits on the phone. */
-    guardadaAqui: 'Guardada en este teléfono. Se envía sola cuando vuelve la señal.',
+    guardadaAqui: `Guardada en ${AQUI}. Se envía sola cuando vuelve la señal.`,
     /**
      * ⚠️ `10.9j-ii-b` (the owner's J2 and J3 of 2026-11-20, as `10.9j-i`'s drawing words them): HER TICKET'S QR,
      * sealed by the database with her kitchen's secret and checked on THIS phone with no signal — offered on the
@@ -901,7 +947,7 @@ export const ES = {
      * this phone never read (J3: a typed code it never read is never handed over).
      */
     escanear: {
-      ayuda: 'Escanea el código de su apartado: tu teléfono lo revisa sin señal.',
+      ayuda: `Escanea el código de su apartado: ${EN_NAVEGADOR ? 'esta computadora' : 'tu teléfono'} lo revisa sin señal.`,
       escaner: {
         boton: 'Escanear su código',
         apunta: 'Apunta al código de su apartado',
@@ -912,7 +958,7 @@ export const ES = {
       },
     },
     /** ⚠️ `10.9j-ii-b`: an order drawn from her ticket's seal — this phone never read it, and checked it itself. */
-    revisado: 'Revisado en este teléfono',
+    revisado: `Revisado en ${AQUI}`,
     /** ⚠️ `10.9j-ii-b`: the seal never carries her name (J2) — it comes with the next read. */
     despues: 'Su nombre y su calificación aparecen cuando vuelva la señal.',
   },
@@ -946,11 +992,11 @@ export const ES = {
     seEnvian: (cuantas: number, femenino = true) =>
       cuantas === 1
         ? femenino
-          ? 'Todavía está en este teléfono. Se envía sola cuando vuelve la señal.'
-          : 'Todavía está en este teléfono. Se envía cuando vuelve la señal.'
+          ? `Todavía está en ${AQUI}. Se envía sola cuando vuelve la señal.`
+          : `Todavía está en ${AQUI}. Se envía cuando vuelve la señal.`
         : femenino
-          ? 'Todavía están en este teléfono. Se envían solas cuando vuelve la señal.'
-          : 'Todavía están en este teléfono. Se envían cuando vuelve la señal.',
+          ? `Todavía están en ${AQUI}. Se envían solas cuando vuelve la señal.`
+          : `Todavía están en ${AQUI}. Se envían cuando vuelve la señal.`,
   },
 
   /**
@@ -1656,6 +1702,10 @@ export const ES = {
     /** Each weekday as *los …* says it, Monday first (ISO's order). */
     losDias: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'],
     los: (dias: string) => `Los ${dias}`,
+    /** `0108`: its hours, and them after its days or *Hoy*. */
+    horas: (desde: string, hasta: string) => `de ${desde} a ${hasta}`,
+    conHoras: (cuando: string, horas: string) => `${cuando}, ${horas}`,
+    hoy: 'Hoy',
     /** Each weekday alone, Monday first — *Hasta el lunes 30 de noviembre*. */
     diaDeSemana: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
     /** The day chips, Monday first, and what a screen reader says of each. */
@@ -1711,6 +1761,16 @@ export const ES = {
     dias: '¿Qué días?',
     todos: 'Todos',
     eligeTuDia: 'Elige tu día: los jueves, por ejemplo.',
+    /** `0108`: a quiet line under her days; tapped, two rows with *Desde* and *Hasta*. */
+    ciertasHoras: '¿Solo a ciertas horas?',
+    quitarHoras: 'Quitar las horas',
+    desde: 'Desde',
+    a: 'Hasta',
+    desdeQueHora: '¿Desde qué hora?',
+    hastaQueHora: '¿Hasta qué hora?',
+    hora: 'Hora',
+    minutos: 'Minutos',
+    correra: 'La promoción será',
     hasta: '¿Hasta cuándo?',
     hastas: { semana: 'Esta semana', dos: 'Dos semanas', mes: 'Fin de mes', otra: 'Otra fecha…' },
     hastaNota: (dia: string) => `Hasta el ${dia}. Ese día termina sola.`,
@@ -1754,7 +1814,7 @@ export const ES = {
     noDisponible: 'Las promociones todavía no están disponibles.',
     tres: 'Tienes tres activas. Termina una para crear otra.',
     sinTarjeta: 'Para tus clientes necesita tu tarjeta de lealtad abierta.',
-    noSeUne: 'Esa promoción no corre ese día. Elige otra, o publica sin promoción.',
+    noSeUne: 'Esa promoción no corre ese día a esa hora. Elige otra, o publica sin promoción.',
     yaNoSeDeshace: 'Ya no se puede deshacer: termínala hoy en Promociones.',
   },
   /**
@@ -1792,7 +1852,7 @@ export const ES = {
     },
     sellar: 'Sellar',
     cartel: 'Tu cartel para el mostrador',
-    cartelDetalle: 'Con el nombre de tu cocina, para imprimir',
+    cartelDetalle: 'Para imprimir. También para tus mesas y para pegar',
     /** `10.9m` (the owner's approval of 2026-11-27): the same screen, renamed, with the pencil. */
     cambiar: 'Editar tu tarjeta',
     cambiarDetalle: 'El premio, los sellos, los días y las condiciones',
@@ -1818,6 +1878,27 @@ export const ES = {
     sinPreparar: 'Tu cocina todavía no prepara su tarjeta.',
     /** The toast of her first stamp given (the page's `firstToast('sello', …)`). */
     primerSello: 'Diste tu primer sello',
+  },
+
+  /** *Llega lleno* (card wera-mx/pendientes#79): over an empty form, a proposal and one tap that fills it. */
+  propuesta: {
+    titulo: 'Para empezar rápido',
+    usar: 'Usar esta propuesta',
+    nota: 'Se llena aquí abajo y cambias lo que quieras.',
+    /** The card's reward by trade (`giro-*`); a trade without one is offered the plain meal. */
+    premio: 'Una comida corrida',
+    premios: {
+      'giro-restaurante': 'Un platillo del día',
+      'giro-cafeteria': 'Un café',
+      'giro-panaderia': 'Un pan dulce',
+      'giro-rosticeria': 'Medio pollo rostizado',
+      'giro-taqueria': 'Una orden de tacos',
+      'giro-antojitos': 'Un antojito',
+      'giro-mariscos': 'Un cóctel de camarón',
+    },
+    tarjeta: (sellos: number, premio: string, dias: string) =>
+      `Con ${sellos} sellos, ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
+    promocion: (tipo: string, que: string) => `${tipo}: ${que}. Por dos semanas.`,
   },
 
   /** `10.9e-ii` (G7, G8, G15, G34): the setup on one screen, nothing pre-chosen, hints only. */
@@ -2013,13 +2094,13 @@ export const ES = {
     /** With no signal: nothing can be read about her, so the stamp waits on the phone. */
     sinSenal: {
       titulo: 'Sin señal',
-      texto: 'Ahora no podemos ver su tarjeta. Su sello se guarda en este teléfono y se envía solo cuando vuelva la señal.',
+      texto: `Ahora no podemos ver su tarjeta. Su sello se guarda en ${AQUI} y se envía solo cuando vuelva la señal.`,
       darSello: 'Dar sello sin señal',
-      guardado: 'Guardado en este teléfono. Se envía solo cuando vuelva la señal.',
-      premioGuardado: 'Su premio se guardó en este teléfono y se envía solo cuando vuelva la señal. Entrégaselo.',
+      guardado: `Guardado en ${AQUI}. Se envía solo cuando vuelva la señal.`,
+      premioGuardado: `Su premio se guardó en ${AQUI} y se envía solo cuando vuelva la señal. Entrégaselo.`,
       /** The same scan again, still on the phone: it goes once. */
-      yaGuardado: 'Lo de ese código ya está guardado en este teléfono. Se envía una sola vez.',
-      premioYaGuardado: 'Ese premio ya está guardado en este teléfono. No lo entregues otra vez.',
+      yaGuardado: `Lo de ese código ya está guardado en ${AQUI}. Se envía una sola vez.`,
+      premioYaGuardado: `Ese premio ya está guardado en ${AQUI}. No lo entregues otra vez.`,
     },
     /** This scan gave a reward (one a scan, `0085`). */
     otroPremio: 'Para darle otro premio, escanea su código otra vez cuando cambie.',
@@ -2055,6 +2136,17 @@ export const ES = {
     fallo: 'No se pudo preparar tu cartel. Intenta de nuevo.',
     /** The PDF's name, and the document's title. */
     archivo: 'Cartel',
+    /** `I3-d`, card 77: the three sheets from one design. */
+    formatos: { cartel: 'Cartel', mesa: 'Mesa', calcomania: 'Calcomanía' },
+    mesa: {
+      detalle: 'Una hoja trae dos. Recórtalas, dóblalas y pega las pestañas.',
+      pestana: 'Dobla y pega esta pestaña',
+      archivo: 'Tarjeta de mesa',
+    },
+    calcomania: {
+      detalle: 'Una hoja trae seis. Imprímela en papel adhesivo y recórtalas.',
+      archivo: 'Calcomanías',
+    },
   },
 
   /** `10.9e-ii`: what the database refuses, said in words. */
@@ -2212,6 +2304,13 @@ export const VECINOS = {
     yMasAyuda: (n: number) => (n === 1 ? 'Ver la otra promoción' : `Ver las otras ${n} promociones`),
     condiciones: 'Condiciones',
     ocultarCondiciones: 'Ocultar condiciones',
+    /** Card 75: her menu, the text she wrote (`@/vecinos/ui/SeccionMenu`) — to read, with the day she last saved it. */
+    menu: 'Menú',
+    menuParaLeer: 'Es para que lo conozcas: desde aquí no se aparta nada.',
+    menuVerTodo: 'Ver todo el menú',
+    menuVerMenos: 'Ver menos',
+    menuActualizado: (dia: number, mes: string) => `Actualizado el ${dia} de ${mes}`,
+    menuActualizadoEn: (dia: number, mes: string, anio: number) => `Actualizado el ${dia} de ${mes} de ${anio}`,
   },
 
   platillo: {

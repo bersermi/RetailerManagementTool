@@ -29,6 +29,10 @@ import {
   avisaAlPublicar,
   bandaDe,
   bandaDeFila,
+  HORAS_DE_COMIDA,
+  conHora,
+  cuandoDe,
+  minutosDe,
   borradorDe,
   calendarioDe,
   condicionesDe,
@@ -90,6 +94,9 @@ const JUEVES = '2026-11-05';
 const MARI = 'Fonda Doña Mari';
 const SABINO = 'Sabino 12, Santa María la Ribera';
 
+/** The day after `JUEVES`, in the morning. */
+const VIERNES = new Date(2026, 10, 6, 9);
+
 function promo(over: Partial<PromotionRow> = {}): PromotionRow {
   return {
     id: 'p1',
@@ -98,6 +105,8 @@ function promo(over: Partial<PromotionRow> = {}): PromotionRow {
     more: null,
     image_path: null,
     days: [1, 2, 3, 4, 5, 6, 7],
+    from_minute: null,
+    to_minute: null,
     starts_on: JUEVES,
     ends_on: '2026-11-30',
     conditions: 'Todos los días…',
@@ -210,19 +219,19 @@ describe('¿Hasta cuándo? — against a calendar', () => {
 
 describe('the conditions, written for her (call 25; LFPC Art. 48 asks for a duration)', () => {
   it('the drawing’s condTxt: her days, from today to her last, her kitchen’s name and address', () => {
-    expect(condicionesDe({ tipo: 'nuevo', dias: [1, 2, 3, 4, 5, 6, 7], hasta: '2026-11-30' }, JUEVES, MARI, SABINO)).toBe(
+    expect(condicionesDe({ tipo: 'nuevo', dias: [1, 2, 3, 4, 5, 6, 7], horas: null, hasta: '2026-11-30' }, JUEVES, MARI, SABINO)).toBe(
       'Todos los días, del 5 de noviembre al 30 de noviembre de 2026, en Fonda Doña Mari, Sabino 12, Santa María la Ribera.',
     );
-    expect(condicionesDe({ tipo: 'clientes', dias: [4], hasta: '2026-11-30' }, JUEVES, MARI, SABINO)).toBe(
+    expect(condicionesDe({ tipo: 'clientes', dias: [4], horas: null, hasta: '2026-11-30' }, JUEVES, MARI, SABINO)).toBe(
       'Con tu tarjeta de lealtad. Los jueves, del 5 de noviembre al 30 de noviembre de 2026, en Fonda Doña Mari, Sabino 12, Santa María la Ribera.',
     );
   });
 
   it('across a year, both ends carry theirs; before she picks an end, from today; with no whole address, her name alone', () => {
-    expect(condicionesDe({ tipo: 'nuevo', dias: [5], hasta: '2027-01-08' }, '2026-12-28', MARI, null)).toBe(
+    expect(condicionesDe({ tipo: 'nuevo', dias: [5], horas: null, hasta: '2027-01-08' }, '2026-12-28', MARI, null)).toBe(
       'Los viernes, del 28 de diciembre de 2026 al 8 de enero de 2027, en Fonda Doña Mari.',
     );
-    expect(condicionesDe({ tipo: 'temporada', dias: [1, 2, 3, 4, 5, 6, 7], hasta: null }, JUEVES, MARI, SABINO)).toBe(
+    expect(condicionesDe({ tipo: 'temporada', dias: [1, 2, 3, 4, 5, 6, 7], horas: null, hasta: null }, JUEVES, MARI, SABINO)).toBe(
       'Todos los días, desde el 5 de noviembre de 2026, en Fonda Doña Mari, Sabino 12, Santa María la Ribera.',
     );
   });
@@ -273,6 +282,7 @@ describe('Publicar promoción — checked before anything is sent, in the order 
       dias: [5, 4],
       hasta: '2026-11-19',
       condiciones: 'Los jueves y viernes, del 5 de noviembre al 19 de noviembre de 2026, en Fonda Doña Mari, Sabino 12, Santa María la Ribera.',
+      horas: null,
     });
     expect(envio.loQue.length).toBeLessThanOrEqual(LO_QUE_MAX);
     expect(envio.mas.length).toBeLessThanOrEqual(MAS_MAX);
@@ -292,12 +302,39 @@ describe('Publicar promoción — checked before anything is sent, in the order 
       mas: 'Grande',
       foto: { kind: 'guardada', path: 'k/p' },
       dias: [4],
+      horas: null,
       hasta: null,
       condiciones: null,
       avisar: true,
     });
     expect(borradorDe(vieja, false).tipo).toBe('nuevo');
     expect(borradorDe(promo(), true).foto).toEqual(NINGUNA);
+  });
+});
+
+describe('`0108`: ¿Solo a ciertas horas?', () => {
+  it('none until she asks; then in her conditions, in her list and in what is sent', () => {
+    expect(NUEVO.horas).toBeNull();
+    const horas = { desde: 780, hasta: 1020 };
+    expect(condicionesDe({ tipo: 'dia', dias: [2], horas, hasta: '2026-11-30' }, JUEVES, MARI, null)).toBe(
+      'Los martes, de 13:00 a 17:00, del 5 de noviembre al 30 de noviembre de 2026, en Fonda Doña Mari.',
+    );
+    expect(filaDe(promo({ days: [2], from_minute: 780, to_minute: 1020 }))).toBe('Platillo nuevo · los martes, de 13:00 a 17:00 · hasta el 30 de noviembre');
+    expect(envioDe(borrador({ horas }), JUEVES, MARI, null).horas).toEqual(horas);
+    expect(borradorDe(promo({ from_minute: 780, to_minute: 1020 }), true).horas).toEqual(horas);
+  });
+
+  it('the start takes the end with it, the end stays after the start, and neither crosses midnight', () => {
+    expect(conHora(HORAS_DE_COMIDA, 'desde', 9 * 60)).toEqual({ desde: 540, hasta: 780 });
+    expect(conHora(HORAS_DE_COMIDA, 'desde', 22 * 60)).toEqual({ desde: 1320, hasta: 1440 });
+    expect(conHora(HORAS_DE_COMIDA, 'desde', 23 * 60 + 45)).toEqual({ desde: 1425, hasta: 1440 });
+    expect(conHora(HORAS_DE_COMIDA, 'hasta', 24 * 60)).toEqual({ desde: 780, hasta: 1440 });
+    expect(conHora(HORAS_DE_COMIDA, 'hasta', 24 * 60 + 45)).toEqual({ desde: 780, hasta: 1440 });
+    expect(conHora(HORAS_DE_COMIDA, 'hasta', 8 * 60)).toEqual({ desde: 780, hasta: 795 });
+  });
+
+  it('a window in minutes of the day it opens, past 1440 when it closes the day after', () => {
+    expect(minutosDe({ start: new Date(2026, 10, 5, 22), end: new Date(2026, 10, 6, 1, 15) })).toEqual({ desde: 1320, hasta: 1515 });
   });
 });
 
@@ -317,20 +354,38 @@ describe('her list, its sheet and its tile', () => {
   });
 
   it('the band: the mark, hasta el …, what — the kind’s example until she types — and more', () => {
-    expect(bandaDe({ tipo: 'dia', dias: [4], hasta: '2026-11-30', loQue: '', mas: '' })).toEqual({
+    expect(bandaDe({ tipo: 'dia', dias: [4], horas: null, hasta: '2026-11-30', loQue: '', mas: '' }, VIERNES)).toEqual({
       tipo: 'dia',
       marca: 'Los jueves',
       hasta: 'hasta el 30 de noviembre',
+      cuando: null,
       loQue: 'Jueves pozolero',
       mas: null,
     });
-    expect(bandaDeFila(promo({ more: 'Con tostadas', state: 'terminada' }))).toEqual({
+    expect(bandaDeFila(promo({ more: 'Con tostadas', state: 'terminada', from_minute: 780, to_minute: 1020 }), VIERNES)).toEqual({
       tipo: 'nuevo',
       marca: 'Nuevo',
       hasta: null,
+      cuando: null,
       loQue: 'Enchiladas potosinas',
       mas: 'Con tostadas',
     });
+  });
+
+  it('`0108`: when it runs — Hoy while it can still be used, else its days and hours; nothing for every day, all day', () => {
+    const jueves = (h: number, m = 0) => new Date(2026, 10, 5, h, m);
+    const TODOS_LOS_DIAS = [1, 2, 3, 4, 5, 6, 7] as const;
+    const comida = { desde: 780, hasta: 1020 };
+    expect(cuandoDe('nuevo', TODOS_LOS_DIAS, null, jueves(9))).toBeNull();
+    expect(cuandoDe('nuevo', TODOS_LOS_DIAS, comida, jueves(9))).toBe('Hoy, de 13:00 a 17:00');
+    expect(cuandoDe('nuevo', TODOS_LOS_DIAS, comida, jueves(16, 59))).toBe('Hoy, de 13:00 a 17:00');
+    expect(cuandoDe('nuevo', TODOS_LOS_DIAS, comida, jueves(17))).toBe('Todos los días, de 13:00 a 17:00');
+    expect(cuandoDe('dia', [4], null, jueves(9))).toBe('Hoy');
+    expect(cuandoDe('dia', [4], null, VIERNES)).toBeNull(); // its mark says *Los jueves*
+    expect(cuandoDe('dia', [4], comida, VIERNES)).toBe('De 13:00 a 17:00');
+    expect(cuandoDe('temporada', [4], comida, VIERNES)).toBe('Los jueves, de 13:00 a 17:00');
+    expect(cuandoDe('temporada', [4], null, VIERNES)).toBe('Los jueves');
+    expect(cuandoDe('dia', [7], null, new Date(2026, 10, 8, 9))).toBe('Hoy'); // a Sunday
   });
 
   it('the tile: first-time before her first ever; the newest running and how many more; none now; a failed read said so', () => {
@@ -366,7 +421,7 @@ describe('refusals in words — every code of `0087`’s this screen meets', () 
     expect(e(NO_SE_OFRECE)).toBe('Las promociones todavía no están disponibles.');
     expect(e(TRES_ACTIVAS)).toBe('Tienes tres activas. Termina una para crear otra.');
     expect(e(SIN_TARJETA)).toBe('Para tus clientes necesita tu tarjeta de lealtad abierta.');
-    expect(e(NO_SE_PUEDE_UNIR)).toBe('Esa promoción no corre ese día. Elige otra, o publica sin promoción.');
+    expect(e(NO_SE_PUEDE_UNIR)).toBe('Esa promoción no corre ese día a esa hora. Elige otra, o publica sin promoción.');
     expect(e(YA_NO_SE_DESHACE)).toBe('Ya no se puede deshacer: termínala hoy en Promociones.');
     expect(e('22023')).toBe(ES.api.errors.revisar);
     expect(noSeUne({ code: NO_SE_PUEDE_UNIR })).toBe(true);
@@ -427,7 +482,7 @@ describe('the wiring, read as text', () => {
 
   it('Publicar asks only while one runs on the window’s day, and sends the pick — dropped when the window leaves its days', () => {
     const publicar = code('app/(cocina)/publicar.tsx');
-    expect(publicar).toContain('const ofrecidas = activasEl(promociones.data ?? null, hoyDe(ventana.start));');
+    expect(publicar).toContain('const ofrecidas = activasEl(promociones.data ?? null, hoyDe(ventana.start), minutosDe(ventana));');
     expect(publicar).toContain('const promoElegida = ofrecidas.some((p) => p.id === promo) ? promo : null;');
     expect(publicar).toContain('publishBody(placeId, lines, ventana, ajustes, promoElegida)');
     expect(publicar).toContain('{ofrecidas.length > 0 && (');

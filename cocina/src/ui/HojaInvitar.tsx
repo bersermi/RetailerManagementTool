@@ -9,6 +9,7 @@ import { ES } from '@/strings';
 import { TITULO, letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
 
@@ -43,6 +44,7 @@ export function HojaInvitar({
   podra: string;
   onCerrar: () => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const { pedir, olvidar, invitacion, problema, busy } = useInvitar(kitchenId);
 
@@ -60,14 +62,17 @@ export function HojaInvitar({
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={ES.invitar.listo} onPress={onCerrar} style={{ flex: 1 }} />
         <View
-          style={{
-            backgroundColor: PALETTE.fondo,
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            padding: SIZE.space * 1.5,
-            paddingBottom: insets.bottom + SIZE.space * 1.5,
-            gap: SIZE.space,
-          }}
+          style={[
+            {
+              backgroundColor: PALETTE.fondo,
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              padding: SIZE.space * 1.5,
+              paddingBottom: insets.bottom + SIZE.space * 1.5,
+              gap: SIZE.space,
+            },
+            ancha,
+          ]}
         >
           <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
             {ES.invitar.titulo}

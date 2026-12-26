@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useElegirServicios, useKitchen, useServicios } from '@/api/hooks';
 import { eleccionesDe, elegibles, menuEnLaEleccion, pasoDe, type Elegible } from '@/lib/loQueUsas';
+import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -43,7 +44,7 @@ export default function QueMas() {
   const [problema, setProblema] = useState<string | null>(null);
 
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = alVolver(() => {
       router.replace('/');
       return true;
     });

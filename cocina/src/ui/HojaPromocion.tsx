@@ -8,6 +8,7 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BandaPromocion } from '@/ui/BandaPromocion';
 import { BotonLleno } from '@/ui/BotonLleno';
 
@@ -33,6 +34,7 @@ export function HojaPromocion({
   onUsarla: (p: PromotionRow) => void;
   onCerrar: () => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const [problema, setProblema] = useState<string | null>(null);
   const [verCondiciones, setVerCondiciones] = useState(false);
@@ -50,22 +52,25 @@ export function HojaPromocion({
     if (fallo !== null) setProblema(fallo);
   }
 
-  const banda = promocion === null ? null : bandaDeFila(promocion);
+  const banda = promocion === null ? null : bandaDeFila(promocion, new Date());
   return (
     <Modal visible={promocion !== null} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onCerrar}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={ES.promociones.cerrar} onPress={onCerrar} style={{ flex: 1 }} />
         {promocion !== null && banda !== null && (
           <View
-            style={{
-              maxHeight: '85%',
-              backgroundColor: PALETTE.fondo,
-              borderTopLeftRadius: ESQUINA.hoja,
-              borderTopRightRadius: ESQUINA.hoja,
-              padding: SIZE.space * 1.5,
-              paddingBottom: insets.bottom + SIZE.space * 1.5,
-              gap: SIZE.space,
-            }}
+            style={[
+              {
+                maxHeight: '85%',
+                backgroundColor: PALETTE.fondo,
+                borderTopLeftRadius: ESQUINA.hoja,
+                borderTopRightRadius: ESQUINA.hoja,
+                padding: SIZE.space * 1.5,
+                paddingBottom: insets.bottom + SIZE.space * 1.5,
+                gap: SIZE.space,
+              },
+              ancha,
+            ]}
           >
             <Text accessibilityRole="header" style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>
               {ES.promociones.tuPromocion}
@@ -75,6 +80,7 @@ export function HojaPromocion({
                 icono={ICONO_DE_TIPO[banda.tipo]}
                 marca={banda.marca}
                 hasta={banda.hasta}
+                cuando={banda.cuando}
                 loQue={banda.loQue}
                 mas={banda.mas}
                 condiciones={ES.promociones.condiciones}

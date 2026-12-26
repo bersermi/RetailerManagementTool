@@ -75,10 +75,11 @@ import { ordenDeCompra, porOrden } from '@/cart/orden';
 import { qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useCart, useCartStore, useCorrects, useProviderId, useTyped } from '@/cart/store';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { columnasDe, pasilloAlEscribir, vitrinaDe } from '@/cart/vitrina';
+import { pasilloAlEscribir, vitrinaDe } from '@/cart/vitrina';
 import { formatLastBought, formatLastBoughtShort } from '@/format/date';
 import { formatMXN } from '@/format/mxn';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { comportamientoTeclado } from '@/lib/teclado';
 import { useDesfaseTeclado } from '@/lib/useDesfaseTeclado';
@@ -106,6 +107,7 @@ import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
 import { ESQUINA } from '@/theme/density';
+import { useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
 
 // ============================================================================
 // COMPRAR — RECEIVING A DELIVERY. Plan task `5g-ii`, and the third of §2.8's
@@ -482,7 +484,9 @@ export default function Comprar() {
   // puts the aisles on *Todo*, an aisle tapped empties the box.
   const [aisle, setAisle] = useState<string | null>(null);
   const shown = vitrinaDe(ordered, typed, aisle);
-  const columns = columnasDe(mode);
+  const columns = useColumnas(mode);
+  // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
+  const lugar = useLugarDelCarrito();
   const grid = useRef<FlatList<CatalogEntry | null>>(null);
   const strip = useRef<ScrollView>(null);
   const write = useCallback((text: string) => {
@@ -523,7 +527,8 @@ export default function Comprar() {
   const openPad = useCallback((entry: CatalogEntry, campo: Campo) => setPesando({ entry, campo }), []);
   const closePad = useCallback(() => setPesando(null), []);
 
-  const [cartOpen, setCartOpen] = useState(false);
+  const [opened, setCartOpen] = useState(false);
+  const cartOpen = opened && lugar === null;
   // ⚠️ `14.1`'s lesson on Vender: ANDROID'S BACK REACHES THE CARRITO'S `Modal`, not
   // the pad drawn inside it, so the top sheet goes first.
   const closeCart = useCallback(() => {
@@ -610,7 +615,7 @@ export default function Comprar() {
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
-    setRecorded(true);
+    alGuardar(done.write.id, () => setRecorded(true));
   }, [basketful, clear, pilot, tomar]);
 
   return (
@@ -619,7 +624,7 @@ export default function Comprar() {
       // ⚠️ NO `paddingTop: insets.top` — the tab navigator already draws a header
       // below the notch, and counting the inset again is the dead space the owner
       // reported on Vender on 2026-09-24.
-      style={{ flex: 1, backgroundColor: PALETTE.compraFondo }}
+      style={[{ flex: 1, backgroundColor: PALETTE.compraFondo }, lugar]}
       behavior={comportamientoTeclado(Platform.OS, Platform.Version)}
       onLayout={desfase.onLayout}
       keyboardVerticalOffset={desfase.offset}
@@ -659,14 +664,16 @@ export default function Comprar() {
         />
       </View>
 
-      <Barra
-        basket={basket}
-        missing={missing}
-        onOpen={openCart}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        canBuy={basketful !== null && canCommit(basketful)}
-      />
+      {lugar !== null ? null : (
+        <Barra
+          basket={basket}
+          missing={missing}
+          onOpen={openCart}
+          onCommit={commit}
+          onEmpty={() => setAsking(true)}
+          canBuy={basketful !== null && canCommit(basketful)}
+        />
+      )}
 
       <Carrito
         open={cartOpen}
@@ -934,6 +941,7 @@ function Proveedores({
   onChoose: (id: string) => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   return (
     <Modal visible={open} animationType="fade" transparent onRequestClose={onClose}>
       <View style={{ flex: 1 }}>
@@ -954,6 +962,7 @@ function Proveedores({
           <View
             style={{
               width: '100%',
+              maxWidth: hoja?.maxWidth,
               // ⚠️ `maxHeight` AND NOT `height` — see this component's header. And
               // no `maxWidth`: `R6`, and the gate caught that once on Vender. A cap
               // in points is a size `Letra grande` cannot change; the wrapper's own

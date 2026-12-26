@@ -14,7 +14,7 @@
 
 import type { Tag } from '@/api/listing';
 import type { Page } from '@/api/pagina';
-import type { Dia, Tipo } from '@/api/promociones';
+import type { Dia, Horas, Tipo } from '@/api/promociones';
 
 export type { Dia, Tipo };
 
@@ -105,6 +105,8 @@ export interface Promocion {
   readonly mas: string | null;
   /** Its weekdays, Monday first; all seven is *Todos*. */
   readonly dias: readonly Dia[];
+  /** `0108`: its hours in one of its days; `null` is the whole day. */
+  readonly horas: Horas | null;
   /** Its last day, `YYYY-MM-DD` in her kitchen's zone — *hasta el 17 de diciembre*. */
   readonly hasta: string;
   /** As her phone wrote them, with her kitchen's name and address — line breaks kept. */

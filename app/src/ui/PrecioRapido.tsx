@@ -15,6 +15,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Retrato } from '@/ui/Retrato';
 import { Velo } from '@/ui/Velo';
@@ -223,6 +224,7 @@ function HojaPrecio({
   bare?: boolean;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   const insets = useSafeAreaInsets();
 
   const sheet = (
@@ -230,14 +232,17 @@ function HojaPrecio({
       <Velo label={cancel} onPress={onClose} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <View
-          style={{
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            backgroundColor: PALETTE.fondo,
-            padding: scale.space * 1.5,
-            paddingBottom: scale.space * 1.5 + insets.bottom,
-            gap: scale.space,
-          }}
+          style={[
+            {
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              backgroundColor: PALETTE.fondo,
+              padding: scale.space * 1.5,
+              paddingBottom: scale.space * 1.5 + insets.bottom,
+              gap: scale.space,
+            },
+            hoja,
+          ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.space }}>
             <Retrato name={name} picture={picture} small ground={tile?.ground} ink={tile?.ink} />

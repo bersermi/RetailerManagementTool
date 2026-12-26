@@ -60,8 +60,9 @@ real database; none runs on sample data.
   **Corregir** and **Eliminar**. Stock is a **ledger**, like a bank statement:
   nothing is erased, an undo writes a mirror-image entry, as a bank posts a refund.
 - **Números** — what sold, by day, week or month, with IVA; **Precios** for how one
-  product's buying and selling prices have moved; and **Descargar un mes** as a
-  spreadsheet or PDF.
+  product's buying and selling prices have moved; *Se tiró*, which opens **Lo que se tiró**:
+  each product thrown away that month, how much, how many times and why; and **Descargar un
+  mes** as a spreadsheet or PDF.
 
 ⚠️ **Not there: how much stock you have.** Every sale, delivery and write-off moves the
 stock in the database, and no screen shows the result (found 13 October). So the store
@@ -105,6 +106,33 @@ bash docs/runbooks/ship-an-update.sh preview "Apaga las lecturas del piloto"
 copy. A phone accepts an update to Wera only if it is signed with the same key, so losing it
 would mean uninstalling. When you want the copy: in Terminal.app, `cd` into `app` and run
 `npx eas-cli credentials -p android`.
+
+---
+
+## Opening Wera on a computer
+
+⏸️ **Not open yet.** `tienda.tu-wera.com` and `cocina.tu-wera.com` are the same two apps as a page, on Cloudflare Pages (your
+ruling, 26 December). The website stays where it is and the DNS stays at GoDaddy. In this order:
+
+1. **The privacy text, and its email.** Both notices promise an email before a change like this one. The text is written and is
+   put up a few days after that email, before step 6.
+2. **Cloudflare: two projects.** *Workers & Pages → Create → Pages → Direct Upload*, named exactly `wera-tienda` and
+   `wera-cocina`, with production branch `main`. Leave them empty.
+3. **Cloudflare: one key.** *Account API tokens → Create Token → Custom Token*: *Account · Cloudflare Pages · Edit*, and nothing
+   else. ⚠️ **Never paste it in a chat.** Turn on two-step sign-in for that account the same day.
+4. **GitHub: four secrets.** *Settings → Secrets and variables → Actions*: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the
+   two values the apps already carry, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Expo has them).
+5. **Supabase: where Google sends a person back.** *Authentication → URL Configuration → Redirect URLs*, add
+   `https://tienda.tu-wera.com/auth/callback` and `https://cocina.tu-wera.com/auth/callback`. Missing, there is no error: the
+   person lands on another page.
+6. **Publish.** GitHub → *Actions → computadora → Run workflow*, once per app. From a Mac it is
+   `scripts/web/publicar.sh app` (then `cocina`), with the key in the environment.
+7. **The addresses, Cloudflare first.** In each project, *Custom domains → Set up a custom domain*. Then at GoDaddy a `CNAME` named
+   `tienda` → `wera-tienda.pages.dev`, and one named `cocina` → `wera-cocina.pages.dev`. The other way round the page may answer 522.
+
+**A change reaches the computers** when you publish again: `ship-an-update.sh` carries it to the phones only. An open window takes
+it the next time it is closed and opened. **If one turns out bad:** Cloudflare → the project → *Deployments* → the one before →
+*Rollback*.
 
 ---
 
@@ -1465,7 +1493,8 @@ Where each thing shows:
 - **Compras and their prices** — a product's page → *Costos*: each delivery, by provider (*Pollo
   entero* comes from two distributors, the second cheaper since September). *Números* → *Lo que más
   subió*.
-- **Merma** — *Documentos*: the last 7 days, what, how much and why. *Números* → *Tu mes* → *Tirado*.
+- **Merma** — *Documentos*: the last 7 days, what, how much and why. *Números* → *Tu mes* → *Se tiró*:
+  the month, product by product.
 - **Lucía** — your team list, as Empleado at the store; the month's download names who recorded each
   line. She cannot sign in: her login exists only because the database wants one for every member. To
   show what an Empleado sees, make a second real account and ask a session to make it the employee.

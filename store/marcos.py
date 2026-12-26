@@ -4,7 +4,8 @@
     python3 store/marcos.py                 every app, every size
     python3 store/marcos.py itacate play    one app, one size
 
-Plan `10.5b-vi-b` (2026-11-30); `5R-q` adds Wera Tienda's block to marcos.json and runs this.
+Plan `10.5b-vi-b` (2026-11-30); Wera Tienda's block since card wera-mx/pendientes#22 (2026-12-26), whose
+captures are where its two stores' files keep them (`origen`).
 Reads marcos.json (the lines, the colours, where each capture starts) and the captures as they
 were taken; writes `<carpeta>/marcos/<size>/<same name>`, the files a person uploads. The
 captures themselves are never written.
@@ -108,7 +109,8 @@ def main():
                 salida = base / "marcos" / t
                 salida.mkdir(parents=True, exist_ok=True)
                 for captura in app["capturas"]:
-                    origen = (base if t == "play" else base / "app-store" / t) / captura["archivo"]
+                    origen = (AQUI / app["origen"][t] if "origen" in app
+                              else base if t == "play" else base / "app-store" / t) / captura["archivo"]
                     quien = f"{t}/{captura['archivo']}"
                     if not origen.is_file():
                         fallas.append(f"{quien}: no capture at {origen.relative_to(REPO)}")

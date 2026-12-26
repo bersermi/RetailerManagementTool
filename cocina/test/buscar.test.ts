@@ -812,7 +812,7 @@ describe('an answer only moves the map; her pin is the middle she put there hers
     for (const route of ['app/(onboarding)/punto.tsx', 'app/(cocina)/direccion/punto.tsx']) {
       expect(code(route), route).toMatch(/if \(pin !== null && !samePin\(pin, propio\)\) cambiar\(\{ punto: puntoEn\(pin, (borrador|valor)\.address\) \}\);/);
     }
-    expect(code('app/(cocina)/ubicacion.tsx')).toMatch(/if \(pin === null \|\| samePin\(pin, here\.pin\)\) \{\s*router\.back\(\);\s*return null;\s*\}/);
+    expect(code('app/(cocina)/ubicacion.tsx')).toMatch(/if \(pin === null \|\| samePin\(pin, here\.pin\)\) \{\s*volverAMiCocina\(\);\s*return null;\s*\}/);
   });
 
   it('nothing in the data layer reads the search', () => {

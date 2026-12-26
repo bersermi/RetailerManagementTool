@@ -318,6 +318,13 @@ export const ES = {
     yMasAyuda: (n: number) => (n === 1 ? 'Ver la otra promoción' : `Ver las otras ${n} promociones`),
     condiciones: 'Condiciones',
     ocultarCondiciones: 'Ocultar condiciones',
+    /** Card 75: her menu, the text she wrote (`@/ui/SeccionMenu`) — to read, with the day she last saved it. */
+    menu: 'Menú',
+    menuParaLeer: 'Es para que lo conozcas: desde aquí no se aparta nada.',
+    menuVerTodo: 'Ver todo el menú',
+    menuVerMenos: 'Ver menos',
+    menuActualizado: (dia: number, mes: string) => `Actualizado el ${dia} de ${mes}`,
+    menuActualizadoEn: (dia: number, mes: string, anio: number) => `Actualizado el ${dia} de ${mes} de ${anio}`,
   },
 
   /**
@@ -472,8 +479,8 @@ export const ES = {
      * mark, then ***Jueves pozolero** en Fonda Doña Mari, hasta el 17 de diciembre* — what she offers in bold, as drawn.
      * A tap opens her page.
      */
-    promocion: (loQue: string, cocina: string, hasta: string) => `${loQue} en ${cocina}, ${hasta}`,
-    promocionEn: (cocina: string, hasta: string) => ` en ${cocina}, ${hasta}`,
+    promocion: (loQue: string, cocina: string, plazo: string) => `${loQue} en ${cocina}${plazo === '' ? '' : `, ${plazo}`}`,
+    promocionEn: (cocina: string, plazo: string) => ` en ${cocina}${plazo === '' ? '' : `, ${plazo}`}`,
   },
 
   /**
@@ -677,6 +684,10 @@ export const ES = {
     /** Each weekday as *los …* says it, Monday first (ISO's order). */
     losDias: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'],
     los: (dias: string) => `Los ${dias}`,
+    /** `0108`: its hours, and them after its days or *Hoy*. */
+    horas: (desde: string, hasta: string) => `de ${desde} a ${hasta}`,
+    conHoras: (cuando: string, horas: string) => `${cuando}, ${horas}`,
+    hoy: 'Hoy',
     hastaEl: (dia: string) => `hasta el ${dia}`,
   },
 

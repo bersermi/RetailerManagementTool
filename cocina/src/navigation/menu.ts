@@ -1,0 +1,93 @@
+// ============================================================================
+// THE MENU OF A WIDE WINDOW, AS DATA: her tabs, the two rooms *Hoy* and *Mi cocina* open, and a
+// row per service she uses. Pure: `test/menu.test.ts` reads it.
+//
+// ⚠️ HOW IT GROWS (the owner's ruling of 2026-12-25): something new enters at the BOTTOM, and
+// what was there keeps its place and its name. So a service enters after the rows already
+// there, in the order she turned them on — never in the features' own fixed order, which would
+// push down one she already had. *Mi cocina* stands apart at the foot, where no row can move it.
+// ============================================================================
+
+import type { Href } from 'expo-router';
+
+import type { LoQueUsa } from '@/api/servicios';
+import { DEL_AYUDANTE } from '@/lib/ayudante';
+import { ICONO_DE, PANTALLA_DE, elegibles, type Elegible } from '@/lib/loQueUsas';
+import type { NombreIcono } from '@/marca/glifos';
+import { PESTANAS } from '@/navigation/pestanas';
+import { ES } from '@/strings';
+
+export interface FilaDeMenu {
+  readonly clave: string;
+  readonly label: string;
+  readonly icono: NombreIcono;
+  readonly ruta: Href & string;
+}
+
+const PALABRA: Readonly<Record<Elegible, string>> = {
+  tarjeta: ES.tarjeta.titulo,
+  promociones: ES.promociones.titulo,
+  numeros: ES.numeros.titulo,
+};
+
+function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
+  const pestana = PESTANAS.find((una) => una.ruta === ruta);
+  if (pestana === undefined) throw new Error(`menu: no tab ${ruta}`);
+  return { clave: ruta, label: pestana.label, icono: pestana.icono, ruta: ruta === 'index' ? '/' : `/${ruta}` };
+}
+
+/** The menu's foot. */
+export const AL_PIE: FilaDeMenu = dePestana('mi-cocina');
+
+/** A helper's rooms: her page is the owner's to change (`10.9b-ii`), and so are two of the services. */
+export function menuDe(duena: boolean, loQueUsa: LoQueUsa | undefined): readonly FilaDeMenu[] {
+  const fijas: FilaDeMenu[] = [
+    dePestana('index'),
+    dePestana('apartados'),
+    { clave: 'ofertas', label: ES.ofertas.titulo, icono: 'bullhorn-outline', ruta: '/ofertas' },
+  ];
+  if (duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
+  return [...fijas, ...serviciosDe(duena, loQueUsa)];
+}
+
+function serviciosDe(duena: boolean, loQueUsa: LoQueUsa | undefined): FilaDeMenu[] {
+  if (loQueUsa === undefined) return [];
+  const desde = (servicio: Elegible) => loQueUsa.elecciones[servicio]?.desde.getTime() ?? 0;
+  return elegibles(loQueUsa)
+    .filter((servicio) => loQueUsa.elecciones[servicio]?.estado === 'on')
+    .filter((servicio) => duena || DEL_AYUDANTE.includes(servicio))
+    .sort((a, b) => desde(a) - desde(b))
+    .map((servicio) => ({
+      clave: servicio,
+      label: PALABRA[servicio],
+      icono: ICONO_DE[servicio],
+      ruta: PANTALLA_DE[servicio] as Href & string,
+    }));
+}
+
+/** What each row's inner screens are, so the menu still says where she is. */
+const DENTRO: Readonly<Record<string, readonly string[]>> = {
+  '/apartados': ['/apartado', '/entregar'],
+  '/ofertas': ['/publicar', '/asi-la-ven'],
+  '/pagina': ['/menu'],
+  '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
+  '/promociones': ['/nueva-promocion'],
+  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion'],
+};
+
+/** Is she in this row's room? */
+export function estaEn(fila: FilaDeMenu, ruta: string): boolean {
+  if (ruta === fila.ruta) return true;
+  if (fila.ruta === '/') return false;
+  return [fila.ruta, ...(DENTRO[fila.ruta] ?? [])].some((cuarto) => ruta === cuarto || ruta.startsWith(`${cuarto}/`));
+}
+
+/** The screens with no menu beside them: the first run's last two are walked from start to end. */
+export function sinMenu(ruta: string): boolean {
+  return ruta === '/que-mas' || ruta === '/ya-estas' || ruta.startsWith('/auth/');
+}
+
+/** A tab's address: the menu goes back to it, and opens anything else over the tabs. */
+export function esPestana(ruta: string): boolean {
+  return PESTANAS.some((una) => ruta === (una.ruta === 'index' ? '/' : `/${una.ruta}`));
+}

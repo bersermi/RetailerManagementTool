@@ -52,7 +52,7 @@ import type { Kitchen as SuCocina } from '@/api/kitchen';
 import type { Line, Listing } from '@/api/listing';
 import type { Page } from '@/api/pagina';
 import { toMilliseconds, type Place } from '@/api/place';
-import type { PromotionRow, PromotionsRow } from '@/api/promociones';
+import { horasDe, type PromotionRow, type PromotionsRow } from '@/api/promociones';
 import { claveDePlato } from '@/lib/apartados';
 import type { Dish, Estrellas, Kitchen, Offer, Point, Promocion, Repeat, ServicioVisto, Summary } from '@/vecinos/cocinas';
 
@@ -166,7 +166,7 @@ export function promocionesVistas(row: PromotionsRow | null | undefined): Promoc
 
 /** One of her promotions in the door's shape — what Itacate's band and mark are drawn from. */
 export function promocionVistaDe(p: PromotionRow): Promocion {
-  return { id: p.id, tipo: p.kind, loQue: p.what, mas: p.more, dias: p.days, hasta: p.ends_on, condiciones: p.conditions };
+  return { id: p.id, tipo: p.kind, loQue: p.what, mas: p.more, dias: p.days, horas: horasDe(p.from_minute, p.to_minute), hasta: p.ends_on, condiciones: p.conditions };
 }
 
 /** Her point as the door sends it: her own pin wins; else Google's copy while under 29 days old; else none. */

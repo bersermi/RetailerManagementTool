@@ -349,6 +349,8 @@ describe('`10.9g-iii`: her promotions, as the door sends them', () => {
     more: null,
     image_path: null,
     days: [1, 2, 3, 4, 5, 6, 7],
+    from_minute: null,
+    to_minute: null,
     starts_on: '2026-11-01',
     ends_on: '2026-11-30',
     conditions: 'Todos los días…',
@@ -363,10 +365,10 @@ describe('`10.9g-iii`: her promotions, as the door sends them', () => {
 
   it('those a neighbour sees now — running and `shown`, the database’s own answer — in its order', () => {
     const vistas = promocionesVistas(
-      row([fila('a', { kind: 'dia', days: [4], more: 'Con tostadas' }), fila('hidden', { shown: false }), fila('b'), fila('ended', { state: 'terminada', shown: false, ended_on: '2026-11-05' })]),
+      row([fila('a', { kind: 'dia', days: [4], more: 'Con tostadas', from_minute: 780, to_minute: 1020 }), fila('hidden', { shown: false }), fila('b'), fila('ended', { state: 'terminada', shown: false, ended_on: '2026-11-05' })]),
     );
     expect(vistas.map((p) => p.id)).toEqual(['a', 'b']);
-    expect(vistas[0]).toEqual({ id: 'a', tipo: 'dia', loQue: 'Lo de a', mas: 'Con tostadas', dias: [4], hasta: '2026-11-30', condiciones: 'Todos los días…' });
+    expect(vistas[0]).toEqual({ id: 'a', tipo: 'dia', loQue: 'Lo de a', mas: 'Con tostadas', dias: [4], horas: { desde: 780, hasta: 1020 }, hasta: '2026-11-30', condiciones: 'Todos los días…' });
     expect(promocionesVistas(null)).toEqual([]);
     expect(promocionesVistas(undefined)).toEqual([]);
   });

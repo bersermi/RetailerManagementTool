@@ -15,3 +15,8 @@ graphify-out/
 node_modules/
 vitest-report.json
 vitest-db-report.json
+
+# The computer version of an app (`scripts/web/exportar.sh`). ⚠️ Written here and not in the
+# app's own .gitignore, which its runtime hashes (`docs/checks/wera-runtime.sh`).
+/app/dist-web/
+/cocina/dist-web/

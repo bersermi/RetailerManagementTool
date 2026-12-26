@@ -20,6 +20,7 @@ import {
 } from '@/navigation/lastScreen';
 import { cerradaAlEmpleado } from '@/navigation/inicio';
 import { start as startConnectivity } from '@/lib/connectivityMonitor';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { holdSplash, releaseSplash } from '@/lib/splash';
 import { esperaConElSplash, puedeEsperar, useEstreno } from '@/lib/useEstreno';
 import { PILOT_BUILD } from '@/lib/pilotFlag';
@@ -27,6 +28,7 @@ import { OfflineSurfaces } from '@/offline/OfflineSurfaces';
 import { send as sendReadings, touchedApp } from '@/pilot/recorder';
 import { DensityProvider } from '@/theme/DensityProvider';
 import { FUENTES } from '@/marca/fuentes';
+import { Marco } from '@/navigation/Marco';
 
 // ⚠️ `8g`: the splash waits for the screen she will see (`@/lib/splash`) —
 // ⚠️ `5R-n`: and on a build's own first code, first for the newest update
@@ -96,14 +98,16 @@ export default function RootLayout() {
                   Wera's white and cream headers. The app is light only (the owner,
                   2026-09-30), so there is no mode to follow. */}
               <StatusBar style="dark" />
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="ajustes" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="solicitudes" options={{ presentation: 'modal' }} />
-                {/* ⚠️ `5R-t`: *Conoce Wera* moves by swiping, so the iPhone's swipe
-                    from the left edge must not close it instead of going back a
-                    card. *Saltar* and Android's back still close it. */}
-                <Stack.Screen name="recorrido" options={{ gestureEnabled: false }} />
-              </Stack>
+              <Marco>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="ajustes" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="solicitudes" options={{ presentation: 'modal' }} />
+                  {/* ⚠️ `5R-t`: *Conoce Wera* moves by swiping, so the iPhone's swipe
+                      from the left edge must not close it instead of going back a
+                      card. *Saltar* and Android's back still close it. */}
+                  <Stack.Screen name="recorrido" options={{ gestureEnabled: false }} />
+                </Stack>
+              </Marco>
               <OfflineSurfaces />
               {/* ⚠️ C11.9's banner is drawn by Inicio itself since `8g` (the owner's
                   Inicio of 2026-10-16): in its flow, pushing the screen down, rather
@@ -225,6 +229,7 @@ function Gate() {
         alreadyRestored: false,
         stored: readLastScreen(routeMemory()),
         at: pathname,
+        enNavegador: EN_NAVEGADOR,
       });
       if (target !== null) {
         router.replace(target);

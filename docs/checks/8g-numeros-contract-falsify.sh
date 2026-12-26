@@ -57,8 +57,9 @@ fixture() { # id reason sed-expression description
   fi
 }
 
+# ⚠️ `variant_name` goes with it: it is the view's own column, and asked of the table it is a 400, not a cashier's empty read.
 fixture F1 'THE CASHIER READS DIFFERENT WRITE-OFFS' \
-  "s/waste_reason_line(variant_id/waste_line(variant_id/" \
+  "s/waste_reason_line(variant_id,variant_name,/waste_line(variant_id,/" \
   "the lines from manager-only waste_line: a cashier reads none"
 fixture F2 'rather than a string' \
   "s/total_net::text,total_tax::text';\$/total_net,total_tax::text';/" \

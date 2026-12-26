@@ -32,6 +32,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { FILE_OF, PHOTO_SIDES, bytesOf, cropFor, pixelsOf, type Archivo, type Forma, type PhotoSize } from '@/api/fotos';
 import { base64Of, cuadroDeLogo, encuadre, lleno, muestraDe, type Fondo, type Lugar, type Muestra } from '@/api/logo';
+import { camara } from '@/lib/camara';
 
 /** JPEG quality after the resize, 0 to 1 — Wera's. */
 export const PHOTO_COMPRESS = 0.7;
@@ -47,13 +48,6 @@ export type FotoOutcome =
   | { readonly kind: 'fallo' };
 
 const SIZES: readonly PhotoSize[] = ['grande', 'chica'];
-
-/** The camera, or `null` when she has not let the app use it. */
-async function camara(): Promise<ImagePicker.ImagePickerResult | null> {
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) return null;
-  return ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1, exif: false });
-}
 
 /** The phone's own picker, one photo. */
 function galeria(): Promise<ImagePicker.ImagePickerResult> {

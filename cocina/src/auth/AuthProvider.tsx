@@ -14,6 +14,7 @@ import { OAUTH_REDIRECT_URI, oauthOutcome } from '@/auth/oauth';
 import { leerToken, olvidarToken } from '@/lib/avisosPush';
 import { newNoncePair } from '@/lib/ids';
 import { deviceStore, readKey, removeKey } from '@/lib/store';
+import { REGRESO_WEB } from '@/lib/navegador';
 import { SUPABASE_URL, supabase } from '@/lib/supabase';
 import { ES } from '@/strings';
 
@@ -163,6 +164,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ==========================================================================
   const signInWithGoogle = useCallback(async () => {
     try {
+      // ⚠️ ON A COMPUTER THE PAGE ITSELF GOES TO GOOGLE AND COMES BACK to `/auth/callback`,
+      // where the client reads the code (`@/lib/supabase.web`). No window to be blocked.
+      if (REGRESO_WEB !== null) {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: REGRESO_WEB },
+        });
+        return error ? authErrorMessage(error) : null;
+      }
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: OAUTH_REDIRECT_URI, skipBrowserRedirect: true },

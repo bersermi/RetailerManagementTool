@@ -174,7 +174,7 @@ describe('the wiring — read as text, because R2 keeps components out of this s
   // write-off is the half with a commit, and the doors and Te lo compro around
   // it are not the visit §5 times.
   const KAV_ROOT = /return \(\n    <KeyboardAvoidingView\n      onTouchStart=\{pilot\.onTouchStart\}/;
-  const TIRAR_ROOT = /return \(\n    <View style=\{\{ flex: 1 \}\} onTouchStart=\{pilot\.onTouchStart\}>/;
+  const TIRAR_ROOT = /return \(\n    <View style=\{\[\{ flex: 1 \}, lugar\]\} onTouchStart=\{pilot\.onTouchStart\}>/;
   it.each([
     ['vender', "usePilotVisit('vender', workspace?.id ?? null, locationId, !loading && entries.length > 0)", KAV_ROOT],
     ['comprar', "usePilotVisit('comprar', workspace?.id ?? null, locationId)", KAV_ROOT],

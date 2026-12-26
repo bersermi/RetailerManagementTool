@@ -78,6 +78,7 @@ const BORRADOR: Borrador = {
   dias: [4, 4, 1],
   hasta: '2026-12-31',
   condiciones: ' Los lunes y jueves, del 19 de noviembre al 31 de diciembre de 2026, en Fonda Doña Mari, Sabino 120. ',
+  horas: { desde: 780, hasta: 1020 },
 };
 
 describe('the names and their arguments, held to `0087`', () => {
@@ -85,7 +86,7 @@ describe('the names and their arguments, held to `0087`', () => {
     [KITCHEN_PROMOTIONS, /kitchen_promotions\(p_workspace_id uuid\) returns jsonb/, Object.keys(kitchenArgs('k'))],
     [
       CREATE_PROMOTION,
-      /create_promotion\( p_workspace_id uuid, p_id uuid, p_kind text, p_what text, p_more text, p_image_path text, p_days integer\[\], p_ends_on date, p_conditions text \) returns jsonb/,
+      /create_promotion\( p_workspace_id uuid, p_id uuid, p_kind text, p_what text, p_more text, p_image_path text, p_days integer\[\], p_ends_on date, p_conditions text, p_from_minute integer default null, p_to_minute integer default null \) returns jsonb/,
       Object.keys(createArgs('k', 'p', BORRADOR)),
     ],
     [END_PROMOTION, /end_promotion\(p_workspace_id uuid, p_id uuid\) returns jsonb/, Object.keys(promotionArgs('k', 'p'))],
@@ -95,7 +96,8 @@ describe('the names and their arguments, held to `0087`', () => {
   for (const [name, signature, args] of cases) {
     it(`${name}: its signature, and the app sends exactly its arguments by the names PostgREST matches on`, () => {
       const { file, body } = ultimaQueDefine(name);
-      expect(file.startsWith('0087_')).toBe(true);
+      // `0108` made the read and the making again, with the hours.
+      expect(file.slice(0, 5)).toBe(name === KITCHEN_PROMOTIONS || name === CREATE_PROMOTION ? '0108_' : '0087_');
       expect(body).toMatch(signature);
       const declared = [...body.slice(0, body.indexOf(') returns')).matchAll(/\b(p_[a-z_]+) /g)].map((m) => m[1]);
       expect(args).toEqual(declared);
@@ -104,7 +106,7 @@ describe('the names and their arguments, held to `0087`', () => {
 
   it('publish_listing takes the promotion an offer joins as its sixth argument, defaulted — the name the app sends', () => {
     const { file, body } = ultimaQueDefine(PUBLISH_LISTING);
-    expect(file.startsWith('0087_')).toBe(true);
+    expect(file.startsWith('0108_')).toBe(true);
     expect(body).toMatch(/publish_listing\(p_id uuid, p_location_id uuid, p_pickup_start timestamp with time zone, p_pickup_end timestamp with time zone, p_lines jsonb, p_promotion_id uuid default null\)/);
     const lineas: LineDraft[] = [];
     const args = publishArgs({ id: 'x', sent: '' }, publishBody('place', lineas, { start: new Date(0), end: new Date(1) }, null, 'promo-1'));
@@ -126,7 +128,7 @@ describe('Avisar a quienes te siguen — the alert’s two doors, held to `0094`
 
   it('alert_promotion: her kitchen and her promotion, by the names the app sends — the owner’s alone', () => {
     const { file, body } = ultimaQueDefine(ALERT_PROMOTION);
-    expect(file.startsWith('0094_')).toBe(true);
+    expect(file.startsWith('0108_')).toBe(true);
     expect(body).toMatch(/alert_promotion\(p_workspace_id uuid, p_id uuid\) returns jsonb/);
     const declared = [...body.slice(0, body.indexOf(') returns')).matchAll(/\b(p_[a-z_]+) /g)].map((m) => m[1]);
     expect(Object.keys(promotionArgs('k', 'p'))).toEqual(declared);
@@ -246,6 +248,8 @@ describe('what the app sends', () => {
       p_days: [1, 4],
       p_ends_on: '2026-12-31',
       p_conditions: 'Los lunes y jueves, del 19 de noviembre al 31 de diciembre de 2026, en Fonda Doña Mari, Sabino 120.',
+      p_from_minute: 780,
+      p_to_minute: 1020,
     });
     expect(createArgs('k', 'i', { ...BORRADOR, mas: '   ' }).p_more).toBeNull();
   });
@@ -267,6 +271,8 @@ describe('what the app sends', () => {
 });
 
 describe('what the app reads', () => {
+  /** 13:00 to 16:00, in minutes. */
+  const COMIDA = { desde: 780, hasta: 960 };
   const ROW = {
     id: 'p-1',
     kind: 'dia',
@@ -274,6 +280,8 @@ describe('what the app reads', () => {
     more: null,
     image_path: null,
     days: [4],
+    from_minute: null,
+    to_minute: null,
     starts_on: '2026-11-19',
     ends_on: '2026-12-31',
     conditions: 'Los jueves …',
@@ -318,11 +326,38 @@ describe('what the app reads', () => {
         { ...ROW, id: 'p-6', days: [1, 2, 3, 4, 5, 6, 7], ends_on: '2026-11-19' },
       ],
     });
-    expect(activasEl(read, '2026-11-19').map((p) => p.id)).toEqual(['p-1', 'p-2', 'p-6']);
-    expect(activasEl(read, '2026-11-20').map((p) => p.id)).toEqual(['p-2', 'p-5']);
-    expect(activasEl(read, '2026-11-18')).toEqual([]);
-    expect(activasEl(null, '2026-11-19')).toEqual([]);
-    expect(activasEl(read, 'mañana')).toEqual([]);
+    expect(activasEl(read, '2026-11-19', COMIDA).map((p) => p.id)).toEqual(['p-1', 'p-2', 'p-6']);
+    expect(activasEl(read, '2026-11-20', COMIDA).map((p) => p.id)).toEqual(['p-2', 'p-5']);
+    expect(activasEl(read, '2026-11-18', COMIDA)).toEqual([]);
+    expect(activasEl(null, '2026-11-19', COMIDA)).toEqual([]);
+    expect(activasEl(read, 'mañana', COMIDA)).toEqual([]);
+  });
+
+  it('`0108`: with hours, only for a window open for part of them that day — as `publish_listing` takes it', () => {
+    const read = promocionesFrom({ ...ANSWER, promotions: [{ ...ROW, from_minute: 780, to_minute: 1020 }] });
+    const cabe = (desde: number, hasta: number) => activasEl(read, '2026-11-19', { desde, hasta }).length === 1;
+    expect(cabe(960, 1200)).toBe(true); // 16:00 to 20:00
+    expect(cabe(600, 781)).toBe(true);
+    expect(cabe(600, 780)).toBe(false); // closes as they begin
+    expect(cabe(1020, 1200)).toBe(false); // opens as they end
+    expect(cabe(1380, 1500)).toBe(false); // 23:00 to 1:00 the day after
+  });
+
+  it('`0108`: its hours, or none — a database without them, or a pair that is not one, is the whole day', () => {
+    const horas = (patch: object) => {
+      const p = promocionesFrom({ ...ANSWER, promotions: [{ ...ROW, ...patch }] })?.promotions[0];
+      return [p?.from_minute, p?.to_minute];
+    };
+    expect(horas({ from_minute: 780, to_minute: 1020 })).toEqual([780, 1020]);
+    expect(horas({ from_minute: undefined, to_minute: undefined })).toEqual([null, null]);
+    expect(horas({ from_minute: 780, to_minute: null })).toEqual([null, null]);
+    expect(horas({ from_minute: 1020, to_minute: 780 })).toEqual([null, null]);
+    expect(horas({ from_minute: 0, to_minute: 1441 })).toEqual([null, null]);
+  });
+
+  it('`0108`: a promotion with no hours is sent as it was before — a database without them still takes it', () => {
+    expect(Object.keys(createArgs('k', 'p', { ...BORRADOR, horas: null }))).not.toContain('p_from_minute');
+    expect(createArgs('k', 'p', BORRADOR)).toMatchObject({ p_from_minute: 780, p_to_minute: 1020 });
   });
 
   it('the weekday of a day is the calendar’s, whatever the phone’s zone', () => {

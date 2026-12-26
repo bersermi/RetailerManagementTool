@@ -32,6 +32,7 @@ import {
   search,
   unitBasesFrom,
   unitFactorsFrom,
+  type UnitBases,
   type CatalogEntry,
   type UnitFactors,
 } from '@/api/catalog';
@@ -93,6 +94,7 @@ import {
 import { supplierHeadsKey, supplierLinesKey, supplierSince, type SupplierLine } from '@/api/providerPage';
 import { monthShift } from '@/api/monthExport';
 import { salesFrom, salesKey, salesSince, type Sales } from '@/api/sales';
+import { thrownProducts, type ThrownProduct } from '@/api/semana';
 import { pricesFrom, pricesKey, type Prices } from '@/api/prices';
 import { canRead, pilotKey, pilotSince, type PilotRow } from '@/api/pilot';
 import {
@@ -2084,6 +2086,18 @@ export function useUnitFactors(): UnitFactors {
   return unitFactorsFrom(units.data);
 }
 
+/** What each unit is counted in (*kg* → *g*), off the same read as `useUnitFactors`. */
+function useUnitBases(): UnitBases {
+  const { session, ready } = useAuth();
+  const units = useQuery({
+    queryKey: UNITS_KEY,
+    queryFn: catalogUnits,
+    enabled: ready && session !== null,
+    staleTime: Infinity,
+  });
+  return unitBasesFrom(units.data);
+}
+
 // ============================================================================
 // WHAT ONE PRODUCT HAS COST, PER PROVIDER, THROUGH TIME. Plan task `5g-iii`.
 // ============================================================================
@@ -2203,6 +2217,8 @@ export function useMagnitude(): Typicals {
 export function useMonthReport(month: string): {
   readonly purchases: MonthPurchases | null;
   readonly waste: MonthWaste | null;
+  /** The same write-offs, product by product (`7c`); `null` until they are read. */
+  readonly products: readonly ThrownProduct[] | null;
   readonly purchasesFailed: ApiMessageKey | null;
   readonly wasteFailed: ApiMessageKey | null;
 } {
@@ -2212,6 +2228,8 @@ export function useMonthReport(month: string): {
   const shop = shopId as string;
   const { entries } = useCatalog();
   const { providers } = useProviders();
+  const factors = useUnitFactors();
+  const bases = useUnitBases();
   const from = dayStartOf(month);
   const to = dayStartOf(monthShift(month, 1));
   const bought = useQuery({
@@ -2241,7 +2259,8 @@ export function useMonthReport(month: string): {
   const baseOf = (id: string): string | null => entries.find((e) => e.id === id)?.baseUnit ?? null;
   return {
     purchases: bought.data ? monthPurchases(bought.data.rows, bought.data.reversals, nameOf) : null,
-    waste: thrown.data ? monthWaste(thrown.data.rows, thrown.data.reversals, baseOf) : null,
+    waste: thrown.data ? monthWaste(thrown.data.rows, thrown.data.reversals, baseOf, bases) : null,
+    products: thrown.data ? thrownProducts(thrown.data, entries, factors) : null,
     purchasesFailed: bought.error ? apiErrorKey(bought.error) : null,
     wasteFailed: thrown.error ? apiErrorKey(thrown.error) : null,
   };

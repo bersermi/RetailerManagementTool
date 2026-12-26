@@ -13,6 +13,7 @@ import { NotaProvider } from '@/lib/NotaProvider';
 import { holdSplash, releaseSplash } from '@/lib/splash';
 import { FUENTES } from '@/marca/fuentes';
 import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
+import { Marco } from '@/navigation/Marco';
 
 // ============================================================================
 // THE ROOT OF WERA COCINA. Plan tasks `10.2a` (one screen), `10.4b-iii-a`
@@ -50,7 +51,9 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <View style={{ flex: 1 }}>
             <NotaProvider>
-              <Stack screenOptions={{ headerShown: false }} />
+              <Marco>
+                <Stack screenOptions={{ headerShown: false }} />
+              </Marco>
             </NotaProvider>
           </View>
         </ColaProvider>

@@ -1,4 +1,4 @@
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { desdeSuLugar } from '@/api/direccion';
@@ -8,6 +8,7 @@ import { lugarGuardado } from '@/lib/google';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
+import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
 
 // ============================================================================
 // *CAMBIAR DIRECCIÓN*'S TWO SCREENS, AS ONE STACK. Plan task `10.4h` (the owner's
@@ -30,7 +31,7 @@ export default function DireccionLayout() {
   if (kitchen === null || place.data === undefined || place.data === null) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-        <Banda titulo={ES.direccion.titulo} volver={{ label: ES.direccion.volver, onPress: () => router.back() }} />
+        <Banda titulo={ES.direccion.titulo} volver={{ label: ES.direccion.volver, onPress: () => volverAMiCocina() }} />
         {place.data === undefined && <ActivityIndicator color={PALETTE.accion} style={{ marginTop: SIZE.space * 2 }} />}
       </View>
     );

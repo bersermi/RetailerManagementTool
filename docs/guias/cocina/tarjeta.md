@@ -23,6 +23,9 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
   `10.9e-iii`, held to these by Itacate's `test/gemelos.test.ts`); *Activar* → *Listo, ya está en tu Hoy* with her tile; *Guardar
   cambios*; awaited (`set_card_terms`). On a new card the stamps and the days read *Elige* and *Activar* waits for both; **one a day, from
   her last stamp, is already there** — what every card was before `0107`.
+- **A card proposed whole, the first time** (`@/lib/propuestas`, `@/ui/Propuesta`, card `wera-mx/pendientes#79`): over the empty
+  form, eight stamps, a reward by her trade and two months from her last stamp, in one sentence, with *Usar esta propuesta*, which fills
+  the form. ⚠️ **Nothing is pre-chosen, still**: until that tap every field is empty, and once she writes or picks anything the proposal is gone.
 - **Several a day, and from when the days count** (`0107`; `AL_DIA`, `PLAZOS`, `Borrador.alDia` and `.desdePrimero` in `@/lib/tarjeta`).
   The days' sheet (`HojaPlazo`) has a switch over its wheel, ***Desde su último sello*** · ***Desde su primer sello*** (off with *Nunca*), and
   under it the rule in a sentence with a date (`ejemploDeDias`): *Si su último sello fuera hoy, se borrarían el …*, or *Si empezara hoy,
@@ -81,7 +84,9 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
 - **The counter poster** (`(cocina)/cartel`, `@/lib/cartel`, G35): her colour, her circle (her logo fetched with her token as a data URI, else
   her initials), her name, *Junta 4 sellos y llévate …*, ⚠️ **a QR of her kitchen's address** (`direccionDeCocina`, held to Itacate's reading
   of it — never *Sellar*'s code, which changes every minute), *Escanéalo con tu cámara*, her address, *en Itacate* small, *Wera* nowhere.
-  *Imprimir* (`printAsync`) and *Mandarlo como PDF* (`printToFileAsync`, A4, then `expo-sharing`). The owner's.
+  ⚠️ **Three sheets, one design** (`I3-d`): *Cartel · Mesa · Calcomanía* above it — `mesaHtml`, two table cards that fold into a
+  tent, one face printed upside down; `calcomaniaHtml`, six stickers of 90 × 85 mm for adhesive paper. All three are letter size (the owner's yes, 2026-12-26). Neither carries her address.
+  *Imprimir* (`printAsync`) and *Mandarlo como PDF* (`printToFileAsync`, then `expo-sharing`). The owner's.
 - **Before *Eliminar esta cocina*** (G23): *5 vecinos juntan sellos en tu tarjeta y hay 1 premio por entregar. Con la cocina se borran sus
   sellos y sus premios.* — warned, never blocked (`avisoAlEliminar`).
 - **To see it on the emulator**: a NEW debug build (camera and printing since `10.9c`: `expo prebuild -p android`, the proxy's cert, `gradlew

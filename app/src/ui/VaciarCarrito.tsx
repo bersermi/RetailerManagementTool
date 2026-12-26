@@ -26,6 +26,7 @@ import { Animated, Text, View } from 'react-native';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { useHojaAncha } from '@/theme/useAncha';
 import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Frase } from '@/ui/Frase';
@@ -56,6 +57,7 @@ export function VaciarCarrito({
   onCancel: () => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   if (!asking && !emptied) return null;
 
   return (
@@ -65,6 +67,7 @@ export function VaciarCarrito({
         <View
           style={{
             width: '100%',
+            maxWidth: hoja?.maxWidth,
             // ⚠️ NO `maxWidth` — `R6`: a cap in points is a size `Letra grande`
             // cannot change; the wrapper's padding keeps the box off the edges.
             borderRadius: ESQUINA.hoja,

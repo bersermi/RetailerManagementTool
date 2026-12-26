@@ -9,6 +9,7 @@ import { useGuardarTerminos, useKitchen, usePage, usePlace, useSuRol, useTarjeta
 import { colorOf } from '@/api/pagina';
 import { CONDICION_MAX, PREMIO_MAX } from '@/api/tarjeta';
 import { useNota } from '@/lib/NotaProvider';
+import { tarjetaIntacta, tarjetaPropuesta } from '@/lib/propuestas';
 import { deviceStore } from '@/lib/store';
 import {
   avisoAlGuardar,
@@ -38,6 +39,7 @@ import { HojaDias } from '@/ui/HojaDias';
 import { HojaAlDia, HojaPlazo, HojaSellos } from '@/ui/HojasDeTarjeta';
 import { Llega } from '@/ui/Llega';
 import { Mosaicos } from '@/ui/Mosaicos';
+import { Propuesta } from '@/ui/Propuesta';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 
 // ============================================================================
@@ -51,6 +53,8 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 //     (*Nunca*, two weeks to a year, or typed, 14 to 365 — `@/ui/HojaDias`), counted from her last stamp or her first.
 //     The stamps and the days read *Elige* until she chooses; a day's limit and the way of counting start where every
 //     card before them was — one a day, from the last;
+//   - the first time, over the empty form, a card proposed whole and one tap to fill the form with it
+//     (`@/ui/Propuesta`, wera-mx/pendientes#79) — still nothing pre-chosen, and gone once she writes or picks;
 //   - *Así la verán tus vecinos*: the card in her kitchen's colour and logo, and its conditions naming her
 //     kitchen and its address (G12, G41) — what Itacate shows before her first stamp (`10.9e-iii`);
 //   - ⚠️ `10.9m` (the owner's approval of 2026-11-27): HER CONDITION, DISCREET AND FULLY OPTIONAL — one quiet line at
@@ -176,6 +180,7 @@ export default function PrepararTarjeta() {
   const previa = previaDe(borrador);
   const direccion = direccionCorta(place.data?.address ?? null);
   const linea = lineaDelCambio(tarjeta.data, borrador);
+  const propuesta = tarjetaPropuesta(kitchen.giroPrincipal);
   const etiqueta = busy
     ? primera
       ? ES.prepararTarjeta.activando
@@ -221,6 +226,12 @@ export default function PrepararTarjeta() {
       <Formulario
         contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space * 1.5, paddingBottom: SIZE.space * 2, gap: SIZE.space * 1.5 }}
       >
+        {primera && tarjetaIntacta(borrador) && (
+          <Propuesta
+            texto={ES.propuesta.tarjeta(propuesta.sellos ?? 0, propuesta.premio, textoDeDias(propuesta.dias ?? 0))}
+            onUsar={() => cambiar(propuesta)}
+          />
+        )}
         <View style={{ gap: 4 }}>
           <Campo
             label={ES.prepararTarjeta.premio}

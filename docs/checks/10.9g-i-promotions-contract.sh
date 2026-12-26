@@ -304,9 +304,9 @@ refused() { # label file function body want-code
   body "$out" > "$SCRATCH/$2.json"
   check "$1" code "$SCRATCH/$2.json" "$5"
 }
-make_one() { # id kind days-json ends-on what -> a create_promotion body by the app's names
+make_one() { # id kind days-json ends-on what [from-minute to-minute] -> a create_promotion body by the app's names
   by_names "$MAKE_ARGS" "\"$A\"" "\"$1\"" "\"$2\"" "\"$5\"" null null "$3" "\"$4\"" \
-    "\"Del $DAY al $4, en $NAME, Sabino 120, Santa María la Ribera.\""
+    "\"Del $DAY al $4, en $NAME, Sabino 120, Santa María la Ribera.\"" "${6:-null}" "${7:-null}"
 }
 iso_in() { python3 -c 'import datetime,sys; print((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=int(sys.argv[1]))).isoformat())' "$1"; }
 
@@ -353,7 +353,7 @@ call d1 "$DOOR" '{}' \
 # --- 6. three at once ------------------------------------------------------------------------------
 TOKEN="$FONDA"
 call m2 "$MAKE" "$(make_one "$P2" nuevo '[1,2,3,4,5,6,7]' "$(plus "$DAY" 7)" "Enchiladas potosinas")"
-call m3 "$MAKE" "$(make_one "$P3" temporada '[1,2,3,4,5,6,7]' "$(plus "$DAY" 30)" "Romeritos")" \
+call m3 "$MAKE" "$(make_one "$P3" temporada '[1,2,3,4,5,6,7]' "$(plus "$DAY" 30)" "Romeritos" 780 1020)" \
   && check "two more by Wera Cocina's names: three running" answer "$SCRATCH/m3.json" "$ANSWER_KEYS" "$ROW_KEYS" 3 "$P3,$P2,$P1"
 refused "a fourth is refused with the code Wera Cocina reads (three at once)" x1 "$MAKE" \
   "$(make_one "$P4" nuevo '[1,2,3,4,5,6,7]' "$(plus "$DAY" 7)" "Chiles en nogada")" "$THREE"

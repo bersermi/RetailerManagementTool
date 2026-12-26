@@ -96,7 +96,9 @@ follows it, as `cocina/CLAUDE.md`'s does:
   `test/promocionesVecina.test.ts`. ⚠️ **The band, the mark and their words are Wera Cocina's** — `@/ui/BandaPromocion` and `@/lib/promociones`
   are copies `test/gemelos.test.ts` holds to `cocina/src/ui/BandaPromocion.tsx` and `cocina/src/lib/promociones.ts` (code for code; the kinds
   and days block for block; `ES.promociones` value for value; `PALETTE.marcaSuave`): what she was shown in *Así la verán en tu página* is what
-  a neighbour reads. **Her page** (`@/ui/PaginaDeCocina`): after *Seguir*, *Promoción* and the newest band — *y 2 más* shows the others —
+  a neighbour reads. **Her page** (`@/ui/PaginaDeCocina`): after *Seguir*, *Promoción* and one band — *y 2 más* shows the others — ⚠️ since `0108` one of only some days or hours
+  goes first while it can still be used today and says *Hoy, de 13:00 a 17:00* (`bandasDe`, `cuandoDe`), and last once it cannot, saying its days
+  and hours — never hidden, so she can plan; else the newest first —
   each band's *Condiciones* opening hers under it (line breaks kept); **a dish's page**: its band before the price when its offer joined one;
   **her rows under *Hoy*** and **the list's card** wear the mark — on the card's photo as the drawing's white chip with terracotta words (⚠️ the
   solid mark vanished on a kitchen's warm colour, seen on the emulator); **a quiet kitchen's card** — ⚠️ one with a promotion and nothing

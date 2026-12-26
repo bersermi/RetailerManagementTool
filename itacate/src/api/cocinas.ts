@@ -119,6 +119,9 @@ export interface DoorPromotionRow {
   readonly more: string | null;
   readonly image_path: string | null;
   readonly days: readonly number[];
+  /** `0108`: its hours, in minutes from midnight; `null` in both is the whole day. */
+  readonly from_minute: number | null;
+  readonly to_minute: number | null;
   readonly starts_on: string;
   readonly ends_on: string;
   readonly conditions: string;
@@ -134,6 +137,19 @@ export type Tipo = (typeof TIPOS)[number];
 /** A promotion's days: ISO weekdays, 1 Monday to 7 Sunday; all seven is *Todos* — Wera Cocina's. */
 export const DIAS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type Dia = (typeof DIAS)[number];
+
+/** Its hours in one day, in minutes from midnight in her kitchen's zone (`0108`): 780 is 13:00, 1440 the day's end. */
+export interface Horas {
+  readonly desde: number;
+  readonly hasta: number;
+}
+
+/** A promotion's hours as the database sends them, or `null` — the whole day, or a pair this build cannot read. */
+export function horasDe(desde: unknown, hasta: unknown): Horas | null {
+  if (typeof desde !== 'number' || typeof hasta !== 'number') return null;
+  if (!Number.isInteger(desde) || !Number.isInteger(hasta) || desde < 0 || desde >= hasta || hasta > 1440) return null;
+  return { desde, hasta };
+}
 
 /** `0085`: a kitchen's loyalty card as the door sends it — the terms a neighbour's first stamp starts on. */
 export interface DoorCardRow {
@@ -321,6 +337,8 @@ export interface Promocion {
   readonly mas: string | null;
   /** Its weekdays, Monday first; all seven is *Todos*. */
   readonly dias: readonly Dia[];
+  /** `0108`: its hours in one of its days; `null` is the whole day. */
+  readonly horas: Horas | null;
   /** Its last day, `YYYY-MM-DD` in her kitchen's zone — *hasta el 17 de diciembre*. */
   readonly hasta: string;
   /** As her phone wrote them, with her kitchen's name and address — line breaks kept. */
@@ -539,6 +557,7 @@ function promocionOf(value: unknown): Promocion | null {
     loQue,
     mas: orNull(p.more),
     dias: DIAS.filter((d) => dias.includes(d)),
+    horas: horasDe(p.from_minute, p.to_minute),
     hasta,
     condiciones,
   };
