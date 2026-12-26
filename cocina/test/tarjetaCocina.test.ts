@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 
 import type { CardRow, KitchenCardRow, TodayRow } from '@/api/tarjeta';
-import { cartelHtml, direccionDeCocina, escapar, NOMBRE_EN_ENLACE, qrSvg, RUTA_DE_COCINA, SITIO, type DatosDelCartel } from '@/lib/cartel';
+import { calcomaniaHtml, cartelHtml, direccionDeCocina, mesaHtml, escapar, NOMBRE_EN_ENLACE, qrSvg, RUTA_DE_COCINA, SITIO, type DatosDelCartel } from '@/lib/cartel';
 import { codigoEn, secretoDe, textoDelQR } from '@/lib/codigo';
 import { guardarLlave, leerLlave, LLAVES_KEY } from '@/lib/llave';
 import { MARGEN_QR, matrizQR } from '@/lib/qr';
@@ -614,6 +614,45 @@ describe('the counter poster (G35) — her kitchen’s, its QR her address on tu
     const html = cartelHtml({ ...datos, tarjeta: { sellos: 8, premio: 'Una comida corrida', condicion: 'Compra mínima de $80 <y> "refresco"' } });
     expect(html).toContain('<div class="titulo">Junta 8 sellos y llévate una comida corrida</div>\n<div class="cond">Compra mínima de $80 &lt;y&gt; &quot;refresco&quot;</div>');
     expect(html).toMatch(/\.cond \{ font-size: 5mm; color: #[0-9A-Fa-f]{6}; margin-top: -3mm; \}/);
+  });
+});
+
+describe('the table card and the stickers (`I3-d`) — the poster’s design on two more sheets', () => {
+  const datos: DatosDelCartel = {
+    id: COCINA,
+    nombre: 'Fonda <Mari>',
+    iniciales: 'FM',
+    color: '#B23A2B',
+    logo: null,
+    direccion: 'Sabino 52, Santa María la Ribera',
+    tarjeta: { sellos: 8, premio: 'Una comida corrida', condicion: 'Compra <mínima>' },
+  };
+  const qr = (lado: number) => qrSvg(direccionDeCocina(COCINA, datos.nombre), lado);
+
+  it.each([
+    ['two tables, two faces each', mesaHtml, 4, 160],
+    ['six stickers', calcomaniaHtml, 6, 150],
+  ] as const)('%s: the same circle, offer, condition and QR on every one, escaped, *Wera* once on each', (_n, hoja, veces, lado) => {
+    const html = hoja(datos);
+    const cuantas = (que: string) => html.split(que).length - 1;
+    expect(cuantas('<div class="nombre">Fonda &lt;Mari&gt;</div>')).toBe(veces);
+    expect(cuantas('<div class="titulo">Junta 8 sellos y llévate una comida corrida</div>')).toBe(veces);
+    expect(cuantas('<div class="cond">Compra &lt;mínima&gt;</div>')).toBe(veces);
+    expect(cuantas('<div class="logo ini">FM</div>')).toBe(veces);
+    expect(cuantas(qr(lado))).toBe(veces);
+    expect(cuantas('Escanéalo con tu cámara')).toBe(veces);
+    expect(html.match(/wera/gi)).toEqual(new Array(veces).fill('Wera'));
+    expect(html).not.toMatch(/<Mari|<mínima/);
+    // Whoever reads it is already there: her address is the poster's.
+    expect(html).not.toContain('Sabino');
+    expect(html).toContain('@page { size: A4; margin: 0; }');
+    expect(hoja({ ...datos, tarjeta: null })).toContain('Mira lo que hay hoy');
+    expect(hoja({ ...datos, color: 'red;}body{display:none' })).not.toContain('display:none');
+  });
+
+  it('⚠️ each table card has one face upside down, so both stand upright once folded', () => {
+    expect(mesaHtml(datos).match(/class="cara alreves"/g)).toHaveLength(2);
+    expect(mesaHtml(datos).match(/class="cara"/g)).toHaveLength(2);
   });
 });
 

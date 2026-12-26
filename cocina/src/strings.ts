@@ -1792,7 +1792,7 @@ export const ES = {
     },
     sellar: 'Sellar',
     cartel: 'Tu cartel para el mostrador',
-    cartelDetalle: 'Con el nombre de tu cocina, para imprimir',
+    cartelDetalle: 'Para imprimir. También para tus mesas y para pegar',
     /** `10.9m` (the owner's approval of 2026-11-27): the same screen, renamed, with the pencil. */
     cambiar: 'Editar tu tarjeta',
     cambiarDetalle: 'El premio, los sellos, los días y las condiciones',
@@ -2076,6 +2076,17 @@ export const ES = {
     fallo: 'No se pudo preparar tu cartel. Intenta de nuevo.',
     /** The PDF's name, and the document's title. */
     archivo: 'Cartel',
+    /** `I3-d`, card 77: the three sheets from one design. */
+    formatos: { cartel: 'Cartel', mesa: 'Mesa', calcomania: 'Calcomanía' },
+    mesa: {
+      detalle: 'Una hoja trae dos. Recórtalas, dóblalas y pega las pestañas.',
+      pestana: 'Dobla y pega esta pestaña',
+      archivo: 'Tarjeta de mesa',
+    },
+    calcomania: {
+      detalle: 'Una hoja trae seis. Imprímela en papel adhesivo y recórtalas.',
+      archivo: 'Calcomanías',
+    },
   },
 
   /** `10.9e-ii`: what the database refuses, said in words. */

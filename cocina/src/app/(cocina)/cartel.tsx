@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { esDuena } from '@/api/equipo';
 import { useKitchen, useLogoDelCartel, usePage, usePlace, useSuRol, useTarjeta } from '@/api/hooks';
 import { colorOf, kitchenInitials } from '@/api/pagina';
-import { cartelHtml, direccionDeCocina, type DatosDelCartel } from '@/lib/cartel';
+import { calcomaniaHtml, cartelHtml, direccionDeCocina, mesaHtml, type DatosDelCartel } from '@/lib/cartel';
 import { deviceStore } from '@/lib/store';
 import { cartelVisto, direccionCorta, enFrase } from '@/lib/tarjeta';
 import { ES } from '@/strings';
@@ -20,6 +20,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
 import { Iniciales } from '@/ui/Iniciales';
+import { Segmento } from '@/ui/Segmento';
 import { Foto } from '@/vecinos/ui/Foto';
 
 // ============================================================================
@@ -31,6 +32,8 @@ import { Foto } from '@/vecinos/ui/Foto';
 //   - *IMPRIMIR* opens the phone's own print window (`expo-print`'s `printAsync`); *MANDARLO COMO PDF* makes
 //     the file (`printToFileAsync`, A4) and opens the phone's share sheet (`expo-sharing`) — WhatsApp to her
 //     papelería, or saved. Both from the same HTML (`cartelHtml`).
+//   - ⚠️ `I3-d` (card wera-mx/pendientes#77): *CARTEL · MESA · CALCOMANÍA* above it — the same design on three sheets, each
+//     A4; the two buttons print or send whichever is chosen, and the screen says what to do with the sheet.
 // ⚠️ THE QR IS HER KITCHEN'S ADDRESS, NEVER *SELLAR*'S CODE, which changes every minute. Her logo is fetched
 // with her token and written into the page (`useLogoDelCartel`); with none, her initials.
 // NO CHECK CAN SEE THIS SCREEN OR THE PAPER (ADR-035 §2.11): the phone and a printer are its instruments.
@@ -38,6 +41,11 @@ import { Foto } from '@/vecinos/ui/Foto';
 
 /** A4 in points — `expo-print`'s page, in the units it takes. */
 const A4 = { width: 595, height: 842 } as const;
+
+type Formato = 'cartel' | 'mesa' | 'calcomania';
+
+const HOJAS: Record<Formato, (d: DatosDelCartel) => string> = { cartel: cartelHtml, mesa: mesaHtml, calcomania: calcomaniaHtml };
+const FORMATOS = (['cartel', 'mesa', 'calcomania'] as const).map((valor) => ({ valor, label: ES.cartel.formatos[valor] }));
 
 export default function Cartel() {
   const insets = useSafeAreaInsets();
@@ -50,6 +58,7 @@ export default function Cartel() {
   const rol = useSuRol(kitchenId).data;
   const [haciendo, setHaciendo] = useState<'imprimir' | 'compartir' | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
+  const [formato, setFormato] = useState<Formato>('cartel');
 
   // `10.9m`: she opened her poster — the card screen's *Cambiaste tu tarjeta: imprímelo otra vez* has said what it had to.
   useEffect(() => {
@@ -101,7 +110,7 @@ export default function Cartel() {
     setProblema(null);
     setHaciendo(que);
     try {
-      const html = cartelHtml(datos);
+      const html = HOJAS[formato](datos);
       if (que === 'imprimir') {
         await Print.printAsync({ html, ...A4 });
       } else {
@@ -121,7 +130,10 @@ export default function Cartel() {
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, gap: SIZE.space * 1.5 }}>
-        <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.cartel.detalle}</Text>
+        <Segmento<Formato> mitades={FORMATOS} valor={formato} onCambio={setFormato} />
+        <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>
+          {formato === 'cartel' ? ES.cartel.detalle : ES.cartel[formato].detalle}
+        </Text>
         <View style={{ borderRadius: ESQUINA.hoja, overflow: 'hidden', backgroundColor: PALETTE.superficie }}>
           <View style={{ height: 120, alignItems: 'center', justifyContent: 'center', backgroundColor: HUES[color] }}>
             <View style={{ width: 84, height: 84, borderRadius: 42, overflow: 'hidden', borderWidth: 3, borderColor: 'rgba(255,255,255,0.7)' }}>
@@ -137,7 +149,7 @@ export default function Cartel() {
             )}
             <CodigoQR texto={direccionDeCocina(kitchen.id, kitchen.displayName)} lado={150} etiqueta={ES.cartel.escanea} />
             <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.cartel.escanea}</Text>
-            {direccion !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>{direccion}</Text>}
+            {formato === 'cartel' && direccion !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>{direccion}</Text>}
             <Text style={{ marginTop: SIZE.rowGap, fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>{ES.cartel.enItacate}</Text>
           </View>
         </View>

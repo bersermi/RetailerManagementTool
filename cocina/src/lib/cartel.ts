@@ -18,6 +18,9 @@ import { PALETTE } from '@/theme/palette';
 // one, is one small grey line under the offer (`.cond`) — never a colour, a tag or a box; with none, the page as before.
 // ⚠️ HTML FOR `expo-print` (a WebView), SO THE QR IS SVG `<rect>`s — one per dark run of a row, the same grid
 // `@/ui/CodigoQR` draws (`@/lib/qr`) — and nothing is fetched: the logo arrives as a data URI or not at all.
+// ⚠️ TWO MORE SHEETS FROM THE SAME DESIGN (`I3-d`, card wera-mx/pendientes#77): `mesaHtml`, two table cards that fold into
+// a tent, and `calcomaniaHtml`, six stickers. The same circle, colour, words and QR (`partes`), never another promise; her
+// address stays on the poster alone, since whoever reads these is already there. Both are A4, as the poster.
 // Pure: `test/tarjetaCocina.test.ts` reads the rectangles back into the grid, has a real reader decode them, and
 // checks every word. ⚠️ `11.7-ii`: ITS TWO INKS ARE THE PALETTE'S `tinta` AND `tintaApagada` (direction A),
 // read from `@/theme/palette`, never written here — the page is white paper, so both clear 4.5:1 on it.
@@ -72,14 +75,21 @@ export interface DatosDelCartel {
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const DATA_URI = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
-/** The poster's HTML, one A4 page. */
-export function cartelHtml(d: DatosDelCartel): string {
+/** What the three sheets share: her colour checked, her circle, what is offered, and its condition. */
+function partes(d: DatosDelCartel): { color: string; circulo: string; titulo: string; cond: string } {
   const color = HEX.test(d.color) ? d.color : '#1C6B4B';
   const circulo =
     d.logo !== null && DATA_URI.test(d.logo)
       ? `<img class="logo" src="${d.logo}" alt=""/>`
       : `<div class="logo ini">${escapar(d.iniciales)}</div>`;
   const titulo = d.tarjeta === null ? ES.cartel.miraHoy : ES.cartel.junta(d.tarjeta.sellos, enFrase(d.tarjeta.premio));
+  const cond = d.tarjeta === null || d.tarjeta.condicion === null ? '' : `<div class="cond">${escapar(d.tarjeta.condicion)}</div>`;
+  return { color, circulo, titulo, cond };
+}
+
+/** The poster's HTML, one A4 page. */
+export function cartelHtml(d: DatosDelCartel): string {
+  const { color, circulo, titulo, cond } = partes(d);
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapar(`${ES.cartel.archivo} · ${d.nombre}`)}</title>
 <style>
 @page { size: A4; margin: 0; }
@@ -102,10 +112,95 @@ html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue'
 <div class="cuerpo">
 <div class="nombre">${escapar(d.nombre)}</div>
 <div class="titulo">${escapar(titulo)}</div>
-${d.tarjeta === null || d.tarjeta.condicion === null ? '' : `<div class="cond">${escapar(d.tarjeta.condicion)}</div>`}
+${cond}
 <div class="qr">${qrSvg(direccionDeCocina(d.id, d.nombre), 288)}</div>
 <div class="escanea">${escapar(ES.cartel.escanea)}</div>
 ${d.direccion === null ? '' : `<div class="dir">${escapar(d.direccion)}</div>`}
 <div class="itacate">${escapar(ES.cartel.enItacate)}</div>
 </div></div></body></html>`;
+}
+
+/** The styles the two small sheets share; each says its own sizes. */
+function hojaChica(d: DatosDelCartel, titulo: string, estilo: string, cuerpo: string): string {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapar(`${titulo} · ${d.nombre}`)}</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif; color: ${PALETTE.tinta}; }
+.ini { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
+.nombre { font-weight: 800; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.titulo { font-weight: 700; line-height: 1.2; }
+.cond, .itacate { color: ${PALETTE.tintaApagada}; }
+.escanea { font-weight: 600; }
+${estilo}
+</style></head><body>${cuerpo}</body></html>`;
+}
+
+/**
+ * Two table cards on one A4: cut down the middle, each folds into a tent — two faces back to back, the upper one printed
+ * upside down so both stand upright, and a flap at each end that overlaps under it.
+ */
+export function mesaHtml(d: DatosDelCartel): string {
+  const { color, circulo, titulo, cond } = partes(d);
+  const cara = `<div class="banda">${circulo}</div><div class="cuerpo">
+<div class="nombre">${escapar(d.nombre)}</div>
+<div class="titulo">${escapar(titulo)}</div>
+${cond}
+<div class="qr">${qrSvg(direccionDeCocina(d.id, d.nombre), 160)}</div>
+<div class="escanea">${escapar(ES.cartel.escanea)}</div>
+<div class="itacate">${escapar(ES.cartel.enItacate)}</div></div>`;
+  const pestana = `<div class="pestana">${escapar(ES.cartel.mesa.pestana)}</div>`;
+  const tarjeta = `<div class="tarjeta">${pestana}<div class="cara alreves">${cara}</div><div class="cara">${cara}</div>${pestana}</div>`;
+  return hojaChica(
+    d,
+    ES.cartel.mesa.archivo,
+    `.hoja { width: 210mm; height: 297mm; display: flex; overflow: hidden; }
+.tarjeta { width: 105mm; height: 297mm; }
+.tarjeta + .tarjeta { border-left: .2mm dashed ${PALETTE.tintaApagada}; }
+.pestana { height: 18mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; color: ${PALETTE.tintaApagada}; }
+.cara { height: 130.5mm; display: flex; flex-direction: column; overflow: hidden; border-bottom: .2mm dashed ${PALETTE.tintaApagada}; }
+.alreves { transform: rotate(180deg); }
+.banda { background: ${color}; height: 27mm; flex: none; display: flex; align-items: center; justify-content: center; }
+.logo { width: 21mm; height: 21mm; border-radius: 50%; border: 1mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
+.ini { font-size: 9mm; }
+.cuerpo { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4mm 8mm 3mm; gap: 2mm; }
+.nombre { font-size: 7mm; }
+.titulo { font-size: 4.6mm; color: ${color}; }
+.cond { font-size: 3.2mm; margin-top: -1mm; }
+.qr svg { display: block; width: 42mm; height: 42mm; }
+.escanea { font-size: 3.8mm; }
+.itacate { font-size: 2.8mm; margin-top: auto; }`,
+    `<div class="hoja">${tarjeta}${tarjeta}</div>`,
+  );
+}
+
+/** How many stickers a sheet holds. */
+export const CALCOMANIAS = 6;
+
+/** Six stickers on one A4, for adhesive paper: a door, the till, a bag. */
+export function calcomaniaHtml(d: DatosDelCartel): string {
+  const { color, circulo, titulo, cond } = partes(d);
+  const una = `<div class="una"><div class="banda">${circulo}<div class="nombre">${escapar(d.nombre)}</div></div>
+<div class="cuerpo"><div class="titulo">${escapar(titulo)}</div>
+${cond}
+<div class="qr">${qrSvg(direccionDeCocina(d.id, d.nombre), 150)}</div>
+<div class="escanea">${escapar(ES.cartel.escanea)}</div>
+<div class="itacate">${escapar(ES.cartel.enItacate)}</div></div></div>`;
+  return hojaChica(
+    d,
+    ES.cartel.calcomania.archivo,
+    `.hoja { width: 210mm; height: 297mm; padding: 7.5mm 12mm; display: grid; grid-template-columns: 90mm 90mm; grid-auto-rows: 90mm; gap: 6mm; overflow: hidden; }
+.una { border: .3mm solid ${color}; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; }
+.banda { background: ${color}; height: 18mm; flex: none; display: flex; align-items: center; gap: 3mm; padding: 0 4mm; }
+.logo { width: 14mm; height: 14mm; flex: none; border-radius: 50%; border: .7mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
+.ini { font-size: 6mm; }
+.nombre { font-size: 5mm; color: #fff; }
+.cuerpo { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2mm 4mm 1.5mm; gap: 1mm; }
+.titulo { font-size: 3.8mm; color: ${color}; }
+.cond { font-size: 2.6mm; }
+.qr svg { display: block; width: 38mm; height: 38mm; }
+.escanea { font-size: 3.2mm; }
+.itacate { font-size: 2.4mm; margin-top: auto; }`,
+    `<div class="hoja">${una.repeat(CALCOMANIAS)}</div>`,
+  );
 }
