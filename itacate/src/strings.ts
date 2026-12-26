@@ -118,6 +118,62 @@ export const ES = {
   },
 
   /**
+   * `10.9p-ii-b` (the owner's yes of 2026-12-24): *Guarda tu cuenta* — from *Tú*, before *Apartar* and at a prize —
+   * and *Ya tengo cuenta*, which joins this phone's into the account she had.
+   */
+  guardar: {
+    titulo: 'Guarda tu cuenta',
+    detalle: 'Un toque, y no pierdes tus sellos ni tus cocinas.',
+    apartarTitulo: 'Para apartar, guarda tu cuenta',
+    apartarDetalle: 'La cocina necesita tu nombre para entregarte tu platillo.',
+    premio: (cocina: string) => `Guarda tu cuenta para no perder tu premio en ${cocina}.`,
+    correo: 'Usar mi correo',
+    tengo: 'Ya tengo cuenta',
+    ahoraNo: 'Ahora no',
+    sinSenal: 'Sin señal no se puede guardar. La guardas cuando vuelva.',
+    /** That Google, Apple or address has an account: hers from before, most likely. */
+    yaTiene: 'Esa cuenta ya existe en Wera. Toca «Ya tengo cuenta», entra con ella y juntamos lo de este teléfono.',
+    googleFalla: 'No se pudo guardar con Google. Intenta de nuevo, o usa tu correo.',
+    appleFalla: 'No se pudo guardar con Apple. Intenta de nuevo, o usa tu correo.',
+    /** This phone would not keep what ties her two accounts, so she is not taken out of the one she is in. */
+    sinLugar: 'Tu teléfono no pudo guardar tus sellos para juntarlos. Libera espacio e intenta de nuevo.',
+    volver: 'Volver',
+    conCorreo: {
+      titulo: 'Tu cuenta',
+      detalle: 'Guárdala con tu correo. Tus sellos y tus cocinas se quedan.',
+      boton: 'Guardar mi cuenta',
+    },
+    entrar: {
+      titulo: 'Entrar',
+      detalle: 'Entra a la cuenta que ya tienes y juntamos lo de este teléfono.',
+    },
+    listo: {
+      titulo: 'Listo, tu cuenta está guardada',
+      detalle: 'Es la misma cuenta: tus sellos y tus cocinas siguen aquí.',
+    },
+    dentro: {
+      titulo: 'Ya estás en tu cuenta',
+      /** The join has had no answer: the phone keeps it and asks again by itself. */
+      porJuntar: 'Falta juntar lo de este teléfono. Se junta solo cuando vuelva la señal.',
+    },
+    sinJuntar: {
+      titulo: 'Ya estás en tu cuenta',
+      detalle: 'No pudimos juntar los sellos que tenías en este teléfono.',
+      escribenos: 'Escríbenos y los buscamos',
+      mensaje: 'Hola, entré a mi cuenta de Wera y no se juntaron los sellos que tenía en mi teléfono.',
+    },
+    unidas: {
+      titulo: 'Juntamos lo de este teléfono con tu cuenta',
+      sellos: (n: number) => (n === 1 ? 'Sumamos 1 sello a tus tarjetas.' : `Sumamos ${n} sellos a tus tarjetas.`),
+      ganaste: (n: number) => (n === 1 ? 'Completaste una tarjeta y ganaste 1 premio.' : `Completaste tarjetas y ganaste ${n} premios.`),
+      premios: (n: number) => (n === 1 ? 'Tienes 1 premio por cobrar.' : `Tienes ${n} premios por cobrar.`),
+      siguiendo: 'Las cocinas que sigues se juntaron.',
+      todo: 'Ahora todo está en una sola cuenta.',
+    },
+    seguir: 'Seguir',
+  },
+
+  /**
    * ⚠️ `10.5-iv-a-i`: THE KITCHENS CLOSE TO HER, AS A LIST — the screen she lands
    * on, which replaced the skeleton's map. Proposal B's list (the owner's ruling of
    * 2026-11-01, https://claude.ai/artifact/EaiMkYqn2skPXn7MiKeULu): a card per dish

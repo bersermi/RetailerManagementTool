@@ -6,7 +6,9 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import type { Posicion } from '@/api/apartados';
 import type { Comer, Dish, Kitchen, Offer, Pago } from '@/api/cocinas';
 import { useApartados, useApartar, useDarMiSi } from '@/api/hooks';
+import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
+import { sinDatos } from '@/auth/sinCuenta';
 import { formatMXN } from '@/format/mxn';
 import { pasaTexto } from '@/lib/apartados';
 import { comeresDe, horasDe, horaVigente, inicialDe, porcentajeDe, totalDe } from '@/lib/apartar';
@@ -22,6 +24,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Hoja } from '@/ui/Hoja';
 import { FilaDeHora, RuedasDeHora } from '@/ui/HoraDeRecoger';
 import { Opcion } from '@/ui/Opcion';
+import { OpcionesDeGuardar } from '@/ui/OpcionesDeGuardar';
 
 // ============================================================================
 // *APARTAR*, THE SHEET. Plan task `10.5b-iii-a` — slice 3's design as the owner ruled it
@@ -61,6 +64,7 @@ export function HojaApartar({
   ahora,
   onCerrar,
   onVerApartado,
+  onGuardarAparte,
 }: {
   visible: boolean;
   cocina: Kitchen;
@@ -72,6 +76,8 @@ export function HojaApartar({
   ahora: Date;
   onCerrar: () => void;
   onVerApartado: () => void;
+  /** `10.9p-ii-b`: she went to save her account on its own screen — the page opens this sheet again when she is back. */
+  onGuardarAparte: () => void;
 }) {
   const { height } = useWindowDimensions();
   const { apartar, busy } = useApartar();
@@ -109,11 +115,12 @@ export function HojaApartar({
   const horaElegida = horaVigente(hora, horas);
   const comeres = comeresDe(platillo);
   const cuenta = totalDe(platillo, oferta, comer);
-  const paso = listo !== null ? 'listo' : posicion?.siDesde === null && !siDado ? 'si' : 'elegir';
+  const sinGuardar = sinDatos(useAuth().session?.user);
+  const paso = listo !== null ? 'listo' : sinGuardar ? 'guardar' : posicion?.siDesde === null && !siDado ? 'si' : 'elegir';
   /** Her hour as the database kept it under this id, once read; the one she picked until then. */
   const horaDelListo = listo === null ? null : (apartados.data?.find((a) => a.id === listo.id)?.hora ?? listo.hora);
   const titulo =
-    paso === 'listo' ? ES.apartar.listo : paso === 'si' ? ES.apartar.antes.titulo : ES.apartar.titulo(platillo.name);
+    paso === 'listo' ? ES.apartar.listo : paso === 'guardar' ? ES.guardar.apartarTitulo : paso === 'si' ? ES.apartar.antes.titulo : ES.apartar.titulo(platillo.name);
 
   /** A changed choice is a new reservation: a new id, and no old refusal left on screen. */
   function cambia(hacer: () => void) {
@@ -168,6 +175,13 @@ export function HojaApartar({
       }
     >
       <ScrollView style={{ maxHeight: height * ALTO_MAXIMO }} contentContainerStyle={{ gap: SIZE.space }} bounces={false}>
+        {paso === 'guardar' && (
+          <>
+            <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.guardar.apartarDetalle}</Text>
+            <OpcionesDeGuardar tras="apartar" onSalir={onGuardarAparte} />
+            <BotonLleno variante="discreto" label={ES.guardar.ahoraNo} onPress={onCerrar} />
+          </>
+        )}
         {paso === 'si' && (
           <>
             <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.apartar.antes.comoFunciona}</Text>

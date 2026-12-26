@@ -58,6 +58,7 @@ import {
   type Eleccion,
   type Posicion,
 } from '@/api/apartados';
+import { JOIN_MY_ACCOUNT, MAKE_JOIN_TOKEN, joinArgs, tokenFrom, unionFrom, type Union } from '@/api/cuenta';
 import {
   COUNT_CAMPAIGN_TAP,
   COUNT_NOTIFICATION_TAP,
@@ -400,4 +401,26 @@ export async function setMyConsent(si: boolean): Promise<Consentimiento> {
   const { data, error } = await supabase.rpc(SET_MY_CONSENT, answerArgs(si));
   if (error) throw error;
   return consentimiento(SET_MY_CONSENT, data);
+}
+
+// ----------------------------------------------------------------------------
+// `10.9p-ii-b` — this phone's login with no data, joined into her saved one (`0110`)
+// ----------------------------------------------------------------------------
+
+/** Asked by the login with no data, before she signs into her own (`make_join_token`). */
+export async function makeJoinToken(): Promise<string> {
+  const { data, error } = await supabase.rpc(MAKE_JOIN_TOKEN);
+  if (error) throw error;
+  const token = tokenFrom(data);
+  if (token === null) throw new TypeError(`${MAKE_JOIN_TOKEN}: an answer this build cannot read`);
+  return token;
+}
+
+/** Asked by her saved account (`join_my_account`) — again after a lost reply, it answers the same. */
+export async function joinMyAccount(token: string): Promise<Union> {
+  const { data, error } = await supabase.rpc(JOIN_MY_ACCOUNT, joinArgs(token));
+  if (error) throw error;
+  const union = unionFrom(data);
+  if (union === null) throw new TypeError(`${JOIN_MY_ACCOUNT}: an answer this build cannot read`);
+  return union;
 }

@@ -13,10 +13,17 @@
 // neighbour is never left at a closed door. ⚠️ Nothing else falls back: with no signal
 // a form would fail the same, so the first screen says so and stays.
 //
+// ⚠️ `10.9p-ii-b` (wera-mx/pendientes#14): SAVING IT. Google, Apple or her address is put ON
+// THE SAME LOGIN — same id, so her stamps, prizes and kitchens are where they were
+// (`guardadoDe`). When that Google, Apple or address already has an account of its own,
+// nothing is changed and she is shown the way to it (`yaTiene`): *Ya tengo cuenta* joins
+// this phone's into it (`@/api/cuenta`).
+//
 // ⚠️ PURE, so `test/sinCuenta.test.ts` reads it; the call is in `AuthProvider`.
 // ============================================================================
 
-import { authErrorMessage } from '@/auth/errors';
+import { FULL_NAME_KEY } from '@/auth/credentials';
+import { authErrorKey, authErrorMessage } from '@/auth/errors';
 
 /** As much of a login as this reads. */
 export interface ConDatos {
@@ -43,4 +50,49 @@ export function entradaDe(error: unknown): Entrada {
   const code = typeof error === 'object' ? (error as { code?: unknown }).code : undefined;
   if (typeof code === 'string' && CON_CUENTA.has(code)) return { kind: 'crear' };
   return { kind: 'problema', mensaje: authErrorMessage(error) };
+}
+
+/** What saving did: saved, nothing (she closed the browser or the sheet), an account already there, or why not. */
+export type Guardado =
+  | { readonly kind: 'guardada' }
+  | { readonly kind: 'cancelada' }
+  | { readonly kind: 'yaTiene' }
+  | { readonly kind: 'problema'; readonly mensaje: string };
+
+/** The refusals that say *this Google, Apple or address has an account already*. */
+const YA_TIENE: ReadonlySet<string> = new Set(['identity_already_exists', 'email_exists', 'user_already_exists']);
+
+/**
+ * What an answer to saving means. `sinPalabra` is said when this app has no sentence for the refusal: it names
+ * the button she tapped and the way that still works.
+ */
+export function guardadoDe(error: unknown, sinPalabra: string): Guardado {
+  if (error === null || error === undefined) return { kind: 'guardada' };
+  const code = typeof error === 'object' ? (error as { code?: unknown }).code : undefined;
+  if (typeof code === 'string' && YA_TIENE.has(code)) return { kind: 'yaTiene' };
+  return { kind: 'problema', mensaje: authErrorKey(error) === 'unknown' ? sinPalabra : authErrorMessage(error) };
+}
+
+/** As much of a login as `nombrePorEscribir` reads. */
+export interface ConIdentidades {
+  readonly user_metadata?: Readonly<Record<string, unknown>> | null;
+  readonly identities?: readonly { readonly identity_data?: Readonly<Record<string, unknown>> | null }[] | null;
+}
+
+/**
+ * ⚠️ THE NAME GOOGLE GAVE IS NOT ON THE LOGIN AFTER A LINK (measured 2026-12-26 on the local auth server): signing in
+ * writes it to `user_metadata`, linking leaves it on the identity alone — and a kitchen reads her name from the
+ * login (`auth_full_name`, `0034`). So the app writes it: this is that name, or `null` when the login has one already
+ * or no identity carries any.
+ */
+export function nombrePorEscribir(user: ConIdentidades | null | undefined): string | null {
+  const tiene = user?.user_metadata?.[FULL_NAME_KEY];
+  if (typeof tiene === 'string' && tiene.trim() !== '') return null;
+  for (const identidad of user?.identities ?? []) {
+    for (const clave of [FULL_NAME_KEY, 'name']) {
+      const nombre = identidad.identity_data?.[clave];
+      if (typeof nombre === 'string' && nombre.trim() !== '') return nombre.replace(/\s+/g, ' ').trim();
+    }
+  }
+  return null;
 }

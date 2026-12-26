@@ -15,10 +15,14 @@ import { useEffect } from 'react';
 // goes home; the guard takes it from there. `auth/` is a folder, not the `(auth)`
 // group: it is the path the redirect names (`OAUTH_REDIRECT_URI`), and
 // `test/sign-in.test.ts` holds the two together.
+// ⚠️ `10.9p-ii-b`: BACK TO WHERE SHE TAPPED, when there is such a place — she may be saving her
+// account over a dish she is about to reserve, and going home would lose it. Signed out, that
+// is the way in, and the guard takes it from there.
 // ============================================================================
 export default function OAuthCallback() {
   useEffect(() => {
-    router.replace('/');
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   }, []);
   return null;
 }

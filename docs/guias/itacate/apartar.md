@@ -5,7 +5,8 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
 - **Reserving and collecting** (`10.5b-iii-a`; slice 3's design of 2026-11-05 and `10.5b-ii`'s final design of
   2026-11-10). A dish's page says how it is eaten and how she pays at the kitchen, and **its foot is the route's, never the
   page's** (`pie`, a slot `@/ui/PaginaDePlatillo` takes and Wera Cocina's copy leaves empty): `@/ui/PieDeApartar`, *Apartar · $60*
-  or why not, chosen by `@/lib/apartar`'s `pieDe`. The sheet (`@/ui/HojaApartar`): her yes once, then how she eats it, her hour
+  or why not, chosen by `@/lib/apartar`'s `pieDe`. The sheet (`@/ui/HojaApartar`): for a login with no data,
+  saving it first (`10.9p-ii-b`: `reserve_plate` refuses one, `TD033`), and it opens again by itself when she comes back; her yes once, then how she eats it, her hour
   in quarter hours (a row that opens the wheels since `10.9o-iii`, below), how she pays, the total, her code. Every rule in `@/lib/apartar` is one `reserve_plate` also enforces, worked
   out again so the phone offers only what will be taken; the database answers last. ⚠️ **The reservation's id is made on the
   phone** (`@/lib/ids`), new for each changed choice, so a tap sent again after a lost answer is the same reservation — and so

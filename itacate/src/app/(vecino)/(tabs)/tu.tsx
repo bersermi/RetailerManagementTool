@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
 import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { ETIQUETAS } from '@/api/apartados';
@@ -20,6 +21,7 @@ import { Cabeza } from '@/ui/Cabeza';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
+import { HojaGuardar } from '@/ui/HojaGuardar';
 import { Llega } from '@/ui/Llega';
 import { Salidas } from '@/ui/Salidas';
 
@@ -44,7 +46,7 @@ import { Salidas } from '@/ui/Salidas';
 // *Dónde buscar*, as the drawing orders it. NO CHECK CAN SEE THIS SCREEN (§2.11): the phone
 // is its instrument.
 // ⚠️ SINCE `10.9p-ii-a`, WITH NOTHING SAVED, *GUARDA TU CUENTA* in her account's place: quiet, one row, nothing
-// that interrupts. It opens nothing yet — saving is `10.9p-ii-b`'s, which gives it its door.
+// that interrupts. Since `10.9p-ii-b` it opens the sheet that saves it (`@/ui/HojaGuardar`).
 // ============================================================================
 
 /** The cow, Wera's mark, in its rust — `app/src/marca/vaca-oxido.png`, byte for byte. */
@@ -58,6 +60,7 @@ export default function Tu() {
   const posicion = usePosicion().data;
   const pct = posicion === undefined ? null : porcentajeDe(posicion.calificacion);
   const { permiso } = usePermisoDeAvisos();
+  const [guardando, setGuardando] = useState(false);
 
   return (
     <Formulario style={styles.pantalla} contentContainerStyle={styles.contenido}>
@@ -101,7 +104,9 @@ export default function Tu() {
         <Llega i={0}>
           <Grupo>
             {cuenta.titulo !== null && <Fila icono="account-outline" titulo={cuenta.titulo} detalle={cuenta.detalle} />}
-            {sinDatos(session?.user) && <Fila icono="account-outline" titulo={ES.tu.guarda} detalle={ES.tu.guardaDetalle} />}
+            {sinDatos(session?.user) && (
+              <Fila icono="account-outline" titulo={ES.tu.guarda} detalle={ES.tu.guardaDetalle} onPress={() => setGuardando(true)} />
+            )}
             <Fila
               icono="map-marker-outline"
               titulo={ES.tu.dondeBuscar}
@@ -148,6 +153,16 @@ export default function Tu() {
           </View>
         </Llega>
       </View>
+      <HojaGuardar
+        visible={guardando}
+        detalle={ES.guardar.detalle}
+        tras="tu"
+        onCerrar={() => setGuardando(false)}
+        onGuardada={() => {
+          setGuardando(false);
+          router.push({ pathname: '/guardar', params: { modo: 'listo' } });
+        }}
+      />
     </Formulario>
   );
 }

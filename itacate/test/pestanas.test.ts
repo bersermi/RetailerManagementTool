@@ -244,7 +244,7 @@ describe('*Tú* — her account, Dónde buscar, the aviso, help, her way out, an
     // Her account's row is state: nothing to tap.
     expect(screen).toMatch(/<Fila icono="account-outline" titulo=\{cuenta\.titulo\} detalle=\{cuenta\.detalle\} \/>/);
     // `10.9p-ii-a`: with nothing saved, *Guarda tu cuenta* in its place, before the doors.
-    expect(screen).toMatch(/sinDatos\(session\?\.user\) && <Fila icono="account-outline" titulo=\{ES\.tu\.guarda\}/);
+    expect(screen).toMatch(/sinDatos\(session\?\.user\) && \(\s*<Fila icono="account-outline" titulo=\{ES\.tu\.guarda\} detalle=\{ES\.tu\.guardaDetalle\} onPress=\{\(\) => setGuardando\(true\)\} \/>/);
     expect(screen.indexOf('ES.tu.guarda')).toBeLessThan(screen.indexOf('ES.tu.dondeBuscar'));
   });
 

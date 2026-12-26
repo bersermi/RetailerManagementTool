@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { AbrirBoleto } from '@/lib/AbrirBoleto';
 import { AvisosDelTelefono } from '@/lib/AvisosDelTelefono';
 import { Festejos } from '@/lib/Festejos';
+import { JuntarPendiente } from '@/lib/JuntarPendiente';
 import { Recordatorios } from '@/lib/Recordatorios';
 import { EN_USO } from '@/navigation/pestanas';
 import { Pestanas } from '@/ui/Pestanas';
@@ -26,6 +27,7 @@ import { Pestanas } from '@/ui/Pestanas';
 // *Apartados* over the tabs, once a run, while her phone keeps a ticket still to collect (J1).
 // ⚠️ SINCE `10.5c-iii` HER PHONE AND THE DATABASE'S MESSAGES (`@/lib/AvisosDelTelefono`, which draws nothing): on
 // each open the kinds' channels made and this phone's token told; a message's arrival and its tap.
+// ⚠️ SINCE `10.9p-ii-b` A JOIN STILL TO BE ANSWERED (`@/lib/JuntarPendiente`, which draws nothing).
 // ============================================================================
 export default function TabsDeItacate() {
   return (
@@ -34,6 +36,7 @@ export default function TabsDeItacate() {
       <AvisosDelTelefono />
       <Festejos />
       <AbrirBoleto />
+      <JuntarPendiente />
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <Pestanas {...props} />}>
         {EN_USO.map((pestana) => (
           <Tabs.Screen key={pestana.ruta} name={pestana.ruta} options={{ title: pestana.label }} />

@@ -81,7 +81,7 @@ describe('the ruled words, word for word', () => {
     const screen = code('app/(auth)/entrar.tsx');
     expect(screen).not.toMatch(/\{ES\.lema\}/);
     expect(screen.indexOf('{ES.hola.misma}')).toBeGreaterThan(-1);
-    expect(screen.indexOf('{ES.hola.misma}')).toBeLessThan(screen.indexOf('ES.auth.google'));
+    expect(screen.indexOf('{ES.hola.misma}')).toBeLessThan(screen.indexOf('<Proveedores'));
   });
 });
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -10,7 +10,7 @@ import { FULL_NAME_KEY, checkCredentials, checkSignUp } from '@/auth/credentials
 import { authErrorKey, authErrorMessage } from '@/auth/errors';
 import { heldSession, sessionKeyOf, sessionToHold } from '@/auth/held';
 import { OAUTH_REDIRECT_URI, oauthOutcome } from '@/auth/oauth';
-import { entradaDe, type Entrada } from '@/auth/sinCuenta';
+import { entradaDe, guardadoDe, nombrePorEscribir, type Entrada, type Guardado } from '@/auth/sinCuenta';
 import { leerToken, olvidarToken } from '@/lib/avisosPush';
 import { newNoncePair } from '@/lib/ids';
 import { olvidarBoletos } from '@/lib/boletos';
@@ -75,6 +75,21 @@ interface Auth {
   /** Whether this phone can show Apple's sheet: `false` on Android, and until asked. */
   readonly appleAvailable: boolean;
   readonly signInWithApple: () => Promise<string | null>;
+  /** `10.9p-ii-b`: her login with no data, saved — the same login, never another. */
+  readonly guardarConGoogle: () => Promise<Guardado>;
+  readonly guardarConApple: () => Promise<Guardado>;
+  readonly guardarConCorreo: (
+    email: string,
+    password: string,
+    firstName: string,
+    lastName: string,
+    acceptedAviso: boolean,
+  ) => Promise<Guardado>;
+  /**
+   * Her login read again from the server, for one that was saved while this phone's answer was lost: its token says
+   * *no data* for up to an hour. Whether it was read.
+   */
+  readonly releer: () => Promise<boolean>;
   /**
    * Apple, asked once more, for a deletion (`10.5-iii-b`). `null` when there is
    * nothing to ask: no Apple link on this login, or no sheet on this phone.
@@ -94,9 +109,72 @@ const AuthContext = createContext<Auth>({
   signInWithGoogle: async () => null,
   appleAvailable: false,
   signInWithApple: async () => null,
+  guardarConGoogle: async () => ({ kind: 'cancelada' }),
+  guardarConApple: async () => ({ kind: 'cancelada' }),
+  guardarConCorreo: async () => ({ kind: 'cancelada' }),
+  releer: async () => false,
   askAppleAgain: async () => null,
   signOut: async () => {},
 });
+
+/** How Google's round trip ended: with whom, closed by her, or why not (`error` null: this app has no word for it). */
+type Viaje =
+  | { readonly kind: 'bien'; readonly user: User | null }
+  | { readonly kind: 'cancelado' }
+  | { readonly kind: 'mal'; readonly error: unknown };
+
+/** The three steps of the browser's trip, to sign in and to save alike — `pedir` asks for one or the other's address. */
+async function viajeDeGoogle(
+  pedir: (options: { redirectTo: string; skipBrowserRedirect: true }) => Promise<{ data: { url?: string | null } | null; error: unknown }>,
+): Promise<Viaje> {
+  try {
+    const { data, error } = await pedir({ redirectTo: OAUTH_REDIRECT_URI, skipBrowserRedirect: true });
+    if (error) return { kind: 'mal', error };
+    if (!data?.url) return { kind: 'mal', error: null };
+
+    const outcome = oauthOutcome(await WebBrowser.openAuthSessionAsync(data.url, OAUTH_REDIRECT_URI));
+    if (outcome.kind === 'cancelled') return { kind: 'cancelado' };
+    if (outcome.kind === 'failed') {
+      // The detail names a misconfiguration — a developer's sentence.
+      console.warn(`[auth] google failed: ${outcome.detail}`);
+      return { kind: 'mal', error: outcome.codigo === undefined ? null : { code: outcome.codigo } };
+    }
+    const { data: dentro, error: exchangeError } = await supabase.auth.exchangeCodeForSession(outcome.code);
+    return exchangeError ? { kind: 'mal', error: exchangeError } : { kind: 'bien', user: dentro.user };
+  } catch (thrown) {
+    return { kind: 'mal', error: thrown };
+  }
+}
+
+/** Apple's sheet, once, with a nonce of its own: what came back, and the raw half Supabase is given. */
+async function hojaDeApple(): Promise<{ readonly asked: AppleReturn; readonly rawNonce: string }> {
+  let rawNonce = '';
+  try {
+    const nonce = await newNoncePair();
+    rawNonce = nonce.raw;
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      nonce: nonce.hashed,
+    });
+    return { asked: appleOutcome(credential), rawNonce };
+  } catch (thrown) {
+    return { asked: appleThrown(thrown), rawNonce };
+  }
+}
+
+/** A provider's name on the login — a failed write is never a failed way in. `null` writes nothing. */
+async function escribirNombre(name: string | null): Promise<void> {
+  if (name === null) return;
+  try {
+    const { error } = await supabase.auth.updateUser({ data: { [FULL_NAME_KEY]: name } });
+    if (error) console.warn(`[auth] the provider's name was not stored: ${error.message}`);
+  } catch (thrown) {
+    console.warn(`[auth] the provider's name was not stored: ${String(thrown)}`);
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -126,6 +204,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .getSession()
       .then(({ data }) => {
         if (!cancelled) setSession(sessionToHold('LOADED', data.session, storedSession()));
+        // `10.9p-ii-b`: a name a link brought whose write failed, written now.
+        void escribirNombre(nombrePorEscribir(data.session?.user));
       })
       .finally(() => {
         if (!cancelled) setReady(true);
@@ -193,26 +273,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // is why `src/app/auth/callback.tsx` exists.
   // ==========================================================================
   const signInWithGoogle = useCallback(async () => {
-    try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: OAUTH_REDIRECT_URI, skipBrowserRedirect: true },
-      });
-      if (error) return authErrorMessage(error);
-      if (!data.url) return ES.auth.errors.googleFailed;
-
-      const outcome = oauthOutcome(await WebBrowser.openAuthSessionAsync(data.url, OAUTH_REDIRECT_URI));
-      if (outcome.kind === 'cancelled') return null;
-      if (outcome.kind === 'failed') {
-        // The detail names a misconfiguration — a developer's sentence.
-        console.warn(`[auth] google sign-in failed: ${outcome.detail}`);
-        return ES.auth.errors.googleFailed;
-      }
-      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(outcome.code);
-      return exchangeError ? authErrorMessage(exchangeError) : null;
-    } catch (thrown) {
-      return authErrorMessage(thrown);
-    }
+    const viaje = await viajeDeGoogle((options) => supabase.auth.signInWithOAuth({ provider: 'google', options }));
+    if (viaje.kind === 'bien' || viaje.kind === 'cancelado') return null;
+    return viaje.error === null ? ES.auth.errors.googleFailed : authErrorMessage(viaje.error);
   }, []);
 
   // ==========================================================================
@@ -223,24 +286,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // in the token. A failed write is not a failed sign-in.
   // ==========================================================================
   const signInWithApple = useCallback(async () => {
-    let asked: AppleReturn;
-    let rawNonce = '';
-    try {
-      const nonce = await newNoncePair();
-      rawNonce = nonce.raw;
-      asked = appleOutcome(
-        await AppleAuthentication.signInAsync({
-          requestedScopes: [
-            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-            AppleAuthentication.AppleAuthenticationScope.EMAIL,
-          ],
-          nonce: nonce.hashed,
-        }),
-      );
-    } catch (thrown) {
-      asked = appleThrown(thrown);
-    }
-
+    const { asked, rawNonce } = await hojaDeApple();
     if (asked.kind === 'cancelled') return null;
     if (asked.kind === 'failed') {
       console.warn(`[auth] apple sign-in failed: ${asked.detail}`);
@@ -260,14 +306,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const key = authErrorKey(error);
         return key === 'unknown' ? ES.auth.errors.appleFailed : ES.auth.errors[key];
       }
-      const name = nameToStore(asked.fullName, data.user?.user_metadata?.[FULL_NAME_KEY]);
-      if (name !== null) {
-        const { error: nameError } = await supabase.auth.updateUser({ data: { [FULL_NAME_KEY]: name } });
-        if (nameError) console.warn(`[auth] apple's name was not stored: ${nameError.message}`);
-      }
+      await escribirNombre(nameToStore(asked.fullName, data.user?.user_metadata?.[FULL_NAME_KEY]));
       return null;
     } catch (thrown) {
       return authErrorMessage(thrown);
+    }
+  }, []);
+
+  // ==========================================================================
+  // ⚠️ `10.9p-ii-b`: SAVING A LOGIN WITH NO DATA — the same login, with a way back into it. Google and Apple are
+  // LINKED (`linkIdentity`), her address is WRITTEN ON IT (`updateUser`): the id does not change, so nothing is
+  // moved. What each answer means is `@/auth/sinCuenta`'s `guardadoDe`. ⚠️ NEVER A SIGN-IN: that would leave this
+  // login behind, and one with no data cannot be come back to. ⚠️ THE NAME IS WRITTEN AFTER A LINK
+  // (`nombrePorEscribir`), and again at the next launch if that write failed: the kitchen reads it there.
+  // ==========================================================================
+  const guardarConGoogle = useCallback(async (): Promise<Guardado> => {
+    const viaje = await viajeDeGoogle((options) => supabase.auth.linkIdentity({ provider: 'google', options }));
+    if (viaje.kind === 'cancelado') return { kind: 'cancelada' };
+    if (viaje.kind === 'mal') return guardadoDe(viaje.error ?? {}, ES.guardar.googleFalla);
+    await escribirNombre(nombrePorEscribir(viaje.user));
+    return { kind: 'guardada' };
+  }, []);
+
+  const guardarConApple = useCallback(async (): Promise<Guardado> => {
+    const { asked, rawNonce } = await hojaDeApple();
+    if (asked.kind === 'cancelled') return { kind: 'cancelada' };
+    if (asked.kind === 'failed') {
+      console.warn(`[auth] apple failed: ${asked.detail}`);
+      return { kind: 'problema', mensaje: ES.guardar.appleFalla };
+    }
+    try {
+      const { data, error } = await supabase.auth.linkIdentity({
+        provider: APPLE_PROVIDER,
+        token: asked.identityToken,
+        nonce: rawNonce,
+      });
+      if (error) {
+        console.warn(`[auth] supabase refused apple's token: ${error.message}`);
+        return guardadoDe(error, ES.guardar.appleFalla);
+      }
+      await escribirNombre(nameToStore(asked.fullName, data.user?.user_metadata?.[FULL_NAME_KEY]));
+      return { kind: 'guardada' };
+    } catch (thrown) {
+      return guardadoDe(thrown, ES.guardar.appleFalla);
+    }
+  }, []);
+
+  const guardarConCorreo = useCallback(
+    async (email: string, password: string, firstName: string, lastName: string, acceptedAviso: boolean): Promise<Guardado> => {
+      const checked = checkSignUp(email, password, firstName, lastName, acceptedAviso);
+      if (!checked.ok) return { kind: 'problema', mensaje: checked.message };
+      try {
+        const { error } = await supabase.auth.updateUser({
+          email: checked.email,
+          password: checked.password,
+          data: { [FULL_NAME_KEY]: checked.fullName },
+        });
+        if (error) return guardadoDe(error, ES.auth.errors.unknown);
+        // Her token still says *no data* until it is renewed; the walls read the login, so a failure waits its hour.
+        await supabase.auth.refreshSession().catch(() => {});
+        return { kind: 'guardada' };
+      } catch (thrown) {
+        return guardadoDe(thrown, ES.auth.errors.unknown);
+      }
+    },
+    [],
+  );
+
+  const releer = useCallback(async (): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      return error === null && data.session !== null;
+    } catch {
+      return false;
     }
   }, []);
 
@@ -330,8 +441,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Auth>(
-    () => ({ session, ready, empezar, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut }),
-    [session, ready, empezar, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut],
+    () => ({
+      session,
+      ready,
+      empezar,
+      signIn,
+      signUp,
+      signInWithGoogle,
+      appleAvailable,
+      signInWithApple,
+      guardarConGoogle,
+      guardarConApple,
+      guardarConCorreo,
+      releer,
+      askAppleAgain,
+      signOut,
+    }),
+    [
+      session,
+      ready,
+      empezar,
+      signIn,
+      signUp,
+      signInWithGoogle,
+      appleAvailable,
+      signInWithApple,
+      guardarConGoogle,
+      guardarConApple,
+      guardarConCorreo,
+      releer,
+      askAppleAgain,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
