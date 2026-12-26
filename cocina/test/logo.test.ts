@@ -214,6 +214,14 @@ describe('the square that is stored', () => {
     expect(square.names).toEqual(['IHDR', 'iCCP', 'IDAT', 'IEND']);
   });
 
+  it('⚠️ a gray picture’s profile stays behind: it speaks of one sample, and the square has three', () => {
+    const profile = chunk('iCCP', new TextEncoder().encode('Dot Gain 20%\0\0x'));
+    for (const type of [0, 4] as const) {
+      const gray = pngOf(noise(8, 1), 2, 2, type, 8, { extra: [profile] });
+      expect(abierto(cuadroDeLogo(gray, { x: 0, y: 0, width: 2, height: 2 }, 2, '#ffffff')).names).toEqual(['IHDR', 'IDAT', 'IEND']);
+    }
+  });
+
   it('a resize a pixel too big is left out, not wrapped round', () => {
     const square = abierto(cuadroDeLogo(pngOf(new Uint8Array(4 * 4 * 3), 4, 4, 2), { x: 1, y: 1, width: 3, height: 3 }, 4, '#ffffff'));
     expect(pixel(square, 0, 2)).toEqual([255, 255, 255]);

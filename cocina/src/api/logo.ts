@@ -484,7 +484,8 @@ export function cuadroDeLogo(png: Uint8Array, destino: Rect, lado: number, fondo
       }
     }
   }
-  return escribirPng(out, lado, pic.color);
+  // ⚠️ A gray picture's profile speaks of one sample, and the square has three: it goes without it.
+  return escribirPng(out, lado, gray ? [] : pic.color);
 }
 
 // ----------------------------------------------------------------------------
