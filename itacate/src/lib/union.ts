@@ -53,6 +53,15 @@ export function porJuntar(store: DeviceStore | undefined, usuario: string | null
   return pendiente.a === null || pendiente.a === usuario ? pendiente : null;
 }
 
+/** The same one, with this account written on it before anything is asked: from then on it is this account's alone. */
+export function apuntarPendiente(store: DeviceStore | undefined, usuario: string | null, sinDatos: boolean): Pendiente | null {
+  const pendiente = porJuntar(store, usuario, sinDatos);
+  if (pendiente === null || pendiente.a !== null) return pendiente;
+  const suya: Pendiente = { ...pendiente, a: usuario };
+  guardarPendiente(store, suya);
+  return suya;
+}
+
 const enCamino = new Map<string, Promise<unknown>>();
 
 /**

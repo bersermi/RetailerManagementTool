@@ -92,7 +92,7 @@ import { releaseStep } from '@/auth/apple';
 import { loginGuardado, useAuth } from '@/auth/AuthProvider';
 import { sinDatos } from '@/auth/sinCuenta';
 import { ES } from '@/strings';
-import { guardarPendiente, olvidarPendiente, pasarFestejos, porJuntar, unaVez, type Pendiente } from '@/lib/union';
+import { apuntarPendiente, guardarPendiente, olvidarPendiente, pasarFestejos, unaVez, type Pendiente } from '@/lib/union';
 
 /**
  * ⚠️ `10.5-iv-a-i`: EVERY KITCHEN A NEIGHBOUR MAY SEE, through the one door (`0078`).
@@ -823,9 +823,10 @@ export function useJuntarPendiente(cuando: unknown, puede: boolean, noSePudo: ()
     dilo.current = noSePudo;
   }, [noSePudo]);
   useEffect(() => {
-    if (!ready || !puede) return;
-    const pendiente = porJuntar(deviceStore(), usuario, vacia);
-    if (pendiente === null || usuario === null) return;
+    if (!ready) return;
+    // ⚠️ Written down before the signal is asked about: the app may have closed right after she signed in.
+    const pendiente = apuntarPendiente(deviceStore(), usuario, vacia);
+    if (!puede || pendiente === null || usuario === null) return;
     juntar(pendiente, usuario)
       .then((union) => {
         if (union.result === 'no_valido') dilo.current();

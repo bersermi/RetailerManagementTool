@@ -9,7 +9,7 @@ import { festejados, marcarFestejados } from '@/lib/festejado';
 import { alVolver, modoDe, resumenDe, trasDe } from '@/lib/guardar';
 import type { DeviceStore } from '@/lib/store';
 import { formasDe } from '@/lib/tu';
-import { UNION_KEY, guardarPendiente, leerPendiente, olvidarPendiente, pasarFestejos, porJuntar, unaVez } from '@/lib/union';
+import { UNION_KEY, apuntarPendiente, guardarPendiente, leerPendiente, olvidarPendiente, pasarFestejos, porJuntar, unaVez } from '@/lib/union';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -127,6 +127,20 @@ describe('the token, kept on the phone until the database answers', () => {
     expect(porJuntar(store, DOS, false)?.token).toBe(TOKEN);
     olvidarPendiente(store);
     expect(leerPendiente(store)).toBeNull();
+  });
+
+  it('is written down as hers at the first open after she signs in, with or without signal', () => {
+    const store = memoria();
+    guardarPendiente(store, { token: TOKEN, de: UNO, a: null });
+    // The login it was made for, and one with no data, write nothing on it.
+    expect(apuntarPendiente(store, UNO, true)).toBeNull();
+    expect(apuntarPendiente(store, 'otra-vacia', true)).toBeNull();
+    expect(leerPendiente(store)?.a).toBeNull();
+    expect(apuntarPendiente(store, DOS, false)).toEqual({ token: TOKEN, de: UNO, a: DOS });
+    expect(leerPendiente(store)?.a).toBe(DOS);
+    expect(apuntarPendiente(store, 'tercera', false)).toBeNull();
+    expect(leerPendiente(store)?.a).toBe(DOS);
+    expect(code('api/hooks.ts')).toMatch(/apuntarPendiente\(deviceStore\(\), usuario, vacia\);\s*if \(!puede/);
   });
 
   it('once her account is known, nobody else on this phone gets what was hers', () => {
