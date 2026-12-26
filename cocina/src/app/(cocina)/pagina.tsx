@@ -7,10 +7,12 @@ import { NINGUNA, newPicturePath, type Forma, type Foto } from '@/api/fotos';
 import { useKitchen, useKitchenGiros, useMenu, usePage, useSavePage } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { SENTENCE_MAX, checkPage, defaultsFor, draftOf, pageWith, type Page, type PageDraft } from '@/api/pagina';
-import { elegirFoto, tomarFoto } from '@/lib/foto';
+import { masCercano, type Fondo, type Lugar } from '@/api/logo';
+import { abrirLogo, colocarLogo, elegirFoto, tomarFoto, type LogoAbierto } from '@/lib/foto';
 import { newId } from '@/lib/ids';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
+import { HUES } from '@/theme/colores';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { actualizadoTexto } from '@/vecinos/menu';
 import { Banda } from '@/ui/Banda';
@@ -22,6 +24,7 @@ import { Dibujo } from '@/ui/Dibujo';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
+import { HojaLogo } from '@/ui/HojaLogo';
 import { Iniciales } from '@/ui/Iniciales';
 import { Portada } from '@/ui/Portada';
 
@@ -85,6 +88,9 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
   const [problem, setProblem] = useState<string | null>(null);
   const [notas, setNotas] = useState<Record<Slot, string | null>>({ cover: null, logo: null });
   const [abierta, setAbierta] = useState(false);
+  // Card wera-mx/pendientes#21: the picture she chose for her logo, and where she last left it.
+  const [logo, setLogo] = useState<{ readonly abierto: LogoAbierto; readonly lugar: Lugar; readonly fondo: Fondo } | null>(null);
+  const [acomodando, setAcomodando] = useState<LogoAbierto | null>(null);
   const still = busy || abierta;
 
   const defaults = defaultsFor(kitchen.giroPrincipal);
@@ -111,6 +117,51 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
       setAbierta(false);
     }
   }
+
+  async function elegirLogo(tomar: boolean) {
+    if (still) return;
+    setAbierta(true);
+    try {
+      const outcome = await abrirLogo(tomar);
+      if (outcome.kind === 'abierto') {
+        setNotas((now) => ({ ...now, logo: null }));
+        setAcomodando(outcome.logo);
+      } else if (outcome.kind !== 'cancelada') {
+        setNotas((now) => ({ ...now, logo: outcome.kind === 'denegada' ? ES.foto.denegada : ES.foto.fallo }));
+      }
+    } finally {
+      setAbierta(false);
+    }
+  }
+
+  /** *Listo*: the square as she left it, a new picture each time. `false` and the sheet stays open. */
+  async function ponerLogo(abierto: LogoAbierto, lugar: Lugar, fondo: Fondo): Promise<boolean> {
+    const outcome = await colocarLogo(abierto, lugar, fondo);
+    if (outcome.kind !== 'tomada') return false;
+    set({ logo: { kind: 'nueva', path: newPicturePath(kitchen.id, newId()), archivos: outcome.archivos } });
+    setLogo({ abierto, lugar, fondo });
+    setAcomodando(null);
+    return true;
+  }
+
+  /** Her page's colour. Her logo placed on it is made again: the stored square never keeps the one before. */
+  async function ponerColor(nuevo: typeof color) {
+    if (still) return;
+    set({ color: nuevo });
+    if (logo === null || logo.fondo.cual !== 'color' || nuevo === color) return;
+    setAbierta(true);
+    try {
+      const puesto = await ponerLogo(logo.abierto, logo.lugar, { cual: 'color', hex: HUES[nuevo] });
+      setNotas((now) => ({ ...now, logo: puesto ? null : ES.pagina.acomodar.fallo }));
+      if (!puesto) set({ color });
+    } finally {
+      setAbierta(false);
+    }
+  }
+
+  // The nearest of the six to her logo's own colour: said, never set for her.
+  const suyo = draft.logo.kind === 'nueva' && logo !== null ? logo.abierto.muestra.color : null;
+  const sugerido = suyo === null ? null : masCercano(suyo, HUES);
 
   async function guardar() {
     if (still) return;
@@ -176,7 +227,7 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
         />
 
         <Text style={label}>{ES.pagina.color}</Text>
-        <Colores chosen={color} onChoose={(chosen) => set({ color: chosen })} disabled={busy} />
+        <Colores chosen={color} onChoose={(chosen) => void ponerColor(chosen)} disabled={still} />
 
         {/* ⚠️ It wraps, so the whole sentence is in sight (one line scrolled sideways on
             the emulator); Return only closes the keyboard — the sentence is one line. */}
@@ -202,10 +253,20 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
           defecto={<Iniciales nombre={kitchen.displayName} color={color} size={64} />}
           nota={notas.logo ?? (draft.logo.kind === 'ninguna' ? ES.pagina.sinLogo : null)}
           busy={still}
-          onTomar={() => void foto('logo', 'logo', true)}
-          onElegir={() => void foto('logo', 'logo', false)}
-          onQuitar={() => set({ logo: NINGUNA })}
+          onTomar={() => void elegirLogo(true)}
+          onElegir={() => void elegirLogo(false)}
+          onQuitar={() => {
+            set({ logo: NINGUNA });
+            setLogo(null);
+          }}
+          onAcomodar={draft.logo.kind === 'nueva' && logo !== null ? () => setAcomodando(logo.abierto) : undefined}
         />
+        {sugerido !== null && sugerido !== color && (
+          <View style={{ gap: SIZE.rowGap / 2 }}>
+            <Text style={quiet}>{ES.pagina.acomodar.vaCon(ES.pagina.colores[sugerido])}</Text>
+            <BotonLleno label={ES.pagina.acomodar.usarColor} busy={still} onPress={() => void ponerColor(sugerido)} />
+          </View>
+        )}
 
         <Campo
           label={ES.pagina.enlace}
@@ -225,6 +286,16 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
         )}
         <BotonLleno variante="principal" label={ES.pagina.guardar} busy={busy} onPress={() => void guardar()} />
       </Formulario>
+      {acomodando !== null && (
+        <HojaLogo
+          logo={acomodando}
+          tuColor={HUES[color]}
+          lugar={logo?.abierto === acomodando ? logo.lugar : null}
+          fondo={logo?.abierto === acomodando ? logo.fondo.cual : null}
+          onListo={(lugar, fondo) => ponerLogo(acomodando, lugar, fondo)}
+          onCerrar={() => setAcomodando(null)}
+        />
+      )}
     </View>
   );
 }

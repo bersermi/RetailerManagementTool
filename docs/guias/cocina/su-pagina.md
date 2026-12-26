@@ -35,3 +35,16 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   refused in words, never cut** — the box has no `maxLength`, since a cut paste would lose her last dishes in silence. An
   empty box removes it. Saving the same words moves its date. The owner or a manager writes it (`set_kitchen_menu`); while
   the switch is on, no screen calls it *Próximamente* (`@/lib/loQueUsas`, `seOfrece`). Read by `docs/checks/75-menu-contract.sh`.
+- **She places her logo in its circle** (cards `wera-mx/pendientes#20` and `#21`; the owner's yes of 2026-12-25, no AI). *Tomar foto* or
+  *Elegir* opens `@/ui/HojaLogo`: one finger moves it, two or *Más chico* · *Más grande* size it, *Color de atrás* fills what is behind,
+  *Listo* saves the same `720.jpg` and `160.jpg`, so the neighbours' app changes nothing. It opens on a guess (`lugarInicial`): a sign on a
+  plain ground or a logo with no background whole inside the CIRCLE, a photo filling it, as every logo was cut before. The cover and the
+  dishes are still cut without asking. ⚠️ **`expo-image-manipulator` cannot add a margin on a phone** (`extent` is the browser's), so
+  `@/api/logo` paints the square on the pixels: the phone cuts, shrinks and hands over a PNG (which keeps what is see-through), the pure
+  module inflates it, lays it on the colour and writes a PNG back, and the phone makes the JPEGs. A picture that fills the square with
+  nothing see-through never takes that road. ⚠️ **What she moves about is this phone's re-encoded copy, never the original** (it may carry where it was
+  taken), and it is not uploaded: *Acomodar* is there while the form is open, and a saved logo is placed again by choosing the picture again.
+  ⚠️ **What is behind it is kept as WHICH she chose** (`Fondo`: its own, white, her page's), not as a colour: her page's colour changed after
+  (`ponerColor`) makes the square again. An iPhone's photo is Display P3 and the square keeps its profile, so a colour of the app's is written in it
+  (`enP3`); the picture's own ground goes back as its numbers were. The circle takes the room the words and buttons leave, and the sheet scrolls.
+  Her logo's nearest of the six colours is said under it (`masCercano`), never set for her. No new module: it ships by update.

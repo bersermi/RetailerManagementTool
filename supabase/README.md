@@ -148,7 +148,8 @@ long time — offline for days, it flushes its outbox with the calls it made the
 adds (a table, a nullable or defaulted column, a function, an argument with a default) and never
 drops or renames what a build still in use calls or reads. A signature changes by drop and
 re-create with the new argument defaulted, never by an overload — `0064` is the pattern.
-**`docs/checks/field-rule.sh` holds it** (plan `10.3`, its own job in `db.yml`): it builds the
+**`docs/checks/field-rule.sh` holds it** (plan `10.3`, its own job in `db.yml`): in a database of its
+own that it removes afterwards (`docs/checks/lib/own-db.sh`; never your local one), it builds the
 schema before your change, reads everything a signed-in phone could reach in it — each function's
 argument names, types and defaults and what it returns, each column and right, the foreign keys an
 embed follows and the keys an upsert names, enum labels, buckets — applies your new migrations on

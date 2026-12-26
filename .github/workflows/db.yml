@@ -632,6 +632,7 @@ on:
       # comparison live beside the check, and a change to either must run it.
       - "docs/checks/field-rule.sh"
       - "docs/checks/field-rule-falsify.sh"
+      - "docs/checks/lib/own-db.sh"
       - "docs/checks/lib/field-surface.sql"
       - "docs/checks/lib/field-compare.py"
 
@@ -2971,8 +2972,8 @@ jobs:
   #
   # ⚠️ IT NEEDS THE BASE COMMIT, which a shallow checkout does not have: a pull
   # request is measured against its base, a push to main against the head it
-  # replaced. ⚠️ Its own job: it resets the database twice, and the falsifier
-  # three times more, which no other job here should inherit.
+  # replaced. ⚠️ Its own job, and no `supabase start`: the check and its falsifier
+  # each make a database of their own and remove it (`docs/checks/lib/own-db.sh`).
   # ===========================================================================
   field-rule:
     name: every call a build could make still answers
@@ -3002,18 +3003,11 @@ jobs:
         with:
           version: 2.114.0
 
-      - name: Start Postgres and GoTrue
-        run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-
       - name: Field rule — does every call a build could make before this change still answer after it (plan 10.3)
         run: bash docs/checks/field-rule.sh "$FIELD_BASE"
 
       - name: Field rule — can it still see a broken call (its own 32 fixtures)
         run: bash docs/checks/field-rule-falsify.sh
-
-      - name: Stop
-        if: always()
-        run: supabase stop --no-backup
 
   # ===========================================================================
   # THE FIRST PUSH (plan `10.5b-v-ii`, `0092`; Itacate's file since `10.5c-iii`): each app's `src/api/push.ts` — her kinds by
