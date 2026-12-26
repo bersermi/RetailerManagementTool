@@ -1822,7 +1822,7 @@ export const ES = {
       'giro-mariscos': 'Un cóctel de camarón',
     },
     tarjeta: (sellos: number, premio: string, dias: string) =>
-      `Con ${sellos} sellos se ganan: ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
+      `Con ${sellos} sellos, ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
     promocion: (tipo: string, que: string) => `${tipo}: ${que}. Por dos semanas.`,
   },
   prepararTarjeta: {
