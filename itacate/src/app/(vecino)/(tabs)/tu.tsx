@@ -17,6 +17,7 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { BandaGuardar } from '@/ui/BandaGuardar';
 import { Cabeza } from '@/ui/Cabeza';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
@@ -67,6 +68,7 @@ export default function Tu() {
       <Cabeza titulo={ES.tu.titulo}>
         <Text style={styles.detalle}>{ES.tu.detalle}</Text>
       </Cabeza>
+      <BandaGuardar />
       <View style={styles.cuerpo}>
         {posicion !== undefined && posicion.siDesde !== null && (
           <Llega i={0} style={styles.calificacion}>

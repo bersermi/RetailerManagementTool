@@ -1,11 +1,12 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 
-import { useTarjetas } from '@/api/hooks';
+import { useFase, useTarjetas } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import { festejados } from '@/lib/festejado';
 import { deviceStore } from '@/lib/store';
 import { festejoDe } from '@/lib/tarjeta';
+import { useAhora } from '@/lib/useAhora';
 
 // ============================================================================
 // *¡GANASTE!* — ON THE SPOT OR AT HER NEXT OPEN. Plan task `10.9e-iii` (G11, G17). Mounted with the tabs, beside
@@ -40,7 +41,9 @@ export function Festejos() {
   const userId = session?.user.id ?? null;
   const tarjetas = useTarjetas();
   const data = tarjetas.data;
-  const ocupada = NO_AHORA.test(usePathname());
+  // `10.9p-iii`: behind the wall a prize would open unseen, and be marked as celebrated.
+  const conMuro = useFase(useAhora(60_000)).kind === 'muro';
+  const ocupada = NO_AHORA.test(usePathname()) || conMuro;
   useEffect(() => {
     if (userId === null || data === undefined || ocupada) return;
     const guardados = festejados(deviceStore(), userId);

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import type { Guardado } from '@/auth/sinCuenta';
 import type { Tras } from '@/lib/guardar';
+import { anotarIntento } from '@/lib/sinRed';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -34,6 +35,9 @@ export function OpcionesDeGuardar({
   const senal = useSenal();
   const [busy, setBusy] = useState(false);
   const [problema, setProblema] = useState<string | null>(null);
+  useEffect(() => {
+    if (problema !== null) anotarIntento(problema);
+  }, [problema]);
 
   async function guardar(como: () => Promise<Guardado>) {
     if (busy) return;

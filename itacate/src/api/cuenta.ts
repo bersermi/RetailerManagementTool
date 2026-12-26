@@ -12,6 +12,8 @@
 
 export const MAKE_JOIN_TOKEN = 'make_join_token';
 export const JOIN_MY_ACCOUNT = 'join_my_account';
+/** Plan task `10.9p-iii`: when the app asks her to save her account. */
+export const MY_WALL = 'my_wall';
 
 export interface JoinArgs {
   readonly p_token: string;
@@ -54,6 +56,14 @@ export function unionFrom(data: unknown): Union | null {
     prizes: cuenta(row.prizes),
     follows: cuenta(row.follows),
   };
+}
+
+/** When this login is asked for an account, or `null` for one that is saved. `undefined`: an answer nobody can read. */
+export function pideFrom(data: unknown): string | null | undefined {
+  const row = objeto(data);
+  if (row?.saved === true) return null;
+  const pide = row?.asks_at;
+  return row?.saved === false && typeof pide === 'string' && !Number.isNaN(Date.parse(pide)) ? pide : undefined;
 }
 
 /** Whether anything of this phone's was there to join — an empty login says nothing worth a screen. */

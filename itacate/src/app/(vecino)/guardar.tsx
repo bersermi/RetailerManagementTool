@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { sinDatos } from '@/auth/sinCuenta';
 import { forgotPasswordUrl } from '@/auth/support';
 import { modoDe, resumenDe, trasDe } from '@/lib/guardar';
 import { parametro } from '@/lib/paginas';
+import { anotarIntento } from '@/lib/sinRed';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { sellosPorJuntarUrl } from '@/lib/tu';
 import { ES } from '@/strings';
@@ -67,6 +68,9 @@ export default function Guardar() {
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problema, setProblema] = useState<string | null>(null);
+  useEffect(() => {
+    if (problema !== null) anotarIntento(problema);
+  }, [problema]);
   const surnameBox = useRef<TextInput>(null);
   const emailBox = useRef<TextInput>(null);
   const passwordBox = useRef<TextInput>(null);
