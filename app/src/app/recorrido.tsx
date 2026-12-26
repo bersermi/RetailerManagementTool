@@ -33,16 +33,13 @@ import { PALETTE } from '@/theme/palette';
 // owner's ruling of 2026-10-21 (*"Go with A and D1, your recommendations"*).
 // Which cards and when it opens by itself are `@/navigation/recorrido`'s.
 //
-// ⚠️ THE PICTURES ARE THE APP'S REAL SCREENS, taken on the iPhone simulator from
-// an invented local shop (*Verdulería Lupita*) with his catalog photos — no real
-// shop's data. A screen that changes makes its picture stale; nothing checks it.
-// ⚠️ `merma.jpg` WAS RETAKEN AT `10.0a` (2026-10-27): the doors, Te lo compro's
-// among them, became Tirar — what Merma is for every role while it is paused.
-// Both Merma cards, the owner's and the Empleado's, show it.
-// ⚠️ `costos.jpg` WAS RETAKEN AT `5R-t` (2026-11-23), when Costos gained
-// *Cuánto ha cambiado*: the same simulator at 8:45, halved to 600 × 1304, on
-// *Pollo entero* of an invented local pollería (*Pollería y Recaudería La Güera*,
-// `docs/runbooks/demo-polleria.sql` run on the local stack) — no real shop's data.
+// ⚠️ THE PICTURES ARE THE APP'S REAL SCREENS, all seven retaken on 2026-12-26 (`11.13`,
+// card wera-mx/pendientes#23) on the iPhone simulator at 8:45, from one invented shop
+// (*Pollería y Recaudería La Güera*, `docs/runbooks/demo-polleria.sql` run on the local
+// stack) with his catalog photos (`docs/runbooks/catalog-photos.sh`) — no real shop's
+// data. A screen that changes makes its picture stale; nothing checks it.
+// ⚠️ `merma.jpg` IS *TIRAR*, never the doors before it: two of the three say *Próximamente*,
+// and both Merma cards, the owner's and the Empleado's, speak of noting what is thrown away.
 //
 // ⚠️⚠️ WHAT NO CHECK CAN SEE — `R9`: whether six seconds a card is enough for her
 // to read, whether the finger on the Vender card reads as a hand, and whether a
@@ -70,9 +67,9 @@ const BORDE = 0.3;
 
 /** Where on the Vender picture the finger goes, as fractions of the picture. */
 const FINGER = {
-  plus: { x: 0.906, y: 0.454 },
-  slideFrom: { x: 0.37, y: 0.854 },
-  slideTo: { x: 0.9, y: 0.854 },
+  producto: { x: 0.18, y: 0.313 },
+  slideFrom: { x: 0.374, y: 0.856 },
+  slideTo: { x: 0.9, y: 0.856 },
 };
 
 /** A card's picture: which, and which part of it — `descubre` is Números' lower half. */
@@ -88,7 +85,7 @@ const PICTURE: Partial<Record<Tarjeta, Picture>> = {
   productos: { source: SCREENS.ficha, from: 0 },
   merma: { source: SCREENS.merma, from: 0 },
   numeros: { source: SCREENS.numeros, from: 0 },
-  descubre: { source: SCREENS.numeros, from: 0.42 },
+  descubre: { source: SCREENS.numeros, from: 0.635 },
   venderEmpleado: { source: SCREENS.vender, from: 0, moving: true },
   sinSenal: { source: SCREENS.vender, from: 0 },
   corrige: { source: SCREENS.ultimo, from: 0 },
@@ -439,7 +436,7 @@ function Pantalla({ picture }: { picture: Picture }) {
   }
   return (
     <View
-      style={{ flex: 1, alignItems: 'center', paddingBottom: scale.space }}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: scale.space }}
       onLayout={(e: LayoutChangeEvent) =>
         setRoom({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height - scale.space })
       }
@@ -480,7 +477,7 @@ function Pantalla({ picture }: { picture: Picture }) {
 }
 
 /**
- * D1 — two real Vender screens and a finger: two taps on Acelga's +, the basket
+ * D1 — two real Vender screens and a finger: two taps on Cilantro, the basket
  * fills, the finger slides *Cobrar*, and again. ⚠️ `transform` and `opacity`
  * only, on the native driver, STARTED IN AN EFFECT once the picture is mounted
  * (a native animation started before its view exists fails without a word).
@@ -491,8 +488,8 @@ function Movimiento({ width }: { width: number }) {
   const reduce = useReduceMotion();
   const height = width / SCREEN_RATIO;
   const basket = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  const x = useRef(new Animated.Value(FINGER.plus.x * width)).current;
-  const y = useRef(new Animated.Value(FINGER.plus.y * height)).current;
+  const x = useRef(new Animated.Value(FINGER.producto.x * width)).current;
+  const y = useRef(new Animated.Value(FINGER.producto.y * height)).current;
   const press = useRef(new Animated.Value(1)).current;
   const seen = useRef(new Animated.Value(0)).current;
   const r = scale.iconSize / 2;
@@ -517,7 +514,7 @@ function Movimiento({ width }: { width: number }) {
       Animated.sequence([
         Animated.parallel([
           Animated.timing(basket, { toValue: 0, duration: 1, useNativeDriver: true }),
-          at(FINGER.plus, 1),
+          at(FINGER.producto, 1),
         ]),
         Animated.timing(seen, { toValue: 1, duration: 250, useNativeDriver: true }),
         Animated.delay(250),
