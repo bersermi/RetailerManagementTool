@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { giroLabel } from '@/api/cocinas';
 import { apiErrorMessage } from '@/api/errors';
-import { useCocinas, useGiros, useSiguiendo, useTarjetas } from '@/api/hooks';
+import { useCocinas, useGiros, useSiguiendo } from '@/api/hooks';
 import type { Seguida } from '@/api/siguiendo';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
@@ -11,6 +11,7 @@ import { cocinaDe, parametro } from '@/lib/paginas';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { reportarUrl } from '@/lib/tu';
 import { useAhora } from '@/lib/useAhora';
+import { useTarjetasVistas } from '@/lib/useGuardadas';
 import { ES } from '@/strings';
 import { PaginaDeCocina } from '@/ui/PaginaDeCocina';
 import { PaginaDeTarjeta } from '@/ui/PaginaDeTarjeta';
@@ -48,7 +49,7 @@ export default function PaginaDeLaCocina() {
   const giros = useGiros();
   const siguiendo = useSiguiendo();
   // `10.9e-iii`: her cards — a kitchen she holds a card at that the door no longer sends has a page of its own.
-  const tarjetas = useTarjetas();
+  const { tarjetas, sinSenal } = useTarjetasVistas();
   const ahora = useAhora(CADA_MINUTO);
   const metros = useDistancia(id);
   const leida = siguiendo.data?.cocinas.find((s) => s.id === id);
@@ -60,11 +61,15 @@ export default function PaginaDeLaCocina() {
 
   const cocina = cocinaDe(cocinas.data, id);
   if (cocina === null) {
+    const suTarjeta = tarjetas?.valor.find((card) => card.id === id);
+    // ⚠️ `10.9p-v`: with no signal to read the kitchen, her card there — its own moment said, never *No ha publicado …*.
+    if (cocinas.data === undefined && suTarjeta !== undefined && tarjetas !== null && (sinSenal || cocinas.isError)) {
+      return <PaginaDeTarjeta card={suTarjeta} leidaSinSenal={tarjetas.leidoEn} ahora={ahora} />;
+    }
     if (cocinas.data === undefined && cocinas.isPending) return <PaginaVacia texto={ES.pagina.cargando} esperando />;
     if (cocinas.data === undefined && cocinas.isError) return <PaginaVacia texto={apiErrorMessage(cocinas.error)} />;
     // ⚠️ `10.9e-iii`: her stamps or rewards there come first — never *ya no está* of a kitchen whose card she holds.
-    const suTarjeta = tarjetas.data?.find((card) => card.id === id);
-    if (suTarjeta !== undefined) return <PaginaDeTarjeta card={suTarjeta} />;
+    if (suTarjeta !== undefined) return <PaginaDeTarjeta card={suTarjeta} ahora={ahora} />;
     const seguida = leida ?? vista;
     if (seguida !== null) return <PaginaSeguida seguida={seguida} giroNombre={giroLabel(giros.data, seguida.giro)} ahora={ahora} />;
     if (siguiendo.data === undefined && siguiendo.isPending) return <PaginaVacia texto={ES.pagina.cargando} esperando />;
@@ -84,7 +89,7 @@ export default function PaginaDeLaCocina() {
       reportar={SUPPORT_WHATSAPP === null ? null : reportarUrl(SUPPORT_WHATSAPP, cocina.name)}
       tarjeta={
         // Only when there is a card to draw — an empty slot would leave the page a gap (the review of `10.9e-iii`).
-        cocina.tarjeta !== null || tarjetas.data?.some((card) => card.id === cocina.id) === true ? <SeccionTarjeta cocina={cocina} /> : null
+        cocina.tarjeta !== null || tarjetas?.valor.some((card) => card.id === cocina.id) === true ? <SeccionTarjeta cocina={cocina} /> : null
       }
       onPlatillo={(oferta, platillo) =>
         router.push({

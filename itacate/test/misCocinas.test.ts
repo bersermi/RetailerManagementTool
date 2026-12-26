@@ -204,7 +204,8 @@ describe('Tus cocinas — the kitchens she follows, and those that left (G21, G2
   it('nothing before her list is read — never a list that says she follows nothing', () => {
     expect(misCocinasDe(undefined, AHORA)).toEqual({ filas: [], seFueron: [] });
     const mis = code('app/(vecino)/(tabs)/mis-cocinas.tsx');
-    expect(mis).toMatch(/siguiendo\.data === undefined \? \(/);
+    // `10.9p-v`: the phone's copy counts as read; with no signal and only cards kept, those are drawn.
+    expect(mis).toMatch(/siguiendoVisto === null && !\(sinSenal && soloTarjeta\.length > 0\) \? \(/);
     expect(mis).toMatch(/useSiguiendo\(\)/);
   });
 });

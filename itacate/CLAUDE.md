@@ -86,6 +86,8 @@ from `itacate/` with the two local `EXPO_PUBLIC_SUPABASE_` values in the shell, 
   deleted kitchen's photos leave every neighbour's reach at once, as Wera Cocina's aviso promises.
   ⚠️⚠️ **One exception since `10.9j-ii-a`, by his ruling J1 of 2026-11-20: her tickets still to collect**
   (`@/lib/boletos`, the section *With no signal* below) — never her history, never a photo.
+  ⚠️ **And since `10.9p-v`, his word of 2026-12-24, her cards and the kitchens she follows** (`@/lib/guardadas`, the same guide):
+  drawn only when the phone has nothing newer, never read by anything that acts.
 - ⚠️⚠️ **A dependency here never moves a version Wera uses.** This folder shares Wera's
   `node_modules`. A module Wera also has takes **Wera's exact range** from `app/package.json`; a
   new native module is pinned to the **newest patch whose dependencies Wera's installed tree

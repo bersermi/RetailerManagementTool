@@ -6,6 +6,9 @@ import { apiErrorMessage } from '@/api/errors';
 import { useCocinas, useTarjetas } from '@/api/hooks';
 import { parametro } from '@/lib/paginas';
 import { colorDeTarjeta, premiosDe } from '@/lib/tarjeta';
+import { masVieja } from '@/lib/guardadas';
+import { useAhora } from '@/lib/useAhora';
+import { useTarjetasVistas } from '@/lib/useGuardadas';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -13,6 +16,7 @@ import { ESQUINA } from '@/theme/density';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Llega } from '@/ui/Llega';
+import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
 // *TUS PREMIOS EN …* — HER REWARDS AT ONE KITCHEN, AND SHE CHOOSES WHICH TO CLAIM. Plan task `10.9e-iii` (G11,
@@ -27,7 +31,10 @@ export default function Premios() {
   const cocinaId = parametro(useLocalSearchParams<{ cocina: string }>().cocina);
   const tarjetas = useTarjetas();
   const cocinas = useCocinas();
-  const card = tarjetas.data?.find((c) => c.id === cocinaId);
+  // `10.9p-v`: with no signal, her prizes as the phone keeps them.
+  const { tarjetas: vistas, sinSenal } = useTarjetasVistas();
+  const ahora = useAhora(60_000);
+  const card = vistas?.valor.find((c) => c.id === cocinaId);
   const puerta = cocinas.data?.find((k) => k.id === cocinaId) ?? null;
   const nombre = card?.name ?? puerta?.name ?? '';
   const hue = card === undefined ? PALETTE.accion : HUES[colorDeTarjeta(card, puerta)];
@@ -38,9 +45,10 @@ export default function Premios() {
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda titulo={ES.premios.titulo(nombre)} volver={{ label: ES.premios.volver, onPress: volver }} />
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 6, gap: SIZE.space }}>
-        {tarjetas.data === undefined ? (
+        <SinSenal sinSenal={sinSenal} leidoEn={masVieja(vistas)} ahora={ahora} nada={ES.senal.sinCocinas} />
+        {vistas === null ? (
           <View style={{ alignItems: 'center', gap: SIZE.space, paddingVertical: SIZE.space * 2 }}>
-            {tarjetas.isError ? (
+            {sinSenal ? null : tarjetas.isError ? (
               <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{apiErrorMessage(tarjetas.error)}</Text>
             ) : (
               <ActivityIndicator color={PALETTE.accion} />

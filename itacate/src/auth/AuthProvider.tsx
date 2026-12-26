@@ -13,6 +13,7 @@ import { OAUTH_REDIRECT_URI, oauthOutcome } from '@/auth/oauth';
 import { leerToken, olvidarToken } from '@/lib/avisosPush';
 import { newNoncePair } from '@/lib/ids';
 import { olvidarBoletos } from '@/lib/boletos';
+import { olvidarGuardadas } from '@/lib/guardadas';
 import { deviceStore, readKey, removeKey } from '@/lib/store';
 import { SUPABASE_URL, supabase } from '@/lib/supabase';
 import { ES } from '@/strings';
@@ -271,7 +272,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // THE PHONE GO HERE TOO (`@/lib/boletos` — *all at Cerrar sesión*), first and whatever the
   // library answers, and never on a session that is merely `null`, which a renewal that
   // failed with no signal also is. Her *Ya lo tengo* still waiting stays (`@/lib/cola`): it
-  // is sent only while her login is in, as Wera Cocina's handovers are. Nothing else is
+  // is sent only while her login is in, as Wera Cocina's handovers are. ⚠️ `10.9p-v`: HER CARDS AND HER
+  // KITCHENS go with her tickets, both times (`@/lib/guardadas`). Nothing else is
   // kept on the phone to forget: this app keeps no query cache on disk, and every key
   // carries the login (`ownersKey`).
   // ⚠️ `10.5c-iii`: AND THIS PHONE STOPS GETTING HER MESSAGES — its token retired (`retire_push_token`)
@@ -281,6 +283,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // her tickets, which go first.
   const signOut = useCallback(async () => {
     olvidarBoletos(deviceStore());
+    olvidarGuardadas(deviceStore());
     const store = deviceStore();
     const suyo = leerToken(store);
     if (suyo !== null) {
@@ -305,6 +308,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // while the token was being retired (up to 4 seconds) had kept her tickets again; one landing after this
       // finds no login and keeps nothing.
       olvidarBoletos(deviceStore());
+      olvidarGuardadas(deviceStore());
     }
   }, []);
 

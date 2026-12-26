@@ -10,6 +10,7 @@ import { Atras } from '@/ui/Atras';
 import { Circulo } from '@/ui/Circulo';
 import { SeccionTarjeta } from '@/ui/SeccionTarjeta';
 import { Seguir } from '@/ui/Seguir';
+import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
 // A KITCHEN WHOSE CARD SHE HOLDS, WHICH THE DOOR NO LONGER SENDS. Plan task `10.9e-iii` (found re-reading the
@@ -21,7 +22,8 @@ import { Seguir } from '@/ui/Seguir';
 // NO CHECK CAN SEE THIS PAGE (ADR-035 §2.11): the phone is its instrument.
 // ============================================================================
 
-export function PaginaDeTarjeta({ card }: { card: MyCardRow }) {
+/** `leidaSinSenal`: when her card was read, with no signal to read the kitchen (`10.9p-v`) — else the door left it out. */
+export function PaginaDeTarjeta({ card, leidaSinSenal = null, ahora }: { card: MyCardRow; leidaSinSenal?: Date | null; ahora: Date }) {
   const insets = useSafeAreaInsets();
   const cocina = cocinaDeTarjeta(card, null);
   return (
@@ -36,8 +38,11 @@ export function PaginaDeTarjeta({ card }: { card: MyCardRow }) {
             {card.name}
           </Text>
           {card.colonia !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>{card.colonia}</Text>}
-          <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tintaApagada, textAlign: 'center' }}>{ES.seguir.callada}</Text>
+          {leidaSinSenal === null && (
+            <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tintaApagada, textAlign: 'center' }}>{ES.seguir.callada}</Text>
+          )}
         </View>
+        <SinSenal sinSenal={leidaSinSenal !== null} leidoEn={leidaSinSenal} ahora={ahora} />
         <Seguir cocinaId={card.id} nombre={card.name} />
         <SeccionTarjeta cocina={cocina} />
       </ScrollView>
