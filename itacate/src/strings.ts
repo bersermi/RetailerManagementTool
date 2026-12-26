@@ -38,13 +38,18 @@ export const ES = {
    * ⚠️ THE FIRST SCREEN (`(auth)/hola`) — the owner's word of 2026-12-07, *"the animation of
    * the cow as with Wera Cocina"*: the family-shell page's first run, drawn for both siblings
    * (ruled 2026-11-05) — the cow's opening, the app's name and its line, and the two ways into
-   * an account. Wera Cocina's words, word for word (`cocina/src/strings.ts`, `10.5-v-d`;
-   * `test/primera.test.ts`): *Crear cuenta* is Wera's word (`auth.signUp`); *Ya tengo cuenta*
-   * opens the way in on *Entrar*; `misma` sits where the way in showed the line until now —
-   * the account is one login across the three apps.
+   * an account. ⚠️ `10.9p-ii-a` (his yes of 2026-12-24): *EMPEZAR* TOOK *CREAR CUENTA*'S PLACE —
+   * in with no form, the terms and the aviso under it — so Wera Cocina's words are its own again
+   * but for the ones both keep (`test/primera.test.ts`): *Ya tengo cuenta* opens the way in on
+   * *Entrar*; `misma` — the account is one login across the three apps — on both screens.
    */
   hola: {
-    crear: 'Crear cuenta',
+    empezar: 'Empezar',
+    /** One sentence with two links in it: the terms and the aviso. */
+    aceptas: 'Al empezar aceptas los ',
+    terminos: 'Términos de uso',
+    yEl: ' y el ',
+    punto: '.',
     tengo: 'Ya tengo cuenta',
     misma: 'Tu cuenta es la misma en Wera Tienda, Wera Cocina y Wera.',
     volver: 'Volver',
@@ -433,6 +438,8 @@ export const ES = {
       limite: 'Ya tienes los apartados que puedes tener por ahora.',
       tuCocina: 'Esta es tu propia cocina: aquí no puedes apartar.',
       calificacion: 'Esta cocina aparta solo a quien tiene cierto porcentaje de 👍.',
+      /** `TD033` (`0110`): a login with no data may not reserve — the kitchen needs her name. */
+      sinCuenta: 'Para apartar, guarda tu cuenta: la cocina necesita tu nombre.',
       sinSi: 'Antes de tu primer apartado, acepta cómo funciona.',
       cambio: 'Algo cambió en esta oferta. Revisa tu hora y cómo pagas, e intenta de nuevo.',
       yaNoPendiente: 'Este apartado ya no está pendiente.',
@@ -778,6 +785,9 @@ export const ES = {
         ? `Entras con ${formas[0] ?? ''}`
         : `Entras con ${formas.slice(0, -1).join(', con ')} o con ${formas[formas.length - 1]}`,
     forma: { google: 'Google', apple: 'Apple', correo: 'tu correo' },
+    /** `10.9p-ii-a`: her account's row while nothing of it is saved — quiet, never a warning. */
+    guarda: 'Guarda tu cuenta',
+    guardaDetalle: 'Sin guardar, tus sellos viven solo en este teléfono.',
     dondeBuscar: 'Dónde buscar',
     miUbicacion: 'Mi ubicación',
     codigoPostal: (cp: string) => `Código postal ${cp}`,
@@ -841,6 +851,8 @@ export const ES = {
   account: {
     open: 'Eliminar mi cuenta',
     /** Nothing goes but the login — a neighbour's case. ⚠️ It promises nothing about a name staying. */
+    /** `10.9p-ii-a`: a login with no data has no address, password or provider to name — what goes is what she gathered. */
+    sinGuardarWarning: 'Se borra lo que juntaste en este teléfono: tus sellos, tus premios y las cocinas que sigues. No se puede deshacer.',
     aloneWarning:
       'Se borra tu acceso: tu correo, tu contraseña y tu entrada con Google o con Apple. ' +
       'No se puede deshacer.',
@@ -1054,6 +1066,8 @@ export const ES = {
     nombreApartasCodigo: 'Tu nombre, cuando apartas o le enseñas tu código',
     nombreSello: 'Tu nombre, cuando le enseñas tu código, te dan un sello o cobras un premio',
     nombreAmbos: 'Tu nombre, cuando apartas, le enseñas tu código, te dan un sello o cobras un premio',
+    /** `10.9p-ii-a`: a login with no data has no name to show; the kitchen's phone says so in its own words. */
+    sinNombre: 'Tu nombre no le llega: tu cuenta está sin guardar',
     calificacion: 'Tu calificación y cuántas la forman, cuando apartas',
     sellos: 'Tus sellos y tus premios de aquí, cuando le enseñas tu código o escaneas el suyo',
     /**

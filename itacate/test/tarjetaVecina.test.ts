@@ -441,6 +441,8 @@ describe('*Lo que cada cocina ve de ti* (G42) — what is true today, and no *nu
     expect(loQueVenDe([apartado(MARI, 'Fonda Doña Mari')], [], false)[0].lineas[0]).toBe('Tu nombre, cuando apartas');
     expect(loQueVenDe([apartado(MARI, 'Fonda Doña Mari')], [card()], true)[0].lineas[0]).toBe(L.nombreAmbos);
     expect(L.calificacion).toBe('Tu calificación y cuántas la forman, cuando apartas');
+    // `10.9p-ii-a`: a login with no data gives no kitchen a name.
+    expect(loQueVenDe([], [card()], true, true)[0].lineas).toEqual([L.sinNombre, L.sellos, L.cuentas, L.sigues, L.ubicacion]);
     expect(loQueVenDe(undefined, undefined)).toEqual([]);
   });
 

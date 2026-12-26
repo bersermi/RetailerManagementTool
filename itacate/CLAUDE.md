@@ -34,6 +34,7 @@ npm --prefix itacate test                 # the runner's tally — identity, per
 npm run typecheck --workspace @tienda/itacate
 bash docs/checks/wera-runtime.sh          # after ANY install here: Wera's runtime must not move
 bash docs/runbooks/set-itacate-sign-in.sh --check   # the two settings outside this repository its sign-in needs, read back
+bash docs/runbooks/set-no-account-sign-in.sh --check  # Empezar's three settings on the hosted project, read back (the owner sets them)
 bash docs/checks/10.4b-iii-a-cocina-contract.sh     # against a local `supabase start`: her way out's names held to Wera Cocina's, which the database answers
 bash docs/checks/5R-k-apple-revoke-contract.sh      # the same stack: the function that tells Apple, served, with this app's body among the three
 bash docs/checks/10.5-iv-a-door-contract.sh         # the same stack: the one door, every key the list reads, asked as a neighbour

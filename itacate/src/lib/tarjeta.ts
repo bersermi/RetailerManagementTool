@@ -491,6 +491,8 @@ export function loQueVenDe(
   cards: readonly MyCardRow[] | undefined,
   /** The app is showing loyalty cards (`hayTarjetas`): a kitchen that scans her code then sees her name too (his yes, question E). */
   conTarjetas = false,
+  /** `10.9p-ii-a`: her login has no data, so no kitchen gets a name. She has no reservation then (`0110`). */
+  sinGuardar = false,
 ): readonly LoQueVe[] {
   const L = ES.loQueVen;
   const conTarjeta = new Map((cards ?? []).map((c) => [c.id, c.name]));
@@ -501,7 +503,7 @@ export function loQueVenDe(
     const tarjeta = conTarjeta.has(id);
     const aparta = conApartado.has(id);
     const lineas = [
-      aparta && tarjeta ? L.nombreAmbos : aparta ? (conTarjetas ? L.nombreApartasCodigo : L.nombreApartas) : L.nombreSello,
+      sinGuardar ? L.sinNombre : aparta && tarjeta ? L.nombreAmbos : aparta ? (conTarjetas ? L.nombreApartasCodigo : L.nombreApartas) : L.nombreSello,
       ...(aparta ? [L.calificacion] : []),
       ...(tarjeta ? [L.sellos] : []),
       L.cuentas,

@@ -31,7 +31,7 @@ import { opaqueColours, readPng } from './png';
 // with Wera Cocina"*: the family-shell page's first run, drawn for both siblings (ruled
 // 2026-11-05) and built for Wera Cocina alone (`10.5-v-d`, `cocina/test/primera.test.ts`) —
 // the cow's opening on the neighbours' blue with *Descubre los sabores, a mejor precio*, then
-// *Crear cuenta* and *Ya tengo cuenta*, each on its half of *Entrar*.
+// *Empezar* (`10.9p-ii-a`, *Crear cuenta* before it) and *Ya tengo cuenta*, on *Entrar*'s half.
 //
 // The guard's moves are `test/guard.test.ts`'s. What is pinned here: the opening starts on the
 // splash's own frame — its size AND ITS COLOUR, read off the picture `app.json` names — and ends
@@ -182,12 +182,11 @@ describe('the splash lets go where she will see the screen', () => {
 });
 
 describe('each screen hands on to the next', () => {
-  it('the opening: her app’s name and line, then *Crear cuenta* and *Ya tengo cuenta*, each on its half of the way in', () => {
+  it('the opening: her app’s name and line, then *Empezar*, with no form, and *Ya tengo cuenta*', () => {
     const hola = code('app/(auth)/hola.tsx');
     expect(hola).toMatch(/\{ES\.nombre\}[\s\S]*\{ES\.lema\}/);
-    expect(hola).toMatch(/label=\{ES\.hola\.crear\} onPress=\{\(\) => router\.push\('\/entrar'\)\}/);
-    expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*onPress=\{\(\) => router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\)\}/);
-    expect(fold(read('itacate/src/app/(auth)/hola.tsx'))).toBe(fold(read('cocina/src/app/(auth)/hola.tsx')));
+    expect(hola).toMatch(/label=\{ES\.hola\.empezar\} busy=\{ocupado\} onPress=\{\(\) => void entrar\(\)\}/);
+    expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*busy=\{ocupado\}\s*onPress=\{\(\) => router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\)\}/);
   });
 
   it('*Entrar* opens on the half she picked, with *Volver* to the opening, and the account’s one sentence where the line was', () => {
@@ -198,11 +197,27 @@ describe('each screen hands on to the next', () => {
     expect(entrar).not.toMatch(/ES\.lema/);
   });
 
-  it('in Wera Cocina’s words', () => {
-    expect([ES.hola.crear, ES.hola.tengo]).toEqual([ES.auth.signUp, 'Ya tengo cuenta']);
-    const cocina = read('cocina/src/strings.ts');
-    const bloque = (text: string) => fold(/\n {2}hola: \{[\s\S]*?\n {2}\},/.exec(text)?.[0] ?? '');
-    expect(bloque(read('itacate/src/strings.ts'))).toBe(bloque(cocina));
-    expect(bloque(cocina)).not.toBe('');
+  // `10.9p-ii-a`: accepting is said beside the button that does it, with both pages one tap away.
+  it('under *Empezar*, what tapping it accepts, with the two pages', () => {
+    expect(`${ES.hola.aceptas}${ES.hola.terminos}${ES.hola.yEl}${ES.auth.aviso}${ES.hola.punto}`).toBe(
+      'Al empezar aceptas los Términos de uso y el Aviso de privacidad.',
+    );
+    const hola = code('app/(auth)/hola.tsx');
+    const orden = ['ES.hola.empezar', 'abrir(TERMINOS_URL)', 'ES.hola.terminos', 'abrir(AVISO_URL)', 'ES.auth.aviso', 'ES.hola.tengo', 'ES.hola.misma'].map((s) => hola.indexOf(s));
+    expect(orden.every((at) => at > 0)).toBe(true);
+    expect([...orden].sort((a, b) => a - b)).toEqual(orden);
+  });
+
+  it('with no signal it says so and sends nothing; where it may not start without an account, *Crear cuenta*', () => {
+    const hola = code('app/(auth)/hola.tsx');
+    expect(hola).toMatch(/setEsperaSenal\(senal === false\);\s*if \(senal === false\) return;/);
+    expect(hola.indexOf('if (senal === false) return;')).toBeLessThan(hola.indexOf('await empezar()'));
+    expect(hola).toMatch(/esperaSenal && senal === false \? ES\.auth\.errors\.offline : problema/);
+    expect(hola).toMatch(/if \(entrada\.kind === 'crear'\) router\.push\('\/entrar'\);/);
+  });
+
+  it('in the words it shares with Wera Cocina', () => {
+    const cocina = /\n {2}hola: \{[\s\S]*?\n {2}\},/.exec(read('cocina/src/strings.ts'))?.[0] ?? '';
+    for (const clave of ['tengo', 'misma', 'volver'] as const) expect(cocina).toContain(`${clave}: '${ES.hola[clave]}'`);
   });
 });

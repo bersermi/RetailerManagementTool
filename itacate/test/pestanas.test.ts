@@ -243,6 +243,9 @@ describe('*Tú* — her account, Dónde buscar, the aviso, help, her way out, an
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // Her account's row is state: nothing to tap.
     expect(screen).toMatch(/<Fila icono="account-outline" titulo=\{cuenta\.titulo\} detalle=\{cuenta\.detalle\} \/>/);
+    // `10.9p-ii-a`: with nothing saved, *Guarda tu cuenta* in its place, before the doors.
+    expect(screen).toMatch(/sinDatos\(session\?\.user\) && <Fila icono="account-outline" titulo=\{ES\.tu\.guarda\}/);
+    expect(screen.indexOf('ES.tu.guarda')).toBeLessThan(screen.indexOf('ES.tu.dondeBuscar'));
   });
 
   it('her account: her name, her address and how she signs in — never an address Apple made up', () => {

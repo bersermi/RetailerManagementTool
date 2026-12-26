@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { useApartados, useCocinas, useTarjetas } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
+import { sinDatos } from '@/auth/sinCuenta';
 import { leerLlave } from '@/lib/llave';
 import { deviceStore } from '@/lib/store';
 import { cocinaDeTarjeta, hayTarjetas, loQueVenDe } from '@/lib/tarjeta';
@@ -34,7 +35,7 @@ export default function LoQueVen() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const conTarjeta = hayTarjetas(cocinas.data, tarjetas.data, userId !== null && leerLlave(deviceStore(), userId) !== null);
-  const kitchens = loQueVenDe(apartados.data, tarjetas.data, conTarjeta);
+  const kitchens = loQueVenDe(apartados.data, tarjetas.data, conTarjeta, sinDatos(session?.user));
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/tu'));
 
   return (

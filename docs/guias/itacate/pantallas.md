@@ -21,6 +21,14 @@ follows it, as `cocina/CLAUDE.md`'s does:
   system's *Pestanas*; the marker's stroke under the word since `11.8-i`, `@/ui/Mostrador`'s `Trazo`; the box behind each icon stays the bar's white, never `transparent`), and `(vecino)/(tabs)/` holds
   exactly the tabs in use — `test/pestanas.test.ts` refuses a screen there that is not one. A tab draws `@/ui/Cabeza` (no *Volver*: a tab is
   never closed); a kitchen's page, a dish's and *Dónde buscar* are pushed over the tabs from the root's stack, with `@/ui/Banda`'s *Volver*.
+- ⚠️ **In with no account** (`10.9p-ii-a`; his yes of 2026-12-24, card wera-mx/pendientes#13). The first screen's button is *Empezar*:
+  no form, the terms and the aviso accepted by the tap and one tap away, then the kitchen whose link brought her or *Cerca*. Inside it is
+  a real login with no data (`signInAnonymously`), so every read and wall is the same; what it may not do is the database's (`0110`,
+  `TD033`). Every rule is `@/auth/sinCuenta`'s, pinned by `test/sinCuenta.test.ts`. **Where such a login may not start** — the hosted
+  switch off, or its hourly limit reached — *Empezar* opens *Crear cuenta*, so this app may reach phones before the switch is on.
+  ⚠️ **No *Cerrar sesión* on it**: nobody can sign into it again. The switch, saving it and the limit are three hosted settings the owner
+  sets with `docs/runbooks/set-no-account-sign-in.sh`, after `0110` and **only once saving (`10.9p-ii-b`) is on phones**: until then
+  *Guarda tu cuenta* on *Tú* is a row that opens nothing.
 - **Following, and her reservation pinned** (`10.9d-ii`; G20–G23 and G39, as the family-shell page draws stage 3). Every rule is
   `@/lib/misCocinas`', pure, pinned by `test/misCocinas.test.ts`. **Her reservation is pinned** (`@/ui/ApartadoFijado`) in *Cerca*'s
   sheet head — so it shows at every height of the list — and heading *Mis cocinas*; a tap opens *Apartados* over the tabs. What is pinned
