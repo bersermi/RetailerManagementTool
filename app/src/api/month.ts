@@ -59,7 +59,7 @@ export const MONTH_PURCHASE_COLUMNS = 'id,provider_id,occurred_at,reversal_of,to
  * the view a cashier can read — `waste_line` itself is manager-only — and it
  * carries quantity and cause, never money.
  */
-export const MONTH_WASTE_COLUMNS = 'id,occurred_at,reversal_of,waste_reason_line(variant_id,reason,qty_base::text)';
+export const MONTH_WASTE_COLUMNS = 'id,occurred_at,reversal_of,waste_reason_line(variant_id,variant_name,reason,qty_base::text,qty_display_unit)';
 
 /** A sale's header, for the hour it happened. */
 export const SALE_TIME_COLUMNS = 'id,occurred_at,reversal_of,total_net::text,total_tax::text';
@@ -121,6 +121,10 @@ export interface SaleHead extends DocumentHead {
 
 export interface WasteLineRow {
   readonly variant_id: string;
+  /** ⚠️ Optional: a month this phone kept before the name was read has none. */
+  readonly variant_name?: string;
+  /** The unit it was typed in — says the quantity of a product the catalog no longer lists. */
+  readonly qty_display_unit?: string;
   readonly reason: string;
   readonly qty_base: string;
 }
