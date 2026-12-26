@@ -1,0 +1,106 @@
+name: computadora
+
+# THE COMPUTER'S VERSION OF WERA TIENDA AND WERA COCINA (card wera-mx/pendientes#46).
+#
+# On a pull request it builds each app as a page and opens every screen of it, wide and narrow, against a
+# local database. It publishes NOTHING by itself: publishing is `workflow_dispatch`, pressed by a person,
+# from `main` only, and needs the owner's Cloudflare key (`docs/HANDBOOK.md`, *Opening Wera on a computer*).
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "cocina/**"
+      - "packages/**"
+      - "scripts/web/**"
+      - "docs/checks/computadora*"
+      - "package-lock.json"
+      - ".github/workflows/computadora.yml"
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Publicar"
+        type: choice
+        options: [app, cocina]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: computadora-${{ github.event_name }}-${{ inputs.app || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pantallas:
+    name: every screen opens in a browser (${{ matrix.app }})
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [app, cocina]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      # Its own folder, so a browser for a check is no dependency of an app.
+      - name: Install the browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/navegador" && cd "$RUNNER_TEMP/navegador"
+          npm init -y > /dev/null && npm install --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Start Postgres, GoTrue and PostgREST, with every migration
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Build the app as a page
+        run: |
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(supabase status -o env 2>/dev/null | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')" \
+          EXPO_PUBLIC_SUPABASE_URL=https://base.prueba scripts/web/exportar.sh ${{ matrix.app }}
+
+      - name: Open every screen
+        env:
+          PLAYWRIGHT_DESDE: ${{ runner.temp }}/navegador/
+        run: node docs/checks/computadora.mjs ${{ matrix.app }}
+
+      - name: Can that check still fail (its own fixtures)
+        if: matrix.app == 'app'
+        env:
+          PLAYWRIGHT_DESDE: ${{ runner.temp }}/navegador/
+        run: bash docs/checks/computadora-falsify.sh app
+
+  publicar:
+    name: publish ${{ inputs.app }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build from main and send to Cloudflare Pages
+        env:
+          APP: ${{ inputs.app }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: scripts/web/publicar.sh "$APP"
