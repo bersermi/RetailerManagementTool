@@ -10,7 +10,8 @@
 // is changed here too. The reasons behind each sentence live beside Wera's copy.
 // ============================================================================
 
-import { EN_NAVEGADOR } from '@/lib/navegador';
+// ⚠️ NOT `@/`: Wera (vecinos)' tests read this file, and there `@/` is its own `src/`.
+import { EN_NAVEGADOR } from './lib/navegador';
 
 /** The device in her hands, for what it keeps until there is signal. */
 const AQUI = EN_NAVEGADOR ? 'esta computadora' : 'este teléfono';
