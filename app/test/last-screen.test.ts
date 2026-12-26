@@ -98,6 +98,15 @@ describe('what the app reopens on', () => {
     expect(restoreTarget({ ...SIGNED_IN, stored: '/desperdicio' })).toBe('/desperdicio');
   });
 
+  it('on a computer the address wins, and only the front page reopens the last screen', () => {
+    const page = { ...SIGNED_IN, enNavegador: true };
+    expect(restoreTarget({ ...page, stored: '/vender', at: '/comprar' })).toBeNull();
+    expect(restoreTarget({ ...page, stored: '/vender', at: '/productos' })).toBeNull();
+    expect(restoreTarget({ ...page, stored: '/vender', at: '/' })).toBe('/vender');
+    // The phone's rule is untouched by it.
+    expect(restoreTarget({ ...SIGNED_IN, stored: '/vender', at: '/comprar' })).toBe('/vender');
+  });
+
   // ⚠️ THE SAME `ready` RULE AS THE GUARD, AND THE SAME BUG IF IT GOES. The
   // session is read out of SQLite asynchronously, so on the first frames of
   // every launch `hasSession: false` only means nobody has asked yet.

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pestanaDe, type Pestana } from '@/navigation/pestanas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
 import { Trazo } from '@/ui/Mostrador';
 import { Cuenta } from '@/ui/Segmento';
 
@@ -31,6 +32,8 @@ export type Cuentas = Partial<Record<Pestana['ruta'], number>>;
 
 export function Pestanas({ state, navigation, cuentas = {} }: BottomTabBarProps & { cuentas?: Cuentas }) {
   const insets = useSafeAreaInsets();
+  // On a computer the menu stands at the left (`@/navigation/Marco`), and this would be a second one.
+  if (useAncha()) return null;
   return (
     <View
       accessibilityRole="tablist"

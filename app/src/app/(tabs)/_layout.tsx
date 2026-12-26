@@ -11,6 +11,7 @@ import { TABS } from '@/navigation/tabs';
 import { currentTabGuard } from '@/navigation/salida';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
 import { letraTitulo } from '@/theme/letra';
 import { OBJETOS } from '@/theme/mostrador';
 
@@ -35,6 +36,8 @@ import { OBJETOS } from '@/theme/mostrador';
 export default function TabsLayout() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
+  // On a computer the menu stands at the left (`@/navigation/Marco`), and the bar would be a second one.
+  const ancha = useAncha();
 
   return (
     <Tabs
@@ -51,6 +54,7 @@ export default function TabsLayout() {
         // ⚠️ `11.6`: THE BAR IS A SHEET ON THE COUNTER — white, with a `linea` top edge
         // (the design system's *Inicio*), stated rather than left to the theme.
         tabBarStyle: {
+          display: ancha ? 'none' : 'flex',
           height: scale.tabBarHeight + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: scale.rowGap / 2,

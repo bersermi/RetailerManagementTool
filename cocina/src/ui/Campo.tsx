@@ -23,6 +23,7 @@ export function Campo({
   grows = false,
   mostrable = false,
   accion = null,
+  alto = SIZE.tapTarget,
   ...input
 }: TextInputProps & {
   label: string;
@@ -30,6 +31,8 @@ export function Campo({
   grows?: boolean;
   mostrable?: boolean;
   accion?: { readonly etiqueta: string; readonly onPress: () => void } | null;
+  /** Card 75: how tall the box starts — a box for a whole menu; it still grows with what she writes. */
+  alto?: number;
 }) {
   const [visible, setVisible] = useState(false);
   const secret = input.secureTextEntry === true && !(mostrable && visible);
@@ -55,7 +58,7 @@ export function Campo({
           secureTextEntry={secret}
           style={{
             fontSize: SIZE.bodySize,
-            minHeight: SIZE.tapTarget,
+            minHeight: alto,
             borderWidth: 1,
             borderColor: PALETTE.linea,
             borderRadius: ESQUINA.campo,

@@ -70,6 +70,14 @@ export const TECLAS: readonly Tecla[] = ['1', '2', '3', '4', '5', '6', '7', '8',
 /** Comprar's twelve: the point where Vender's pad clears (call 5). */
 export const TECLAS_PUNTO: readonly Tecla[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'punto', '0', 'borrar'];
 
+/** The pad's key a computer's keyboard means, by the browser's name for it, or `null`. */
+export function teclaDe(key: string): Tecla | null {
+  if (/^[0-9]$/.test(key)) return key as Tecla;
+  if (key === 'Backspace') return 'borrar';
+  if (key === 'Delete') return 'limpiar';
+  return key === '.' || key === ',' ? 'punto' : null;
+}
+
 export function tecladoDe(shownUnit: string): Teclado {
   return CON_DECIMALES.has(shownUnit) ? 'balanza' : 'cuenta';
 }

@@ -35,10 +35,11 @@ import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { sellGate } from '@/cart/gate';
 import { porOrden } from '@/cart/orden';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { columnasDe, conMenos, pasilloAlEscribir, toqueDe, toqueLargoDe, vitrinaDe, type Toque } from '@/cart/vitrina';
+import { conMenos, pasilloAlEscribir, toqueDe, toqueLargoDe, vitrinaDe, type Toque } from '@/cart/vitrina';
 import { useCart, useCartStore, useCorrects, useTyped } from '@/cart/store';
 import { formatMXN } from '@/format/mxn';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { usePilotVisit } from '@/pilot/usePilotVisit';
 import { correctingLine } from '@/api/corrections';
@@ -59,6 +60,7 @@ import { FIRST_SALE_KEY, firstTime } from '@/offline/ensenar';
 import { deviceStore } from '@/lib/store';
 import { comportamientoTeclado } from '@/lib/teclado';
 import { useDesfaseTeclado } from '@/lib/useDesfaseTeclado';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { HojaCarrito } from '@/ui/HojaCarrito';
 import { PrecioRapido } from '@/ui/PrecioRapido';
 import { Separador } from '@/ui/Separador';
@@ -68,6 +70,7 @@ import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
+import { useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
 
@@ -283,7 +286,9 @@ export default function Vender() {
   // after one (call 8) — see `commit`.
   const [aisle, setAisle] = useState<string | null>(null);
   const shown = vitrinaDe(ordered, typed, aisle);
-  const columns = columnasDe(mode);
+  const columns = useColumnas(mode);
+  // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
+  const lugar = useLugarDelCarrito();
   const grid = useRef<FlatList<CatalogEntry | null>>(null);
   const strip = useRef<ScrollView>(null);
   // ⚠️ CALL 13: SEARCHING AND BROWSING NEVER MIX. A letter typed puts the aisles
@@ -386,7 +391,8 @@ export default function Vender() {
   const [refused, setRefused] = useState<string | null>(null);
   const forgetRefused = useCallback(() => setRefused(null), []);
 
-  const [cartOpen, setCartOpen] = useState(false);
+  const [opened, setCartOpen] = useState(false);
+  const cartOpen = opened && lugar === null;
   // ⚠️ `14.1`: ANDROID'S BACK REACHES THE CARRITO'S `Modal`, NOT THE SHEET DRAWN
   // INSIDE IT — so with the pad or the price sheet up over the Carrito, back closed
   // the Carrito and left the pad standing over the list (seen on the emulator,
@@ -516,8 +522,9 @@ export default function Vender() {
     tomar();
     // ⚠️ `8g`, 2026-10-20: THE FIRST SALE ON THIS PHONE CARRIES ONE LINE — Wera
     // works without internet — and no other sale ever does (`@/offline/ensenar`).
-    setSoldNote(firstTime(deviceStore(), FIRST_SALE_KEY) ? ES.offline.firstSale : null);
-    setSold(true);
+    // The line is the phone's: a page on a computer does not sell without internet.
+    setSoldNote(!EN_NAVEGADOR && firstTime(deviceStore(), FIRST_SALE_KEY) ? ES.offline.firstSale : null);
+    alGuardar(done.write.id, () => setSold(true));
   }, [basketful, clear, pilot, tomar]);
 
   return (
@@ -530,7 +537,7 @@ export default function Vender() {
       // the notch, and this screen then pushed itself down by the inset again.
       // ⚠️ `productos.tsx` never had it, which is why only this screen had the
       // gap — and is the measurement that found it.
-      style={{ flex: 1, backgroundColor: PALETTE.fondo }}
+      style={[{ flex: 1, backgroundColor: PALETTE.fondo }, lugar]}
       // See this file's header: `padding` on iOS, nothing on Android, where the
       // system has already resized the window.
       behavior={comportamientoTeclado(Platform.OS, Platform.Version)}
@@ -567,13 +574,15 @@ export default function Vender() {
       {refused !== null ? <Nota name={refused} onDone={forgetRefused} /> : null}
       </View>
 
-      <Barra
-        basket={basket}
-        onOpen={openCart}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        canSell={basketful !== null && canCommit(basketful)}
-      />
+      {lugar !== null ? null : (
+        <Barra
+          basket={basket}
+          onOpen={openCart}
+          onCommit={commit}
+          onEmpty={() => setAsking(true)}
+          canSell={basketful !== null && canCommit(basketful)}
+        />
+      )}
 
       {/* ⚠️ OVER THE SCREEN ONLY WHILE THE CARRITO IS CLOSED; with it open the
           sheet is drawn inside the Carrito's own `Modal` (`hoja` below), the

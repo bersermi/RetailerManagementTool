@@ -31,6 +31,26 @@ export const ES = {
     elder: 'Letra grande',
   },
 
+  /** What the same screens say when the app is a page on a computer (`@/lib/navegador`). */
+  computadora: {
+    densityHint: 'Elige el tamaño que se lea mejor en esta computadora.',
+    salirValue: 'En esta computadora',
+    /** A tab with no internet stops (the owner's ruling of 2026-12-25), and says what became of her work. */
+    sinInternet: {
+      titulo: 'Sin internet',
+      texto: 'Aquí no se registra nada hasta que vuelva. Lo que estabas haciendo sigue como lo dejaste, y todo continúa solo.',
+    },
+    /** The installed one could not write to this computer's disk: no room, or a browser that erases on closing. */
+    noGuarda: {
+      titulo: 'Esta computadora no está guardando',
+      texto: 'No hay espacio o el navegador no lo permite. Usa tu teléfono mientras lo revisas, para no perder nada.',
+    },
+    porEnviar: (n: number) => (n === 1 ? 'Falta enviar 1 registro. No cierres esta ventana.' : `Faltan por enviar ${n} registros. No cierres esta ventana.`),
+    reintentar: 'Intentar de nuevo',
+    instalar: 'Instalar en esta computadora',
+    sinEnviar: 'Todavía están en esta computadora. Se envían solas cuando vuelve la señal.',
+  },
+
   /**
    * The way in (C1.4), and everything it can say when it goes wrong.
    *
@@ -425,7 +445,7 @@ export const ES = {
       hola: { title: 'Tu tienda, en tu mano', line: 'En un minuto te enseñamos lo que Wera Tienda hace por ti.' },
       vender: {
         title: '¡Registra tus ventas, aunque se vaya la señal!',
-        line: 'Toca + en cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
+        line: 'Toca cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
       },
       comprar: {
         title: 'Conoce tus costos y que no te coman',
@@ -445,7 +465,7 @@ export const ES = {
         line: 'A qué hora vendes más, tu mejor día, y cada lunes tu semana en cuatro tarjetas.',
       },
       listo: { title: 'Listo. Haz tu primera venta', line: 'Lo vuelves a ver cuando quieras en Ajustes.' },
-      venderEmpleado: { title: 'Vende en segundos', line: 'Toca + en cada producto y desliza Cobrar.' },
+      venderEmpleado: { title: 'Vende en segundos', line: 'Toca cada producto y, cuando termines, desliza Cobrar.' },
       /** ⚠️ `5R-o`, the owner's yes of 2026-11-18: Comprar became hers on 2026-11-17. */
       comprarEmpleado: {
         title: 'Cuando llega el proveedor',

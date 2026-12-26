@@ -962,6 +962,16 @@ sleeps between customers, that is the queue failing precisely when §2.6 needs i
 decisive rather than theoretical — on an Android-only pilot the argument would not
 have held, and a PWA would have been the cheaper answer (§7).
 
+⚠️ **AMENDED 2026-12-26 (`16.3`, on the decision maker's rulings of 2026-12-25): the two business apps are
+ALSO pages on a computer, and the phone stays native.** The paragraph above still decides the phone. On a computer:
+a tab stops when there is no internet, because a queue that only sends while its tab is open must not promise more;
+the same app installed by the browser keeps what was done and sends it when the internet returns. Its queue is
+IndexedDB with `strict` durability (`src/lib/gaveta.ts`): measured 2026-12-25, a browser killed after a write lost
+`localStorage` 8 times of 8 and IndexedDB none of 20. *Registrada* is said once the disk has it, and in a tab once the
+database has. The files that open it with no internet are kept by a service worker built with the export
+(`scripts/web/sw.js`); it never keeps an answer of the database. Wera Cocina's queue is one text, so one window holds it.
+The database, its walls and its functions are the phones' own: nothing was added for the computer.
+
 **A migration keeps every build in the field working** — ruled 2026-10-27 (plan `10.1`), as
 one database begins to serve three apps. A phone can run one build for a long time: a store
 install runs the bundle it shipped with until it has fetched an update with signal and been
@@ -2775,6 +2785,7 @@ match the independent tally within 5%, with no intervention.
   has no Background Sync API, and a queue that can only flush while the tab is
   foregrounded fails on a device that sleeps between customers. Worth recording that
   on an Android-only pilot this decision would have gone the other way.
+  ⚠️ **On a computer it was taken, 2026-12-25** — beside the native app, never instead of it (§2.2).
 - **Surfacing sync failures to the merchant.** Rejected (§2.8). It also turns out to
   be the choice that makes `replay_failed_write` possible at all — merchant-side
   resolution could only ever have re-keyed the sale by hand, losing its original id

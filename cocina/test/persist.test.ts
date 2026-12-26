@@ -201,7 +201,9 @@ describe('forgotten on Cerrar sesión, and only there', () => {
   });
 
   it('hydrated before the first frame, from the synchronous store', () => {
-    expect(code('api/QueryProvider.tsx')).toMatch(/const guardado = restaurar<DehydratedState>\(deviceStore\(\)\);\s*if \(guardado !== null\) hydrate\(client, guardado\);/);
+    expect(code('api/QueryProvider.tsx')).toMatch(/const guardado = restaurar<DehydratedState>\(almacenDeLecturas\(\)\);\s*if \(guardado !== null\) hydrate\(client, guardado\);/);
+    // A phone's is its own store; a computer's tab keeps none (the ruling of 2026-12-25).
+    expect(code('lib/lecturas.ts')).toMatch(/deviceStore as almacenDeLecturas/);
     expect(code('api/QueryProvider.tsx')).toMatch(/const \[client\] = useState\(buildClient\);/);
   });
 });

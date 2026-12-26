@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,6 +79,7 @@ import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
 import { Vacio } from '@/ui/Vacio';
 import { ESQUINA } from '@/theme/density';
+import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
 // NÚMEROS — WHAT AM I SELLING, AND WHAT DID IT BRING IN. Plan task `7a`, the
@@ -594,7 +594,7 @@ function Descubre({ children }: { children: React.ReactNode }) {
 /** A discovery's width: the screen less its margins and a peek of the next card. */
 function useCardWidth(): number {
   const { scale } = useDensity();
-  const { width } = useWindowDimensions();
+  const width = useAnchoDeColumna();
   return width - scale.space * 4;
 }
 

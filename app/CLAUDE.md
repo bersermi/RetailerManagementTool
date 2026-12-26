@@ -109,3 +109,12 @@ Each was measured against a real PostgREST or device.
   The nonce's HASH goes to Apple and the RAW string to Supabase; the other way round typechecks
   and refuses every sign-in. `app/test/apple.test.ts` reads the provider as text for that.
   Apple sends the name on the first sign-in only, and never in the token.
+- **The app is also a page on a computer** (plan 16.2; no address serves it yet): `scripts/web/exportar.sh app|cocina`
+  builds it into `dist-web/`. What only a browser answers is a `X.web.ts` beside `X.ts`, never an `if` in a screen; the
+  wide window is one rule (`src/theme/ventana.ts`) and its menu is data (`src/navigation/menu.ts`: a new row goes last).
+  ⚠️ **Nothing of it goes in `app.json`, `app.config.*`, `package.json`'s scripts or `app/.gitignore`**: each moves both
+  runtimes (measured 2026-12-26), and then no update reaches a phone.
+  With no internet a tab stops (`offline/Detenida`) and the installed one keeps and sends (`lib/outboxDb.web`, ADR-035 §2.2);
+  what makes it installable is `scripts/web/instalable.cjs` and `sw.js`, run by the export.
+  **`node docs/checks/computadora.mjs app|cocina` opens every screen in a browser** (its header says with which build): run it after
+  touching a screen both use. `scripts/web/publicar.sh` publishes, and only after the steps of `docs/HANDBOOK.md`'s *Opening Wera on a computer*.

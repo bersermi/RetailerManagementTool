@@ -183,7 +183,7 @@ describe('each screen hands on to the next', () => {
     expect(que).toMatch(/const despues = \(\) => router\.replace\('\/ya-estas'\);/);
     expect(que).toMatch(/label=\{ES\.queMas\.despues\} onPress=\{despues\}/);
     expect(que).toMatch(/if \(nada\) router\.replace\('\/ya-estas'\);/);
-    expect(que).toMatch(/BackHandler\.addEventListener\('hardwareBackPress', \(\) => \{\s*router\.replace\('\/'\);\s*return true;/);
+    expect(que).toMatch(/alVolver\(\(\) => \{\s*router\.replace\('\/'\);\s*return true;/);
     // Nothing pre-checked: the set starts empty.
     expect(que).toMatch(/useState<ReadonlySet<Elegible>>\(new Set\(\)\)/);
   });

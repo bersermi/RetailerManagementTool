@@ -3,7 +3,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
-  BackHandler,
   Easing,
   FlatList,
   Image,
@@ -84,7 +83,7 @@ import { qtySent, reviewOf, stepOf, type Review, type ReviewRow } from '@/cart/c
 import { porOrden } from '@/cart/orden';
 import { qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { columnasDe, conMenos, pasilloAlEscribir, toqueDeTirar, vitrinaDe, type Toque } from '@/cart/vitrina';
+import { conMenos, pasilloAlEscribir, toqueDeTirar, vitrinaDe, type Toque } from '@/cart/vitrina';
 import { takePhoto } from '@/capture/photo';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { useCart, useCartStore, useCorrects, useExpiries, useReason, useWasteDay } from '@/cart/store';
@@ -97,6 +96,7 @@ import {
   weekdayInitials,
 } from '@/format/date';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { comportamientoTeclado } from '@/lib/teclado';
@@ -114,6 +114,7 @@ import {
 import { setTabGuard } from '@/navigation/salida';
 import { comproFace, sendButton, type ComproFace } from '@/offline/teLoCompro';
 import { useOnline } from '@/offline/useOnline';
+import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { letraNumero, letraTitulo } from '@/theme/letra';
@@ -140,6 +141,7 @@ import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Rotulo } from '@/ui/Rotulo';
 import { ESQUINA } from '@/theme/density';
+import { useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
 
@@ -378,7 +380,7 @@ export default function Desperdicio() {
   useFocusEffect(
     useCallback(() => {
       setTabGuard({ onLeave: leaveRequest });
-      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      const back = alVolver(() => {
         // ⚠️ `5R-p`: Android's back from Tirar is a step back to *Próximamente*'s
         // doors while nothing is counted; with lines it does what Vender's does.
         if (shown === 'tirar' && mermaVuelveAPuertas(puertas, lineasEnMerma())) {
@@ -721,7 +723,9 @@ function Tirar() {
   );
   const [aisle, setAisle] = useState<string | null>(null);
   const shown = vitrinaDe(ordered, typed, aisle);
-  const columns = columnasDe(mode);
+  const columns = useColumnas(mode);
+  // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
+  const lugar = useLugarDelCarrito();
   const grid = useRef<FlatList<CatalogEntry | null>>(null);
   const strip = useRef<ScrollView>(null);
   // ⚠️ CALL 13: SEARCHING AND BROWSING NEVER MIX — Vender's rule, word for word.
@@ -772,7 +776,8 @@ function Tirar() {
   const openPad = useCallback((entry: CatalogEntry) => setPesando(entry), []);
   const closePad = useCallback(() => setPesando(null), []);
 
-  const [cartOpen, setCartOpen] = useState(false);
+  const [opened, setCartOpen] = useState(false);
+  const cartOpen = opened && lugar === null;
   // ⚠️ `14.1`'s lesson: ANDROID'S BACK REACHES THE CARRITO'S `Modal`, NOT THE
   // SHEET DRAWN INSIDE IT — with the pad up over the Carrito, back closes the pad.
   const closeCart = useCallback(() => {
@@ -868,13 +873,13 @@ function Tirar() {
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
-    setRecorded(true);
+    alGuardar(done.write.id, () => setRecorded(true));
   }, [basketful, clear, openReason, setWasteDay, pilot, day, tomar]);
 
   const canRecord = basketful !== null && canCommit(basketful);
 
   return (
-    <View style={{ flex: 1 }} onTouchStart={pilot.onTouchStart}>
+    <View style={[{ flex: 1 }, lugar]} onTouchStart={pilot.onTouchStart}>
       {corrects === null ? null : (
         <View style={{ paddingHorizontal: scale.space, paddingTop: scale.rowGap }}>
           <Corrigiendo line={correctingLine('waste', corrects)} onCancel={() => setAsking(true)} />
@@ -893,15 +898,17 @@ function Tirar() {
         )}
       />
 
-      <Barra
-        lines={cart.length}
-        day={day}
-        reason={reason}
-        onOpen={openCart}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        canRecord={canRecord}
-      />
+      {lugar !== null ? null : (
+        <Barra
+          lines={cart.length}
+          day={day}
+          reason={reason}
+          onOpen={openCart}
+          onCommit={commit}
+          onEmpty={() => setAsking(true)}
+          canRecord={canRecord}
+        />
+      )}
 
       {/* ⚠️ OVER THE SCREEN ONLY WHILE THE CARRITO IS CLOSED; with it open the pad
           is drawn inside the Carrito's own `Modal` (`hoja`) — Vender's arrangement. */}
@@ -995,6 +1002,7 @@ function Motivos({
   onClose: () => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   return (
     <Modal visible={open} animationType="fade" transparent onRequestClose={onClose}>
       <View style={{ flex: 1 }}>
@@ -1005,6 +1013,7 @@ function Motivos({
           <View
             style={{
               width: '100%',
+              maxWidth: hoja?.maxWidth,
               maxHeight: '70%',
               borderRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,
@@ -2725,6 +2734,7 @@ function Calendario({
   onClose: () => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   const heads = weekdayInitials();
   // ⚠️ IT OPENS ON THE MONTH OF THE DAY CHOSEN, OR OF TODAY — measured on the
   // emulator: opened at the range's first month, *today* was two screens down.
@@ -2738,6 +2748,7 @@ function Calendario({
           <View
             style={{
               width: '100%',
+              maxWidth: hoja?.maxWidth,
               maxHeight: '80%',
               borderRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,

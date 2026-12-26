@@ -27,20 +27,26 @@ import {
   type EstadoDeCola,
   type Nuevo,
 } from '@/api/cola';
+import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
-import { deviceStore } from '@/lib/store';
 
 let estado: EstadoDeCola | null = null;
 const lectores = new Set<() => void>();
 
 /** The queue as the phone holds it — read from the store once, then kept in step with every write. */
 function actual(): EstadoDeCola {
-  if (estado === null) estado = leerCola(deviceStore());
+  if (estado === null) estado = leerCola(almacenDeCola());
   return estado;
 }
 
 function escribir(siguiente: EstadoDeCola): void {
-  estado = escribirCola(deviceStore(), siguiente, new Date());
+  estado = escribirCola(almacenDeCola(), siguiente, new Date());
+  for (const lector of lectores) lector();
+}
+
+/** Read from where it is kept again: a computer reads it after the app has started (`@/lib/almacenDeCola.web`). */
+export function releerCola(): void {
+  estado = null;
   for (const lector of lectores) lector();
 }
 

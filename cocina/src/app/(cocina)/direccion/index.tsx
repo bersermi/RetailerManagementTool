@@ -6,6 +6,7 @@ import { checkAddress, type GooglePoint } from '@/api/place';
 import { useSuDireccion } from '@/lib/borrador';
 import { husoDelTelefono } from '@/lib/huso';
 import { ES } from '@/strings';
+import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
 import { PantallaDireccion } from '@/ui/PantallaDireccion';
 
 // ============================================================================
@@ -35,11 +36,11 @@ export default function CambiarDireccion() {
     if (issue !== null) return ES.address.issues[issue];
     const lista = escrituras(here, valor, google, husoDelTelefono());
     if (lista.length === 0) {
-      router.back();
+      volverAMiCocina();
       return null;
     }
     const problem = await save(lista);
-    if (problem === null) router.back();
+    if (problem === null) volverAMiCocina();
     return problem;
   }
 
@@ -56,7 +57,7 @@ export default function CambiarDireccion() {
       accion={ES.direccion.guardar}
       busy={busy}
       onAjustar={() => router.push('/direccion/punto')}
-      onVolver={() => router.back()}
+      onVolver={() => volverAMiCocina()}
       onGuardar={guardar}
     />
   );
