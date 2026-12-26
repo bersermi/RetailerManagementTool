@@ -15,12 +15,13 @@ set -uo pipefail
 CHECK="docs/checks/10.5-i-a-kitchen-photos-contract.sh"
 [[ -r "$CHECK" ]] || { echo "FAIL: run this from the repository root"; exit 1; }
 
+. docs/checks/lib/local-db.sh || exit 1
 DB_URL="$(supabase status -o env 2>/dev/null | sed -n 's/^DB_URL="\(.*\)"$/\1/p')"
 ask() { # sql -> its output, as the database's owner
   if command -v psql > /dev/null; then
     psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "$1" 2>&1
   else
-    docker exec -i "$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')" \
+    docker exec -i "$DB_CONTAINER" \
       psql -U postgres -At -v ON_ERROR_STOP=1 -c "$1" 2>&1 | tr -d '\r'
   fi
 }

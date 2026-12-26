@@ -56,13 +56,7 @@ SOURCE="app/src/api/members.ts"
 # which is exactly the coincidence that makes a wrong derivation look correct
 # until somebody clones the repo under another name. The owner's Mac has no
 # `psql` of its own, so `docker exec` is the only way in.
-DB_CONTAINER="supabase_db_$(sed -n 's/^project_id[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' supabase/config.toml | head -1)"
-# And a fallback for the one case that beats a correct derivation: a stack
-# started under a different id. One running Postgres is unambiguous.
-if ! docker exec "$DB_CONTAINER" true 2>/dev/null; then
-  FOUND="$(docker ps --filter 'name=supabase_db_' --format '{{.Names}}' | head -1)"
-  [[ -n "$FOUND" ]] && DB_CONTAINER="$FOUND"
-fi
+. docs/checks/lib/local-db.sh || exit 1
 
 # The policy as `0002:563` declares it. ⚠️ QUOTED FROM THE MIGRATION, and the
 # restore below re-creates exactly this — not "something equivalent".

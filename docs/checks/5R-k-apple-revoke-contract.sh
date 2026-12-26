@@ -162,6 +162,7 @@ if [[ "$COCINA_CODE_KEY" != "$BODY_KEY" ]]; then
 fi
 ok "read from Wera: $NAME({$BODY_KEY}), for $WERA_ID; from Cocina: {$COCINA_KEYS}, $CLIENT_KEY $COCINA_ID; from Itacate: {$ITACATE_KEYS}, $CLIENT_KEY $ITACATE_ID; from the function: build $BUILD"
 
+. docs/checks/lib/local-db.sh || exit 1
 STATUS="$(supabase status -o env 2>/dev/null)"
 API_URL="$(sed -n 's/^API_URL="\(.*\)"$/\1/p' <<< "$STATUS")"
 KEY="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' <<< "$STATUS")"
@@ -179,8 +180,8 @@ stop_serving() {
   [[ -n "$SERVE_PID" ]] && kill "$SERVE_PID" 2>/dev/null
   SERVE_PID=""
   # The CLI leaves its runtime container up when it is killed, and the next
-  # serve would otherwise answer with the old environment.
-  docker ps -q --filter 'name=supabase_edge_runtime' 2>/dev/null | xargs docker rm -f >/dev/null 2>&1
+  # serve would otherwise answer with the old environment. This project's only.
+  docker rm -f "supabase_edge_runtime_${DB_CONTAINER#supabase_db_}" >/dev/null 2>&1
 }
 cleanup() {
   stop_serving

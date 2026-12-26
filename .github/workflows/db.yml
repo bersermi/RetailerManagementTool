@@ -581,6 +581,7 @@ on:
       - "docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh"
       # ⚠️ AND THE PRODUCT PHOTOS, as of plan task `8o` (`0063`) — the two buckets,
       # the shop's own column and Wera's computed one, against the app's own names.
+      - "docs/checks/lib/local-db.sh"
       - "docs/checks/8o-photos-contract.sh"
       - "docs/checks/8o-photos-contract-falsify.sh"
       - "docs/checks/10.5-i-a-kitchen-photos-contract.sh"

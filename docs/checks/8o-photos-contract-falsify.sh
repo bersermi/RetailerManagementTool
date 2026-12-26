@@ -16,7 +16,7 @@ CATALOG="app/src/api/catalog.ts"
 [[ -r "$CHECK" && -r "$PHOTOS" && -r "$CATALOG" ]] || { echo "FAIL: run this from the repository root"; exit 1; }
 SCRATCH="$(mktemp -d)"
 
-DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')"
+. docs/checks/lib/local-db.sh || exit 1
 ask() { docker exec -i "$DB_CONTAINER" psql -U postgres -At -v ON_ERROR_STOP=1 -c "$1" 2>&1 | tr -d '\r'; }
 
 policy() { # name -> "using" text of that storage policy

@@ -51,11 +51,7 @@ CONTRACT="app/src/api/catalogEdit.ts"
 # ⚠️ THE CONTAINER NAME COMES FROM `supabase/config.toml`, NOT FROM THE DIRECTORY.
 # There is no `psql` on the owner's Mac, so `docker exec` is the only way in
 # ([[no-psql-on-this-machine]]).
-DB_CONTAINER="supabase_db_$(sed -n 's/^project_id[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' supabase/config.toml | head -1)"
-if ! docker exec "$DB_CONTAINER" true 2>/dev/null; then
-  FOUND="$(docker ps --filter 'name=supabase_db_' --format '{{.Names}}' | head -1)"
-  [[ -n "$FOUND" ]] && DB_CONTAINER="$FOUND"
-fi
+. docs/checks/lib/local-db.sh || exit 1
 ask() { docker exec -i "$DB_CONTAINER" psql -U postgres -At -c "$1" 2>/dev/null | tr -d '\r'; }
 
 # ⚠️⚠️ THE POLICY BODY AND THE FUNCTION BODY ARE READ OUT OF THE APPLIED CATALOG AND

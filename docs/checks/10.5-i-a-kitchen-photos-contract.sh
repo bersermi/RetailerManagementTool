@@ -107,6 +107,7 @@ ok()   { echo "  ok    $*"; }
 fail() { echo "FAIL: $*"; fails=$((fails+1)); }
 echo "  read from Wera Cocina: the bucket $BUCKET, files $LARGE and $SMALL; $PAGE_TABLE?select=$PAGE_COLUMNS by $PAGE_OWNER, the cover as $COVER_COLUMN; a dish's photo as $DISH_COLUMN"
 
+. docs/checks/lib/local-db.sh || exit 1
 STATUS="$(supabase status -o env 2>/dev/null)"
 API_URL="$(sed -n 's/^API_URL="\(.*\)"$/\1/p' <<< "$STATUS")"
 KEY="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' <<< "$STATUS")"
@@ -124,7 +125,7 @@ ask_db() { # sql -> its one value, as the database's owner
   if command -v psql > /dev/null; then
     psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "$1"
   else
-    docker exec -i "$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')" \
+    docker exec -i "$DB_CONTAINER" \
       psql -U postgres -At -v ON_ERROR_STOP=1 -c "$1"
   fi
 }

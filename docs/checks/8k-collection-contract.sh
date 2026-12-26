@@ -70,6 +70,7 @@ for name in REACHES REQUEST CANCEL ADDRESS_COLUMNS SET_ADDRESS SET_ADDRESS_ARGS 
 done
 ok "read from the app: $REQUEST($REQUEST_ARGS), $CANCEL($CANCEL_ARGS), $REACHES($REACHES_ARGS)"
 
+. docs/checks/lib/local-db.sh || exit 1
 STATUS="$(supabase status -o env 2>/dev/null)"
 API_URL="$(sed -n 's/^API_URL="\(.*\)"$/\1/p' <<< "$STATUS")"
 KEY="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' <<< "$STATUS")"
@@ -233,7 +234,7 @@ as_owner_of_db() { # sql -> runs it as the database owner, the way the owner use
   if command -v psql > /dev/null; then
     psql "$DB_URL" -q -c "$1" > /dev/null
   else
-    docker exec -i "$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')" \
+    docker exec -i "$DB_CONTAINER" \
       psql -U postgres -q -c "$1" > /dev/null
   fi
 }
