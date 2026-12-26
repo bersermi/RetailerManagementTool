@@ -167,7 +167,7 @@ export default function NuevaPromocion() {
   const temporada = b.tipo === 'temporada' ? temporadaDe(hoy) : null;
   const previa = bandaDe({ tipo: b.tipo, dias: b.dias, hasta, loQue: b.loQue, mas: b.mas });
   const tipos = tiposDe(row.card_open);
-  const propuesta = promocionPropuesta(row.card_open);
+  const propuesta = promocionPropuesta(row.card_open, kitchen.giroPrincipal);
   const section = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
   const nota = { fontSize: SIZE.smallSize - 0.6, lineHeight: 18, color: PALETTE.tintaApagada } as const;
 
@@ -230,7 +230,7 @@ export default function NuevaPromocion() {
       >
         <Text style={{ fontSize: SIZE.smallSize + 1, lineHeight: 20, color: PALETTE.tintaApagada }}>{ES.nuevaPromocion.subtitulo}</Text>
 
-        {row.promotions.length === 0 && promocionIntacta(b) && (
+        {propuesta !== null && row.promotions.length === 0 && promocionIntacta(b) && (
           <Propuesta
             texto={ES.propuesta.promocion(ES.promociones.tipos[propuesta.tipo], propuesta.loQue)}
             onUsar={() => cambiar(propuesta)}

@@ -37,7 +37,8 @@ describe('the first promotion it proposes', () => {
   const hoy = '2026-12-26';
 
   it.each([true, false])('can be published as it is, with her card open: %s', (abierta) => {
-    const b = promocionPropuesta(abierta);
+    const b = promocionPropuesta(abierta, 'giro-fonda');
+    if (b === null) throw new Error('no proposal');
     const row = { card_open: abierta, promotions: [] } as unknown as PromotionsRow;
     expect(revisar(b, hoy, row, 'Fonda Lupita', null)).toBeNull();
     expect(b.loQue.length).toBeLessThanOrEqual(LO_QUE_MAX);
@@ -46,8 +47,15 @@ describe('the first promotion it proposes', () => {
   });
 
   it('is for her card’s holders only while her card is open', () => {
-    expect(promocionPropuesta(true).tipo).toBe('clientes');
-    expect(promocionPropuesta(false).tipo).toBe('dia');
+    expect(promocionPropuesta(true, null)?.tipo).toBe('clientes');
+    expect(promocionPropuesta(false, null)?.tipo).toBe('dia');
+  });
+
+  it('is none where the food is not her trade’s', () => {
+    expect(promocionPropuesta(true, 'giro-panaderia')).toBeNull();
+    expect(promocionPropuesta(false, 'giro-cafeteria')).toBeNull();
+    expect(promocionPropuesta(false, 'giro-taqueria')).toBeNull();
+    expect(promocionPropuesta(true, 'giro-taqueria')?.tipo).toBe('clientes');
   });
 
   it('is offered over the empty form only', () => {
@@ -59,7 +67,7 @@ describe('the first promotion it proposes', () => {
 describe('the screens', () => {
   it('draw it only the first time, over a form nobody has touched', () => {
     expect(src('app/(cocina)/preparar-tarjeta.tsx')).toMatch(/\{primera && tarjetaIntacta\(borrador\) && \(\s*<Propuesta/);
-    expect(src('app/(cocina)/nueva-promocion.tsx')).toMatch(/\{row\.promotions\.length === 0 && promocionIntacta\(b\) && \(\s*<Propuesta/);
+    expect(src('app/(cocina)/nueva-promocion.tsx')).toMatch(/\{propuesta !== null && row\.promotions\.length === 0 && promocionIntacta\(b\) && \(\s*<Propuesta/);
   });
 
   it('and still open empty', () => {
