@@ -2172,6 +2172,7 @@ export const VECINOS = {
      * kitchen's name already typed. Drawn only where the screen hands the page a link (never in Wera Cocina's
      * preview, and not on a build without the support number).
      */
+    masCerca: 'Ver más ofertas cerca',
     reportar: 'Reportar esta cocina',
     reportarAyuda: 'Reportar esta cocina, por WhatsApp',
     reportarMensaje: (cocina: string) => `Hola, quiero reportar la cocina «${cocina}» en Wera.`,

@@ -183,6 +183,14 @@ export const ES = {
     codigo: 'Mostrar mi código',
   },
 
+  /** `10.9p-iv`: on *Cerca*, on an iPhone, for who just started — its store passes no kitchen on. */
+  pista: {
+    titulo: '¿Estás en una cocina?',
+    detalle: 'Escanea su cartel y te llevamos a su tarjeta.',
+    escanear: 'Escanear el cartel',
+    quitar: 'Quitar',
+  },
+
   /**
    * ⚠️ `10.5-iv-a-i`: THE KITCHENS CLOSE TO HER, AS A LIST — the screen she lands
    * on, which replaced the skeleton's map. Proposal B's list (the owner's ruling of
@@ -350,6 +358,8 @@ export const ES = {
     /** What a screen reader says for the two links, which open Google Maps. */
     comoLlegarAyuda: 'Cómo llegar, en Google Maps',
     verEnMapsAyuda: 'Ver en Google Maps',
+    /** `10.9p-iv`: to *Cerca*, for who came in by this kitchen's poster or link and has seen nothing else. */
+    masCerca: 'Ver más ofertas cerca',
     /**
      * His yes of 2026-12-02 (point 4 of the launch-words page; Apple 1.2 and Google's user-content policy ask for
      * a way to report what users post): at the foot of a kitchen's page, a chat with Wera on WhatsApp, the
@@ -1054,10 +1064,12 @@ export const ES = {
     cobrarTitulo: (premio: string) => `Cobrar ${premio}`,
     volver: 'Volver',
     boton: 'Escanear su código',
-    apunta: 'Apunta al código en el teléfono de la cocina',
+    apunta: 'Apunta al código en su teléfono o en su cartel',
     sinPermiso: 'Sin la cámara, escribe los seis números que ves bajo su código.',
     ajustes: 'Permitir la cámara en Ajustes',
     noEs: 'Ese no es el código de una cocina',
+    /** Claiming: the poster opens a kitchen and claims nothing. */
+    noEsParaCobrar: 'Para cobrar, escanea el código en el teléfono de la cocina',
     noAbre: 'La cámara no abrió. Escribe los seis números que ves bajo su código.',
     escribir: 'Escribir el número',
     numero: 'Los seis números bajo su código',

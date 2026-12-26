@@ -54,6 +54,7 @@ export function PaginaDeCocina({
   seguir = null,
   tarjeta = null,
   reportar = null,
+  masCerca,
 }: {
   cocina: Kitchen;
   /** Her trade's name, `kitchen_giros()`'s, or `null` while it is not known. */
@@ -84,6 +85,11 @@ export function PaginaDeCocina({
    * Cocina's *Ver como la ven*, a preview, and none on a build without the support number.
    */
   reportar?: string | null;
+  /**
+   * `10.9p-iv`: *Ver más ofertas cerca* at the page's foot — the route's to hand, for who came in by this kitchen's poster;
+   * none in Wera Cocina's *Ver como la ven*.
+   */
+  masCerca?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const [jalando, setJalando] = useState(false);
@@ -300,6 +306,14 @@ export function PaginaDeCocina({
               </View>
             ))}
           </View>
+        </View>
+      )}
+
+      {masCerca !== undefined && (
+        <View style={{ marginTop: SIZE.space * 2, paddingHorizontal: MARGEN }}>
+          <Pressable accessibilityRole="button" onPress={masCerca} hitSlop={SIZE.rowGap} style={{ alignSelf: 'flex-start' }}>
+            <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.accion }}>{ES.pagina.masCerca}</Text>
+          </Pressable>
         </View>
       )}
 

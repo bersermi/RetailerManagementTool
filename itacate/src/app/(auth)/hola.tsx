@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
+import { esperarTienda } from '@/lib/deLaTienda';
 import { releaseSplash } from '@/lib/splash';
 import { deviceStore, firstTime } from '@/lib/store';
 import { useSenal } from '@/lib/useSenal';
@@ -56,6 +57,8 @@ export default function Hola() {
     if (senal === false) return;
     setOcupado(true);
     try {
+      // `10.9p-iv`: the kitchen whose poster brought her, if the store is still answering.
+      await esperarTienda();
       const entrada = await empezar();
       if (entrada.kind === 'crear') router.push('/entrar');
       if (entrada.kind === 'problema') setProblema(entrada.mensaje);

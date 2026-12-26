@@ -19,6 +19,13 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   --re-verify mx.wera.vecino`), then `adb shell am start -a android.intent.action.VIEW -d '<the address>'`; on an iPhone, a
   tap on the address in Notes or WhatsApp (never typed into Safari, which stays on the site). `bash
   docs/checks/5R-d-ii-site-live.sh` reads what the domain, Apple's CDN and Google's API serve.
+- ⚠️ **From the poster to that kitchen with no app yet** (`10.9p-iv`, card wera-mx/pendientes#16). The site's page puts her id on Google
+  Play's link (`&referrer=k%3D<id>`), Play keeps it for the app it installs, and `@/lib/deLaTienda` reads it while nobody has ever been in
+  on this phone; the root's `Gate` opens that kitchen after *Empezar*, unless a link named one. `test/enlaces.test.ts` runs the site's own
+  script and reads its link back. ⚠️ `expo-application` was already in every build (the notifications bring it): declaring it moved no
+  runtime. ⚠️ **An iPhone passes nothing**: there *Cerca* asks *¿Estás en una cocina? Escanea su cartel* (`@/ui/PistaDelCartel`, when is
+  `@/lib/pista`'s). *Escanear* reads the poster on both and opens its kitchen; it stamps nothing, and never while a reward is being
+  claimed. ⚠️ Only an install from Play carries it: a build put on by hand reads Play's own words, or nothing.
 - ⚠️⚠️ **Her location never leaves the phone** (the owner's ruling of 2026-11-04, night, which replaced
   2026-11-01's 2 km square — this bullet said the square reaches the door until `10.5-iv-a-i`): the door
   takes no area and sends every kitchen a neighbour may see, and the distance and the order are worked
