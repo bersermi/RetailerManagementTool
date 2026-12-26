@@ -51,6 +51,28 @@ export const ES = {
     reintentar: 'Intentar de nuevo',
     instalar: 'Instalar en esta computadora',
     sinEnviar: 'Todavía están en esta computadora. Se envían solas cuando vuelve la señal.',
+    /** The counter's computer (`0114`): drawn, and approved by the owner on 2026-12-26. */
+    mostrador: {
+      nombre: 'Computadora del mostrador',
+      puerta: 'Es la computadora del mostrador',
+      tuya: 'Tu computadora',
+      tuyaTexto: 'Entra con tu cuenta, como en tu teléfono.',
+      conCorreo: 'Entrar con tu correo',
+      titulo: 'La computadora del mostrador',
+      texto: 'Para que venda quien atienda, sin la cuenta de nadie. Escribe este número en tu teléfono:',
+      antes: 'Para que venda quien atienda, sin la cuenta de nadie. Se abre con un número que escribes en tu teléfono.',
+      mostrar: 'Mostrar el número',
+      dura: 'Sirve 10 minutos y una sola vez.',
+      donde: 'En Wera Tienda: Ajustes, Tu equipo, Abrir una computadora.',
+      cerrada: 'Esta computadora está cerrada',
+      cerradaTexto: 'Para volver a vender aquí, escribe este número en tu teléfono:',
+      sinEnviar: (n: number) =>
+        n === 1
+          ? 'Hay 1 registro sin enviar. Sigue guardado aquí y se envía cuando la abras otra vez.'
+          : `Hay ${n} registros sin enviar. Siguen guardados aquí y se envían cuando la abras otra vez.`,
+      abrio: (name: string | null, hora: string) => (name === null ? `Abierta a las ${hora}` : `La abrió ${name} a las ${hora}`),
+      aNombre: 'Lo que se vende aquí queda a nombre de quien la abrió.',
+    },
   },
 
   /**
@@ -146,6 +168,8 @@ export const ES = {
        *  at the one that does. ⚠️ IT IS NEVER SHOWN FOR A CANCELLATION —
        *  closing the browser or backing out of Google's chooser produces no
        *  message at all, because the person already knows what they did. */
+      /** The counter's computer, while the project does not allow it. */
+      counterOff: 'Todavía no se puede abrir así. Entra con tu cuenta.',
       googleFailed: 'No se pudo entrar con Google. Intenta de nuevo, o entra con tu correo.',
       /** `5R-k`. Google's sentence with the other name, for the same reason.
        *  ⚠️ Never shown for a closed sheet. */
@@ -581,6 +605,7 @@ export const ES = {
     menu: {
       tienda: 'Tu tienda',
       equipo: 'Tu equipo',
+      computadora: 'Abrir una computadora',
       nombre: 'Tu nombre',
       letra: 'Tamaño de la letra',
       cuenta: 'Tu cuenta',
@@ -849,6 +874,7 @@ export const ES = {
      * says — which is the whole of why the day count is spelled as three cases
      * instead of one template.
      */
+    onDay: (day: string) => `el ${day}`,
     waiting: {
       today: 'Pidió hoy',
       yesterday: 'Pidió ayer',
@@ -919,6 +945,27 @@ export const ES = {
      * shopkeeper alone in her shop does not need to be told she is alone.
      */
     alone: 'Por ahora solo estás tú. Comparte el código para que entre alguien más.',
+    /** The shop's computers (`0114`), apart from the people. */
+    computadoras: {
+      section: 'Computadoras',
+      abrir: 'Abrir una computadora',
+      numero: 'Escribe el número que ves en ella',
+      podra: 'Podrá vender, comprar y registrar merma, como un empleado. No cambia precios ni ve los números de la tienda.',
+      boton: 'Abrir',
+      cerrar: 'Cerrar',
+      noValido: 'Ese número no abre ninguna. Revisa el que se ve ahora en la computadora.',
+      esperar: 'Van muchos números equivocados. Espera diez minutos.',
+      abrio: (name: string | null, dia: string, hora: string) =>
+        name === null ? `Abierta ${dia} a las ${hora}` : `La abrió ${name} ${dia} a las ${hora}`,
+      vendio: (dia: string, hora: string) => `Vendió por última vez ${dia} a las ${hora}`,
+      sinVentas: 'Todavía no vende',
+      pregunta: {
+        titulo: '¿Cerrar la computadora del mostrador?',
+        texto: 'Deja de vender en ese momento. Lo que ya se registró se queda en tu tienda.',
+        si: 'Cerrar computadora',
+        no: 'Dejarla abierta',
+      },
+    },
     /**
      * ⚠️⚠️ THE ONE FUNCTION IN THIS FILE, AND THE HEADER ABOVE SAYS THE FILE IS
      * FLAT LITERALS. The deviation is deliberate and it is the smaller of two:

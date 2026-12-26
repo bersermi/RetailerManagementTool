@@ -115,7 +115,8 @@ select public.chk('a number nobody shows opens nothing',
   and public._open(:luis, :'loc', 'hola') = '{"result": "no_valido"}'
   and public._open(:luis, :'loc', null) = '{"result": "no_valido"}');
 update servicio.counter set expires_at = now() where user_id = :pc;
-select public.chk('⚠️ after ten minutes the number is no longer good', public._open(:luis, :'loc', :'num') = '{"result": "no_valido"}');
+select public.chk('⚠️ after ten minutes the number is no longer good', public._open(:luis, :'loc', :'num') = '{"result": "no_valido"}'
+  and public._as(:pc, 'select public.my_counter()') = '{"state": "ninguna"}');
 select public._as(:pc, 'select public.ask_counter_number()') ->> 'number' as num \gset
 select public.chk('an Encargado opens it, typed with its space',
   public._open(:luis, :'loc', left(:'num', 3) || ' ' || right(:'num', 3)) = '{"result": "abierta"}');

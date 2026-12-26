@@ -21,11 +21,14 @@ export function Puertas({
   onAbrir,
   onInvitada,
   onEntrar = null,
+  onMostrador = null,
 }: {
   onAbrir: () => void;
   onInvitada: () => void;
   /** *¿Ya tienes cuenta? Entrar* — absent once she is signed in. */
   onEntrar?: (() => void) | null;
+  /** The counter's computer (`0114`): on a computer, and only on the welcome. */
+  onMostrador?: (() => void) | null;
 }) {
   const { scale } = useDensity();
 
@@ -84,6 +87,17 @@ export function Puertas({
           >
             {`${ES.hola.yaTengo} `}
             <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
+          </Text>
+        </Pressable>
+      )}
+      {onMostrador !== null && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onMostrador}
+          style={{ minHeight: scale.tapTarget, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.accion }}>
+            {ES.computadora.mostrador.puerta}
           </Text>
         </Pressable>
       )}

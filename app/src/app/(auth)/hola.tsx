@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, useWindow
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { writePuerta, type Puerta } from '@/auth/puerta';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { releaseSplash } from '@/lib/splash';
 import { deviceStore } from '@/lib/store';
 import { OPENING_KEY, firstTime } from '@/offline/ensenar';
@@ -251,7 +252,7 @@ export default function Hola() {
           transform: [{ translateY: doors.interpolate({ inputRange: [0, 1], outputRange: [step, 0] }) }],
         }}
       >
-        <Puertas onAbrir={() => go('abrir')} onInvitada={() => go('invitada')} onEntrar={() => go(null)} />
+        <Puertas onAbrir={() => go('abrir')} onInvitada={() => go('invitada')} onEntrar={() => go(null)} onMostrador={EN_NAVEGADOR ? () => router.push('/mostrador') : null} />
       </Animated.View>
     </View>
   );

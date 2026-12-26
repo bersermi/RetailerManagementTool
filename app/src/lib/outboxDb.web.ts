@@ -10,6 +10,9 @@
 // ⚠️⚠️ EVERY ROW KEEPS WHOSE IT IS. A counter's computer is shared: without it, what one
 // person sold with no signal would be sent under the next one's name. A row is read, and so
 // sent, only while its own person is signed in; the phone's queue has never needed it.
+// ⚠️ The counter's computer (`0114`) is a new login each time it is opened, so what an earlier
+// opening left goes to the next one OF THE SAME SHOP (`adoptar`), and never to a person or to
+// another shop, whose queue it would hold up.
 //
 // ⚠️ NOTHING IS READ BEFORE `cargar` ANSWERED — `Marco.web.tsx` waits for it before it draws.
 // ============================================================================
@@ -34,6 +37,7 @@ const COLA: Cola = { notas: [], precios: [] };
 const disco = gaveta(['notas', 'precios']);
 
 let persona: string | null = null;
+let mostrador = false;
 let fallo = false;
 const oyentes = new Set<() => void>();
 const escrituras = new Map<string, Promise<void>>();
@@ -43,8 +47,25 @@ export function outboxDb(): Cola {
 }
 
 /** Who is signed in: the one whose rows are read, and whose name a new one carries. */
-export function setPersona(id: string | null): void {
+export function setPersona(id: string | null, esMostrador = false): void {
   persona = id;
+  mostrador = esMostrador;
+}
+
+/** The counter's computer, open again at `workspaceId`: what it left unsent there is sent under this opening. */
+export function adoptar(workspaceId: string): void {
+  if (!mostrador || persona === null) return;
+  const dueno = persona;
+  for (const cajon of ['notas', 'precios'] as const) {
+    for (const f of COLA[cajon]) {
+      if (f.mostrador === true && f.persona !== dueno && f.workspaceId === workspaceId) cambiar(cajon, f.id, { persona: dueno });
+    }
+  }
+}
+
+/** How many records the counter's computer keeps unsent, whichever opening made them. */
+export function delMostrador(): number {
+  return [...COLA.notas, ...COLA.precios].filter((f) => f.mostrador === true && f.state !== 'dead').length;
 }
 
 /** What an earlier visit left unsent, brought to memory. ⚠️ A browser that keeps nothing still opens. */
@@ -98,7 +119,7 @@ function llevar(escribir: () => Promise<void>): Promise<void> {
 
 function agregar(cajon: Cajon, fila: { readonly id: string }): void {
   if (COLA[cajon].some((f) => f.id === fila.id)) return;
-  const suya: Fila = { ...fila, persona };
+  const suya: Fila = mostrador ? { ...fila, persona, mostrador } : { ...fila, persona };
   COLA[cajon] = [...COLA[cajon], suya];
   const escrita = llevar(() => disco.poner(cajon, suya));
   escrituras.set(fila.id, escrita);

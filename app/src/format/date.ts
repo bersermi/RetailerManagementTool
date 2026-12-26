@@ -303,6 +303,24 @@ export function formatPickupDay(day: string, today: string, long = false): strin
   return near ?? `${capitalised(weekday.slice(0, 3))} ${num}`;
 }
 
+/**
+ * A moment as a sentence reads it, on this device's clock: *hoy* and *9:12*, *ayer*, or
+ * *el 20 oct*. `null` for anything unreadable.
+ */
+export function formatMoment(iso: string | null, now: Date = new Date()): { readonly dia: string; readonly hora: string } | null {
+  const days = calendarDaysSince(iso, now);
+  if (iso === null || days === null) return null;
+  const at = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  const near = days <= 0 ? ES.dates.relative.today : days === 1 ? ES.dates.relative.yesterday : null;
+  const ledger = formatLedgerDay(day);
+  return {
+    dia: near?.toLowerCase() ?? (ledger === null ? day : ES.dates.onDay(`${ledger.day} ${ledger.month.slice(0, 3)}`)),
+    hora: `${at.getHours()}:${two(at.getMinutes())}`,
+  };
+}
+
 /** `09:45` as a person writes it — `9:45`. */
 export function formatClock(time: string): string {
   return /^0[0-9]:/.test(time) ? time.slice(1) : time;

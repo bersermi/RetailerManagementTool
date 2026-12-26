@@ -129,6 +129,9 @@ begin
   if not found then
     return jsonb_build_object('state', 'ninguna');
   end if;
+  if v_counter.expires_at <= now() then
+    return jsonb_build_object('state', 'ninguna');
+  end if;
   if v_counter.number is not null then
     return jsonb_build_object('state', 'espera', 'number', v_counter.number, 'expires_at', v_counter.expires_at);
   end if;
