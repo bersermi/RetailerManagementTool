@@ -666,6 +666,15 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      # ⚠️ EVERY JOB THAT RUNS `supabase start` BEGINS WITH THIS STEP, for one reason said once, here.
+      # Supabase's ports (54320–54329, `supabase/config.toml`) are inside the range Linux lends to outgoing
+      # connections (32768–60999), so a download of ours could be holding 54322 when Postgres asked for it:
+      # `failed to bind host port 0.0.0.0:54322/tcp: address already in use`, a red that had tested nothing
+      # (at least 41 jobs between 2026-10-30 and 2026-12-26, card wera-mx/pendientes#120). Reserved, they are lent to nobody and
+      # whoever asks for one by name still gets it. First in the job, before anything is downloaded.
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -806,6 +815,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -948,6 +960,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -1137,6 +1152,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -1249,6 +1267,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -1356,6 +1377,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -1506,6 +1530,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       # THE STARTER CATALOG (docs/PLAN.md 9b), FIRST BECAUSE IT NEEDS NO DATABASE.
@@ -1876,6 +1903,9 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2376,6 +2406,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -2422,6 +2455,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2459,6 +2495,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2490,6 +2529,9 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2532,6 +2574,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2571,6 +2616,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2609,6 +2657,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2650,6 +2701,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2688,6 +2742,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2729,6 +2786,9 @@ jobs:
     timeout-minutes: 35
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2771,6 +2831,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2814,6 +2877,9 @@ jobs:
     timeout-minutes: 35
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2862,6 +2928,9 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       # The falsifier writes its broken copies with node.
@@ -2896,6 +2965,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2984,6 +3056,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -3024,6 +3099,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -3061,6 +3139,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
