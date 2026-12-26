@@ -425,7 +425,7 @@ export const ES = {
       hola: { title: 'Tu tienda, en tu mano', line: 'En un minuto te enseñamos lo que Wera Tienda hace por ti.' },
       vender: {
         title: '¡Registra tus ventas, aunque se vaya la señal!',
-        line: 'Toca + en cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
+        line: 'Toca cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
       },
       comprar: {
         title: 'Conoce tus costos y que no te coman',
@@ -445,7 +445,7 @@ export const ES = {
         line: 'A qué hora vendes más, tu mejor día, y cada lunes tu semana en cuatro tarjetas.',
       },
       listo: { title: 'Listo. Haz tu primera venta', line: 'Lo vuelves a ver cuando quieras en Ajustes.' },
-      venderEmpleado: { title: 'Vende en segundos', line: 'Toca + en cada producto y desliza Cobrar.' },
+      venderEmpleado: { title: 'Vende en segundos', line: 'Toca cada producto y, cuando termines, desliza Cobrar.' },
       /** ⚠️ `5R-o`, the owner's yes of 2026-11-18: Comprar became hers on 2026-11-17. */
       comprarEmpleado: {
         title: 'Cuando llega el proveedor',
