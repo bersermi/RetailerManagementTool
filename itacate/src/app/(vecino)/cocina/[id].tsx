@@ -7,6 +7,7 @@ import { useCocinas, useGiros, useSiguiendo } from '@/api/hooks';
 import type { Seguida } from '@/api/siguiendo';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
+import { falloAlguna } from '@/lib/guardadas';
 import { cocinaDe, parametro } from '@/lib/paginas';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { reportarUrl } from '@/lib/tu';
@@ -63,7 +64,7 @@ export default function PaginaDeLaCocina() {
   if (cocina === null) {
     const suTarjeta = tarjetas?.valor.find((card) => card.id === id);
     // ⚠️ `10.9p-v`: with no signal to read the kitchen, her card there — its own moment said, never *No ha publicado …*.
-    if (cocinas.data === undefined && suTarjeta !== undefined && tarjetas !== null && (sinSenal || cocinas.isError)) {
+    if (cocinas.data === undefined && suTarjeta !== undefined && tarjetas !== null && (sinSenal || falloAlguna(cocinas))) {
       return <PaginaDeTarjeta card={suTarjeta} leidaSinSenal={tarjetas.leidoEn} ahora={ahora} />;
     }
     if (cocinas.data === undefined && cocinas.isPending) return <PaginaVacia texto={ES.pagina.cargando} esperando />;

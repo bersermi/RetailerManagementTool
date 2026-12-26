@@ -4,7 +4,7 @@ import { useSiguiendo, useTarjetas } from '@/api/hooks';
 import type { Siguiendo } from '@/api/siguiendo';
 import type { MyCardRow } from '@/api/tarjeta';
 import { useAuth } from '@/auth/AuthProvider';
-import { leerSiguiendo, leerTarjetas, vistaGuardada, type Vista } from '@/lib/guardadas';
+import { falloAlguna, leerSiguiendo, leerTarjetas, vistaGuardada, type Vista } from '@/lib/guardadas';
 import { deviceStore } from '@/lib/store';
 import { useSenal } from '@/lib/useSenal';
 
@@ -18,11 +18,12 @@ import { useSenal } from '@/lib/useSenal';
 export function useTarjetasVistas(): { readonly tarjetas: Vista<MyCardRow[]> | null; readonly sinSenal: boolean } {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
-  const { data, dataUpdatedAt, isError } = useTarjetas();
+  const { data, dataUpdatedAt, failureCount, errorUpdateCount } = useTarjetas();
+  const fallo = falloAlguna({ failureCount, errorUpdateCount });
   const senal = useSenal() === false;
   const tarjetas = useMemo(
-    () => vistaGuardada({ data, dataUpdatedAt, isError }, senal, () => leerTarjetas(deviceStore(), userId, new Date())),
-    [data, dataUpdatedAt, isError, senal, userId],
+    () => vistaGuardada({ data, dataUpdatedAt, fallo }, senal, () => leerTarjetas(deviceStore(), userId, new Date())),
+    [data, dataUpdatedAt, fallo, senal, userId],
   );
   return { tarjetas, sinSenal: senal || tarjetas?.delTelefono === true };
 }
@@ -31,11 +32,12 @@ export function useTarjetasVistas(): { readonly tarjetas: Vista<MyCardRow[]> | n
 export function useSiguiendoVisto(): { readonly siguiendo: Vista<Siguiendo> | null; readonly sinSenal: boolean } {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
-  const { data, dataUpdatedAt, isError } = useSiguiendo();
+  const { data, dataUpdatedAt, failureCount, errorUpdateCount } = useSiguiendo();
+  const fallo = falloAlguna({ failureCount, errorUpdateCount });
   const senal = useSenal() === false;
   const siguiendo = useMemo(
-    () => vistaGuardada({ data, dataUpdatedAt, isError }, senal, () => leerSiguiendo(deviceStore(), userId)),
-    [data, dataUpdatedAt, isError, senal, userId],
+    () => vistaGuardada({ data, dataUpdatedAt, fallo }, senal, () => leerSiguiendo(deviceStore(), userId)),
+    [data, dataUpdatedAt, fallo, senal, userId],
   );
   return { siguiendo, sinSenal: senal || siguiendo?.delTelefono === true };
 }

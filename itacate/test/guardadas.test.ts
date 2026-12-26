@@ -10,6 +10,7 @@ import {
   GUARDADAS_FORMA,
   SIGUIENDO_GUARDADO_KEY,
   TARJETAS_GUARDADAS_KEY,
+  falloAlguna,
   guardarSiguiendo,
   guardarTarjetas,
   leerSiguiendo,
@@ -164,15 +165,21 @@ describe('what is read back', () => {
 });
 
 describe('which one a screen draws', () => {
-  const nada = { data: undefined, dataUpdatedAt: 0, isError: false };
+  const nada = { data: undefined, dataUpdatedAt: 0, fallo: false };
   const copia = () => ({ leidoEn: LEIDO, valor: 'copia' });
 
   it('⚠️ this run’s read always wins; the phone’s copy only with no signal, or once the read failed', () => {
-    expect(vistaGuardada({ data: 'leida', dataUpdatedAt: HOY.getTime(), isError: true }, true, copia)).toEqual({ valor: 'leida', leidoEn: HOY, delTelefono: false });
+    expect(vistaGuardada({ data: 'leida', dataUpdatedAt: HOY.getTime(), fallo: true }, true, copia)).toEqual({ valor: 'leida', leidoEn: HOY, delTelefono: false });
     expect(vistaGuardada<string>(nada, false, copia)).toBeNull();
     expect(vistaGuardada<string>(nada, true, copia)).toEqual({ valor: 'copia', leidoEn: LEIDO, delTelefono: true });
-    expect(vistaGuardada<string>({ ...nada, isError: true }, false, copia)?.delTelefono).toBe(true);
+    expect(vistaGuardada<string>({ ...nada, fallo: true }, false, copia)?.delTelefono).toBe(true);
     expect(vistaGuardada<string>(nada, true, () => null)).toBeNull();
+  });
+
+  it('⚠️ a failed read asked again is still a failed one, until it lands', () => {
+    expect(falloAlguna({ failureCount: 0, errorUpdateCount: 1 })).toBe(true);
+    expect(falloAlguna({ failureCount: 1, errorUpdateCount: 0 })).toBe(true);
+    expect(falloAlguna({ failureCount: 0, errorUpdateCount: 0 })).toBe(false);
   });
 
   it('the older of two moments is the one said', () => {

@@ -148,7 +148,16 @@ export function olvidarGuardadas(store: DeviceStore | undefined): void {
 export interface Lectura<T> {
   readonly data: T | undefined;
   readonly dataUpdatedAt: number;
-  readonly isError: boolean;
+  readonly fallo: boolean;
+}
+
+/**
+ * Whether a query has failed in this run. ⚠️ Never its `isError`: a read that failed is asked again by each screen that
+ * opens, and while it is asked `isError` is false — the phone's copy would come and go under her eyes (seen on the
+ * simulator). The counts stay until a read lands.
+ */
+export function falloAlguna(q: { readonly failureCount: number; readonly errorUpdateCount: number }): boolean {
+  return q.failureCount > 0 || q.errorUpdateCount > 0;
 }
 
 /** What a screen draws of a read, and since when — `null` with nothing at all. */
@@ -161,7 +170,7 @@ export interface Vista<T> {
 /** ⚠️ The read of this run always wins; the phone's copy only with no signal, or once the read failed. */
 export function vistaGuardada<T>(lectura: Lectura<T>, sinSenal: boolean, guardado: () => Guardado<T> | null): Vista<T> | null {
   if (lectura.data !== undefined) return { valor: lectura.data, leidoEn: new Date(lectura.dataUpdatedAt), delTelefono: false };
-  if (!sinSenal && !lectura.isError) return null;
+  if (!sinSenal && !lectura.fallo) return null;
   const g = guardado();
   return g === null ? null : { ...g, delTelefono: true };
 }
