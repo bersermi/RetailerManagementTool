@@ -174,6 +174,8 @@ describe('⚠️ `10.9p-iv`: the kitchen of the poster, through the store', () =
     // *Empezar* gives the store a moment before anyone is in.
     expect(archivo('app/(auth)/hola.tsx')).toMatch(/await esperarTienda\(\);\s*const entrada = await empezar\(\);/);
     expect(archivo('lib/deLaTienda.ts')).toMatch(/Platform\.OS !== 'android' \|\| readKey\(deviceStore\(\), TIENDA_KEY\) !== null\) return null;/);
+    // Used once: nor does signing out and in again, with the app still open, bring that kitchen back.
+    expect(archivo('lib/deLaTienda.ts')).toMatch(/function gastarTienda\(\)[^}]*pregunta = Promise\.resolve\(null\);\s*\}/);
   });
 
   it('the scanner opens the poster’s kitchen, and never while a reward is being claimed', () => {

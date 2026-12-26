@@ -17,10 +17,14 @@ import { deviceStore, readKey, writeKey } from '@/lib/store';
 
 export const TIENDA_KEY = 'itacate.tienda';
 
+let pregunta: Promise<string | null> | null = null;
+
 /** Somebody is in: what the store said is never asked again. */
 export function gastarTienda(): void {
   const store = deviceStore();
   if (readKey(store, TIENDA_KEY) === null) writeKey(store, TIENDA_KEY, 'usada');
+  // And not by who signs out and in again with the app still open.
+  pregunta = Promise.resolve(null);
 }
 
 async function preguntar(): Promise<string | null> {
@@ -32,8 +36,6 @@ async function preguntar(): Promise<string | null> {
     return null;
   }
 }
-
-let pregunta: Promise<string | null> | null = null;
 
 /** Asked once each time the app opens; everyone waits for the same answer. */
 export function cocinaDeLaTienda(): Promise<string | null> {
