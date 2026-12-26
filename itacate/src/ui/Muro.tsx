@@ -10,6 +10,7 @@ import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
 import { sinDatos } from '@/auth/sinCuenta';
 import { leerLlave } from '@/lib/llave';
 import { pasaElMuro } from '@/lib/muro';
+import { useFalloLaRed } from '@/lib/sinRed';
 import { deviceStore } from '@/lib/store';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
@@ -18,6 +19,7 @@ import { letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { OpcionesDeGuardar } from '@/ui/OpcionesDeGuardar';
+import { Salidas } from '@/ui/Salidas';
 
 // ============================================================================
 // THE DAY SHE NEEDS AN ACCOUNT. Plan task `10.9p-iii` (wera-mx/pendientes#15), as the approved design draws it:
@@ -33,7 +35,9 @@ import { OpcionesDeGuardar } from '@/ui/OpcionesDeGuardar';
 export function ConMuro({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const fase = useFase(useAhora(60_000));
-  const sinSenal = useSenal() === false;
+  // Off every network, or on one that did not answer when she tried to save (`@/lib/sinRed`).
+  const noContesto = useFalloLaRed();
+  const sinSenal = useSenal() === false || noContesto;
   const pathname = usePathname();
   const cerrado = fase.kind === 'muro' && !pasaElMuro(pathname, sinSenal);
   return (
@@ -91,6 +95,8 @@ function Muro({ sinSenal, usuario }: { sinSenal: boolean; usuario: string | null
             {ES.hola.terminos}
           </Text>
         </View>
+        {/* ⚠️ Whoever will not save it can still delete it here: Apple asks for that inside the app. */}
+        <Salidas />
       </ScrollView>
     </View>
   );

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MY_WALL, pideFrom } from '@/api/cuenta';
 import { MURO_KEY, faseDe, guardarPide, leerPide, pasaElMuro } from '@/lib/muro';
+import { anotarIntento, falloLaRed } from '@/lib/sinRed';
 import type { DeviceStore } from '@/lib/store';
 import { ES } from '@/strings';
 
@@ -67,6 +68,26 @@ describe('what the wall leaves alone', () => {
   it('⚠️ her code, only while there is no signal', () => {
     expect(pasaElMuro('/mi-codigo', true)).toBe(true);
     expect(pasaElMuro('/mi-codigo', false)).toBe(false);
+  });
+
+  it('⚠️ or after trying to save on a network that did not answer, until something else does', () => {
+    expect(falloLaRed()).toBe(false);
+    anotarIntento(ES.auth.errors.offline);
+    expect(falloLaRed()).toBe(true);
+    anotarIntento(ES.guardar.yaTiene);
+    expect(falloLaRed()).toBe(false);
+    anotarIntento(ES.api.errors.offline);
+    expect(falloLaRed()).toBe(true);
+    anotarIntento(ES.auth.errors.badCredentials);
+    expect(falloLaRed()).toBe(false);
+    expect(code('ui/Muro.tsx')).toMatch(/const sinSenal = useSenal\(\) === false \|\| noContesto;/);
+    for (const donde of ['ui/OpcionesDeGuardar.tsx', 'app/(vecino)/guardar.tsx']) {
+      expect(code(donde), donde).toMatch(/if \(problema !== null\) anotarIntento\(problema\);/);
+    }
+  });
+
+  it('⚠️ her account can be deleted from the wall', () => {
+    expect(code('ui/Muro.tsx')).toMatch(/<Salidas \/>\s*<\/ScrollView>/);
   });
 });
 

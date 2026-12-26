@@ -35,7 +35,7 @@ export function faseDe(pide: string | null, ahora: Date): Fase {
 
 /**
  * Whether the wall leaves this screen alone: the form that saves her account, the way back from Google — and
- * *Mi código* while there is no signal, because then she cannot save and a kitchen can still stamp her.
+ * *Mi código* while there is no signal, or none that answers, because then she cannot save and a kitchen can still stamp her.
  */
 export function pasaElMuro(pathname: string, sinSenal: boolean): boolean {
   return pathname === '/guardar' || pathname === '/auth/callback' || (sinSenal && pathname === '/mi-codigo');

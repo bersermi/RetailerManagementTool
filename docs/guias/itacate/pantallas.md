@@ -41,7 +41,7 @@ follows it, as `cocina/CLAUDE.md`'s does:
   changed there with no new version) and the phone keeps it, so it holds with no signal; never told a day, nobody is stopped. Every rule
   is `@/lib/muro`'s, pinned by `test/muro.test.ts`: the last three days `@/ui/BandaGuardar` under the head of *Mis cocinas* and *Tú*,
   then `@/ui/Muro`. ⚠️ **It is drawn over the whole stack** (`ConMuro` in the root), never a screen of it: no link or notification goes
-  past it. It leaves alone `/guardar`, Google's way back and, with no signal, *Mi código*, whose key is asked for beforehand. A prize won
+  past it. It leaves alone `/guardar`, Google's way back and, with no signal — or after a save the network did not answer (`@/lib/sinRed`) — *Mi código*, whose key is asked for beforehand; *Eliminar mi cuenta* is at its foot. ⚠️ The day is compared with the phone's own clock. A prize won
   behind it waits (`@/lib/Festejos`). **No notification for it**: that one is the product analyst's to rule.
 - **Following, and her reservation pinned** (`10.9d-ii`; G20–G23 and G39, as the family-shell page draws stage 3). Every rule is
   `@/lib/misCocinas`', pure, pinned by `test/misCocinas.test.ts`. **Her reservation is pinned** (`@/ui/ApartadoFijado`) in *Cerca*'s
