@@ -31,6 +31,13 @@ export const ES = {
     elder: 'Letra grande',
   },
 
+  /** What the same screens say when the app is a page on a computer (`@/lib/navegador`). */
+  computadora: {
+    densityHint: 'Elige el tamaño que se lea mejor en esta computadora.',
+    salirValue: 'En esta computadora',
+    sinEnviar: 'Todavía están en esta computadora. Se envían solas cuando vuelve la señal.',
+  },
+
   /**
    * The way in (C1.4), and everything it can say when it goes wrong.
    *

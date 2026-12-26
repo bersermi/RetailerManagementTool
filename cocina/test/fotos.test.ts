@@ -189,11 +189,11 @@ describe('the wiring, read as text', () => {
     });
   }
 
-  it('one module opens the camera and the gallery, Wera’s arrangement', () => {
+  it('one module opens the camera and the gallery, Wera’s arrangement — and the camera’s two halves, a phone’s and a computer’s', () => {
     const importers = sources()
       .filter((path) => /from 'expo-image-(picker|manipulator)'/.test(readFileSync(path, 'utf8')))
       .map((path) => path.slice(SRC.length + 1));
-    expect(importers).toEqual(['lib/foto.ts']);
+    expect(importers).toEqual(['lib/camara.ts', 'lib/camara.web.ts', 'lib/foto.ts']);
   });
 
   it('asks no photo-library permission, and the build still asks for none', () => {

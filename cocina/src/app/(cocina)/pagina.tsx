@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +21,7 @@ import { Dibujo } from '@/ui/Dibujo';
 import { Formulario } from '@/ui/Formulario';
 import { HojaLogo } from '@/ui/HojaLogo';
 import { Iniciales } from '@/ui/Iniciales';
+import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
 import { Portada } from '@/ui/Portada';
 
 // ============================================================================
@@ -53,7 +53,7 @@ export default function TuPagina() {
   if (kitchen === null || page.data === undefined) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-        <Banda titulo={ES.pagina.titulo} volver={{ label: ES.pagina.volver, onPress: () => router.back() }} />
+        <Banda titulo={ES.pagina.titulo} volver={{ label: ES.pagina.volver, onPress: () => volverAMiCocina() }} />
         <View style={{ padding: SIZE.space * 2, gap: SIZE.space }}>
           {page.isError ? (
             <>
@@ -161,7 +161,7 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
     if (issue !== null) return setProblem(ES.pagina.errores[issue]);
     const answer = await save({ kitchenId: kitchen.id, saved, draft });
     setProblem(answer);
-    if (answer === null) router.back();
+    if (answer === null) volverAMiCocina();
   }
 
   const label = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
@@ -172,7 +172,7 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
       <Banda
         titulo={ES.pagina.titulo}
         antetitulo={kitchen.displayName}
-        volver={{ label: ES.pagina.volver, onPress: () => !busy && router.back() }}
+        volver={{ label: ES.pagina.volver, onPress: () => !busy && volverAMiCocina() }}
       />
       <Formulario
         contentContainerStyle={{

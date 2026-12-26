@@ -11,6 +11,7 @@ import { ES } from '@/strings';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 
 // ============================================================================
@@ -41,6 +42,7 @@ export function HojaOfertas({
   pregunta: boolean;
   onCerrar: () => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -85,14 +87,17 @@ export function HojaOfertas({
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={hoja.no} onPress={dejar} style={{ flex: 1 }} />
         <View
-          style={{
-            backgroundColor: PALETTE.fondo,
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            padding: SIZE.space * 1.5,
-            paddingBottom: insets.bottom + SIZE.space * 1.5,
-            gap: SIZE.space,
-          }}
+          style={[
+            {
+              backgroundColor: PALETTE.fondo,
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              padding: SIZE.space * 1.5,
+              paddingBottom: insets.bottom + SIZE.space * 1.5,
+              gap: SIZE.space,
+            },
+            ancha,
+          ]}
         >
           <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
             {hoja.titulo}

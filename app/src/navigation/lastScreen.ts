@@ -73,6 +73,8 @@ export interface RestoreState {
   readonly stored: string | null;
   /** Where the router is now. */
   readonly at: string;
+  /** Is the app a page with an address of its own? A computer; never a phone. */
+  readonly enNavegador?: boolean;
 }
 
 /**
@@ -109,6 +111,10 @@ export function restoreTarget(state: RestoreState): RestorableRoute | null {
   // An unknown route falls back: junk in storage, a route deleted between
   // versions, or `/entrar` itself, which is never somewhere to reopen.
   if (!isRestorable(state.stored)) return null;
+
+  // ⚠️ ON A COMPUTER THE ADDRESS WINS: reloading Comprar, or opening a saved link to it, is
+  // asking for Comprar. Only the front page, where the installed app starts, reopens the last.
+  if (state.enNavegador === true && state.at !== '/') return null;
 
   // Already there — see the note on `null` above.
   if (state.stored === state.at) return null;

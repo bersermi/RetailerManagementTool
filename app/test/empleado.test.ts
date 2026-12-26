@@ -139,7 +139,7 @@ describe('the rooms she is sent back from', () => {
       for (const name of readdirSync(dir)) {
         const at = join(dir, name);
         if (statSync(at).isDirectory()) walk(at);
-        else if (name.endsWith('.tsx') && !name.startsWith('_layout')) files.push(relative(root, at));
+        else if (name.endsWith('.tsx') && !name.endsWith('.web.tsx') && !name.startsWith('_layout')) files.push(relative(root, at));
       }
     };
     walk(root);

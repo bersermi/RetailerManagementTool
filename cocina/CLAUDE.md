@@ -86,3 +86,6 @@ TZ=UTC npm --prefix cocina test           # CI's zone: the window's arithmetic i
   hosted project's redirect list holds `mx.wera.cocina://**` — without it Google's sign-in hangs, with
   no error — and its Apple client ids hold `mx.wera.cocina`. Android delivers Google's redirect to
   the router as well as to the browser session, which is what `src/app/auth/callback.tsx` is for.
+- **It is also a page on a computer** (plan 16.2) — `app/CLAUDE.md`'s last rule holds here word for word. The wide window's
+  rule is `src/theme/ventanaAncha.ts`, its menu `src/navigation/menu.ts`: a service enters at the bottom, in the order she
+  turned it on. Both maps are a sentence there (`MapaPunto.web.tsx`, `MapaFijo.web.tsx`): `react-native-maps` has no web.

@@ -573,6 +573,15 @@ note
 r7=0
 for f in $(src_files); do
   [[ "$f" == "$SRC/lib/supabase.ts" ]] && continue
+  # ⚠️ A COMPUTER'S HALF OF THE CLIENT (`supabase.web.ts`, plan 16.2): the same two
+  # variables, spelled out in full, and nothing else.
+  if [[ "$f" == "$SRC/lib/supabase.web.ts" ]]; then
+    while IFS= read -r line; do
+      [[ -z "$line" ]] && continue
+      r7=$((r7+1)); offend "$f" "$line"
+    done < <(code "$f" | grep -E "process\.env" | grep -vE "process\.env\.EXPO_PUBLIC_SUPABASE_(URL|PUBLISHABLE_KEY),$")
+    continue
+  fi
   # ⚠️ THE SECOND READER, ADDED BY `5P-a` (2026-09-28), AND IT MAY READ ONE
   # VARIABLE: `EXPO_PUBLIC_PILOT`, spelled out in full. Anything else in it —
   # a second variable, a spread — is still a finding.
@@ -603,7 +612,7 @@ for f in $(src_files) $(test_files); do
     r7=$((r7+1)); offend "$f" "$line"
   done < <(code "$f" | grep -E "process\.env\.NEXT_PUBLIC_")
 done
-if (( r7 == 0 )); then ok "R7  process.env is read in src/lib/supabase.ts, src/lib/pilotFlag.ts and src/lib/supportWhatsapp.ts and nowhere else"
+if (( r7 == 0 )); then ok "R7  process.env is read in src/lib/supabase.ts (and its .web half), src/lib/pilotFlag.ts and src/lib/supportWhatsapp.ts and nowhere else"
 else fail "R7  $r7 place(s) reading the environment outside the one module that may"; fi
 
 # --- R10. Intl is limited to what has been measured on a phone ------------
@@ -702,6 +711,8 @@ if [[ -d "$SRC/ui" ]]; then
   while IFS= read -r f; do
     r14_seen=$((r14_seen+1))
     name="$(basename "$f")"; name="${name%.tsx}"
+    # A computer's half (`X.web.tsx`) is the same component: Metro picks it for `@/ui/X`.
+    name="${name%.web}"
     # Every OTHER module that asks for it by name. Comments stripped, so a
     # header explaining why a primitive exists never counts as a caller.
     callers=0
@@ -751,6 +762,8 @@ r15=0
 if [[ -d "$SRC/ui" ]]; then
   while IFS= read -r f; do
     name="$(basename "$f")"; name="${name%.tsx}"
+    # A computer's half (`X.web.tsx`) is the same component: Metro picks it for `@/ui/X`.
+    name="${name%.web}"
     exports="$(code "$f" | grep -cE '^export ')"
     if (( exports != 1 )); then
       r15=$((r15+1)); offend "$f" "$exports export(s) — R15 wants exactly one, named $name"

@@ -19,6 +19,7 @@ import { useCallback, useRef } from 'react';
 
 import { useMyRole } from '@/api/hooks';
 import { deviceStore } from '@/lib/store';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { abrePorSiSolo } from '@/navigation/recorrido';
 import { historiaVista } from '@/offline/ensenar';
 import { DONE_NOTE_HOLD_MS } from '@/theme/pulse';
@@ -43,6 +44,8 @@ export function useRecorridoPorSiSolo(arrived: boolean, selling = false): void {
 
   useFocusEffect(
     useCallback(() => {
+      // The story is told in the phone's screens and by a finger; on a computer it waits in *Ajustes*.
+      if (EN_NAVEGADOR) return undefined;
       const seen = historiaVista(deviceStore(), role);
       if (seen === null || !abrePorSiSolo({ seen, selling })) return undefined;
       const timer = setTimeout(

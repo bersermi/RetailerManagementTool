@@ -22,6 +22,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
 
 export function Pasillos({
   aisles,
@@ -40,16 +41,25 @@ export function Pasillos({
   tono: string;
 }) {
   const { scale } = useDensity();
+  // ⚠️ ON A COMPUTER EVERY AISLE IS IN VIEW, in as many rows as they take: a mouse has no
+  // thumb to push a strip along with.
+  const ancha = useAncha();
   if (aisles.length < 2) return null;
   return (
     <ScrollView
       ref={strip}
-      horizontal
+      horizontal={!ancha}
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       // ⚠️ NEITHER GROW NOR SHRINK — Productos' measurement of 2026-10-17.
       style={{ flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={{ gap: scale.rowGap, paddingHorizontal: scale.space, paddingBottom: scale.rowGap }}
+      contentContainerStyle={{
+        flexDirection: 'row',
+        flexWrap: ancha ? 'wrap' : 'nowrap',
+        gap: scale.rowGap,
+        paddingHorizontal: scale.space,
+        paddingBottom: scale.rowGap,
+      }}
     >
       <Pasillo name={ES.products.all} on={chosen === null} tono={tono} onPress={() => onChoose(null)} />
       {aisles.map((one) => (
