@@ -269,12 +269,18 @@ describe('the palette — Itacate’s in every value but the action’s colour',
     }
   });
 
-  it('which is Wera Cocina’s green — *Cómo llegar ›*, a wheel and a mark it never draws, the only places the copies use it', () => {
+  it('which is Wera Cocina’s green — *Cómo llegar ›*, a wheel, a mark and a link it never draws, the only places the copies use it', () => {
     expect(PALETTE.accion).toBe('#1C6B4B');
     const users = [...Object.keys(ENTERAS)].filter((ours) => /PALETTE\.accion\b/.test(cocina(ours)));
     // `10.9e-iii`: the dish card's mark of her loyalty card (G38) is Itacate's to hand; Wera Cocina hands none,
-    // so its green there is never on a screen.
-    expect(users.sort()).toEqual(['vecinos/ui/Enlace.tsx', 'vecinos/ui/PaginaVacia.tsx', 'vecinos/ui/TarjetaPlatillo.tsx']);
+    // so its green there is never on a screen. `10.9p-iv`: so is *Ver más ofertas cerca* on her page.
+    expect(users.sort()).toEqual([
+      'vecinos/ui/Enlace.tsx',
+      'vecinos/ui/PaginaDeCocina.tsx',
+      'vecinos/ui/PaginaVacia.tsx',
+      'vecinos/ui/TarjetaPlatillo.tsx',
+    ]);
+    for (const suya of ['ya-estas', 'como-la-ven']) expect(cocina(`app/(cocina)/${suya}.tsx`)).not.toMatch(/masCerca=/);
     expect(cocina('app/(cocina)/publicar.tsx')).not.toMatch(/<TarjetaPlatillo[^>]*marca=/);
   });
 

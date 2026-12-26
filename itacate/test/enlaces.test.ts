@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { redirectSystemPath } from '@/app/+native-intent';
-import { RUTA_DE_COCINA, SITIO, cocinaDelEnlace, rutaDelEnlace } from '@/lib/enlaces';
+import { RUTA_DE_COCINA, SITIO, cocinaDelEnlace, cocinaDelReferente, rutaDelEnlace } from '@/lib/enlaces';
 
 // ============================================================================
 // A KITCHEN'S ADDRESS ON TU-WERA.COM OPENS ITACATE ON HER PAGE. Plan task `10.9c` (G40).
@@ -126,5 +126,57 @@ describe('the three places agree on one host and one path', () => {
     expect(pagina).toMatch(/q\.get\('n'\)/);
     expect(pagina).toMatch(/q\.get\('k'\)/);
     expect(pagina.match(/q\.get\('/g)).toHaveLength(2);
+  });
+});
+
+describe('⚠️ `10.9p-iv`: the kitchen of the poster, through the store', () => {
+  const archivo = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
+
+  it('what the site’s own script puts on Google Play’s link is what the app reads back', () => {
+    const pagina = sitio('cocina/index.html');
+    const guion = /<script>([\s\S]*?)<\/script>/.exec(pagina)![1];
+    const href = /<a id="play" href="([^"]+)"/.exec(pagina)![1];
+    const correr = (search: string) => {
+      const nodos: Record<string, { textContent: string; hidden: boolean; attrs: Record<string, string> }> = {};
+      const nodo = (id: string) => (nodos[id] ??= { textContent: '', hidden: true, attrs: id === 'play' ? { href } : {} });
+      const document = {
+        title: '',
+        getElementById: (id: string) => ({
+          set textContent(t: string) { nodo(id).textContent = t; },
+          set hidden(h: boolean) { nodo(id).hidden = h; },
+          getAttribute: (k: string) => nodo(id).attrs[k],
+          setAttribute: (k: string, v: string) => { nodo(id).attrs[k] = v; },
+        }),
+      };
+      new Function('window', 'document', 'URLSearchParams', guion)({ location: { search } }, document, URLSearchParams);
+      return new URL(nodo('play').attrs.href);
+    };
+    const tienda = correr(`?k=${ID.toUpperCase()}&n=Mari`);
+    expect(tienda.searchParams.get('id')).toBe(app.android.package);
+    expect(cocinaDelReferente(tienda.searchParams.get('referrer'))).toBe(ID);
+    // An address with no kitchen, or with something else in its place, leaves the link as it was.
+    for (const otra of ['', '?k=no-es-un-id', '?k=%26id%3Dotra.app']) expect(correr(otra).href, otra).toBe(new URL(href).href);
+  });
+
+  it('decoded or still encoded once; Play’s own words, or anything else, are nobody’s', () => {
+    expect(cocinaDelReferente(`k=${ID}`)).toBe(ID);
+    expect(cocinaDelReferente(`k%3D${ID}`)).toBe(ID);
+    expect(cocinaDelReferente(`utm_source=x&k=${ID}`)).toBe(ID);
+    for (const otro of ['utm_source=google-play&utm_medium=organic', '', 'k=', 'k=abc', '%E0%A4%A', null, undefined]) {
+      expect(cocinaDelReferente(otro), String(otro)).toBeNull();
+    }
+  });
+
+  it('it is asked only while nobody has been in on this phone, and a link that named a kitchen wins', () => {
+    const raiz = archivo('app/_layout.tsx');
+    expect(raiz).toMatch(/if \(dentro\) \{\s*gastarTienda\(\);\s*return;/);
+    expect(raiz).toMatch(/if \(vive && cocina !== null && despues\.current === null\)/);
+    expect(archivo('lib/deLaTienda.ts')).toMatch(/Platform\.OS !== 'android' \|\| readKey\(deviceStore\(\), TIENDA_KEY\) !== null\) return null;/);
+  });
+
+  it('the scanner opens the poster’s kitchen, and never while a reward is being claimed', () => {
+    const escanear = archivo('app/(vecino)/escanear.tsx');
+    expect(escanear).toMatch(/premioId === null \? cocinaDelEnlace\(texto\) : null;/);
+    expect(escanear).toMatch(/router\.dismissTo\(\{ pathname: '\/cocina\/\[id\]', params: \{ id: cartel \} \}\)/);
   });
 });

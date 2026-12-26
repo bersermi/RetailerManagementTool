@@ -40,6 +40,7 @@ import { HojaDeLista } from '@/ui/HojaDeLista';
 import { Llega } from '@/ui/Llega';
 import { MapaDeCocinas } from '@/ui/MapaDeCocinas';
 import { Ordenar } from '@/ui/Ordenar';
+import { PistaDelCartel } from '@/ui/PistaDelCartel';
 import { TarjetaCocina } from '@/ui/TarjetaCocina';
 import { TarjetaPlatillo } from '@/ui/TarjetaPlatillo';
 import { DibujoVacio } from '@/ui/Dibujo';
@@ -64,6 +65,8 @@ import { DibujoVacio } from '@/ui/Dibujo';
 // ⚠️ `10.9d-ii` (G39): HER RESERVATION IS PINNED IN THE SHEET'S HEAD (`@/ui/ApartadoFijado`), under
 //   where the list is measured from, so it shows at every height of the list; a tap opens
 //   *Apartados*, which is no longer a tab.
+//
+// ⚠️ `10.9p-iv`: over the list, *¿Estás en una cocina? Escanea su cartel* (`@/ui/PistaDelCartel`) for who just started.
 //
 // ⚠️ WHAT IT CARRIES OUT, EVERY RULE ELSEWHERE AND PINNED:
 //   - where she is — her location while the app is open, never sent anywhere
@@ -298,6 +301,7 @@ export default function Cerca() {
           {(origen.kind === 'pide-codigo' || origen.kind === 'fuera') && (
             <Formulario style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: pie }}>
               <Llega i={0} style={{ padding: SIZE.space * 1.5, gap: SIZE.space }}>
+                <PistaDelCartel />
                 {origen.kind === 'fuera' && (
                   <View style={{ gap: SIZE.rowGap / 2 }}>
                     <Text style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>{ES.cerca.fueraDeZona}</Text>
@@ -327,7 +331,9 @@ export default function Cerca() {
                 <Llega i={index}>{tarjeta(item)}</Llega>
               )}
               ListHeaderComponent={
-                enElMapa.length > 0 ? (
+                enElMapa.length === 0 ? (
+                  <PistaDelCartel />
+                ) : (
                   <View style={{ gap: SIZE.space, paddingBottom: SIZE.space }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ fontSize: SIZE.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}>
@@ -342,7 +348,7 @@ export default function Cerca() {
                     ))}
                     {resto.length > 0 && <View style={{ height: 1, backgroundColor: PALETTE.linea, marginTop: SIZE.rowGap / 2 }} />}
                   </View>
-                ) : null
+                )
               }
               ListEmptyComponent={
                 enElMapa.length > 0 ? null : (

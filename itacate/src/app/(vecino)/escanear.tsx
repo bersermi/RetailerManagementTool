@@ -6,6 +6,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import type { Kitchen } from '@/api/cocinas';
 import { useCocinas, useEscanearCodigo, useTarjetas } from '@/api/hooks';
 import type { RewardRow } from '@/api/tarjeta';
+import { cocinaDelEnlace } from '@/lib/enlaces';
 import { parametro } from '@/lib/paginas';
 import {
   cardDeEscaneo,
@@ -45,6 +46,8 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 //     `10.9m` the first stamp of every new card with them, `muestraCondiciones`),
 //     *Sello en … · 3 de 8*, *Hoy ya tienes tu sello en …*, or why not — and, where she has a reward there,
 //     *¿Cobrar tu premio ahora?* (she chooses which), claimed with the same code (`claim_with_code`);
+//   - ⚠️ `10.9p-iv`: THE POSTER ON THE COUNTER (`@/lib/enlaces`, the kitchen's address) opens her page, with her card; never
+//     while a reward is being claimed, which only the kitchen's own phone can;
 //   - `premio`: from *Cobras: …*'s *O escanea su código* — the scan claims that reward instead.
 // ⚠️ HER PHONE NEEDS SIGNAL HERE (the kitchen's does not, G16): the code is checked the moment she sends it.
 // ⚠️ THE LAST STAMP'S *¡GANASTE!* IS `@/lib/Festejos`' — her cards are read again after every answer, and it
@@ -134,14 +137,20 @@ export default function Escanear() {
                   apunta: ES.escanear.apunta,
                   sinPermiso: ES.escanear.sinPermiso,
                   ajustes: ES.escanear.ajustes,
-                  noEs: ES.escanear.noEs,
+                  noEs: premioId === null ? ES.escanear.noEs : ES.escanear.noEsParaCobrar,
                   noAbre: ES.escanear.noAbre,
                 }}
                 activo={estado.tipo === 'leyendo'}
                 onLeido={(texto) => {
                   const codigo = codigoDeCocinaDe(texto);
-                  if (codigo === null) return false;
-                  void enviar(codigo);
+                  if (codigo !== null) {
+                    void enviar(codigo);
+                    return true;
+                  }
+                  // ⚠️ `10.9p-iv`: THE POSTER opens its kitchen, and gives nothing: it never changes, so it proves no visit.
+                  const cartel = premioId === null ? cocinaDelEnlace(texto) : null;
+                  if (cartel === null) return false;
+                  router.dismissTo({ pathname: '/cocina/[id]', params: { id: cartel } });
                   return true;
                 }}
               />

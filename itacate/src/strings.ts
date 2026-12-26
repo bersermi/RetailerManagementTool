@@ -194,6 +194,14 @@ export const ES = {
    * not the neighbour's, and no word here makes the food sound left over
    * (`test/palabras.test.ts`).
    */
+  /** `10.9p-iv`: on *Cerca*, on an iPhone, for who just started — its store passes no kitchen on. */
+  pista: {
+    titulo: '¿Estás en una cocina?',
+    detalle: 'Escanea su cartel y te llevamos a su tarjeta.',
+    escanear: 'Escanear el cartel',
+    quitar: 'Quitar',
+  },
+
   cerca: {
     titulo: 'Cerca de ti',
     /** Under the title: where the distances are measured from. */
@@ -356,6 +364,8 @@ export const ES = {
      * kitchen's name already typed. Drawn only where the screen hands the page a link (never in Wera Cocina's
      * preview, and not on a build without the support number).
      */
+    /** `10.9p-iv`: to *Cerca*, for who came in by this kitchen's poster or link and has seen nothing else. */
+    masCerca: 'Ver más ofertas cerca',
     reportar: 'Reportar esta cocina',
     reportarAyuda: 'Reportar esta cocina, por WhatsApp',
     reportarMensaje: (cocina: string) => `Hola, quiero reportar la cocina «${cocina}» en Wera.`,
@@ -1054,10 +1064,12 @@ export const ES = {
     cobrarTitulo: (premio: string) => `Cobrar ${premio}`,
     volver: 'Volver',
     boton: 'Escanear su código',
-    apunta: 'Apunta al código en el teléfono de la cocina',
+    apunta: 'Apunta al código en su teléfono o en su cartel',
     sinPermiso: 'Sin la cámara, escribe los seis números que ves bajo su código.',
     ajustes: 'Permitir la cámara en Ajustes',
     noEs: 'Ese no es el código de una cocina',
+    /** Claiming: the poster opens a kitchen and claims nothing. */
+    noEsParaCobrar: 'Para cobrar, escanea el código en el teléfono de la cocina',
     noAbre: 'La cámara no abrió. Escribe los seis números que ves bajo su código.',
     escribir: 'Escribir el número',
     numero: 'Los seis números bajo su código',

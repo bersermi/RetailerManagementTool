@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryProvider } from '@/api/QueryProvider';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { groupOf, paraDespues, redirectFor } from '@/auth/guard';
+import { cocinaDeLaTienda, gastarTienda } from '@/lib/deLaTienda';
 import { ColaProvider } from '@/lib/ColaProvider';
 import { DistanciasProvider } from '@/lib/DistanciasProvider';
 import { DondeBuscarProvider } from '@/lib/DondeBuscarProvider';
@@ -77,6 +78,7 @@ export default function RootLayout() {
 // CHECK CAN SEE THAT IT FIRES (ADR-035 §2.11): the phone is its instrument.
 // ⚠️ `10.9c`: A KITCHEN'S LINK OPENED WHILE SIGNED OUT is remembered as she is sent
 // to the way in (`paraDespues`) and opened, once, when she is in — in memory only.
+// ⚠️ `10.9p-iv`: SO IS THE KITCHEN WHOSE POSTER SENT HER TO GOOGLE PLAY (`@/lib/deLaTienda`), unless a link named one.
 // ⚠️ WITH NOWHERE TO SEND HER, the screen behind the splash is hers, so it lets go —
 // but the opening's, which lets go once the cow's pictures are in.
 // ============================================================================
@@ -86,6 +88,22 @@ function Gate() {
   const { id } = useGlobalSearchParams<{ id?: string }>();
   const pathname = usePathname();
   const despues = useRef<string | null>(null);
+  const dentro = session !== null;
+
+  useEffect(() => {
+    if (!ready) return;
+    if (dentro) {
+      gastarTienda();
+      return;
+    }
+    let vive = true;
+    void cocinaDeLaTienda().then((cocina) => {
+      if (vive && cocina !== null && despues.current === null) despues.current = `/cocina/${cocina}`;
+    });
+    return () => {
+      vive = false;
+    };
+  }, [ready, dentro]);
 
   useEffect(() => {
     const to = redirectFor({ ready, hasSession: session !== null, group: groupOf(segments) });

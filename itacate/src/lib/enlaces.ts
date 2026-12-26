@@ -49,6 +49,22 @@ export function cocinaDelEnlace(enlace: string): string | null {
   return null;
 }
 
+/**
+ * ⚠️ `10.9p-iv`: THE KITCHEN GOOGLE PLAY HANDS A NEW INSTALL — what the site's Play link carried (`k=<her id>`, Play's
+ * *install referrer*), as Play gives it back: decoded, or still encoded once. An install from anywhere else carries
+ * Play's own words (`utm_source=google-play&…`), and is nobody's.
+ */
+export function cocinaDelReferente(referente: string | null | undefined): string | null {
+  if (typeof referente !== 'string') return null;
+  let texto = referente;
+  try {
+    texto = decodeURIComponent(referente);
+  } catch {
+    // Read as it came.
+  }
+  return cocinaDelEnlace(`https://${SITIO}${RUTA_DE_COCINA}?${texto}`);
+}
+
 /** Her page's route for a kitchen's link — or `null`, and the link goes on as it came. */
 export function rutaDelEnlace(enlace: string): `/cocina/${string}` | null {
   const id = cocinaDelEnlace(enlace);
