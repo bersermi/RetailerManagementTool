@@ -69,6 +69,7 @@ function serviciosDe(duena: boolean, loQueUsa: LoQueUsa | undefined): FilaDeMenu
 const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/apartados': ['/apartado', '/entregar'],
   '/ofertas': ['/publicar', '/asi-la-ven'],
+  '/pagina': ['/menu'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
   '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion'],

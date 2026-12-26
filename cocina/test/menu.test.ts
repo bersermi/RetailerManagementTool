@@ -35,6 +35,8 @@ describe('the menu', () => {
     const apartados = menuDe(true, undefined).find((fila) => fila.ruta === '/apartados');
     expect(apartados && estaEn(apartados, '/entregar')).toBe(true);
     expect(apartados && estaEn(apartados, '/')).toBe(false);
+    const pagina = menuDe(true, undefined).find((fila) => fila.ruta === '/pagina');
+    expect(pagina && estaEn(pagina, '/menu')).toBe(true);
     expect(esPestana('/mi-cocina')).toBe(true);
     expect(esPestana('/ofertas')).toBe(false);
     expect(sinMenu('/ya-estas')).toBe(true);
