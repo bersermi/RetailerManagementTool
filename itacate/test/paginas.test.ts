@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { Dish, Kitchen, Offer, Summary } from '@/api/cocinas';
@@ -306,5 +308,13 @@ describe('*Ver en Google Maps* — her own link, only when it is one', () => {
       expect(verEnMapsUrl({ ...EMPTY_PAGE, mapsLink: link }), link).toBeNull();
     }
     expect(verEnMapsUrl(EMPTY_PAGE)).toBeNull();
+  });
+});
+
+describe('the clock keeps its own room over a kitchen’s page and a dish’s (card 116)', () => {
+  it.each(['PaginaDeCocina', 'PaginaDePlatillo'])('%s: the frame leaves it, and what is scrolled never carries it', (nombre) => {
+    const texto = readFileSync(new URL(`../src/ui/${nombre}.tsx`, import.meta.url), 'utf8');
+    expect(texto).toMatch(/<View style=\{\{ flex: 1, backgroundColor: PALETTE\.fondo, paddingTop: insets\.top \}\}>\s*<ScrollView/);
+    expect(texto.match(/insets\.top/g)).toHaveLength(1);
   });
 });
