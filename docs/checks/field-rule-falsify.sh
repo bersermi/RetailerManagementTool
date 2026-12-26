@@ -16,9 +16,9 @@
 # find, build on top of the base and refuse; the same file declaring its break,
 # accepted; an applied migration edited; a migration numbered out of order.
 #
-# Run:  supabase start && bash docs/checks/field-rule-falsify.sh
-# ⚠️ It resets the local database twice (part B) and ends with `supabase db reset`,
-#    so the seed is back afterwards. It refuses to run over uncommitted changes in
+# Run:  bash docs/checks/field-rule-falsify.sh      (Docker running; nothing else)
+# ⚠️ Like the check, it works in databases of its own and never in the local one
+#    (`lib/own-db.sh`, wera-mx/pendientes#114). It refuses to run over uncommitted changes in
 #    supabase/migrations/, because part B edits one migration and restores it from
 #    HEAD.
 # Exit: 0 every fixture caught or allowed as it should be; 1 otherwise.
@@ -35,7 +35,11 @@ LOW_MIGRATION="supabase/migrations/0006_field_rule_falsify.sql"
 EDITED="$(ls supabase/migrations/*.sql | tail -1)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/field-rule-falsify.XXXXXX")"
 
+# shellcheck source=docs/checks/lib/own-db.sh
+source docs/checks/lib/own-db.sh || { echo "FAIL: cannot read docs/checks/lib/own-db.sh"; exit 1; }
+
 cleanup() {
+  own_db_drop
   rm -f "$FIXTURE_MIGRATION" "$LOW_MIGRATION"
   git checkout --quiet HEAD -- "$EDITED" 2>/dev/null
   rm -rf "$WORK"
@@ -49,9 +53,6 @@ if ! git diff --quiet HEAD -- supabase/migrations \
   exit 1
 fi
 
-DB="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)"
-[[ -n "$DB" ]] || { echo "FAIL: no local Supabase. Run \`supabase start\`."; exit 1; }
-
 caught=0
 missed=0
 ran=0
@@ -60,7 +61,7 @@ missed() { echo "FAIL: $*"; missed=$((missed+1)); }
 
 surface_with() { # ddl-file out-file — the surface after the DDL, all rolled back
   { echo 'begin;'; cat "$1"; echo ';'; cat "$SURFACE"; echo ';'; echo 'rollback;'; } \
-    | docker exec -i "$DB" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 --csv \
+    | docker exec -i "$OWN_DB" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 --csv \
       > "$2" 2> "$2.err"
 }
 
@@ -91,8 +92,8 @@ expect() {
 
 # --- the schema this change ends at, read once --------------------------------
 echo "Part A — the rules, each against the database's own answer to the DDL"
-if ! supabase db reset --no-seed > "$WORK/reset.log" 2>&1; then
-  echo "FAIL: could not build this change's schema: $(tail -3 "$WORK/reset.log")"; exit 1
+if ! own_db_start "$WORK/db" supabase/migrations/*.sql > "$WORK/start.log" 2>&1; then
+  echo "FAIL: could not build this change's schema: $(tail -3 "$WORK/start.log")"; exit 1
 fi
 : > "$WORK/f.sql"
 surface_with "$WORK/f.sql" "$WORK/before.csv" || { echo "FAIL: could not read the surface"; exit 1; }
@@ -275,6 +276,7 @@ if (( code == 2 )) && [[ "$out" == FAIL:* ]]; then caught=$((caught+1)); ok "A27
 else missed "A27 an empty answer was not refused (exit $code): $out"; fi
 
 # --- the whole check, end to end -----------------------------------------------
+own_db_drop # the check makes its own, and two at once is memory for nothing
 echo "Part B — the whole check, on real migration files"
 HEAD_SHA="$(git rev-parse HEAD)"
 
@@ -315,9 +317,6 @@ if (( code == 1 )) && [[ "$out" == *"numbered at or below"* ]]; then
   caught=$((caught+1)); ok "B4 a new migration numbered below the newest — refused"
 else missed "B4 an out-of-order migration was not refused (exit $code):"; printf '%s\n' "$out" | tail -4; fi
 rm -f "$LOW_MIGRATION"
-
-# --- leave the local database as a session expects it ---------------------------
-supabase db reset > "$WORK/reset.log" 2>&1 || echo "  note  could not restore the seed: run \`supabase db reset\`"
 
 echo
 if (( missed > 0 )); then
