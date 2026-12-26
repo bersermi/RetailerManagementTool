@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isoDay } from '@/api/catalog';
@@ -25,6 +25,7 @@ import { PALETTE } from '@/theme/palette';
 import { TITULO } from '@/theme/letra';
 import { Rotulo } from '@/ui/Rotulo';
 import { ESQUINA } from '@/theme/density';
+import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
 // TU SEMANA — last week as four cards, swiped like a story. Plan task `8g`,
@@ -51,7 +52,7 @@ const CARDS = 4;
 export default function Semana() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useAnchoDeColumna();
   const today = isoDay(new Date());
   const { from, to } = lastWeek(today);
   const { sales, entries, factors } = useSales();

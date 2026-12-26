@@ -1,11 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 
 // ============================================================================
@@ -41,12 +43,13 @@ export function HojaRueda({
   pie?: { readonly texto: string; readonly onPress: () => void } | null;
   children: ReactNode;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   useEffect(() => {
     Keyboard.dismiss();
   }, []);
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = alVolver(() => {
       onCerrar();
       return true;
     });
@@ -62,15 +65,18 @@ export function HojaRueda({
         style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(32, 29, 22, 0.45)' }]}
       />
       <View
-        style={{
-          backgroundColor: PALETTE.fondo,
-          borderTopLeftRadius: ESQUINA.hoja,
-          borderTopRightRadius: ESQUINA.hoja,
-          paddingHorizontal: SIZE.space * 1.5,
-          paddingTop: SIZE.rowGap,
-          paddingBottom: insets.bottom + SIZE.space * 1.5,
-          gap: SIZE.space,
-        }}
+        style={[
+          {
+            backgroundColor: PALETTE.fondo,
+            borderTopLeftRadius: ESQUINA.hoja,
+            borderTopRightRadius: ESQUINA.hoja,
+            paddingHorizontal: SIZE.space * 1.5,
+            paddingTop: SIZE.rowGap,
+            paddingBottom: insets.bottom + SIZE.space * 1.5,
+            gap: SIZE.space,
+          },
+          ancha,
+        ]}
       >
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.linea }} />
         <Text accessibilityRole="header" style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>

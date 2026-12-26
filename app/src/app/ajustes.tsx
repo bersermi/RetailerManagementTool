@@ -45,6 +45,7 @@ import { AVISO_URL } from '@/auth/aviso';
 import { formatExpiry } from '@/format/date';
 import { canRead } from '@/api/pilot';
 import { PILOT_BUILD } from '@/lib/pilotFlag';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { Lecturas } from '@/pilot/Lecturas';
 import { DIBUJOS } from '@/marca/dibujos';
 import { useBackStaysHere } from '@/navigation/salida';
@@ -251,7 +252,7 @@ export default function Ajustes() {
         {page === 'letra' && (
           <Section>
             <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
-              {ES.settings.densityHint}
+              {EN_NAVEGADOR ? ES.computadora.densityHint : ES.settings.densityHint}
             </Text>
             <Letra />
           </Section>
@@ -408,7 +409,7 @@ function Menu({ onOpen }: { onOpen: (page: Apartado) => void }) {
     { key: 'cuenta', icon: 'shield-account-outline', value: ES.settings.menu.cuentaValue },
     // ⚠️ `8g`, 2026-10-21: the tutorial, for whoever wants it again.
     { key: 'recorrido', icon: 'play-circle-outline', value: ES.settings.menu.recorridoValue },
-    { key: 'salir', icon: 'logout', value: ES.settings.menu.salirValue },
+    { key: 'salir', icon: 'logout', value: EN_NAVEGADOR ? ES.computadora.salirValue : ES.settings.menu.salirValue },
   ];
   const rows: (Cuadrado | null)[][] = [];
   for (let i = 0; i < squares.length; i += 2) {

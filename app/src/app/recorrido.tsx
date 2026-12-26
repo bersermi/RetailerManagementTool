@@ -7,7 +7,6 @@ import {
   PanResponder,
   Pressable,
   Text,
-  useWindowDimensions,
   View,
   type ImageSourcePropType,
   type LayoutChangeEvent,
@@ -27,6 +26,7 @@ import { ESQUINA } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
+import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
 // CONOCE WERA — the tutorial, as a story like *Tu semana*. Plan task `8g`, the
@@ -111,7 +111,7 @@ const GROUND: Record<Tarjeta, string> = {
 export default function Recorrido() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useAnchoDeColumna();
   const members = useWorkspaceMembers();
   const role = useMyRole();
   const known = members.data !== undefined || members.isError;

@@ -260,7 +260,7 @@ screen would have to choose between them.
 ### R7 — Four environment variables, all `EXPO_PUBLIC_`, spelled out in full
 
 `process.env` is read in `src/lib/supabase.ts` — two member expressions written
-out in full — in `src/lib/pilotFlag.ts`, which reads ONE: `EXPO_PUBLIC_PILOT`, and
+out in full, and the same two in its computer's half, `supabase.web.ts` — in `src/lib/pilotFlag.ts`, which reads ONE: `EXPO_PUBLIC_PILOT`, and
 in `src/lib/supportWhatsapp.ts`, which reads ONE: `EXPO_PUBLIC_SUPPORT_WHATSAPP`.
 Nowhere else.
 
