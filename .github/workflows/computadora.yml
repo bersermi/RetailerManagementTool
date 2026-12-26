@@ -35,7 +35,9 @@ jobs:
   pantallas:
     name: every screen opens in a browser (${{ matrix.app }})
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    # Not `ubuntu-latest`, as the other jobs: a pinned browser needs a system it was built for, and
+    # playwright 1.56.1 refuses 26.04. Raise both together.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
