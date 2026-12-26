@@ -329,7 +329,7 @@ describe('*Mis cocinas*: a line per promotion of her kitchens (the page’s `pli
     ]);
     expect(lineas.map((l) => l.texto)).toEqual([
       'Rosca de reyes en Fonda espiga, hasta el 6 de enero',
-      'Jueves pozolero en Fonda mari, hasta el 17 de diciembre',
+      'Jueves pozolero en Fonda mari, hoy, hasta el 17 de diciembre',
       'Enchiladas potosinas en Fonda mari, hasta el 30 de noviembre',
     ]);
     expect(lineas[1].marca).toEqual({ icono: 'calendar-star', texto: 'Los jueves', ayuda: 'Promoción: Los jueves' });
@@ -339,6 +339,11 @@ describe('*Mis cocinas*: a line per promotion of her kitchens (the page’s `pli
   });
 
   it('none before the door answers, and none for a kitchen it does not send', () => {
+    // Its days and hours too, on a day it does not run and on one it does (`0108`).
+    const martes = [{ ...cocinas.find((k) => k.id === 'mari')!, promociones: [{ ...cocinas.find((k) => k.id === 'mari')!.promociones[0], tipo: 'nuevo' as const, dias: [2] as const, horas: { desde: 780, hasta: 1020 } }] }];
+    const linea = promocionesDeMisCocinas(['mari'], martes, jueves(12))[0];
+    expect(linea.texto).toBe('Jueves pozolero en Fonda mari, los martes, de 13:00 a 17:00, hasta el 17 de diciembre');
+    expect(linea.loQue + linea.resto).toBe(linea.texto);
     expect(promocionesDeMisCocinas(['mari'], undefined, jueves(12))).toEqual([]);
     expect(promocionesDeMisCocinas(['gone'], cocinas, jueves(12))).toEqual([]);
   });

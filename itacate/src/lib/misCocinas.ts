@@ -213,7 +213,7 @@ export function cocinaDeSeguida(seguida: Seguida, puerta: Kitchen | null): Kitch
 // Her kitchens' promotions — a line each, under *Tus cocinas* (`10.9g-iii`)
 // ----------------------------------------------------------------------------
 
-/** One line: the promotion's mark, and *Jueves pozolero en Fonda Doña Mari, hasta el 17 de diciembre*. */
+/** One line: the promotion's mark, and *Jueves pozolero en Fonda Doña Mari, de 13:00 a 17:00, hasta el 17 de diciembre*. */
 export interface LineaDePromocion {
   readonly key: string;
   /** Whose page a tap opens. */
@@ -240,13 +240,16 @@ export function promocionesDeMisCocinas(ids: readonly string[], cocinas: readonl
     if (cocina === undefined) continue;
     for (const p of cocina.promociones) {
       const banda = bandaVistaDe(p, ahora);
+      // Its days and hours are said in the line's middle, so *Los martes* loses its capital.
+      const cuando = banda.cuando === null ? null : banda.cuando.charAt(0).toLowerCase() + banda.cuando.slice(1);
+      const plazo = [cuando, banda.hasta].filter((parte) => parte !== null).join(', ');
       lineas.push({
         key: p.id,
         cocinaId: cocina.id,
         marca: { icono: banda.icono, texto: banda.marca, ayuda: ES.cerca.promocionAyuda(banda.marca) },
-        texto: ES.misCocinas.promocion(banda.loQue, cocina.name, banda.hasta ?? ''),
+        texto: ES.misCocinas.promocion(banda.loQue, cocina.name, plazo),
         loQue: banda.loQue,
-        resto: ES.misCocinas.promocionEn(cocina.name, banda.hasta ?? ''),
+        resto: ES.misCocinas.promocionEn(cocina.name, plazo),
       });
     }
   }

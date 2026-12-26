@@ -472,8 +472,8 @@ export const ES = {
      * mark, then ***Jueves pozolero** en Fonda Doña Mari, hasta el 17 de diciembre* — what she offers in bold, as drawn.
      * A tap opens her page.
      */
-    promocion: (loQue: string, cocina: string, hasta: string) => `${loQue} en ${cocina}, ${hasta}`,
-    promocionEn: (cocina: string, hasta: string) => ` en ${cocina}, ${hasta}`,
+    promocion: (loQue: string, cocina: string, plazo: string) => `${loQue} en ${cocina}${plazo === '' ? '' : `, ${plazo}`}`,
+    promocionEn: (cocina: string, plazo: string) => ` en ${cocina}${plazo === '' ? '' : `, ${plazo}`}`,
   },
 
   /**
