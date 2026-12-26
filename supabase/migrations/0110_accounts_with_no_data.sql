@@ -49,14 +49,15 @@
 --      works at (its own people never stamp there, `0085`).
 --   e. HER PHONE'S SECRET MOVES WITH HER, so a code read with no signal before she
 --      joined still stamps her when the kitchen's phone sends it.
+--      A stamp given while the two are being joined waits, and lands on her saved account.
 --   f. HER SAVED ACCOUNT'S OWN ANSWERS STAY: consents, notification switches and the
 --      yes before reserving are not brought over.
 --   g. THE TOKEN LASTS AN HOUR, is stored hashed, and is spent once. Asked again by the
 --      same account it repeats its answer: the reply may have been lost on the way.
 --   h. «UNUSED» counts her sessions, her phone's last registration and her stamps.
 --
--- The field rule: nothing renamed or removed; three doors added; `reserve_plate`
--- and `onboard_workspace` keep their signatures. No saved account sees a change.
+-- The field rule: nothing renamed or removed; three doors added; `reserve_plate`,
+-- `onboard_workspace` and `give_card_stamps` keep their signatures. No saved account sees a change.
 -- ============================================================================
 
 
@@ -70,13 +71,14 @@ language sql
 stable
 set search_path = ''
 as $$
-  select coalesce((select u.is_anonymous from auth.users u where u.id = p_user), false)
+  select coalesce((select u.is_anonymous from auth.users u where u.id = p_user), true)
 $$;
 
 revoke all on function servicio.sin_datos(uuid) from public, anon, authenticated;
 
 comment on function servicio.sin_datos(uuid) is
-  'Whether an account has no data (Supabase''s anonymous sign-in), read from auth.users and '
+  'Whether an account has no data (Supabase''s anonymous sign-in) — an id with no login '
+  'has none either — read from auth.users and '
   'not from the token, which outlives the saving of an account by up to an hour. Called '
   'inside security definer functions; granted to nobody. 0110, card wera-mx/pendientes#12.';
 
@@ -131,8 +133,9 @@ begin
       using errcode = 'insufficient_privilege';
   end if;
 
-  -- New in 0110: a business nobody could ever sign back into is not opened.
-  if servicio.sin_datos(v_user_id) then
+  -- New in 0110: a business nobody could ever sign back into is not opened. An id with no
+  -- login is left to the membership's trigger, which has always answered it (`0053`).
+  if servicio.sin_datos(v_user_id) and exists (select 1 from auth.users u where u.id = v_user_id) then
     raise exception 'onboard_workspace: an account with no data opens no business: it is saved first'
       using errcode = 'TD033';
   end if;
@@ -463,11 +466,14 @@ create table servicio.join_token (
   -- The account it was joined into, and what it was told.
   used_by    uuid references auth.users (id) on delete cascade,
   answer     jsonb,
+  -- Once joined, the id the other account had: a stamp on its way to it goes to her.
+  was        uuid,
   constraint join_token_hash check (token_hash ~ '^[0-9a-f]{64}$'),
   constraint join_token_used_whole check ((used_by is null) = (answer is null)),
   constraint join_token_somebodys check (user_id is not null or used_by is not null)
 );
 create unique index join_token_one_live on servicio.join_token (user_id) where user_id is not null;
+create index join_token_by_was on servicio.join_token (was) where was is not null;
 create index join_token_by_used on servicio.join_token (used_by) where used_by is not null;
 
 revoke all on table servicio.join_token from public, anon, authenticated;
@@ -476,6 +482,176 @@ comment on table servicio.join_token is
   'The one-time tokens that join an account with no data into a saved one: hashed, an hour, '
   'one live per account, kept a day after so a lost reply can be asked again. Read by no '
   'client. 0110, card wera-mx/pendientes#12.';
+
+-- `0107`'s body, word for word, but for whose stamp it is: her login is held first, so a
+-- stamp and the joining of her account run one after the other.
+create or replace function servicio.give_card_stamps(
+  p_workspace_id   uuid,
+  p_user_id        uuid,
+  p_at             timestamptz,
+  p_by             uuid,
+  p_via            text,
+  p_reservation_id uuid,
+  p_stamps         integer,
+  p_give           uuid
+)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_day     date;
+  v_cur     servicio.card_terms%rowtype;
+  v_terms   servicio.card_terms%rowtype;
+  v_card    servicio.loyalty_card%rowtype;
+  v_has     boolean;
+  v_over    boolean;
+  v_limit   smallint;
+  v_today   integer;
+  v_before  boolean;
+  v_count   smallint;
+  v_erased  integer;
+  v_given   integer := 0;
+  v_won     integer := 0;
+  v_stopped text;
+  -- New in 0110.
+  v_now     uuid;
+begin
+  if not servicio.card_switched_on() then
+    return jsonb_build_object('result', 'apagada', 'given', 0, 'won', 0);
+  end if;
+  -- New in 0110: held until this ends. Joined a moment ago, the stamp is her saved account's.
+  perform 1 from auth.users u where u.id = p_user_id for key share;
+  if not found then
+    select t.used_by into v_now from servicio.join_token t where t.was = p_user_id;
+    p_user_id := coalesce(v_now, p_user_id);
+  end if;
+  if exists (select 1 from public.workspace_member wm
+              where wm.workspace_id = p_workspace_id and wm.user_id = p_user_id and wm.is_active) then
+    return jsonb_build_object('result', 'propia', 'given', 0, 'won', 0);
+  end if;
+
+  -- Two gives at once (her scan and the handover's trigger, the same minute) run one
+  -- after the other: everything below runs for one of them at a time.
+  perform pg_advisory_xact_lock(hashtextextended('card:' || p_workspace_id::text || ':' || p_user_id::text, 0));
+
+  -- The same give, sent again: what it gave, and nothing more.
+  if p_give is not null then
+    select count(*)::integer, (count(*) filter (where s.count_after >= s.of_stamps))::integer
+      into v_given, v_won
+      from servicio.card_stamp s
+     where s.workspace_id = p_workspace_id and s.user_id = p_user_id and s.give_id = p_give;
+    if v_given > 0 then
+      v_before := exists (select 1 from servicio.card_stamp s
+                           where s.workspace_id = p_workspace_id and s.user_id = p_user_id
+                             and s.give_id is distinct from p_give);
+      return jsonb_build_object(
+        'result', case when v_won > 0 then 'gano' when v_before then 'sello' else 'primer' end,
+        'given', v_given, 'won', v_won);
+    end if;
+  end if;
+
+  v_day := (p_at at time zone servicio.kitchen_zone(p_workspace_id))::date;
+
+  -- She scanned the kitchen's code herself today: this handover's stamp is that one.
+  if p_via = 'entrega' then
+    update servicio.card_stamp s set reservation_id = p_reservation_id
+     where s.workspace_id = p_workspace_id and s.user_id = p_user_id and s.day = v_day
+       and s.via = 'codigo_cocina' and s.reservation_id is null;
+    if found then
+      return jsonb_build_object('result', 'ya_hoy', 'given', 0, 'won', 0);
+    end if;
+  end if;
+
+  select * into v_cur from servicio.card_terms t
+   where t.workspace_id = p_workspace_id and t.replaced_at is null;
+  select count(*)::integer into v_today from servicio.card_stamp s
+   where s.workspace_id = p_workspace_id and s.user_id = p_user_id and s.day = v_day;
+  v_before := exists (select 1 from servicio.card_stamp s
+                       where s.workspace_id = p_workspace_id and s.user_id = p_user_id);
+
+  for i in 1 .. p_stamps loop
+    select * into v_card from servicio.loyalty_card c
+     where c.user_id = p_user_id and c.workspace_id = p_workspace_id;
+    v_has  := found;
+    v_over := false;
+    v_terms := v_cur;
+    if v_has then
+      select * into v_terms from servicio.card_terms t where t.id = v_card.terms_id;
+      v_over := coalesce(servicio.card_ends(v_card.started_at, v_card.last_stamp_at,
+                                            v_terms.expiry_days, v_terms.from_first) <= p_at, false);
+    end if;
+
+    -- The day's limit: her card's terms', or the current ones for a new card. One a day
+    -- always for her own scan, and for a kitchen's build that names no give.
+    v_limit := case when p_via = 'codigo_cocina' or (p_via = 'su_codigo' and p_give is null) then 1
+                    when v_has and not v_over then v_terms.per_day
+                    else v_cur.per_day end;
+    if v_limit is not null and v_today >= v_limit then
+      v_stopped := 'ya_hoy';
+      exit;
+    end if;
+
+    if v_over then
+      -- Her days passed (G15): those stamps are erased — and counted (`0091`), on the day
+      -- they ran out, unless the nightly job erased it (and counted it) in the moment
+      -- between the read above and this delete.
+      delete from servicio.loyalty_card c where c.user_id = p_user_id and c.workspace_id = p_workspace_id;
+      get diagnostics v_erased = row_count;
+      if v_erased > 0 then
+        perform servicio.count_erased(p_workspace_id,
+          (servicio.card_ends(v_card.started_at, v_card.last_stamp_at, v_terms.expiry_days, v_terms.from_first)
+             at time zone servicio.kitchen_zone(p_workspace_id))::date);
+      end if;
+      v_has := false;
+    end if;
+
+    if v_has then
+      -- A card going: kept for 30 days after the kitchen closed it (G12).
+      if servicio.card_kept_until(p_workspace_id) <= now() then
+        v_stopped := 'cerrada';
+        exit;
+      end if;
+      v_count := v_card.stamps + 1;
+    else
+      -- A new card: only while the kitchen's card is open, on its current terms.
+      if v_cur.id is null or v_cur.closed_at is not null then
+        v_stopped := 'cerrada';
+        exit;
+      end if;
+      v_terms := v_cur;
+      v_count := 1;
+    end if;
+
+    insert into servicio.card_stamp
+           (workspace_id, user_id, day, given_at, given_by, via, reservation_id, count_after, of_stamps, give_id, seq)
+    values (p_workspace_id, p_user_id, v_day, p_at, p_by, p_via, p_reservation_id, v_count, v_terms.stamps, p_give, i);
+    v_given := v_given + 1;
+    v_today := v_today + 1;
+
+    if v_count >= v_terms.stamps then
+      -- The last stamp: the reward won, the card back to zero (G11, G17).
+      delete from servicio.loyalty_card c where c.user_id = p_user_id and c.workspace_id = p_workspace_id;
+      insert into servicio.card_reward (workspace_id, user_id, terms_id, reward, won_at)
+      values (p_workspace_id, p_user_id, v_terms.id, v_terms.reward, p_at);
+      v_won := v_won + 1;
+    elsif v_has then
+      update servicio.loyalty_card c
+         set stamps = v_count, last_stamp_at = greatest(c.last_stamp_at, p_at)
+       where c.user_id = p_user_id and c.workspace_id = p_workspace_id;
+    else
+      insert into servicio.loyalty_card (user_id, workspace_id, terms_id, stamps, started_at, last_stamp_at)
+      values (p_user_id, p_workspace_id, v_terms.id, 1, p_at, p_at);
+    end if;
+  end loop;
+
+  return jsonb_build_object(
+    'result', case when v_won > 0 then 'gano'
+                   when v_given > 0 then case when v_before then 'sello' else 'primer' end
+                   else v_stopped end,
+    'given', v_given, 'won', v_won);
+end;
+$$;
 
 create function public.make_join_token()
 returns jsonb
@@ -538,7 +714,7 @@ begin
     select r.workspace_id from servicio.card_reward r where r.user_id = p_from
     order by 1
   loop
-    -- `give_card_stamps`' lock, the two accounts': a stamp given now waits.
+    -- `give_card_stamps`' lock, the two accounts' — after the login's, there and here.
     perform pg_advisory_xact_lock(hashtextextended('card:' || v_ws::text || ':' || p_from::text, 0));
     perform pg_advisory_xact_lock(hashtextextended('card:' || v_ws::text || ':' || p_to::text, 0));
 
@@ -707,7 +883,7 @@ begin
 
   v_answer := jsonb_build_object('result', 'juntada', 'follows', v_follows) || v_cards;
   -- Spent before its login goes: the row stays, with what she was told.
-  update servicio.join_token t set user_id = null, used_by = v_user, answer = v_answer
+  update servicio.join_token t set user_id = null, used_by = v_user, answer = v_answer, was = v_from
    where t.token_hash = v_hash;
   if not servicio.delete_account_with_no_data(v_from) then
     raise exception 'join_my_account: the account with no data holds more than it may' using errcode = '55000';

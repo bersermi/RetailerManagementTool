@@ -211,6 +211,15 @@ select public.chk('⚠️ asked again it repeats its answer and gives nothing mo
   :'r'::jsonb = :'j'::jsonb and :'s'::jsonb = '{"result": "no_valido"}' and public._card(public._w('suma'), :ana) = '3/4 0',
   concat_ws(' ', :'r', :'s'));
 
+select public._as(:sin, 'select public.reserve_plate(gen_random_uuid(), gen_random_uuid(), 1, now(), ''efectivo'')') as r \gset
+select public._as(:sin, 'select to_jsonb(public.onboard_workspace(''Mi fonda'', true, null, ''cocina''))') as s \gset
+select public.chk('an id with no login: neither of the two, a business refused as it always was',
+  :'r'::jsonb ->> 'error' = 'TD033' and :'s'::jsonb ->> 'error' = '23503', concat_ws(' ', :'r', :'s'));
+select servicio.give_card_stamps(public._w('nueva'), :sin, now(), :cook, 'su_codigo', null, 1, null) ->> 'result' as r \gset
+select public.chk('a stamp on its way to the joined account lands on her saved one',
+  :'r' = 'sello' and public._card(public._w('nueva'), :ana) = '3/4 1'
+  and not exists (select 1 from servicio.card_stamp where user_id = :sin), public._card(public._w('nueva'), :ana));
+
 select public._as(:sin2, 'select public.make_join_token()') ->> 'token' as tok2 \gset
 select public._as(:sin3, 'select public.make_join_token()') ->> 'token' as tok3 \gset
 update auth.users set is_anonymous = false, email = 'sin2@0110.invalid' where id = :sin2;
@@ -271,8 +280,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 33 then
-    raise exception 'expected 33 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 35 then
+    raise exception 'expected 35 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
