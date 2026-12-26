@@ -41,8 +41,8 @@ Two sessions can share this checkout.
   GitHub would mark it done at the merge. Nothing private from a card is pasted here.
 - **No person's name, phone, email or screenshot of a customer** goes on a card.
 - **What was decided before 2026-12-25** is in `docs/plan/archive/`: `grep -n '<old id or word>' "$(bash docs/checks/plan-corpus.sh)"`.
-  Closed is not wrong: for several screens it is the only record. Nothing is added there. `archive/power-platform/` is a system
-  nobody is building; never cite it as current.
+  Closed is not wrong: for several screens it is the only record. Nothing is added there.
+  The system before this one (Power Platform) left this repository; an old file that cites `archive/power-platform/` means it.
 - **Never write a count, or the next task, into this file.** Nothing checks it, so it goes stale; give the command that measures it.
 
 ## Rules that are not negotiable
@@ -176,8 +176,7 @@ if it matters; never quote one here.
   for relationships, `graphify explain "<concept>"` for a concept. If `graphify-out/wiki/index.md`
   exists, use it for navigation. Read `graphify-out/GRAPH_REPORT.md` only for broad review.
 - **For what was DECIDED, grep the corpus**, not the graph.
-- `docs/plan/archive/` is indexed; `archive/power-platform/` is not. The `.graphifyignore` rule
-  is `/archive/` **with a leading slash** — a bare `archive/` silently drops `docs/plan/archive/`.
+- `docs/plan/archive/` is indexed. Never add a bare `archive/` to `.graphifyignore`: it silently drops it.
   Check a result's `src=` before citing it as current.
 - SQL is indexed (tables, functions, triggers, views, CTEs). **`create policy` is not** — read
   `supabase/migrations/` or ask the database, and **grep case-insensitively**: every policy is
