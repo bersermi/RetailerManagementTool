@@ -345,22 +345,25 @@ describe('Más barato — the cheapest dish first, near or far; the quiet kitche
 });
 
 describe('Solo cocinas con ofertas (card wera-mx/pendientes#87)', () => {
-  const desde = local(2026, 11, 5, 13);
-  const hasta = local(2026, 11, 5, 16);
-  const con = cocina('con', 'Con', NORTE_2, [oferta('o1', desde, hasta, [plato(1)])]);
-  const luego = cocina('luego', 'Luego', NORTE_2, [oferta('o2', local(2026, 11, 5, 18), local(2026, 11, 5, 19), [plato(1, { count: 1 })])]);
-  const quieta = cocina('quieta', 'Quieta', NORTE_2, []);
-  const sinPlatillos = cocina('sin', 'Sin', NORTE_2, [oferta('o3', desde, hasta, [])]);
-  const agotada = cocina('agotada', 'Agotada', NORTE_2, [oferta('o4', desde, hasta, [plato(1, { count: 0 })])]);
-  const todas = [con, luego, quieta, sinPlatillos, agotada];
+  // Made inside each `it`, after the zone's pin (the head of this file).
+  const todas = () => {
+    const desde = local(2026, 11, 5, 13);
+    const hasta = local(2026, 11, 5, 16);
+    const con = cocina('con', 'Con', NORTE_2, [oferta('o1', desde, hasta, [plato(1)])]);
+    const luego = cocina('luego', 'Luego', NORTE_2, [oferta('o2', local(2026, 11, 5, 18), local(2026, 11, 5, 19), [plato(1, { count: 1 })])]);
+    const quieta = cocina('quieta', 'Quieta', NORTE_2, []);
+    const sinPlatillos = cocina('sin', 'Sin', NORTE_2, [oferta('o3', desde, hasta, [])]);
+    const agotada = cocina('agotada', 'Agotada', NORTE_2, [oferta('o4', desde, hasta, [plato(1, { count: 0 })])]);
+    return [con, luego, quieta, sinPlatillos, agotada];
+  };
 
   it('keeps the kitchens with a dish to reserve, now or later', () => {
-    expect(conOfertas(todas, local(2026, 11, 5, 14)).map((k) => k.id)).toEqual(['con', 'luego']);
+    expect(conOfertas(todas(), local(2026, 11, 5, 14)).map((k) => k.id)).toEqual(['con', 'luego']);
   });
 
   it('lets one go when its window ends', () => {
-    expect(conOfertas(todas, local(2026, 11, 5, 17)).map((k) => k.id)).toEqual(['luego']);
-    expect(conOfertas(todas, local(2026, 11, 5, 20))).toEqual([]);
+    expect(conOfertas(todas(), local(2026, 11, 5, 17)).map((k) => k.id)).toEqual(['luego']);
+    expect(conOfertas(todas(), local(2026, 11, 5, 20))).toEqual([]);
   });
 
   it('is off when the list opens, and hides on the map and in the list alike', () => {
