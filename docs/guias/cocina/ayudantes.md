@@ -1,0 +1,68 @@
+# Wera Cocina — Helpers, their codes, and joining a kitchen
+
+Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when to read this one.
+
+## Helpers — what a helper sees, and who works at a kitchen (`10.9b-ii`)
+
+The owner's rulings of 2026-11-16 and 17 (G13 everyone on her own phone; G18 two roles, the owner and a helper — the database's
+`owner` and `staff`, `manager` left free; G19 the owner removes a helper from *Quién trabaja aquí*; G36 a helper publishes too) and
+the family-shell page's *Ayudante*. No migration: `my_role` (`0001`), the owner's update policy on `workspace_member` (`0001`) and
+`leave_kitchen` (`0082`) answer everything. The claims are `@/api/equipo`; what each role sees, `@/lib/ayudante`.
+
+- **Her role, per kitchen, kept on the phone** (`useSuRol`, `my_role`): ⚠️ **unread or `null`, nobody is the owner** (`esDuena`) — what is
+  the owner's fades in, and is never shown to a helper and taken away; a role this build does not know reads as a helper's (`rolFrom`).
+  *Mi cocina* is the owner's, a helper's, or a wheel with her way out while the role is unread (`miCocinaPara`).
+- **A helper's *Hoy*:** *Ayudas en esta cocina*, the day's card, *Lo que sigue*, *Publicar* and *Repetir* — and the invitation and
+  *Publicar*'s glow, which are publishing's. ⚠️ **Never** the nudge line (`verHoy`'s `duena`), the owner's tiles (`mosaicosPara`: the card's
+  alone, drawn by `10.9e` with *Sellar*), the reminder's question or *Cuéntanos*. `test/ayudante.test.ts` reads each gate out of the screen.
+- **A helper's *Mi cocina*** (`MiCocinaDeAyudante`): her name, address and how she signs in (`@/auth/quien`' `cuentaDe`); the kitchen with
+  *Ayudas aquí* — ⚠️ **true today**, *entregas y publicas ofertas*; *das sellos y premios* only once her kitchen uses the card this build
+  carries (`conTarjeta`); help; *Salir de esta cocina* behind a sheet (`@/ui/HojaConfirmar`; `leave_kitchen` — her kitchen leaves her
+  list at once, as *Eliminar esta cocina*'s does); *Cerrar sesión*; *Eliminar mi cuenta*, which names nothing (she owns no business —
+  `@/api/account`' `businessesThatGo`, held by both apps' `account.test.ts`) and never offers *Eliminar esta cocina*.
+- **The owner's *Quién trabaja aquí*** (`@/ui/QuienTrabajaAqui`, after her settings): the kitchen's active memberships, read on her phone
+  alone (`useEquipo` — ⚠️ every member MAY read them, `workspace_member_select`; a helper's phone never asks), her own row *Dueña · tú*, a
+  name blank or missing drawn as the role's word, and *Invitar a alguien* under it — ⚠️ **drawn always since `10.9b-iii`** (only while
+  someone else worked there before it; the section *Joining* below).
+  A helper's row opens *¿Quitar a … de tu cocina?*; *Quitar* is the table's own update of `is_active` (`setMemberActive`), asked back with
+  `.single()` (an RLS refusal is a 200 with no row → `PGRST116`), ⚠️ **its filter `role=neq.owner`, so it never ends an owner's
+  membership** (the falsifier's C11: on the wrong column it ends the owner's own); then *Quitaste a …* with *Deshacer* for 8 seconds (the
+  same update, `true`; the toast takes its own words after an undo, `@/lib/NotaProvider`'s `palabras`).
+- ⚠️⚠️ **A helper removed or gone is read as no kitchen — by the walls**: `my_workspaces()` asks `is_active`, so her kitchens read `[]`.
+  Her role answering `null` reads her kitchens again from ONE place (`useSiYaNoEstaAqui`, the tabs' layout), and the guard sends her where
+  a kitchen is made — the next time a read goes out: on a return to the front a minute on.
+- **To see it on the emulator**: the debug build against the local shop (*Apartados*' section); since `10.9b-iii` a helper joins through
+  the app (*Invitar a alguien* on the owner's phone, *Unirme a una cocina* on hers — the section *Joining*). ⚠️ **Tap *Deshacer* in the same
+  command as *Quitar***: reading a screenshot between the two outlasts the toast's 8 seconds (the first walk's miss).
+
+## Joining — a helper's code (`10.9b-iii`)
+
+The owner's ruling of 2026-11-18 (*"Agree with your recommendation."*): **a code for one person, good for 24 hours, sixteen characters
+in four groups of four (Wera's own invitation), no address asked, and she joins as a helper at once** — no one confirms her by name; the
+owner removes her from *Quién trabaja aquí*. G18: inviting is the owner's. `0083` is the database's half; the claims are `@/api/invitar`.
+
+- ***Invitar a alguien*** (`@/ui/HojaInvitar`, from *Quién trabaja aquí*): ⚠️ **a new code each time the sheet opens** (`useInvitar`,
+  `invite_helper`) — one per person; an earlier one keeps its 24 hours, and the code is shown once (only its hash is kept). The sheet:
+  *Que abra Wera Cocina…*, the code in four groups, *Sirve para una persona, hasta mañana a las …*, what she will do there (`@/lib/
+  ayudante`' `podraTexto` — true today: stamps and rewards once her kitchen uses the card), and ***Compartir el código*** — React Native's own `Share`, as Wera's
+  invitation is shared: no module, no native change. With no signal it says so, with *Intentar de nuevo*. ⚠️ **Since `10.9c`
+  the code is a QR above the typed code** (`@/ui/CodigoQR`, the next section): the sixteen the database hashed, never the
+  grouped rendering.
+- ⚠️⚠️ **The code is Wera's, copied** (`normalizarCodigo` ← `app/src/api/redeem.ts`' `normalizeCredential`; `codigoAgrupado` ←
+  `app/src/api/invites.ts`' `groupedToken`): the grouping is a rendering; `I`/`L` → `1`, `O` → `0`, as `normalize_workspace_code` does
+  inside the hash; what is SENT is the normalised sixteen. `test/invitar.test.ts` holds both copies to Wera's files code for code
+  (`cocina-itacate.yml` fires on them).
+- **The fork** (`(onboarding)/empezar`, *¿Qué quieres hacer?*): ⚠️ **the guard sends every login with no kitchen here** (`/empezar`, no
+  longer `/registro`) — *Registrar mi cocina* (her three steps) or *Unirme a una cocina*; *Cerrar sesión* and *Eliminar mi cuenta* at its
+  foot, as on the form; the form has *Volver*.
+- ***Unirme a una cocina*** (`(onboarding)/unirme`): she types the code — or pastes the whole message *Compartir* sent her: the box finds
+  the LAST four groups of four in it (`codigoAlEscribir`), so no `maxLength` — and once it is whole the database is asked the kitchen's name
+  (`useCocinaDelCodigo`, `kitchen_of_code`; its refusals never retried), and the button says *Unirme a Fonda Doña Mari*. `TD005` (none, or
+  used) and `TD003` (expired) each say to ask for another. The tap is `redeem_invite`; the kitchen enters her list at once (`useUnirme`).
+- ⚠️⚠️ **The guard decides by the screen** (`@/auth/guard`' `screenOf`, `DONDE_SE_REGISTRA`): a kitchen that appears in the sign-up goes on
+  to the first run's last screens ONLY on `/donde`, where *Registrar mi cocina* makes it; anywhere else — she joined on `/unirme`, or her
+  owner's *Deshacer* gave her kitchen back while she sat on the fork — she goes to *Hoy* (a helper skips the set-up), and *Listo: ya ayudas
+  en …* shows there.
+- **To see it on the emulator**: two logins on two phones, or one phone signed in as each in turn — the owner's *Invitar a alguien*, then
+  the helper's *Unirme a una cocina* with the code read off the owner's screen (or `invite_helper` called as the owner through the local
+  API, the contract check's way). To SCAN it there, the next section.
