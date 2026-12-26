@@ -172,11 +172,11 @@ select public.chk('1.3 publish_listing is ONE function, its sixth argument p_pro
          from pg_proc where proname = 'publish_listing' and pronamespace = 'public'::regnamespace));
 select public.chk('1.4 the four functions the app calls answer a signed-in person and nobody signed out',
   has_function_privilege('authenticated', 'public.kitchen_promotions(uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.create_promotion(uuid, uuid, text, text, text, text, integer[], date, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.create_promotion(uuid, uuid, text, text, text, text, integer[], date, text, integer, integer)', 'execute')
   and has_function_privilege('authenticated', 'public.end_promotion(uuid, uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.undo_promotion(uuid, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.kitchen_promotions(uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.create_promotion(uuid, uuid, text, text, text, text, integer[], date, text)', 'execute')
+  and not has_function_privilege('anon', 'public.create_promotion(uuid, uuid, text, text, text, text, integer[], date, text, integer, integer)', 'execute')
   and not has_function_privilege('anon', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid)', 'execute'));
 
 
@@ -430,7 +430,7 @@ select public.chk('7.1 the door sends her kitchen''s promotions shown now, newes
   coalesce((public._kitchen('door-1', :'ws_m') -> 'promotions')::text, :'door_1'));
 select public.chk('7.2 each promotion with exactly the keys the band and its conditions draw — no count, no price, no code',
   (select array_agg(k order by k) from jsonb_object_keys(public._kitchen('door-1', :'ws_m') -> 'promotions' -> 0) k)
-    = array['conditions', 'days', 'ends_on', 'id', 'image_path', 'kind', 'more', 'starts_on', 'what']
+    = array['conditions', 'days', 'ends_on', 'from_minute', 'id', 'image_path', 'kind', 'more', 'starts_on', 'to_minute', 'what']
   and (public._kitchen('door-1', :'ws_m') -> 'promotions' -> 1) ->> 'what' = 'Jueves pozolero'
   and (public._kitchen('door-1', :'ws_m') -> 'promotions' -> 1) -> 'days' = to_jsonb(array[:'dow']::int[])
   and (public._kitchen('door-1', :'ws_m') -> 'promotions' -> 2) ->> 'conditions'

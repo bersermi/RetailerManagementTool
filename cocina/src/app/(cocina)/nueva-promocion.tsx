@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +24,7 @@ import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import {
   HASTAS,
+  HORAS_DE_COMIDA,
   ICONO_DE_TIPO,
   avisaAlPublicar,
   NUEVO,
@@ -59,6 +60,7 @@ import { CampoFoto } from '@/ui/CampoFoto';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
+import { HojaHoras, HorasDePromocion } from '@/ui/HorasDePromocion';
 import { Propuesta } from '@/ui/Propuesta';
 
 // ============================================================================
@@ -69,7 +71,8 @@ import { Propuesta } from '@/ui/Propuesta';
 //     (`card_open`, G28), marked *Con tu tarjeta de lealtad*;
 //   - *¿Qué ofreces?* (40) — for *De temporada* the season's dishes as a hint, never a default; *Cuéntales más* (80);
 //     a photo, from the same camera as her dishes' (`10.5-ii`);
-//   - *¿Qué días?* *Todos* or hers — *Un día especial* names one; *¿Hasta cuándo?* *Esta semana*, *Dos semanas*,
+//   - *¿Qué días?* *Todos* or hers — *Un día especial* names one; under them *¿Solo a ciertas horas?* (`0108`,
+//     `@/ui/HorasDePromocion`), the whole day until she asks; *¿Hasta cuándo?* *Esta semana*, *Dos semanas*,
 //     *Fin de mes*, *Otra fecha…* (a calendar of the eight weeks, `@/ui/Calendario`), required — the law asks for a
 //     duration, and it ends by itself;
 //   - *Condiciones · las verán tus vecinos* — written for her from the fields with her kitchen's name and address
@@ -110,6 +113,9 @@ export default function NuevaPromocion() {
   const [problema, setProblema] = useState<string | null>(null);
   const [calendario, setCalendario] = useState(false);
   const [editando, setEditando] = useState(false);
+  // Which of its two hours' wheels are open over the screen.
+  const [girando, setGirando] = useState<'desde' | 'hasta' | null>(null);
+  const cerrarRuedas = useCallback(() => setGirando(null), []);
   const [abierta, setAbierta] = useState(false);
   const [notaFoto, setNotaFoto] = useState<string | null>(null);
   const intento = useRef<{ readonly id: string; readonly sent: string } | null>(null);
@@ -165,7 +171,7 @@ export default function NuevaPromocion() {
   const direccion = direccionCorta(place.data?.address ?? null);
   const hasta = hastaDelBorrador(b, hoy);
   const temporada = b.tipo === 'temporada' ? temporadaDe(hoy) : null;
-  const previa = bandaDe({ tipo: b.tipo, dias: b.dias, hasta, loQue: b.loQue, mas: b.mas });
+  const previa = bandaDe({ tipo: b.tipo, dias: b.dias, horas: b.horas, hasta, loQue: b.loQue, mas: b.mas }, ahora);
   const tipos = tiposDe(row.card_open);
   const propuesta = promocionPropuesta(row.card_open, kitchen.giroPrincipal);
   const section = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
@@ -319,6 +325,13 @@ export default function NuevaPromocion() {
             ))}
           </View>
           {b.tipo === 'dia' && sonTodos(b.dias) && <Text style={nota}>{ES.nuevaPromocion.eligeTuDia}</Text>}
+          <HorasDePromocion
+            horas={b.horas}
+            disabled={busy}
+            onPoner={() => cambiar({ horas: HORAS_DE_COMIDA })}
+            onQuitar={() => cambiar({ horas: null })}
+            onAbrir={setGirando}
+          />
         </View>
 
         <View style={{ gap: SIZE.rowGap }}>
@@ -416,6 +429,7 @@ export default function NuevaPromocion() {
               icono={ICONO_DE_TIPO[previa.tipo]}
               marca={previa.marca}
               hasta={previa.hasta}
+              cuando={previa.cuando}
               loQue={previa.loQue}
               mas={previa.mas}
               condiciones={ES.promociones.condiciones}
@@ -447,6 +461,18 @@ export default function NuevaPromocion() {
           cambiar({ hasta: { eleccion: 'otra', dia } });
         }}
       />
+      {girando !== null && b.horas !== null && (
+        <HojaHoras
+          cual={girando}
+          dias={b.dias}
+          horas={b.horas}
+          onCerrar={cerrarRuedas}
+          onListo={(horas) => {
+            setGirando(null);
+            cambiar({ horas });
+          }}
+        />
+      )}
     </View>
   );
 }
