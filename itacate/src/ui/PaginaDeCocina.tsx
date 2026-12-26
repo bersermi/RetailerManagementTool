@@ -138,7 +138,7 @@ export function PaginaDeCocina({
   const repetidos = repetidosDe(cocina.summary);
   const calificacion = calificacionDe(cocina);
   const pagos = pagosDe(cocina);
-  const bandas = bandasDe(cocina);
+  const bandas = bandasDe(cocina, ahora);
   const titulo = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
 
   const pagina = (
@@ -221,6 +221,7 @@ export function PaginaDeCocina({
                 icono={banda.icono}
                 marca={banda.marca}
                 hasta={banda.hasta}
+                cuando={banda.cuando}
                 loQue={banda.loQue}
                 mas={banda.mas}
                 condiciones={abiertas.includes(banda.key) ? ES.pagina.ocultarCondiciones : ES.pagina.condiciones}

@@ -34,7 +34,7 @@ import { elegirFoto, tomarFoto } from '@/lib/foto';
 import { nombreDe } from '@/lib/hoy';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { ICONO_DE_TIPO, hoyDe, seLeen } from '@/lib/promociones';
+import { ICONO_DE_TIPO, hoyDe, minutosDe, seLeen } from '@/lib/promociones';
 import { deviceStore } from '@/lib/store';
 import { checkVentana, firstVentana, type Extremo, type Ventana } from '@/lib/ventana';
 import { previaDe, recienTomadas } from '@/lib/vistaPrevia';
@@ -174,7 +174,7 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
   const servicios = useServicios(kitchen.id);
   const promociones = usePromociones(kitchen.id, { activa: seLeen(servicios.data) });
   const [promo, setPromo] = useState<string | null>(null);
-  const ofrecidas = activasEl(promociones.data ?? null, hoyDe(ventana.start));
+  const ofrecidas = activasEl(promociones.data ?? null, hoyDe(ventana.start), minutosDe(ventana));
   const promoElegida = ofrecidas.some((p) => p.id === promo) ? promo : null;
 
   function change(key: string, update: (line: LineDraft) => Partial<LineDraft>) {

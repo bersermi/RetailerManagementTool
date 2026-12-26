@@ -3639,6 +3639,13 @@ export const ES = {
       someProduct: 'Un producto',
       piece: (n: string) => (n === '1' ? '1 pieza' : `${n} piezas`),
     },
+    /** ⚠️ `7c` — *Se tiró*, opened: the month's write-offs product by product, in quantity and never in money. */
+    tirado: {
+      title: 'Lo que se tiró',
+      subtitle: 'Primero, lo que tiraste más veces',
+      times: (n: number) => (n === 1 ? '1 vez' : `${n} veces`),
+      opensHint: 'Ver qué se tiró, producto por producto',
+    },
     /** ⚠️ `8g` — what opens as a shop builds its history, and how long until it does. */
     pronto: {
       title: 'Se abren pronto',

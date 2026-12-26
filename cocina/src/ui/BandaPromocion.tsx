@@ -33,7 +33,7 @@ export function MarcaPromocion({ icono, texto, chica = false }: { icono: NombreI
       }}
     >
       <Icono name={icono} size={chica ? 12 : 14} color={PALETTE.superficie} />
-      <Text numberOfLines={1} style={{ fontSize: chica ? 11 : 12, fontWeight: '700', color: PALETTE.superficie }}>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: chica ? 11 : 12, fontWeight: '700', color: PALETTE.superficie }}>
         {texto}
       </Text>
     </View>
@@ -48,6 +48,7 @@ export function BandaPromocion({
   icono,
   marca,
   hasta,
+  cuando,
   loQue,
   mas,
   condiciones,
@@ -56,6 +57,7 @@ export function BandaPromocion({
   icono: NombreIcono;
   marca: string;
   hasta: string | null;
+  cuando: string | null;
   loQue: string;
   mas: string | null;
   condiciones: string;
@@ -71,12 +73,14 @@ export function BandaPromocion({
         backgroundColor: PALETTE.marcaSuave,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
+      {/* ⚠️ With large text the two do not fit in one line: the date drops under the mark (it was covered by it). */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: SIZE.rowGap, rowGap: 4 }}>
         <View style={{ flexShrink: 1 }}>
           <MarcaPromocion icono={icono} texto={marca} />
         </View>
         {hasta !== null && <Text style={{ fontSize: SIZE.smallSize - 1, fontWeight: '600', color: PALETTE.marca }}>{hasta}</Text>}
       </View>
+      {cuando !== null && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '700', color: PALETTE.marca }}>{cuando}</Text>}
       <Text style={{ fontSize: SIZE.bodySize, ...TITULO, color: PALETTE.tinta }}>{loQue}</Text>
       {mas !== null && <Text style={{ fontSize: SIZE.smallSize - 0.5, lineHeight: 18, color: PALETTE.tinta }}>{mas}</Text>}
       {onCondiciones !== null ? (

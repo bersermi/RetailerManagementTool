@@ -3,8 +3,8 @@
 -- ============================================================================
 -- Card 75 of the board (wera-mx/pendientes), the plan's `I3-b`: *Tu menú*, her
 -- fixed menu written as text — `# Desayunos`, `Molletes $45` — and shown as a
--- *Menú* band on her page. ⚠️ NOT APPROVED YET: which menu this is waits for the
--- owner's answer on the card. Wera's switch `menu` exists since `0081` and is off,
+-- *Menú* band on her page. Approved by the owner on 2026-12-26: the fixed menu,
+-- written as text. ⚠️ Wera's switch `menu` exists since `0081` and is off,
 -- so with this applied nothing shows on any phone until it is turned on.
 --
 -- WHAT IS HERE:
