@@ -208,6 +208,13 @@ export const ES = {
      * order with a line under it, the page's words.
      */
     ordenDetalle: { ahora: 'Lo que puedes recoger ya, primero', cerca: 'Por distancia', barato: 'Por precio' },
+    /** Card wera-mx/pendientes#87: the switch under the orders, the button while it is on, and the list with none. */
+    soloOfertas: {
+      titulo: 'Solo cocinas con ofertas',
+      detalle: 'En el mapa y en la lista',
+      boton: 'Solo con ofertas',
+      vacio: 'Ahora no hay cocinas con ofertas a menos de 3 km de aquí. Toca «Solo con ofertas» y apágalo para verlas todas.',
+    },
     /**
      * ⚠️ `10.5-iv-b-iii`: GOOGLE'S CREDIT WHERE ITS MAP MAY NOT SHOW (his ruling D6 of 2026-11-19, *"agree"*): the
      * words *Google Maps*, small and grey, at the foot of the list and under the distance on a kitchen's page and a

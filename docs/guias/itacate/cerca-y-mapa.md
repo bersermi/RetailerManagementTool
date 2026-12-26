@@ -63,6 +63,9 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   that opens or ends while she looks moves its card without asking the door (the cards are made again
   every minute). Since `10.5-iv-b-i` the list slides over the map — the bullet *The map*, below. Since
   `10.5-iv-a-ii` a card opens a page — the next bullet.
+- ***Solo cocinas con ofertas*** (card `wera-mx/pendientes#87`; `@/lib/lista`'s `conOfertas`): a switch under *Ordenar*'s orders, off each
+  time the list opens, that leaves on the map and in the list only the kitchens with a dish to reserve. A promotion with no dish is not an
+  offer. While it is on the button says *Solo con ofertas* and stays however few are left; with none, the list says so and how to turn it off.
 - **A kitchen's page and a dish's are proposal B's, as drawn** (`10.5-iv-a-ii`; `(vecino)/cocina/[id]`,
   `(vecino)/platillo/[cocina]/[oferta]/[linea]`, every word and link `@/lib/paginas`', pinned by
   `test/paginas.test.ts`). A dish's card opens its page; a quiet kitchen's card, hers; a dish's page opens

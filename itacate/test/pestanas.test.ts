@@ -308,7 +308,8 @@ describe('*Ordenar* — a button at the list’s head, and a sheet (the family-s
   it('sits in the head of the list — the sheet that slides over the map — and Cambiar opens Dónde buscar', () => {
     const list = code('app/(vecino)/(tabs)/index.tsx');
     // ⚠️ `10.5-iv-b-iii`: counted on the cards she sees — those within 3 km and the ones she tapped on the map.
-    expect(list).toMatch(/derecha=\{hayLista && visibles > 1 \? <Ordenar orden=\{orden\} onOrden=\{setOrden\} \/> : null\}/);
+    // And it stays while *Solo cocinas con ofertas* is on, however few it leaves (card wera-mx/pendientes#87).
+    expect(list).toMatch(/hayLista && \(visibles > 1 \|\| soloOfertas\) \? \(\s*<Ordenar orden=\{orden\} onOrden=\{setOrden\} soloOfertas=\{soloOfertas\} onSoloOfertas=\{setSoloOfertas\} \/>/);
     expect(list).toMatch(/const visibles = enElMapa\.length \+ resto\.length;/);
     // And, while the list measures from a zone of the map, *En esta zona del mapa* in Cambiar's place.
     expect(list).toMatch(/\) : \(\s*hayLista && <Desde origen=\{origen\} onCambiar=\{\(\) => router\.push\('\/donde'\)\} \/>\s*\)\}/);

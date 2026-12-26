@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Dish, Kitchen, Offer, Punto, Summary } from '@/api/cocinas';
 import { EMPTY_PAGE } from '@/api/pagina';
 import {
+  conOfertas,
   HASTA_METROS,
   ORDENES,
   ORDEN_INICIAL,
@@ -226,7 +227,7 @@ describe('⚠️ the list stops at 3 km — his ruling D7 of 2026-11-19 (`10.5-i
     expect(ES.mapa.nadaAqui).toContain(` ${HASTA_METROS / 1_000} km `);
     expect(ES.cerca.vacio).toBe('Todavía ninguna cocina tiene algo publicado. Vuelve más tarde.');
     const lista = readFileSync(new URL('../src/app/(vecino)/(tabs)/index.tsx', import.meta.url), 'utf8');
-    expect(lista).toMatch(/<Aviso texto=\{tarjetas\.length === 0 \? ES\.cerca\.vacio : ES\.mapa\.nadaAqui\} dibujo=\"mapa\" \/>/);
+    expect(lista).toMatch(/<Aviso texto=\{tarjetas\.length === 0 \? ES\.cerca\.vacio : soloOfertas \? ES\.cerca\.soloOfertas\.vacio : ES\.mapa\.nadaAqui\} dibujo=\"mapa\" \/>/);
     // The list draws `partir`'s cards — those within 3 km, and the ones she tapped on the map.
     expect(lista).toMatch(/const \{ enElMapa, resto \} = useMemo\(\(\) => partir\(tarjetas, elegidas\), \[tarjetas, elegidas\]\);/);
     expect(lista).toMatch(/data=\{resto\}/);
@@ -343,13 +344,46 @@ describe('Más barato — the cheapest dish first, near or far; the quiet kitche
   });
 });
 
+describe('Solo cocinas con ofertas (card wera-mx/pendientes#87)', () => {
+  const desde = local(2026, 11, 5, 13);
+  const hasta = local(2026, 11, 5, 16);
+  const con = cocina('con', 'Con', NORTE_2, [oferta('o1', desde, hasta, [plato(1)])]);
+  const luego = cocina('luego', 'Luego', NORTE_2, [oferta('o2', local(2026, 11, 5, 18), local(2026, 11, 5, 19), [plato(1, { count: 1 })])]);
+  const quieta = cocina('quieta', 'Quieta', NORTE_2, []);
+  const sinPlatillos = cocina('sin', 'Sin', NORTE_2, [oferta('o3', desde, hasta, [])]);
+  const agotada = cocina('agotada', 'Agotada', NORTE_2, [oferta('o4', desde, hasta, [plato(1, { count: 0 })])]);
+  const todas = [con, luego, quieta, sinPlatillos, agotada];
+
+  it('keeps the kitchens with a dish to reserve, now or later', () => {
+    expect(conOfertas(todas, local(2026, 11, 5, 14)).map((k) => k.id)).toEqual(['con', 'luego']);
+  });
+
+  it('lets one go when its window ends', () => {
+    expect(conOfertas(todas, local(2026, 11, 5, 17)).map((k) => k.id)).toEqual(['luego']);
+    expect(conOfertas(todas, local(2026, 11, 5, 20))).toEqual([]);
+  });
+
+  it('is off when the list opens, and hides on the map and in the list alike', () => {
+    const pantalla = readFileSync(new URL('../src/app/(vecino)/(tabs)/index.tsx', import.meta.url), 'utf8');
+    expect(pantalla).toContain('const [soloOfertas, setSoloOfertas] = useState(false);');
+    expect(pantalla).toContain('pinesDe(mostradas, buscados, ahora)');
+    expect(pantalla).toContain('partir(tarjetas.filter((tarjeta) => ids.has(tarjeta.cocina.id)), elegidas)');
+    // Her pages keep every kitchen's distance, hidden or not.
+    expect(pantalla).toContain('distanciasDe(tarjetas)');
+  });
+
+  it('says why the list is empty, and how to see them all', () => {
+    expect(ES.cerca.soloOfertas.vacio).toContain(`«${ES.cerca.soloOfertas.boton}»`);
+  });
+});
+
 describe('the list screen orders by her pick', () => {
   const pantalla = readFileSync(new URL('../src/app/(vecino)/(tabs)/index.tsx', import.meta.url), 'utf8');
   it('opens on the initial order, hands her pick to the cards, and draws Ordenar', () => {
     expect(pantalla).toContain('useState<Orden>(ORDEN_INICIAL)');
     // ⚠️ `10.5-iv-b-iii`: measured from `mide` — a zone of the map she searched, else her pick.
     expect(pantalla).toMatch(/tarjetasDe\(cocinas\.data, mide, buscados, ahora, orden\)/);
-    expect(pantalla).toContain('<Ordenar orden={orden} onOrden={setOrden} />');
+    expect(pantalla).toContain('<Ordenar orden={orden} onOrden={setOrden} ');
     // ⚠️ `10.5-v-b`: a button at the head of the list, its orders in a sheet (`test/pestanas.test.ts`).
   });
 });
