@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '@/api/catalog';
 import type { SaleHead, WasteHead } from '@/api/month';
 import { salesFrom, type SalesRow } from '@/api/sales';
-import { lastWeek, mondayOf, offersWeek, spoken, weekCompare, weekRange, weekStory } from '@/api/semana';
+import { lastWeek, mondayOf, offersWeek, spoken, thrownLine, thrownProducts, weekCompare, weekRange, weekStory } from '@/api/semana';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -156,5 +156,43 @@ describe('the story', () => {
   it('a shop that was not selling the week before has no comparison', () => {
     const young = salesFrom(weeks('2026-10-08', '2026-10-18', 500), BASES).days;
     expect(weekStory(young, null, null, ENTRIES, FACTORS, MONDAY)?.compare).toBeNull();
+  });
+});
+
+// `7c` — *Se tiró*, opened: ADR-035 §2.9's third question, by product and in quantity.
+describe('what the month threw away, product by product', () => {
+  const line = (variant_id: string, reason: string, qty_base: string, over = {}) => ({ variant_id, reason, qty_base, ...over });
+  const doc = (id: string, lines: ReturnType<typeof line>[]): WasteHead => ({
+    id,
+    occurred_at: '2026-10-05T15:00:00Z',
+    reversal_of: null,
+    waste_reason_line: lines,
+  });
+
+  it('most often first, each in its own unit, a voided write-off left out', () => {
+    const rows = [
+      doc('1', [line('coca', 'dañado', '40.000'), line('jitomate', 'caducado', '1500.000')]),
+      doc('2', [line('jitomate', 'dañado', '700.000')]),
+      doc('3', [line('jitomate', 'caducado', '300.000'), line('pan', 'caducado', '2.000')]),
+      doc('4', [line('pan', 'caducado', '50.000')]),
+    ];
+    const list = thrownProducts({ rows, reversals: [{ reversal_of: '4' }] }, ENTRIES, FACTORS)!;
+    expect(list.map((one) => [one.name, one.quantity, thrownLine(one)])).toEqual([
+      ['Jitomate', '2.5 kg', '3 veces · Caducado'],
+      ['Coca-Cola 600 ml', '40 piezas', '1 vez · Dañado'],
+      ['Pan de caja', '2 piezas', '1 vez · Caducado'],
+    ]);
+  });
+
+  it('a product the catalog no longer lists keeps its name and the unit it was typed in', () => {
+    const gone = doc('1', [line('viejo', 'caducado', '1500.000', { variant_name: 'Queso Oaxaca', qty_display_unit: 'kg' })]);
+    expect(thrownProducts({ rows: [gone], reversals: [] }, ENTRIES, FACTORS)).toEqual([
+      { id: 'viejo', name: 'Queso Oaxaca', quantity: '1.5 kg', times: 1, reason: 'caducado' },
+    ]);
+  });
+
+  it('nothing read is not nothing thrown', () => {
+    expect(thrownProducts(null, ENTRIES, FACTORS)).toBeNull();
+    expect(thrownProducts({ rows: [], reversals: [] }, ENTRIES, FACTORS)).toEqual([]);
   });
 });

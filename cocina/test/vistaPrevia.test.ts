@@ -106,7 +106,7 @@ describe('the card’s kitchen and offer', () => {
 
   it('`10.9g-iii`: the promotion she picked — the card wears its mark, as Itacate’s list will draw it', () => {
     const ventana = { start: new Date('2026-11-19T23:00:00Z'), end: new Date('2026-11-20T01:00:00Z') };
-    const promocion = { id: 'p1', tipo: 'dia', loQue: 'Jueves pozolero', mas: null, dias: [4], hasta: '2026-12-17', condiciones: 'Los jueves…' } as const;
+    const promocion = { id: 'p1', tipo: 'dia', loQue: 'Jueves pozolero', mas: null, dias: [4], horas: null, hasta: '2026-12-17', condiciones: 'Los jueves…' } as const;
     const previa = previaDe({ kitchen, place: null, page: EMPTY_PAGE, lines: [line()], ventana, now: new Date('2026-11-19T22:00:00Z'), promocion });
     expect(previa.oferta.promocion).toBe('p1');
     expect(previa.cocina.promociones).toEqual([promocion]);

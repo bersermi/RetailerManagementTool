@@ -25,7 +25,7 @@ import type { Online } from '@/api/connectivity';
 import { shownAmount } from '@/api/documents';
 import { daysBefore, standing, type ReversalRow, type SaleHead, type WasteHead } from '@/api/month';
 import { bucketOf, dayTotals, reportOf, type SalesState, type SoldDay } from '@/api/sales';
-import { isWasteReason, type WasteReason } from '@/api/waste';
+import { isWasteReason, reasonLabel, type WasteReason } from '@/api/waste';
 import { waitsForSignal } from '@/offline/senal';
 import { ES } from '@/strings';
 
@@ -176,8 +176,36 @@ function thrownOf(
   entries: readonly CatalogEntry[],
   factors: UnitFactors,
 ): WeekStory['thrown'] {
+  const one = thrownProducts(waste, entries, factors)?.[0];
+  if (one === undefined) return null;
+  return { name: one.name, quantity: one.quantity, reason: one.reason };
+}
+
+/** One product of what was thrown away: how often, how much, and its commonest cause. */
+export interface ThrownProduct {
+  readonly id: string;
+  readonly name: string;
+  /** In its price unit, as a sentence says it — *6 piezas*, *1.5 kg*. */
+  readonly quantity: string;
+  /** How many times it was written off. */
+  readonly times: number;
+  readonly reason: WasteReason | null;
+}
+
+/**
+ * WHAT WAS THROWN AWAY, PRODUCT BY PRODUCT — `7c`, ADR-035 §2.9's third question:
+ * quantity, never money. The one written off most often first (*Tu semana*'s
+ * pick is its first row), then the larger quantity, then the name.
+ *
+ * ⚠️ NEVER ORDERED BY QUANTITY ALONE: kilos and pieces do not compare.
+ */
+export function thrownProducts(
+  waste: { readonly rows: readonly WasteHead[]; readonly reversals: readonly ReversalRow[] } | null,
+  entries: readonly CatalogEntry[],
+  factors: UnitFactors,
+): readonly ThrownProduct[] | null {
   if (waste === null) return null;
-  const tally = new Map<string, { lines: number; qty: number; reasons: Map<WasteReason, number> }>();
+  const tally = new Map<string, { lines: number; qty: number; name: string | null; unit: string | null; reasons: Map<WasteReason, number> }>();
   for (const doc of standing(waste.rows, waste.reversals)) {
     for (const line of doc.waste_reason_line ?? []) {
       let qty: number;
@@ -186,40 +214,49 @@ function thrownOf(
       } catch {
         continue;
       }
-      const one = tally.get(line.variant_id) ?? { lines: 0, qty: 0, reasons: new Map<WasteReason, number>() };
+      const one = tally.get(line.variant_id) ?? { lines: 0, qty: 0, name: null, unit: null, reasons: new Map<WasteReason, number>() };
       one.lines += 1;
       one.qty += qty;
+      one.name = line.variant_name ?? one.name;
+      one.unit = line.qty_display_unit ?? one.unit;
       if (isWasteReason(line.reason)) one.reasons.set(line.reason, (one.reasons.get(line.reason) ?? 0) + 1);
       tally.set(line.variant_id, one);
     }
   }
-  let pick: string | null = null;
-  for (const [id, one] of tally) {
-    const was = pick === null ? undefined : tally.get(pick);
-    if (was === undefined || one.lines > was.lines || (one.lines === was.lines && one.qty > was.qty)) pick = id;
-  }
-  if (pick === null) return null;
-  const one = tally.get(pick)!;
-  const entry = entries.find((e) => e.id === pick);
-  let reason: WasteReason | null = null;
-  let most = 0;
-  for (const [r, n] of one.reasons) if (n > most) [reason, most] = [r, n];
-  return {
-    name: entry?.name ?? ES.numbers.semana.someProduct,
-    quantity: quantityOf(one.qty, entry, factors),
-    reason,
-  };
+  return [...tally]
+    .map(([id, one]) => {
+      const entry = entries.find((e) => e.id === id);
+      let reason: WasteReason | null = null;
+      let most = 0;
+      for (const [r, n] of one.reasons) if (n > most) [reason, most] = [r, n];
+      return {
+        id,
+        name: entry?.name ?? one.name ?? ES.numbers.semana.someProduct,
+        quantity: quantityOf(one.qty, entry?.priceUnit ?? one.unit, factors),
+        times: one.lines,
+        reason,
+        qty: one.qty,
+      };
+    })
+    .sort((a, b) => b.times - a.times || b.qty - a.qty || a.name.localeCompare(b.name, 'es'))
+    .map(({ qty: _, ...shown }) => shown);
+}
+
+/** The line under a product: *3 veces · caducado*. */
+export function thrownLine(one: ThrownProduct): string {
+  const times = ES.numbers.tirado.times(one.times);
+  return one.reason === null ? times : `${times} · ${reasonLabel(one.reason)}`;
 }
 
 /** A base quantity in the product's price unit: *6 pza*, *1.5 kg*. */
-function quantityOf(qty: number, entry: CatalogEntry | undefined, factors: UnitFactors): string {
+function quantityOf(qty: number, unitCode: string | null, factors: UnitFactors): string {
   const unit = 10 ** SCALE.quantity;
-  if (entry === undefined) return String(Math.round(qty / unit));
-  const factor = Number(factors[entry.priceUnit] ?? '1') || 1;
+  if (unitCode === null) return String(Math.round(qty / unit));
+  const factor = Number(factors[unitCode] ?? '1') || 1;
   const tenths = Math.round((qty / unit / factor) * 10);
   const rest = tenths % 10;
   const shown = rest === 0 ? String(tenths / 10) : `${(tenths - rest) / 10}.${rest}`;
-  return spoken(`${shown} ${entry.priceUnit}`);
+  return spoken(`${shown} ${unitCode}`);
 }
 
 /** *64 pza* as a sentence says it: *64 piezas*. Any other unit stays as written (*1.5 kg*). */

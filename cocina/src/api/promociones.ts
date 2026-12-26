@@ -49,6 +49,19 @@ export type Tipo = (typeof TIPOS)[number];
 export const DIAS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type Dia = (typeof DIAS)[number];
 
+/** Its hours in one day, in minutes from midnight in her kitchen's zone (`0108`): 780 is 13:00, 1440 the day's end. */
+export interface Horas {
+  readonly desde: number;
+  readonly hasta: number;
+}
+
+/** A promotion's hours as the database sends them, or `null` — the whole day, or a pair this build cannot read. */
+export function horasDe(desde: unknown, hasta: unknown): Horas | null {
+  if (typeof desde !== 'number' || typeof hasta !== 'number') return null;
+  if (!Number.isInteger(desde) || !Number.isInteger(hasta) || desde < 0 || desde >= hasta || hasta > 1440) return null;
+  return { desde, hasta };
+}
+
 /** The bounds `0087` holds: what (1–40), more (≤ 80), conditions (1–400), eight weeks, three at once. */
 export const LO_QUE_MAX = 40;
 export const MAS_MAX = 80;
@@ -82,6 +95,9 @@ export interface CreateArgs {
   readonly p_days: readonly Dia[];
   readonly p_ends_on: string;
   readonly p_conditions: string;
+  /** `0108`: its hours, sent only when she set them — a database without them answers every other call. */
+  readonly p_from_minute?: number;
+  readonly p_to_minute?: number;
 }
 
 export interface PromotionArgs {
@@ -99,6 +115,8 @@ export interface Borrador {
   /** Her last day, in her kitchen's zone (YYYY-MM-DD). */
   readonly hasta: string;
   readonly condiciones: string;
+  /** `null`: the whole day. */
+  readonly horas: Horas | null;
 }
 
 export function kitchenArgs(kitchenId: string): KitchenArgs {
@@ -118,6 +136,7 @@ export function createArgs(kitchenId: string, id: string, b: Borrador): CreateAr
     p_days: DIAS.filter((d) => b.dias.includes(d)),
     p_ends_on: b.hasta,
     p_conditions: b.condiciones.trim(),
+    ...(b.horas === null ? {} : { p_from_minute: b.horas.desde, p_to_minute: b.horas.hasta }),
   };
 }
 
@@ -146,6 +165,9 @@ export interface PromotionRow {
   readonly more: string | null;
   readonly image_path: string | null;
   readonly days: readonly Dia[];
+  /** `0108`: its hours, in minutes from midnight; `null` in both is the whole day (`horasDe`). */
+  readonly from_minute: number | null;
+  readonly to_minute: number | null;
   readonly starts_on: string;
   readonly ends_on: string;
   readonly conditions: string;
@@ -181,6 +203,7 @@ function promotionFrom(v: unknown): PromotionRow | null {
   if (!(ESTADOS as readonly unknown[]).includes(state)) return null;
   if (ended_on !== null && !isDay(ended_on)) return null;
   if (typeof shown !== 'boolean' || !isCount(offers_today)) return null;
+  const horas = horasDe(v.from_minute, v.to_minute);
   return {
     id,
     kind: kind as Tipo,
@@ -188,6 +211,8 @@ function promotionFrom(v: unknown): PromotionRow | null {
     more,
     image_path,
     days: days as Dia[],
+    from_minute: horas?.desde ?? null,
+    to_minute: horas?.hasta ?? null,
     starts_on,
     ends_on,
     conditions,
@@ -248,13 +273,22 @@ export function diaDeLaSemana(day: string): Dia {
 /**
  * The ones *¿Es parte de una promoción?* offers for an offer picked up on `day` (YYYY-MM-DD, her
  * kitchen's zone): running, shown, `day` between its first and last, and one of its weekdays — what
- * `publish_listing` takes; anything else it refuses `TD031`, the whole publication with it.
+ * `publish_listing` takes; anything else it refuses `TD031`, the whole publication with it. ⚠️ `0108`: and, when it
+ * has hours, only for a window open for part of them that day — `ventana`, in minutes from `day`'s midnight, past
+ * 1440 when it closes the day after.
  */
-export function activasEl(row: PromotionsRow | null, day: string): readonly PromotionRow[] {
+export function activasEl(row: PromotionsRow | null, day: string, ventana: Horas): readonly PromotionRow[] {
   if (row === null || !DAY.test(day)) return [];
   const dow = diaDeLaSemana(day);
+  const aEsaHora = (h: Horas | null) => h === null || (ventana.desde < h.hasta && ventana.hasta > h.desde);
   return row.promotions.filter(
-    (p) => p.state === 'activa' && p.shown && p.starts_on <= day && day <= p.ends_on && p.days.includes(dow),
+    (p) =>
+      p.state === 'activa' &&
+      p.shown &&
+      p.starts_on <= day &&
+      day <= p.ends_on &&
+      p.days.includes(dow) &&
+      aEsaHora(horasDe(p.from_minute, p.to_minute)),
   );
 }
 

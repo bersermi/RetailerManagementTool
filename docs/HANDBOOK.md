@@ -60,8 +60,9 @@ real database; none runs on sample data.
   **Corregir** and **Eliminar**. Stock is a **ledger**, like a bank statement:
   nothing is erased, an undo writes a mirror-image entry, as a bank posts a refund.
 - **Números** — what sold, by day, week or month, with IVA; **Precios** for how one
-  product's buying and selling prices have moved; and **Descargar un mes** as a
-  spreadsheet or PDF.
+  product's buying and selling prices have moved; *Se tiró*, which opens **Lo que se tiró**:
+  each product thrown away that month, how much, how many times and why; and **Descargar un
+  mes** as a spreadsheet or PDF.
 
 ⚠️ **Not there: how much stock you have.** Every sale, delivery and write-off moves the
 stock in the database, and no screen shows the result (found 13 October). So the store
@@ -1465,7 +1466,8 @@ Where each thing shows:
 - **Compras and their prices** — a product's page → *Costos*: each delivery, by provider (*Pollo
   entero* comes from two distributors, the second cheaper since September). *Números* → *Lo que más
   subió*.
-- **Merma** — *Documentos*: the last 7 days, what, how much and why. *Números* → *Tu mes* → *Tirado*.
+- **Merma** — *Documentos*: the last 7 days, what, how much and why. *Números* → *Tu mes* → *Se tiró*:
+  the month, product by product.
 - **Lucía** — your team list, as Empleado at the store; the month's download names who recorded each
   line. She cannot sign in: her login exists only because the database wants one for every member. To
   show what an Empleado sees, make a second real account and ask a session to make it the employee.

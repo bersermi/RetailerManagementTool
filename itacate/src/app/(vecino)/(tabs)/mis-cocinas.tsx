@@ -82,7 +82,7 @@ export default function MisCocinas() {
   // The kitchens whose card she holds and does not follow — after those she follows, most recent first.
   const soloTarjeta = (tarjetas.data ?? []).filter((card) => !seguidas.has(card.id));
   const premios = conPremios(tarjetas.data);
-  const promociones = promocionesDeMisCocinas([...filas.map((fila) => fila.seguida.id), ...soloTarjeta.map((card) => card.id)], cocinas.data);
+  const promociones = promocionesDeMisCocinas([...filas.map((fila) => fila.seguida.id), ...soloTarjeta.map((card) => card.id)], cocinas.data, ahora);
   const conTarjeta = hayTarjetas(cocinas.data, tarjetas.data, userId !== null && leerLlave(deviceStore(), userId) !== null);
   // The head — *Escanear* and *Mi código*, her pinned reservation — arrives first, then each section after.
   const arriba = conTarjeta || fijado !== null;

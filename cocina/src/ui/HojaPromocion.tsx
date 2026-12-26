@@ -50,7 +50,7 @@ export function HojaPromocion({
     if (fallo !== null) setProblema(fallo);
   }
 
-  const banda = promocion === null ? null : bandaDeFila(promocion);
+  const banda = promocion === null ? null : bandaDeFila(promocion, new Date());
   return (
     <Modal visible={promocion !== null} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onCerrar}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
@@ -75,6 +75,7 @@ export function HojaPromocion({
                 icono={ICONO_DE_TIPO[banda.tipo]}
                 marca={banda.marca}
                 hasta={banda.hasta}
+                cuando={banda.cuando}
                 loQue={banda.loQue}
                 mas={banda.mas}
                 condiciones={ES.promociones.condiciones}

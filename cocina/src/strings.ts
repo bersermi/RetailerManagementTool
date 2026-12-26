@@ -1656,6 +1656,10 @@ export const ES = {
     /** Each weekday as *los …* says it, Monday first (ISO's order). */
     losDias: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'],
     los: (dias: string) => `Los ${dias}`,
+    /** `0108`: its hours, and them after its days or *Hoy*. */
+    horas: (desde: string, hasta: string) => `de ${desde} a ${hasta}`,
+    conHoras: (cuando: string, horas: string) => `${cuando}, ${horas}`,
+    hoy: 'Hoy',
     /** Each weekday alone, Monday first — *Hasta el lunes 30 de noviembre*. */
     diaDeSemana: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
     /** The day chips, Monday first, and what a screen reader says of each. */
@@ -1711,6 +1715,16 @@ export const ES = {
     dias: '¿Qué días?',
     todos: 'Todos',
     eligeTuDia: 'Elige tu día: los jueves, por ejemplo.',
+    /** `0108`: a quiet line under her days; tapped, two rows with *Desde* and *Hasta*. */
+    ciertasHoras: '¿Solo a ciertas horas?',
+    quitarHoras: 'Quitar las horas',
+    desde: 'Desde',
+    a: 'Hasta',
+    desdeQueHora: '¿Desde qué hora?',
+    hastaQueHora: '¿Hasta qué hora?',
+    hora: 'Hora',
+    minutos: 'Minutos',
+    correra: 'La promoción será',
     hasta: '¿Hasta cuándo?',
     hastas: { semana: 'Esta semana', dos: 'Dos semanas', mes: 'Fin de mes', otra: 'Otra fecha…' },
     hastaNota: (dia: string) => `Hasta el ${dia}. Ese día termina sola.`,
@@ -1754,7 +1768,7 @@ export const ES = {
     noDisponible: 'Las promociones todavía no están disponibles.',
     tres: 'Tienes tres activas. Termina una para crear otra.',
     sinTarjeta: 'Para tus clientes necesita tu tarjeta de lealtad abierta.',
-    noSeUne: 'Esa promoción no corre ese día. Elige otra, o publica sin promoción.',
+    noSeUne: 'Esa promoción no corre ese día a esa hora. Elige otra, o publica sin promoción.',
     yaNoSeDeshace: 'Ya no se puede deshacer: termínala hoy en Promociones.',
   },
   /**
@@ -1818,6 +1832,27 @@ export const ES = {
     sinPreparar: 'Tu cocina todavía no prepara su tarjeta.',
     /** The toast of her first stamp given (the page's `firstToast('sello', …)`). */
     primerSello: 'Diste tu primer sello',
+  },
+
+  /** *Llega lleno* (card wera-mx/pendientes#79): over an empty form, a proposal and one tap that fills it. */
+  propuesta: {
+    titulo: 'Para empezar rápido',
+    usar: 'Usar esta propuesta',
+    nota: 'Se llena aquí abajo y cambias lo que quieras.',
+    /** The card's reward by trade (`giro-*`); a trade without one is offered the plain meal. */
+    premio: 'Una comida corrida',
+    premios: {
+      'giro-restaurante': 'Un platillo del día',
+      'giro-cafeteria': 'Un café',
+      'giro-panaderia': 'Un pan dulce',
+      'giro-rosticeria': 'Medio pollo rostizado',
+      'giro-taqueria': 'Una orden de tacos',
+      'giro-antojitos': 'Un antojito',
+      'giro-mariscos': 'Un cóctel de camarón',
+    },
+    tarjeta: (sellos: number, premio: string, dias: string) =>
+      `Con ${sellos} sellos, ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
+    promocion: (tipo: string, que: string) => `${tipo}: ${que}. Por dos semanas.`,
   },
 
   /** `10.9e-ii` (G7, G8, G15, G34): the setup on one screen, nothing pre-chosen, hints only. */
