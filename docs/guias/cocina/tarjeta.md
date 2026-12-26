@@ -84,7 +84,9 @@ in Mexico City's zone. ⚠️ **Wera's switch `tarjeta` was off until `10.9e-iii
 - **The counter poster** (`(cocina)/cartel`, `@/lib/cartel`, G35): her colour, her circle (her logo fetched with her token as a data URI, else
   her initials), her name, *Junta 4 sellos y llévate …*, ⚠️ **a QR of her kitchen's address** (`direccionDeCocina`, held to Itacate's reading
   of it — never *Sellar*'s code, which changes every minute), *Escanéalo con tu cámara*, her address, *en Itacate* small, *Wera* nowhere.
-  *Imprimir* (`printAsync`) and *Mandarlo como PDF* (`printToFileAsync`, A4, then `expo-sharing`). The owner's.
+  ⚠️ **Three sheets, one design** (`I3-d`): *Cartel · Mesa · Calcomanía* above it — `mesaHtml`, two table cards that fold into a
+  tent, one face printed upside down; `calcomaniaHtml`, six stickers of 90 × 85 mm for adhesive paper. All three are letter size (the owner's yes, 2026-12-26). Neither carries her address.
+  *Imprimir* (`printAsync`) and *Mandarlo como PDF* (`printToFileAsync`, then `expo-sharing`). The owner's.
 - **Before *Eliminar esta cocina*** (G23): *5 vecinos juntan sellos en tu tarjeta y hay 1 premio por entregar. Con la cocina se borran sus
   sellos y sus premios.* — warned, never blocked (`avisoAlEliminar`).
 - **To see it on the emulator**: a NEW debug build (camera and printing since `10.9c`: `expo prebuild -p android`, the proxy's cert, `gradlew
