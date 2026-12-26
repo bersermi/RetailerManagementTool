@@ -843,7 +843,7 @@ export function useJuntarPendiente(cuando: unknown, puede: boolean, noSePudo: ()
  * with no signal. Asked only for a login with no data: once saved there is nothing to count, at once.
  */
 export function useFase(ahora: Date): Fase {
-  const { session, ready } = useAuth();
+  const { session, ready, releer } = useAuth();
   const userId = session?.user.id ?? null;
   const vacia = sinDatos(session?.user);
   const { data } = useQuery({
@@ -851,6 +851,8 @@ export function useFase(ahora: Date): Fase {
     queryFn: async () => {
       const pide = await myWall();
       if (userId !== null) guardarPide(deviceStore(), userId, pide);
+      // Saved, and this phone had not heard (its answer was lost): the login is read again, so every screen says so.
+      if (pide === null) await releer();
       return pide;
     },
     enabled: ready && vacia && userId !== null,
