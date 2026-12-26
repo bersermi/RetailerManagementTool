@@ -9,7 +9,8 @@ import { readKey, removeKey, writeKey, type DeviceStore } from '@/lib/store';
 // that still names what she had, so it is written BEFORE she signs in and removed only by an
 // answer. ⚠️ It joins ITS login (`de`) into another, so while that login is still the one in —
 // she closed Google, or typed a wrong password — there is nothing to ask.
-// The server ends it within the hour; the phone's clock decides nothing.
+// The server ends it when that login could no longer be there either (ninety days); the phone's clock
+// decides nothing.
 // ============================================================================
 
 export const UNION_KEY = 'itacate.union';
@@ -34,8 +35,10 @@ export function leerPendiente(store: DeviceStore | undefined): Pendiente | null 
   }
 }
 
-export function guardarPendiente(store: DeviceStore | undefined, pendiente: Pendiente): void {
+/** Whether it is there now, read back: a store that refuses a write says nothing, and she must not leave without it. */
+export function guardarPendiente(store: DeviceStore | undefined, pendiente: Pendiente): boolean {
   writeKey(store, UNION_KEY, JSON.stringify(pendiente));
+  return leerPendiente(store)?.token === pendiente.token;
 }
 
 export function olvidarPendiente(store: DeviceStore | undefined): void {

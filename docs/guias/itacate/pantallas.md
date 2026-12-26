@@ -34,7 +34,8 @@ follows it, as `cocina/CLAUDE.md`'s does:
   added to THE SAME login, so nothing moves. ⚠️ **Her name is written on the account by the app** (`nombrePorEscribir`): linked, it stays
   on the identity, where no kitchen reads it. **An account she already had** (*Ya tengo cuenta*) is a join, the database's (`0110`):
   the token is asked and kept on the phone (`@/lib/union`) BEFORE she signs in, spent once she is in, and asked again when the app
-  opens or the signal returns until it is answered. With no token she is not signed in: her stamps would be lost. One ask per token
+  opens or the signal returns until it is answered. It lasts as long as that login can go
+  unused (ninety days), and an answer that says no is said to her, with a way to a person. With no token she is not signed in: her stamps would be lost. One ask per token
   at a time (`unaVez`). Pinned by `test/guardar.test.ts`.
 - **Following, and her reservation pinned** (`10.9d-ii`; G20–G23 and G39, as the family-shell page draws stage 3). Every rule is
   `@/lib/misCocinas`', pure, pinned by `test/misCocinas.test.ts`. **Her reservation is pinned** (`@/ui/ApartadoFijado`) in *Cerca*'s

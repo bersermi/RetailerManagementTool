@@ -135,6 +135,8 @@ export const ES = {
     yaTiene: 'Esa cuenta ya existe en Wera. Toca «Ya tengo cuenta», entra con ella y juntamos lo de este teléfono.',
     googleFalla: 'No se pudo guardar con Google. Intenta de nuevo, o usa tu correo.',
     appleFalla: 'No se pudo guardar con Apple. Intenta de nuevo, o usa tu correo.',
+    /** This phone would not keep what ties her two accounts, so she is not taken out of the one she is in. */
+    sinLugar: 'Tu teléfono no pudo guardar tus sellos para juntarlos. Libera espacio e intenta de nuevo.',
     volver: 'Volver',
     conCorreo: {
       titulo: 'Tu cuenta',
@@ -153,6 +155,12 @@ export const ES = {
       titulo: 'Ya estás en tu cuenta',
       /** The join has had no answer: the phone keeps it and asks again by itself. */
       porJuntar: 'Falta juntar lo de este teléfono. Se junta solo cuando vuelva la señal.',
+    },
+    sinJuntar: {
+      titulo: 'Ya estás en tu cuenta',
+      detalle: 'No pudimos juntar los sellos que tenías en este teléfono.',
+      escribenos: 'Escríbenos y los buscamos',
+      mensaje: 'Hola, entré a mi cuenta de Wera y no se juntaron los sellos que tenía en mi teléfono.',
     },
     unidas: {
       titulo: 'Juntamos lo de este teléfono con tu cuenta',

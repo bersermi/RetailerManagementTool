@@ -13,6 +13,7 @@ import { forgotPasswordUrl } from '@/auth/support';
 import { modoDe, resumenDe, trasDe } from '@/lib/guardar';
 import { parametro } from '@/lib/paginas';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
+import { sellosPorJuntarUrl } from '@/lib/tu';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -42,6 +43,7 @@ type Fin =
   | { readonly kind: 'listo' }
   | { readonly kind: 'dentro' }
   | { readonly kind: 'porJuntar' }
+  | { readonly kind: 'sinJuntar' }
   | { readonly kind: 'unidas'; readonly union: Union };
 
 export default function Guardar() {
@@ -53,7 +55,9 @@ export default function Guardar() {
   const insets = useSafeAreaInsets();
 
   const [modo, setModo] = useState(alAbrir);
-  const [fin, setFin] = useState<Fin | null>(alAbrir === 'listo' ? { kind: 'listo' } : null);
+  const [fin, setFin] = useState<Fin | null>(
+    alAbrir === 'listo' ? { kind: 'listo' } : alAbrir === 'sinjuntar' ? { kind: 'sinJuntar' } : null,
+  );
   /** Read once: her login has data the moment it is saved, before this screen has said so. */
   const [habiaQueGuardar] = useState(() => sinDatos(session?.user));
   const [email, setEmail] = useState('');
@@ -105,6 +109,8 @@ export default function Guardar() {
       const entrado = await entrarConLoMio(como);
       if (entrado.kind === 'problema') setProblema(entrado.mensaje);
       else if (entrado.kind === 'porJuntar') setFin({ kind: 'porJuntar' });
+      else if (entrado.kind === 'sinJuntar') setFin({ kind: 'sinJuntar' });
+      else if (entrado.kind === 'guardada') setFin({ kind: 'listo' });
       else if (entrado.kind === 'dentro') {
         if (entrado.union !== null) setFin({ kind: 'unidas', union: entrado.union });
         else if (tras === 'apartar') seguir();
@@ -122,7 +128,9 @@ export default function Guardar() {
           ? resumenDe(fin.union)
           : fin.kind === 'porJuntar'
             ? [ES.guardar.dentro.porJuntar]
-            : [];
+            : fin.kind === 'sinJuntar'
+              ? [ES.guardar.sinJuntar.detalle]
+              : [];
     return (
       <View style={styles.pantalla}>
         <Banda titulo={titulo} />
@@ -134,6 +142,17 @@ export default function Guardar() {
                   {linea}
                 </Text>
               ))}
+            </Llega>
+          )}
+          {fin.kind === 'sinJuntar' && numero !== null && (
+            <Llega i={1}>
+              <BotonLleno
+                icon="whatsapp"
+                label={ES.guardar.sinJuntar.escribenos}
+                onPress={() => {
+                  Linking.openURL(sellosPorJuntarUrl(numero)).catch(() => {});
+                }}
+              />
             </Llega>
           )}
           <Llega i={1}>

@@ -52,8 +52,12 @@
 --      A stamp given while the two are being joined waits, and lands on her saved account.
 --   f. HER SAVED ACCOUNT'S OWN ANSWERS STAY: consents, notification switches and the
 --      yes before reserving are not brought over.
---   g. THE TOKEN LASTS AN HOUR, is stored hashed, and is spent once. Asked again by the
---      same account it repeats its answer: the reply may have been lost on the way.
+--   g. ⚠️ THE TOKEN LASTS AS LONG AS THE ACCOUNT IT OPENS CAN, UNUSED: ninety days. She may
+--      lose her signal between signing in and joining, and by then the phone has let that
+--      account's login go: a token that ended sooner would leave her stamps where nobody
+--      can reach them. It is kept where that login was and opens less: it is stored hashed,
+--      joins one account, is spent once and is replaced by the next. Asked again by the same
+--      account it repeats its answer: the reply may have been lost on the way.
 --   h. «UNUSED» counts her sessions, her phone's last registration and her stamps.
 --
 -- The field rule: nothing renamed or removed; three doors added; `reserve_plate`,
@@ -462,7 +466,7 @@ create table servicio.join_token (
   -- The account with no data; null once joined, its login gone.
   user_id    uuid references auth.users (id) on delete cascade,
   made_at    timestamptz not null default now(),
-  expires_at timestamptz not null default now() + interval '1 hour',
+  expires_at timestamptz not null default now() + interval '90 days',
   -- The account it was joined into, and what it was told.
   used_by    uuid references auth.users (id) on delete cascade,
   answer     jsonb,
@@ -479,8 +483,8 @@ create index join_token_by_used on servicio.join_token (used_by) where used_by i
 revoke all on table servicio.join_token from public, anon, authenticated;
 
 comment on table servicio.join_token is
-  'The one-time tokens that join an account with no data into a saved one: hashed, an hour, '
-  'one live per account, kept a day after so a lost reply can be asked again. Read by no '
+  'The one-time tokens that join an account with no data into a saved one: hashed, ninety '
+  'days, one live per account; spent, it stays as long, so a lost reply can be asked again. Read by no '
   'client. 0110, card wera-mx/pendientes#12.';
 
 -- `0107`'s body, word for word, but for whose stamp it is: her login is held first, so a
@@ -682,7 +686,7 @@ $$;
 
 comment on function public.make_join_token() is
   'Asked by an account with no data before she signs into the one she already had: a token '
-  'that joins the first into the second (join_my_account), once, within an hour. A new one '
+  'that joins the first into the second (join_my_account), once, within ninety days. A new one '
   'replaces the last. 22023 for a saved account. 0110, card wera-mx/pendientes#12.';
 
 create function servicio.join_cards(p_from uuid, p_to uuid)
@@ -896,7 +900,7 @@ comment on function public.join_my_account(text) is
   'Asked by her saved account with the token make_join_token gave the one with no data: its '
   'stamps, prizes, follows and phone''s secret become hers and it is deleted, in one '
   'transaction. {result: juntada, kitchens, stamps, won, prizes, follows}; no_valido for a '
-  'token unknown, spent by another or over an hour old; ya_guardada when that account was '
+  'token unknown, spent by another or over ninety days old; ya_guardada when that account was '
   'saved meanwhile, which stays as it is. Asked again it repeats its answer. TD033 when the '
   'caller has no data either. 0110, card wera-mx/pendientes#12.';
 
@@ -916,7 +920,7 @@ declare
   v_n    integer := 0;
   v_line timestamptz := p_now - interval '90 days';
 begin
-  delete from servicio.join_token t where t.expires_at <= p_now - interval '1 day';
+  delete from servicio.join_token t where t.expires_at <= p_now;
 
   for v_old in
     select u.id
@@ -949,7 +953,7 @@ revoke all on function servicio.forget_accounts_with_no_data(timestamptz) from p
 comment on function servicio.forget_accounts_with_no_data(timestamptz) is
   'Run every night by pg_cron (forget-accounts-with-no-data): deletes the accounts with no '
   'data unused for 90 days (the owner''s call 6 of 2026-12-24) — no session, phone or stamp '
-  'since — at most 5000 a night, and the join tokens a day past their hour. A saved account '
+  'since — at most 5000 a night, and the join tokens past their ninety days. A saved account '
   'is never one. Granted to nobody. Returns how many accounts. 0110.';
 
 -- 09:29 UTC is 03:29 in Mexico City, after the other nightly jobs.

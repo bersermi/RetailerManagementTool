@@ -69,6 +69,11 @@ export function ayudaUrl(number: string, email: string | null | undefined): stri
   return whatsappUrl(number, suyo === '' ? ES.tu.ayudaMensaje : ES.tu.ayudaMensajeConCorreo(suyo));
 }
 
+/** `10.9p-ii-b`: her stamps stayed on a login nobody can open: a person looks for them. */
+export function sellosPorJuntarUrl(number: string): string {
+  return whatsappUrl(number, ES.guardar.sinJuntar.mensaje);
+}
+
 /**
  * ⚠️ `10.5b-iii-a`: *¿Algo no cuadra? Escríbenos* — her way to a person about her score
  * (the final design of 2026-11-10; LFPDPPP Art. 26): a chat with the owner, a sentence
