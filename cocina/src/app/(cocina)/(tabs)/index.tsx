@@ -183,7 +183,9 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const tarjetaDeHoy = deHoy(tarjetaLeida.data, tarjetaLeida.data === undefined ? null : tarjetaLeida.dataUpdatedAt, ahora);
   useFestejoDelSello(kitchen.id, tarjetaDeHoy);
   // ⚠️ `10.9f`: her numbers' tile — asked only on the owner's phone, while she uses them and this build carries them.
-  const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, duena) });
+  // Also while her card is open, for *Te recomendamos hoy*: whoever stamps need not use *Tus números*.
+  const pideNumeros = veSusNumeros(servicios.data, duena) || (duena && tarjetaDeHoy?.open === true);
+  const numerosLeidos = useNumeros(kitchen.id, { activa: pideNumeros });
   const numerosDeHoy =
     numerosLeidos.data !== undefined && leidoHoy(numerosLeidos.dataUpdatedAt, ahora) ? numerosLeidos.data : undefined;
   // A read from another day is read again (`leidoHoy`) — not while one failed, which the tile says.

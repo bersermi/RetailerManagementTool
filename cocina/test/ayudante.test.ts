@@ -49,7 +49,8 @@ describe('a helper’s Hoy', () => {
     // `10.9g-ii`: promotions are read on the owner's phone alone for her tile — a helper's *Hoy* never asks.
     expect(hoy).toContain('const promocionesLeidas = usePromociones(kitchen.id, { activa: duena && seLeenPromociones(servicios.data) });');
     // `10.9f`: her numbers are read on the owner's phone alone — a helper's never asks.
-    expect(hoy).toContain('const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, duena) });');
+    expect(hoy).toContain('const pideNumeros = veSusNumeros(servicios.data, duena) || (duena && tarjetaDeHoy?.open === true);');
+    expect(hoy).toContain('const numerosLeidos = useNumeros(kitchen.id, { activa: pideNumeros });');
     expect(hoy).toContain('{duena && recordatorio.propuesta !== null && preguntar(');
     expect(hoy).toContain('{duena && cuentanosEnHoy(servicios.data, menuCerrado) && (');
     expect(hoy).toContain('antetitulo={ayudante ? ES.ayudante.antetitulo : (trade ?? ES.cocina.antetitulo)}');

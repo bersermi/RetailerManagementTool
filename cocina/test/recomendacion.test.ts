@@ -55,6 +55,11 @@ describe('Te recomendamos hoy', () => {
     expect(recomendacionDe(entrada({ listings: [] }))).toBeNull();
   });
 
+  it('is asked for wherever her card is open, whether or not she uses *Tus números*', () => {
+    const hoy = readFileSync(fileURLToPath(new URL('../src/app/(cocina)/(tabs)/index.tsx', import.meta.url)), 'utf8');
+    expect(hoy).toMatch(/pideNumeros = [^;]*\(duena && tarjetaDeHoy\?\.open === true\);/);
+  });
+
   it('⚠️ Hoy feeds it today’s read alone, and its one button opens Publicar', () => {
     const hoy = readFileSync(fileURLToPath(new URL('../src/app/(cocina)/(tabs)/index.tsx', import.meta.url)), 'utf8');
     expect(hoy).toContain('numeros: numerosDeHoy,');
