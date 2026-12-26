@@ -573,6 +573,12 @@ on:
       - "docs/runbooks/delete-an-account.sh"
       - "docs/runbooks/delete-a-kitchen.sh"
       - "docs/checks/10.4b-iv-b-delete-by-email-rehearsal.sh"
+      # ⚠️ AND A NEIGHBOUR'S SCORE, as of plan task `10.5b-vi-f`: the review, the corrections
+      # and the weekly counts without her, which the siblings' aviso promises by hand —
+      # rehearsed in a job of its own, `neighbour-score`, against `0080`'s functions.
+      - "docs/runbooks/neighbour-score.sh"
+      - "docs/runbooks/weekly-counts.sh"
+      - "docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh"
       # ⚠️ AND THE PRODUCT PHOTOS, as of plan task `8o` (`0063`) — the two buckets,
       # the shop's own column and Wera's computed one, against the app's own names.
       - "docs/checks/8o-photos-contract.sh"
@@ -2878,6 +2884,35 @@ jobs:
 
       - name: Rehearsal — can it still fail (broken copies of the runbook, each red for its reason)
         run: bash docs/checks/10.4b-iv-b-delete-by-email-rehearsal.sh --falsify
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  neighbour-score:
+    name: a neighbour's score reviewed and corrected, as the owner runs it
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres and GoTrue
+        run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Rehearsal — is her score read, corrected, withdrawn and deleted as the runbook says, and nobody else's touched (plan 10.5b-vi-f)
+        run: bash docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh
+
+      - name: Rehearsal — can it still fail (six broken copies, each red for its reason)
+        run: bash docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh --falsify
 
       - name: Stop
         if: always()

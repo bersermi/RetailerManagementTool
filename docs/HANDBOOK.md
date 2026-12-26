@@ -460,6 +460,53 @@ that it is done.
 
 ---
 
+## If a neighbour disagrees with their score
+
+In Wera they tap *¿Algo no cuadra? Escríbenos* (it opens WhatsApp and carries their email) or write to
+privacidad@tu-wera.com. The aviso promises that **a person reviews it and corrects an error**, an answer
+within 20 business days, and what you agreed to done within 15 more. **Act only on a request from the
+account's own address**; a WhatsApp only says which address, so ask them to write from it. From the
+repository folder on the Mac:
+
+```
+bash docs/runbooks/neighbour-score.sh their@email.com
+```
+
+It reads and changes nothing: their yes, their score, how many plates they may hold, and every order with the
+thumb it got. *BY THE CLOCK* is a 👎 no kitchen gave: nobody marked the plate collected or rated it in 24 hours,
+so the app counted *No se presentó*. **What it prints is for you**: tell them how many and what for, never which
+kitchen gave it, and tell a kitchen nothing. Then, with the order's id from that list:
+
+| What happened | Add to the line |
+|---|---|
+| A kitchen's thumb is wrong | `--remove-thumb <id>` |
+| They did collect it and nobody recorded it | `--picked-up <id>`. It gives no loyalty stamp: the kitchen gives that. The kitchen's *Tus números* count the plate from then on |
+| They did not collect it, and it was not their fault (the kitchen was closed) | `--unlink <id>`. The order stops being theirs, and leaves their app's list |
+| They withdraw their yes | `--withdraw-yes`. They cannot reserve until they accept again |
+| They want their score deleted | `--delete-score`. ⚠️ It cannot be undone, and it clears the misses that lowered their limit |
+
+Each one shows the score before and after, or says why it changed nothing. **An order still open stays open**: until
+24 hours after its window that kitchen still sees the score and can rate them, and the last two print which and until
+when. After `--delete-score`, run it once more when that hour has passed. To try any of them safely first, add
+`--local`.
+
+**If they object to the app deciding alone** (*artículo 26, fracción II*), review their orders and correct what is
+wrong. What you can truthfully offer is that, or deleting the score: with fewer than three thumbs no kitchen's
+minimum applies to them. **What nobody can do for one person today**, without a change to the database: exempt them
+from a kitchen's minimum or from the limit of one or three, or stop new thumbs while they keep reserving.
+
+**If they ask to be left out of the weekly counts**, the ones by kitchen that the aviso calls not necessary:
+
+```
+bash docs/runbooks/weekly-counts.sh --leave-out their@email.com
+```
+
+From then on read those counts only with `bash docs/runbooks/weekly-counts.sh`, which leaves out everybody on that
+list. The list is a file on this Mac (`~/.wera/fuera-de-conteos.txt`, account ids only). The taps on notifications are
+theirs to stop: *Tú → Notificaciones*.
+
+---
+
 ## Putting tu-wera.com up
 
 ✅ **Done on 12 and 13 October, and kept as the record.** ✅ Step 7 too: Google's sign-in is
