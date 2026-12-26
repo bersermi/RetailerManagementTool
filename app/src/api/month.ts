@@ -38,7 +38,7 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
-import { isoDay, type UnitFactors } from '@/api/catalog';
+import { isoDay, type UnitBases, type UnitFactors } from '@/api/catalog';
 import type { Online } from '@/api/connectivity';
 import { shownAmount } from '@/api/documents';
 import type { ApiMessageKey } from '@/api/errors';
@@ -294,10 +294,15 @@ export interface MonthWaste {
   readonly topReason: WasteReason | null;
 }
 
+/**
+ * ⚠️ A PRODUCT GIVEN DE BAJA STILL COUNTS: the catalog no longer lists it, so its
+ * dimension comes from the unit the line was typed in.
+ */
 export function monthWaste(
   rows: readonly WasteHead[] | null | undefined,
   reversals: readonly ReversalRow[] | null | undefined,
   baseOf: (variantId: string) => string | null,
+  bases: UnitBases = {},
 ): MonthWaste | null {
   if (rows === null || rows === undefined || reversals === null || reversals === undefined) return null;
   const kept = standing(rows, reversals);
@@ -313,7 +318,7 @@ export function monthWaste(
       } catch {
         continue;
       }
-      const base = baseOf(line.variant_id);
+      const base = baseOf(line.variant_id) ?? bases[line.qty_display_unit ?? ''] ?? null;
       if (base === 'g') grams += qty;
       else if (base === 'ml') ml += qty;
       else if (base !== null) pieces += qty;

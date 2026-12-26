@@ -196,6 +196,14 @@ describe('what the month threw away', () => {
     expect(w?.topReason).toBe('dañado');
   });
 
+  it('a product given de baja still counts, in the unit it was typed in', () => {
+    const gone = (variant_id: string, qty_display_unit: string, qty_base: string) => ({ variant_id, reason: 'caducado', qty_base, qty_display_unit });
+    const rows = [doc('1', [['pan', 'caducado', '2.000']]),
+      doc('2', [], { waste_reason_line: [gone('queso', 'kg', '1500.000'), gone('crema', '500ml', '500.000'), gone('cilantro', 'manojo', '3.000')] })];
+    const w = monthWaste(rows, [], baseOf, { kg: 'g', '500ml': 'ml', manojo: 'pza' });
+    expect(wasteAmount(w!)).toBe('5 piezas, 1.5 kg y 0.5 L');
+  });
+
   it('one piece, and a month with nothing thrown', () => {
     expect(wasteAmount(monthWaste([doc('1', [['pan', 'caducado', '1.000']])], [], baseOf)!)).toBe('1 pieza');
     expect(wasteAmount(monthWaste([], [], baseOf)!)).toBe('Nada este mes');
