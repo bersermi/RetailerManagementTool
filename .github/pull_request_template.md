@@ -1,6 +1,6 @@
 <!-- Este repositorio es público: nada de la tarjeta que sea privado, ningún dato de una persona. -->
 
-**Tarjeta:** @ORG@/pendientes#
+**Tarjeta:** wera-mx/pendientes#
 
 **Qué cambia para quien usa la app** (o «nada»):
 

@@ -11,7 +11,7 @@ El tablero es privado: necesita `gh` con el permiso `project`. Sale con 1 si una
 """
 import datetime as dt, json, os, subprocess, sys
 
-ORG = os.environ.get('TABLERO_ORG', '@ORG@')
+ORG = os.environ.get('TABLERO_ORG', 'wera-mx')
 REPO = os.environ.get('TABLERO_REPO', 'pendientes')
 NUM = int(os.environ.get('TABLERO_NUM', '1'))
 ORDEN = {'Ahora': 0, 'Sigue': 1, 'Después': 2, 'En pausa': 3}

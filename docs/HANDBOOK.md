@@ -2,7 +2,7 @@
 
 What the app does today and how to do by hand what only you can do: ship a fix, open a shop, delete an account.
 
-**What is pending, in progress or waiting on you is on the board**, not here: https://github.com/@ORG@/pendientes.
+**What is pending, in progress or waiting on you is on the board**, not here: https://github.com/wera-mx/pendientes.
 What this file used to say about status, dates and screens to look at is kept, unedited, in
 [`plan/archive/handbook/handbook-status-through-2026-12-25.md`](plan/archive/handbook/handbook-status-through-2026-12-25.md).
 Some sections below are steps already done once, such as the stores' first builds; they stay for the values they hold.

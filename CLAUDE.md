@@ -9,7 +9,7 @@ The repo, the folders, the ids, the schemes and the `@tienda/*` packages keep th
 
 ## Start here
 
-**What is pending is on the board**, https://github.com/@ORG@/pendientes (private). One command says what is in progress, what is
+**What is pending is on the board**, https://github.com/wera-mx/pendientes (private). One command says what is in progress, what is
 next, what waits on the owner and which dates are near:
 
 ```
@@ -37,7 +37,7 @@ Two sessions can share this checkout.
   A bug found on the way is a new card (*Falla*), not a paragraph.
 - **A question for the owner goes on its card**, with a recommendation and the argument against it, and *Espera a* set. When he
   answers, write his words there. A ruling that changes the business also goes to wera-vision's `negocio/decisiones.md`.
-- **This repository is public and the board is not.** A pull request names its card as `@ORG@/pendientes#14`, never with *closes*:
+- **This repository is public and the board is not.** A pull request names its card as `wera-mx/pendientes#14`, never with *closes*:
   GitHub would mark it done at the merge. Nothing private from a card is pasted here.
 - **No person's name, phone, email or screenshot of a customer** goes on a card.
 - **What was decided before 2026-12-25** is in `docs/plan/archive/`: `grep -n '<old id or word>' "$(bash docs/checks/plan-corpus.sh)"`.
