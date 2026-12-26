@@ -88,6 +88,8 @@ describe('what the wall leaves alone', () => {
 
   it('⚠️ her account can be deleted from the wall', () => {
     expect(code('ui/Muro.tsx')).toMatch(/<Salidas \/>\s*<\/ScrollView>/);
+    // With large text it scrolls, and what scrolls ends below the clock.
+    expect(code('ui/Muro.tsx')).toMatch(/styles\.muro, \{ paddingTop: insets\.top \}\]\} accessibilityViewIsModal>\s*<ScrollView/);
   });
 });
 

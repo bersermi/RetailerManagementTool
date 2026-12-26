@@ -77,9 +77,9 @@ function Muro({ sinSenal, usuario }: { sinSenal: boolean; usuario: string | null
     WebBrowser.openBrowserAsync(url).catch(() => {});
   };
   return (
-    <View style={[StyleSheet.absoluteFill, styles.muro]} accessibilityViewIsModal>
+    <View style={[StyleSheet.absoluteFill, styles.muro, { paddingTop: insets.top }]} accessibilityViewIsModal>
       <ScrollView
-        contentContainerStyle={[styles.cuerpo, { paddingTop: insets.top + SIZE.space * 2, paddingBottom: insets.bottom + SIZE.space * 2 }]}
+        contentContainerStyle={[styles.cuerpo, { paddingTop: SIZE.space * 2, paddingBottom: insets.bottom + SIZE.space * 2 }]}
       >
         <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
           {ES.muro.titulo}
