@@ -2,6 +2,7 @@ import type { NombreIcono } from '@/marca/glifos';
 import type { Href } from 'expo-router';
 
 import { apiErrorMessage } from '@/api/errors';
+import { seOfrece } from '@/api/menu';
 import { NO_SE_OFRECE, SERVICIOS, enUso, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { ES } from '@/strings';
 
@@ -113,7 +114,7 @@ export function eleccionesDe(mostrados: readonly Elegible[], elegidos: ReadonlyS
 
 /** Whether the third step shows *Tu menú a la mano · Próximamente* — greyed, never picked. */
 export function menuEnLaEleccion(loQueUsa: LoQueUsa): boolean {
-  return loQueUsa.proximamente;
+  return loQueUsa.proximamente && !seOfrece(loQueUsa);
 }
 
 /** One row of *Lo que usas*: a feature offered, and whether she uses it. */
@@ -182,7 +183,8 @@ export function mosaicosDe(
 
 /** *Tu menú · Próximamente* in *Lo que usas*: drawn while every *Próximamente* may show; *Anotado* once she said *Me interesa*. */
 export function menuDe(loQueUsa: LoQueUsa): { readonly anotado: boolean } | null {
-  if (!loQueUsa.proximamente) return null;
+  // ⚠️ Card 75: offered now, it is no longer *Próximamente* — it lives in *Tu página* (`/menu`).
+  if (!loQueUsa.proximamente || seOfrece(loQueUsa)) return null;
   return { anotado: loQueUsa.elecciones.menu?.estado === 'interesada' };
 }
 
@@ -202,7 +204,7 @@ export function detalleDe(fila: FilaDeServicio): string {
  * Unread, it waits — never drawn and then taken away.
  */
 export function cuentanosEnHoy(loQueUsa: LoQueUsa | undefined, cerrado: boolean): boolean {
-  return loQueUsa !== undefined && loQueUsa.proximamente && loQueUsa.pedidosDeMenu === 0 && !cerrado;
+  return loQueUsa !== undefined && loQueUsa.proximamente && !seOfrece(loQueUsa) && loQueUsa.pedidosDeMenu === 0 && !cerrado;
 }
 
 /** What she typed under *Cuéntanos*, checked as the database checks it — `null` when it may go. */

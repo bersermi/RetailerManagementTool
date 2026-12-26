@@ -4,20 +4,24 @@ import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NINGUNA, newPicturePath, type Forma, type Foto } from '@/api/fotos';
-import { useKitchen, useKitchenGiros, usePage, useSavePage } from '@/api/hooks';
+import { useKitchen, useKitchenGiros, useMenu, usePage, useSavePage } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { SENTENCE_MAX, checkPage, defaultsFor, draftOf, pageWith, type Page, type PageDraft } from '@/api/pagina';
 import { elegirFoto, tomarFoto } from '@/lib/foto';
 import { newId } from '@/lib/ids';
+import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { actualizadoTexto } from '@/vecinos/menu';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Colores } from '@/ui/Colores';
 import { Dibujo } from '@/ui/Dibujo';
+import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
+import { Grupo } from '@/ui/Grupo';
 import { Iniciales } from '@/ui/Iniciales';
 import { Portada } from '@/ui/Portada';
 
@@ -38,6 +42,9 @@ import { Portada } from '@/ui/Portada';
 // fields. A picture's path is made when it is taken, so a retry after *Sin
 // conexión* re-sends the same one. The form is opened once her page has been
 // read, so it starts from what is saved.
+//
+// ⚠️ CARD 75: *TU MENÚ* IS A ROW HERE AND A SCREEN OF ITS OWN (`/menu`), saved apart from this form's
+// *Guardar* — drawn while Wera offers menus, absent otherwise and while that is not known.
 //
 // ⚠️ THE CAMERA AND THE GALLERY ARE `@/lib/foto`'s, which cuts each picture to its
 // shape — the cover 16:9, the logo square — and strips where it was taken.
@@ -72,6 +79,8 @@ type Slot = 'cover' | 'logo';
 function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; giroNombre: string | null }) {
   const insets = useSafeAreaInsets();
   const { save, busy } = useSavePage(kitchen.id);
+  const { menu, ofrecido } = useMenu(kitchen.id);
+  const ahora = useAhora(60_000);
   const [draft, setDraft] = useState<PageDraft>(() => draftOf(saved));
   const [problem, setProblem] = useState<string | null>(null);
   const [notas, setNotas] = useState<Record<Slot, string | null>>({ cover: null, logo: null });
@@ -142,6 +151,17 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
           cover={draft.cover}
           logo={draft.logo}
         />
+
+        {ofrecido && (
+          <Grupo>
+            <Fila
+              icono="book-open-variant"
+              titulo={ES.menu.titulo}
+              detalle={menu.data == null ? ES.menu.sinMenu : actualizadoTexto(menu.data.dia, ahora)}
+              onPress={() => router.push('/menu')}
+            />
+          </Grupo>
+        )}
 
         <CampoFoto
           label={ES.pagina.portada}

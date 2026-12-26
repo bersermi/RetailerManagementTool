@@ -94,6 +94,7 @@ import {
   type LoQueUsa,
   type Servicio,
 } from '@/api/servicios';
+import { KITCHEN_MENU, SET_KITCHEN_MENU, menuArgs, menuFrom, setMenuArgs, type Menu } from '@/api/menu';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
 import { KITCHEN_NUMBERS, numbersArgs, numerosFrom, type Numeros } from '@/api/numeros';
 import type { DireccionCalls } from '@/api/direccion';
@@ -535,6 +536,27 @@ export async function setKitchenPage(args: SetPageArgs): Promise<Page> {
   const { data, error } = await supabase.rpc(SET_KITCHEN_PAGE, args);
   if (error) throw error;
   return toPage(data as Partial<PageFields> | null);
+}
+
+/** Card 75: her menu's answer read — `null` for none; one this build cannot read is a failure, never *none*. */
+function menuOrThrow(name: string, data: unknown): Menu | null {
+  const menu = menuFrom(data);
+  if (menu === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return menu;
+}
+
+/** Card 75: her menu, as she wrote it (`0109`) — any member. */
+export async function kitchenMenu(kitchenId: string): Promise<Menu | null> {
+  const { data, error } = await supabase.rpc(KITCHEN_MENU, menuArgs(kitchenId));
+  if (error) throw error;
+  return menuOrThrow(KITCHEN_MENU, data);
+}
+
+/** Card 75: her menu saved, or removed by an empty text (`0109`); it answers with the menu as kept. */
+export async function setKitchenMenu(kitchenId: string, texto: string): Promise<Menu | null> {
+  const { data, error } = await supabase.rpc(SET_KITCHEN_MENU, setMenuArgs(kitchenId, texto));
+  if (error) throw error;
+  return menuOrThrow(SET_KITCHEN_MENU, data);
 }
 
 /**

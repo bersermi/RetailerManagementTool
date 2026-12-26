@@ -92,6 +92,7 @@ import {
   type Siguiendo,
   type Switches,
 } from '@/api/siguiendo';
+import { MENU_OF, menuFrom, menuOfArgs, type Menu } from '@/api/menu';
 import {
   CLAIM_WITH_CODE,
   MY_CARDS,
@@ -118,6 +119,15 @@ export async function onOfferNow(): Promise<Kitchen[]> {
   const { data, error } = await supabase.rpc(ON_OFFER_NOW);
   if (error) throw error;
   return kitchensFrom(data);
+}
+
+/** Card 75: one kitchen's menu (`0109`), asked as its page opens — `null` when it has none. */
+export async function menuOf(kitchenId: string): Promise<Menu | null> {
+  const { data, error } = await supabase.rpc(MENU_OF, menuOfArgs(kitchenId));
+  if (error) throw error;
+  const menu = menuFrom(data);
+  if (menu === undefined) throw new TypeError(`${MENU_OF}: an answer this build cannot read`);
+  return menu;
 }
 
 /**

@@ -84,6 +84,9 @@ function bloque(text: string, inicio: string): string {
 /** Wera Cocina's copy (in `src/vecinos/`) → Itacate's file (in `itacate/src/`). */
 const ENTERAS: Readonly<Record<string, string>> = {
   'vecinos/paginas.ts': 'lib/paginas.ts',
+  // Card 75: her menu, read out of her text, and its section on her page.
+  'vecinos/menu.ts': 'lib/menu.ts',
+  'vecinos/ui/SeccionMenu.tsx': 'ui/SeccionMenu.tsx',
   'vecinos/ui/Atras.tsx': 'ui/Atras.tsx',
   'vecinos/ui/Circulo.tsx': 'ui/Circulo.tsx',
   'vecinos/ui/Enlace.tsx': 'ui/Enlace.tsx',

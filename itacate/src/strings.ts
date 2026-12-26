@@ -318,6 +318,13 @@ export const ES = {
     yMasAyuda: (n: number) => (n === 1 ? 'Ver la otra promoción' : `Ver las otras ${n} promociones`),
     condiciones: 'Condiciones',
     ocultarCondiciones: 'Ocultar condiciones',
+    /** Card 75: her menu, the text she wrote (`@/ui/SeccionMenu`) — to read, with the day she last saved it. */
+    menu: 'Menú',
+    menuParaLeer: 'Es para que lo conozcas: desde aquí no se aparta nada.',
+    menuVerTodo: 'Ver todo el menú',
+    menuVerMenos: 'Ver menos',
+    menuActualizado: (dia: number, mes: string) => `Actualizado el ${dia} de ${mes}`,
+    menuActualizadoEn: (dia: number, mes: string, anio: number) => `Actualizado el ${dia} de ${mes} de ${anio}`,
   },
 
   /**

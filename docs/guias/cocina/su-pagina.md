@@ -26,3 +26,12 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   database answered); after *Deshacer*, the undone promotion's photo, once it is gone from her list — both through
   `deletePictures`, one call, never waited on and never throwing (the database refuses whatever something still names,
   and the runbook takes what is left after a day). A dish's photo is never deleted here: every offer keeps naming it.
+- **Her menu** (card 75 of the board, `0109`; ⚠️ off for everyone while Wera's switch `menu` is off): *Tu menú*, a row in
+  *Tu página* that opens `/menu` — ONE box where she writes, or pastes, what she already sends on WhatsApp, saved apart
+  from the page's *Guardar*, with the section her neighbours will read live under it. ⚠️ **The text is what is kept, never
+  its parts**: what a line is — a `#` section, a dish, what follows the dash, the price at the end — is worked out by
+  Itacate's `src/lib/menu.ts`, copied to `src/vecinos/menu.ts` with its section (`src/vecinos/ui/SeccionMenu.tsx`) and held
+  to it by `test/vecinos.test.ts`; a line it cannot read one way shows as she wrote it. ⚠️ **A menu over 4,000 letters is
+  refused in words, never cut** — the box has no `maxLength`, since a cut paste would lose her last dishes in silence. An
+  empty box removes it. Saving the same words moves its date. The owner or a manager writes it (`set_kitchen_menu`); while
+  the switch is on, no screen calls it *Próximamente* (`@/lib/loQueUsas`, `seOfrece`). Read by `docs/checks/75-menu-contract.sh`.
