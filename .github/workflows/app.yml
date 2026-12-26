@@ -58,36 +58,8 @@ on:
       # predicted. Both were found by running it by hand. There will not always
       # be a hand.
       - "docs/checks/conventions-gate-falsify.sh"
-      # ⚠️ AND `docs/PLAN.md`, ADDED 2026-09-13 WITH THE `5b.5` CROSS-CHECK. The
-      # gate asserts that the page's deferral and the plan row it names agree
-      # about whether a pass of that page is still owed. ⚠️ As of 2026-09-18 the
-      # TASK ID IS READ from both files rather than hardcoded in the script —
-      # `5b.5` wrote the `src/api/` half and moved the `src/ui/` half to `5h.5`,
-      # and the old spelling would have gone green on exactly that edit.
-      # Two files, one claim — so an edit to EITHER has to re-run the check, and
-      # closing that task in the plan alone is exactly the edit that would
-      # otherwise leave the page sending juniors to a task that no longer exists.
-      - "docs/PLAN.md"
-      # ⚠️⚠️ AND `docs/HANDBOOK.md`, ADDED 2026-09-18 WITH THE HANDBOOK GUARD, AND
-      # THIS LINE IS THE WHOLE POINT OF IT. The guard reads two files; a filter
-      # naming only one of them means a HANDBOOK-ONLY edit — which is exactly the
-      # shape of every staleness it exists to catch — runs no check at all and
-      # merges green. `conventions-gate-falsify.sh` spent a day dead in precisely
-      # this way on 2026-09-13: WHEN AN ASSERTION GAINS A NEW INPUT, EVERYTHING
-      # THAT RUNS IT GAINS THE SAME INPUT.
-      - "docs/HANDBOOK.md"
-      # ⚠️ THE PLAN GUARD, 2026-09-13. The split-coverage guards that stood beside it
-      # were retired by the owner on 2026-09-29 (plan task 8b's decision): every split
-      # they checked was closed and archived.
-      - "docs/checks/plan-handover.sh"
-      # ⚠️⚠️ AND THE HANDBOOK GUARD, added 2026-09-18 on the owner's instruction.
-      # ⚠️ IT IS THE FIRST CHECK IN THIS REPOSITORY THAT READS `docs/HANDBOOK.md`
-      # AT ALL — until it existed, the one document the OWNER reads was the one
-      # document no machine looked at, and it went stale in six rows across two
-      # occasions. It asserts AGREEMENT with `docs/PLAN.md`, never judging the
-      # plan, so it is not the second status board `plan-handover.sh` refuses.
-      - "docs/checks/handbook-agreement.sh"
-      - "docs/checks/handbook-agreement-falsify.sh"
+      # The plan, the handbook and the two guards that held them together left on 2026-12-25: what is
+      # pending is on the board, and `docs/PLAN.md` is a pointer (`docs/CI.md`).
       # ⚠️⚠️ AND ADR-035, ADDED 2026-09-13 WITH THE §3 AMENDMENT. The conventions
       # gate now cross-checks the `5b.5` deferral across THREE files, the ADR
       # among them. An ADR-only edit that re-claimed `src/api`/`src/ui` for step
@@ -293,23 +265,12 @@ jobs:
   # Reading one tick for both is how a stale plan and a broken suite looked
   # alike.
   documents:
-    name: the documents still agree (plan + handbook)
+    name: the tablet watch can still fail (its own fixtures)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
-
-
-      # ⚠️ `plan-handover.sh` asserts a clean working tree. On a checkout that
-      # is free; the assertion is aimed at the owner's Mac.
-      - name: Plan — can a cleared session find the next task (plan 5a-iv-c-1)
-        run: bash docs/checks/plan-handover.sh
-
-      - name: Handbook — does the file the owner reads still agree with the plan
-        run: bash docs/checks/handbook-agreement.sh
-      - name: Handbook — can that guard still fail (its own fixtures)
-        run: bash docs/checks/handbook-agreement-falsify.sh
 
       - name: Tablet lane — can its watch still see the phone move (plan Step 15, its own fixtures)
         run: bash docs/checks/tablet-watch-falsify.sh

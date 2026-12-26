@@ -19,7 +19,7 @@ this page is the bug** — the same rule `docs/PLAN.md` carries.
 | You want | Read |
 |---|---|
 | Why the client is shaped this way | [`ADR-035 §2.11`](adr/ADR-035-target-architecture-postgres-react-native.md) |
-| What is being built next | [`docs/PLAN.md`](PLAN.md) |
+| What is being built next | The board (root `CLAUDE.md`, *The board*) |
 | The repository's non-negotiables (migrations, evidence, RLS) | [`CLAUDE.md`](../CLAUDE.md) |
 | The tooling and the working loop | [`docs/HANDBOOK.md`](HANDBOOK.md) |
 | **How to write the file in front of you** | here |
