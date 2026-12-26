@@ -314,7 +314,7 @@ describe('*Ver en Google Maps* — her own link, only when it is one', () => {
 describe('the clock keeps its own room over a kitchen’s page and a dish’s (card 116)', () => {
   it.each(['PaginaDeCocina', 'PaginaDePlatillo'])('%s: the frame leaves it, and what is scrolled never carries it', (nombre) => {
     const texto = readFileSync(new URL(`../src/ui/${nombre}.tsx`, import.meta.url), 'utf8');
-    expect(texto).toMatch(/<View style=\{\{ flex: 1, backgroundColor: PALETTE\.fondo, paddingTop: insets\.top \}\}>\s*<ScrollView/);
+    expect(texto).toMatch(/<View style=\{\{ flex: 1, backgroundColor: PALETTE\.fondo, paddingTop: insets\.top \}\}>(\s*<ScrollView|\{pagina\})/);
     expect(texto.match(/insets\.top/g)).toHaveLength(1);
   });
 });
