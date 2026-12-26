@@ -3737,13 +3737,13 @@ export const ES = {
     columns: {
       day: 'Fecha',
       hour: 'Hora',
-      store: 'Tienda',
       kind: 'Tipo',
       document: 'Documento',
       product: 'Producto',
       family: 'Familia',
       qty: 'Cantidad',
       unit: 'Unidad',
+      unitPrice: 'Precio por unidad',
       net: 'Sin IVA',
       tax: 'IVA',
       gross: 'Total',
@@ -3752,7 +3752,11 @@ export const ES = {
       expiry: 'Caducidad',
       reversal: 'Cancelación',
       who: 'Quién',
+      store: 'Tienda',
     },
+    /** The name `0039` stores on the row every shop is born with, and what the file says for it. */
+    genericStored: 'Genérico',
+    direct: 'Compra directa',
   },
 
   /**

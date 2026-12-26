@@ -21,6 +21,8 @@ import {
   monthTitle,
   plainAmount,
   shortDocument,
+  supplierWord,
+  unitPriceOf,
   whoOf,
   type ExportLine,
   type ExportRow,
@@ -240,6 +242,28 @@ describe('the small parts', () => {
     expect(whoOf(nameless, GONE)).toBe('Ex-miembro');
   });
 
+  it('names a member who never gave a name by what she is', () => {
+    const nameless: MemberRow[] = [{ user_id: ANA, role: 'owner', is_active: true, display_name: null }];
+    expect(whoOf(nameless, ANA)).toBe('Dueño');
+  });
+
+  it('works out the price of one unit, a cancellation included, and never divides by nothing', () => {
+    const [one, void_, none] = lines([
+      row({ qty_display: '0.470', line_gross: '18.80' }),
+      row({ qty_display: '-1.500', line_gross: '-180.00' }),
+      row({ qty_display: '0' }),
+    ]);
+    expect(unitPriceOf(one as ExportLine)).toBe(4000);
+    expect(unitPriceOf(void_ as ExportLine)).toBe(12000);
+    expect(unitPriceOf(none as ExportLine)).toBeNull();
+  });
+
+  it('says compra directa for the supplier row every shop is born with', () => {
+    expect(supplierWord('Genérico')).toBe('Compra directa');
+    expect(supplierWord('Pollos El Güero')).toBe('Pollos El Güero');
+    expect(supplierWord(null)).toBe('');
+  });
+
   it('never writes a uuid in place of a name', () => {
     expect(whoOf(MEMBERS, '99999999-9999-4999-8999-999999999999')).toBe('');
     expect(whoOf(null, ANA)).toBe('');
@@ -311,7 +335,7 @@ describe('the CSV', () => {
 
   it('writes a sale line the way a notebook would', () => {
     expect(rows[1]).toBe(
-      '2026-09-03,09:14,Centro,Venta,3FA85F64,Queso fresco,Lácteos,1.500,kg,155.17,24.83,180.00,,,,,Ana',
+      '2026-09-03,09:14,Venta,3FA85F64,Queso fresco,Lácteos,1.500,kg,120.00,155.17,24.83,180.00,,,,,Ana,Centro',
     );
   });
 
@@ -324,7 +348,7 @@ describe('the CSV', () => {
   it('marks a cancellation, keeps its negative figures as numbers, and names who has left', () => {
     expect(rows[3]).toContain(',-1.500,');
     expect(rows[3]).toContain(',-155.17,-24.83,-180.00,');
-    expect(rows[3]?.endsWith(',Sí,Beto (ex-miembro)')).toBe(true);
+    expect(rows[3]?.endsWith(',Sí,Beto (ex-miembro),Centro')).toBe(true);
   });
 
   it('writes a write-off\'s cause in words, not the wire value', () => {
