@@ -190,14 +190,6 @@ export default function NuevoProducto() {
   // would hide the one thing that changed.
   const askFamily = familia === undefined || choice.kind !== 'chosen';
 
-  // ⚠️⚠️ THE FENCE, AND IT RENDERS NOTHING RATHER THAN A SENTENCE. A cashier is
-  // never shown the create row that gets here, so reaching this line means a
-  // demotion mid-shift or a deep link, and the honest answer to both is that this
-  // screen does not exist for her. ⚠️ `role === null` is "not known" and is fenced
-  // out with her (`roleOf`), so the form appears when the membership read lands
-  // rather than being snatched away after it.
-  if (!canWriteCatalog(role) || workspace === null) return null;
-
   // ⚠️⚠️ THE ANIMATION STARTS IN AN EFFECT AND NOT IN THE HANDLER, AND THAT IS THE
   // BUG THE OWNER FOUND: *"the banner is not displaying."* `flashReleased` used to
   // call `setReleased(true)` and `Animated.sequence(...).start()` in the same tick —
@@ -232,6 +224,15 @@ export default function NuevoProducto() {
     const hidden = Keyboard.addListener('keyboardDidHide', () => setPicking(false));
     return () => hidden.remove();
   }, []);
+
+  // ⚠️⚠️ THE FENCE, AND IT RENDERS NOTHING RATHER THAN A SENTENCE. A cashier is
+  // never shown the create row that gets here, so reaching this line means a
+  // demotion mid-shift or a deep link, and the honest answer to both is that this
+  // screen does not exist for her. ⚠️ `role === null` is "not known" and is fenced
+  // out with her (`roleOf`), so the form appears when the membership read lands
+  // rather than being snatched away after it. ⚠️ BELOW EVERY HOOK: opened straight here (a reload in
+  // the browser) the role lands after the first draw, and a hook under this line made React stop.
+  if (!canWriteCatalog(role) || workspace === null) return null;
 
   async function addPhoto() {
     setPhotoNote(null);

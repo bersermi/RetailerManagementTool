@@ -1,13 +1,13 @@
 // ============================================================================
 // MAKES AN EXPORTED APP INSTALLABLE: `node instalable.cjs <dist-web> app|cocina`, run by
 // `scripts/web/exportar.sh` after the export. It writes the page's words, the manifest, the icon,
-// and `sw.js` with this build's own list of files.
+// the host's `_headers`, and `sw.js` with this build's own list of files.
 //
 // ⚠️ NONE OF IT LIVES IN AN APP'S FOLDER: a public folder there would be part of what Expo
 // exports, and what Expo reads there moves the runtime (`plataforma-web.cjs`).
 // ============================================================================
 const { createHash } = require('node:crypto');
-const { copyFileSync, readFileSync, readdirSync, writeFileSync } = require('node:fs');
+const { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 const NOMBRES = { app: 'Wera Tienda', cocina: 'Wera Cocina' };
@@ -30,6 +30,16 @@ function fondo() {
 function cambiar(texto, antes, despues) {
   if (texto.split(antes).length !== 2) throw new Error(`instalable: index.html does not hold «${antes}» once`);
   return texto.replace(antes, () => despues);
+}
+
+/** The database's address this build was made for: from where Expo took it, the environment or `.env.local`. */
+function direccionDeLaBase() {
+  const variable = 'EXPO_PUBLIC_SUPABASE_URL';
+  const local = path.join(raiz, app, '.env.local');
+  const escrita = existsSync(local) ? new RegExp(`^${variable}=["']?([^"'\\s]+)`, 'm').exec(readFileSync(local, 'utf8'))?.[1] : undefined;
+  const direccion = process.env[variable] ?? escrita;
+  if (direccion === undefined || direccion === '') throw new Error(`instalable: ${variable} is not set`);
+  return new URL(direccion).origin;
 }
 
 const color = fondo();
@@ -66,10 +76,36 @@ pagina = cambiar(
 );
 writeFileSync(en('index.html'), pagina);
 
+// ⚠️ `_headers` IS CLOUDFLARE PAGES' FILE: it is read there and never served, so `sw.js` does not list it.
+// The page may talk to this site and to the database's address, and to nothing else.
+const base = direccionDeLaBase();
+writeFileSync(
+  en('_headers'),
+  `/*
+  Content-Security-Policy: ${[
+    "default-src 'self'",
+    "script-src 'self'",
+    // `react-native-web` writes its styles into the page.
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: ${base}`,
+    `connect-src 'self' data: blob: ${base} ${base.replace(/^http/, 'ws')}`,
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ')}
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=()
+  X-Robots-Tag: noindex
+`,
+);
+
 const archivos = readdirSync(destino, { recursive: true, withFileTypes: true })
   .filter((entrada) => entrada.isFile())
   .map((entrada) => `/${path.relative(destino, path.join(entrada.parentPath, entrada.name)).split(path.sep).join('/')}`)
-  .filter((ruta) => ruta !== '/sw.js' && ruta !== '/metadata.json')
+  .filter((ruta) => ruta !== '/sw.js' && ruta !== '/metadata.json' && ruta !== '/_headers')
   .sort();
 const huella = createHash('sha256');
 for (const ruta of archivos) huella.update(ruta).update(readFileSync(en(ruta)));

@@ -2,6 +2,7 @@ import { Icono } from '@/ui/Icono';
 import { Pressable, Text, View } from 'react-native';
 
 import { DIGITOS } from '@/lib/apartados';
+import { useTeclas } from '@/lib/teclas';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -45,6 +46,12 @@ export function Casillas({ codigo, mal }: { codigo: string; mal: boolean }) {
 }
 
 export function Teclado({ onTecla }: { onTecla: (tecla: string) => void }) {
+  // A computer's own keyboard, or a scanner that types.
+  useTeclas((key) => {
+    if (!/^\d$/.test(key) && key !== 'Backspace') return false;
+    onTecla(key === 'Backspace' ? 'borrar' : key);
+    return true;
+  });
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SIZE.rowGap, maxWidth: 3 * 92 + 2 * SIZE.rowGap, alignSelf: 'center' }}>
       {TECLAS.map((tecla, i) =>

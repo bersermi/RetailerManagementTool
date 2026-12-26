@@ -109,6 +109,33 @@ would mean uninstalling. When you want the copy: in Terminal.app, `cd` into `app
 
 ---
 
+## Opening Wera on a computer
+
+⏸️ **Not open yet.** `tienda.tu-wera.com` and `cocina.tu-wera.com` are the same two apps as a page, on Cloudflare Pages (your
+ruling, 26 December). The website stays where it is and the DNS stays at GoDaddy. In this order:
+
+1. **The privacy text, and its email.** Both notices promise an email before a change like this one. The text is written and is
+   put up a few days after that email, before step 6.
+2. **Cloudflare: two projects.** *Workers & Pages → Create → Pages → Direct Upload*, named exactly `wera-tienda` and
+   `wera-cocina`, with production branch `main`. Leave them empty.
+3. **Cloudflare: one key.** *Account API tokens → Create Token → Custom Token*: *Account · Cloudflare Pages · Edit*, and nothing
+   else. ⚠️ **Never paste it in a chat.** Turn on two-step sign-in for that account the same day.
+4. **GitHub: four secrets.** *Settings → Secrets and variables → Actions*: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the
+   two values the apps already carry, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Expo has them).
+5. **Supabase: where Google sends a person back.** *Authentication → URL Configuration → Redirect URLs*, add
+   `https://tienda.tu-wera.com/auth/callback` and `https://cocina.tu-wera.com/auth/callback`. Missing, there is no error: the
+   person lands on another page.
+6. **Publish.** GitHub → *Actions → computadora → Run workflow*, once per app. From a Mac it is
+   `scripts/web/publicar.sh app` (then `cocina`), with the key in the environment.
+7. **The addresses, Cloudflare first.** In each project, *Custom domains → Set up a custom domain*. Then at GoDaddy a `CNAME` named
+   `tienda` → `wera-tienda.pages.dev`, and one named `cocina` → `wera-cocina.pages.dev`. The other way round the page may answer 522.
+
+**A change reaches the computers** when you publish again: `ship-an-update.sh` carries it to the phones only. An open window takes
+it the next time it is closed and opened. **If one turns out bad:** Cloudflare → the project → *Deployments* → the one before →
+*Rollback*.
+
+---
+
 ## When a shop that is not yours is live
 
 Everything you run once a real shop keeps its records in Wera, in one place (`5P-e`, 12 November).

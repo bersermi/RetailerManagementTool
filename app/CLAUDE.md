@@ -116,3 +116,5 @@ Each was measured against a real PostgREST or device.
   runtimes (measured 2026-12-26), and then no update reaches a phone.
   With no internet a tab stops (`offline/Detenida`) and the installed one keeps and sends (`lib/outboxDb.web`, ADR-035 §2.2);
   what makes it installable is `scripts/web/instalable.cjs` and `sw.js`, run by the export.
+  **`node docs/checks/computadora.mjs app|cocina` opens every screen in a browser** (its header says with which build): run it after
+  touching a screen both use. `scripts/web/publicar.sh` publishes, and only after the steps of `docs/HANDBOOK.md`'s *Opening Wera on a computer*.

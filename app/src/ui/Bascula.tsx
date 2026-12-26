@@ -25,7 +25,8 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CatalogEntry } from '@/api/catalog';
-import type { Tecla } from '@/cart/bascula';
+import { teclaDe, type Tecla } from '@/cart/bascula';
+import { useTeclas } from '@/lib/teclas';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
@@ -74,6 +75,17 @@ export function Bascula({
   const { scale, mode } = useDensity();
   const hoja = useHojaAncha();
   const insets = useSafeAreaInsets();
+  // A computer's own keyboard, on the same twelve keys; Enter is the act.
+  useTeclas((key) => {
+    if (key === 'Enter') {
+      if (!accion.off) accion.onPress();
+      return true;
+    }
+    const tecla = teclaDe(key);
+    if (tecla === null || !teclas.includes(tecla) || apagada(tecla)) return false;
+    onTecla(tecla);
+    return true;
+  });
 
   const sheet = (
     <View style={{ flex: 1 }}>
