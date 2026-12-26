@@ -14,7 +14,7 @@ import { entradaDe, type Entrada } from '@/auth/sinCuenta';
 import { leerToken, olvidarToken } from '@/lib/avisosPush';
 import { newNoncePair } from '@/lib/ids';
 import { olvidarBoletos } from '@/lib/boletos';
-import { deviceStore, readKey, removeKey } from '@/lib/store';
+import { deviceStore, readKey, readKeyOrThrow, removeKey } from '@/lib/store';
 import { SUPABASE_URL, supabase } from '@/lib/supabase';
 import { ES } from '@/strings';
 
@@ -145,12 +145,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ⚠️ `10.9p-ii-a`: A LOGIN WITH NO DATA. ⚠️ NEVER OVER A SIGN-IN THIS PHONE STILL HOLDS: the library would
   // replace it, and one with no data cannot be signed into again — its stamps would be gone.
   const empezar = useCallback(async (): Promise<Entrada> => {
-    const guardado = heldSession(storedSession());
-    if (guardado !== null) {
-      setSession(guardado);
-      return { kind: 'dentro' };
-    }
     try {
+      // ⚠️ A STORE THAT CANNOT BE READ STOPS HERE: it may be holding one, and she is asked to try again.
+      const guardado = heldSession(readKeyOrThrow(deviceStore(), SESSION_KEY));
+      if (guardado !== null) {
+        setSession(guardado);
+        return { kind: 'dentro' };
+      }
       const { error } = await supabase.auth.signInAnonymously();
       return entradaDe(error);
     } catch (thrown) {

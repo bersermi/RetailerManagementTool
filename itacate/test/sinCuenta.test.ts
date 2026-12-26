@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cuentaDe } from '@/lib/tu';
 import { entradaDe, sinDatos } from '@/auth/sinCuenta';
+import { readKey, readKeyOrThrow } from '@/lib/store';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -49,8 +50,19 @@ describe('the provider', () => {
 
   it('never starts a new login over one this phone still holds — with no data it could not be signed into again', () => {
     const empezar = provider.slice(provider.indexOf('const empezar = useCallback'), provider.indexOf('const signIn = useCallback'));
-    expect(empezar).toMatch(/const guardado = heldSession\(storedSession\(\)\);\s*if \(guardado !== null\) \{\s*setSession\(guardado\);\s*return \{ kind: 'dentro' \};/);
+    expect(empezar).toMatch(/const guardado = heldSession\(readKeyOrThrow\(deviceStore\(\), SESSION_KEY\)\);\s*if \(guardado !== null\) \{\s*setSession\(guardado\);\s*return \{ kind: 'dentro' \};/);
     expect(empezar.indexOf('guardado !== null')).toBeLessThan(empezar.indexOf('signInAnonymously()'));
     expect(empezar.indexOf('signInAnonymously()')).toBeGreaterThan(0);
+  });
+
+  it('a store that cannot be read is not a store with nothing in it: she is told, and nothing new is started', () => {
+    const rota = { getItem: () => { throw new Error('database is locked'); }, setItem: () => {}, removeItem: () => {} };
+    expect(readKey(rota, 'k')).toBeNull();
+    expect(() => readKeyOrThrow(rota, 'k')).toThrow('database is locked');
+    expect(readKeyOrThrow({ ...rota, getItem: () => null }, 'k')).toBeNull();
+    const empezar = provider.slice(provider.indexOf('const empezar = useCallback'), provider.indexOf('const signIn = useCallback'));
+    expect(empezar.indexOf('try {')).toBeLessThan(empezar.indexOf('readKeyOrThrow('));
+    expect(empezar).toMatch(/catch \(thrown\) \{\s*return entradaDe\(thrown\);/);
+    expect(entradaDe(new Error('database is locked'))).toEqual({ kind: 'problema', mensaje: ES.auth.errors.unknown });
   });
 });

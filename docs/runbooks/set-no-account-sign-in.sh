@@ -17,7 +17,8 @@
 #    the limit the app opens *Crear cuenta*, so a low number shuts nobody out.
 #
 # ⚠️ THE DATABASE FIRST: it refuses to switch anything on until migration 0110 —
-# what such a login may not do — is on the hosted project. `--off` never waits.
+# what such a login may not do — is on the hosted project. `--off` never waits, and
+# `--check` reads the settings all the same and says whether it is there.
 # ⚠️ AND THE APP CAN GO FIRST: with 1 off, *Empezar* opens *Crear cuenta*.
 # ⚠️ NO CAPTCHA (his yes of 2026-12-24): Supabase asks it of every sign-in in the
 # three apps, and the versions already on phones do not send it.
@@ -47,8 +48,12 @@ else
     exit 1
   fi
   if ! node -e 'process.exit(JSON.parse(process.argv[1]).some((m) => m.version === process.argv[2]) ? 0 : 1)' "$applied" "$NEEDS_MIGRATION"; then
-    echo "  REFUSED: migration $NEEDS_MIGRATION is not on the hosted project yet — it says what such a login may not do. Nothing changed." >&2
-    exit 1
+    if [[ "$mode" == "--check" ]]; then
+      echo "  note  migration $NEEDS_MIGRATION is not on the hosted project yet: these stay off until it is"
+    else
+      echo "  REFUSED: migration $NEEDS_MIGRATION is not on the hosted project yet — it says what such a login may not do. Nothing changed." >&2
+      exit 1
+    fi
   fi
 fi
 

@@ -850,9 +850,9 @@ export const ES = {
    */
   account: {
     open: 'Eliminar mi cuenta',
-    /** Nothing goes but the login — a neighbour's case. ⚠️ It promises nothing about a name staying. */
     /** `10.9p-ii-a`: a login with no data has no address, password or provider to name — what goes is what she gathered. */
     sinGuardarWarning: 'Se borra lo que juntaste en este teléfono: tus sellos, tus premios y las cocinas que sigues. No se puede deshacer.',
+    /** Nothing goes but the login — a neighbour's case. ⚠️ It promises nothing about a name staying. */
     aloneWarning:
       'Se borra tu acceso: tu correo, tu contraseña y tu entrada con Google o con Apple. ' +
       'No se puede deshacer.',

@@ -105,8 +105,9 @@ export default function Hola() {
           <BotonLleno
             variante="discreto"
             label={ES.hola.tengo}
-            busy={ocupado}
-            onPress={() => router.push({ pathname: '/entrar', params: { cuenta: 'tengo' } })}
+            onPress={() => {
+              if (!ocupado) router.push({ pathname: '/entrar', params: { cuenta: 'tengo' } });
+            }}
           />
           <Text style={quieta}>{ES.hola.misma}</Text>
         </View>

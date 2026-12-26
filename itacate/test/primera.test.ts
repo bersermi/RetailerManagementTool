@@ -186,7 +186,7 @@ describe('each screen hands on to the next', () => {
     const hola = code('app/(auth)/hola.tsx');
     expect(hola).toMatch(/\{ES\.nombre\}[\s\S]*\{ES\.lema\}/);
     expect(hola).toMatch(/label=\{ES\.hola\.empezar\} busy=\{ocupado\} onPress=\{\(\) => void entrar\(\)\}/);
-    expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*busy=\{ocupado\}\s*onPress=\{\(\) => router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\)\}/);
+    expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*onPress=\{\(\) => \{\s*if \(!ocupado\) router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\);/);
   });
 
   it('*Entrar* opens on the half she picked, with *Volver* to the opening, and the account’s one sentence where the line was', () => {
