@@ -126,7 +126,7 @@ export function useGiros() {
 }
 
 /**
- * Card 75: ONE KITCHEN'S MENU (`menu_of`, `0109`), asked as its page opens and never with the list.
+ * Card 75: ONE KITCHEN'S MENU (`menu_of`, `0111`), asked as its page opens and never with the list.
  * Keyed on the login and the kitchen, in memory only, as every read here. `null` is no menu;
  * unread or failed, her page draws none — it is never what a neighbour came for.
  */

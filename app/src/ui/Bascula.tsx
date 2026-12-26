@@ -30,6 +30,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Retrato } from '@/ui/Retrato';
 import { Velo } from '@/ui/Velo';
@@ -71,6 +72,7 @@ export function Bascula({
   bare?: boolean;
 }) {
   const { scale, mode } = useDensity();
+  const hoja = useHojaAncha();
   const insets = useSafeAreaInsets();
 
   const sheet = (
@@ -83,7 +85,7 @@ export function Bascula({
       <View style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top }} pointerEvents="box-none">
         <ScrollView
           bounces={false}
-          style={{ flexGrow: 0 }}
+          style={[{ flexGrow: 0 }, hoja]}
           contentContainerStyle={{
             borderTopLeftRadius: ESQUINA.hoja,
             borderTopRightRadius: ESQUINA.hoja,

@@ -1,5 +1,5 @@
 // ============================================================================
-// A KITCHEN'S MENU, READ OUT OF THE TEXT SHE WROTE. Card 75 of the board, on `0109`: she pastes
+// A KITCHEN'S MENU, READ OUT OF THE TEXT SHE WROTE. Card 75 of the board, on `0111`: she pastes
 // what she sends on WhatsApp, the database keeps it as written, and this decides what each line
 // is — for a neighbour's phone here, and for her own preview in Wera Cocina
 // (`cocina/src/vecinos/menu.ts`, this file's copy, held to it by `cocina/test/vecinos.test.ts`).

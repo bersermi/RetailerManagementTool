@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useKitchen, usePlace, useSavePin } from '@/api/hooks';
@@ -7,6 +6,7 @@ import { useDondeEstaSuCocina } from '@/lib/useGoogle';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
+import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
 import { PantallaPunto } from '@/ui/PantallaPunto';
 
 // ============================================================================
@@ -34,18 +34,18 @@ export default function Ubicacion() {
   async function listo(pin: Pin | null): Promise<string | null> {
     if (here === undefined || here === null) return ES.api.errors.unknown;
     if (pin === null || samePin(pin, here.pin)) {
-      router.back();
+      volverAMiCocina();
       return null;
     }
     const problem = await save(setStorePinArgs(here.id, pin, here.directions ?? ''));
-    if (problem === null) router.back();
+    if (problem === null) volverAMiCocina();
     return problem;
   }
 
   if (kitchen === null || here === undefined || here === null) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-        <Banda titulo={ES.mapa.titulo} volver={{ label: ES.mapa.volver, onPress: () => router.back() }} />
+        <Banda titulo={ES.mapa.titulo} volver={{ label: ES.mapa.volver, onPress: () => volverAMiCocina() }} />
         {here === undefined && <ActivityIndicator color={PALETTE.accion} style={{ marginTop: SIZE.space * 2 }} />}
       </View>
     );
@@ -58,7 +58,7 @@ export default function Ubicacion() {
       direccion={here.address}
       abreEn={donde.kind === 'punto' ? donde.destino : null}
       busy={busy}
-      onVolver={() => router.back()}
+      onVolver={() => volverAMiCocina()}
       onListo={listo}
     />
   );

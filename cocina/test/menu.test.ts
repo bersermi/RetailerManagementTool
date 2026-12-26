@@ -1,72 +1,44 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { describe, expect, it } from 'vitest';
 
-import { KITCHEN_MENU, SET_KITCHEN_MENU, TEXTO_MAXIMO, cabe, letrasDe, menuFrom, seOfrece, setMenuArgs } from '@/api/menu';
-import { NADA } from '@/api/servicios';
-import { ES } from '@/strings';
-import { menuDe } from '@/vecinos/menu';
+import type { LoQueUsa, Servicio } from '@/api/servicios';
+import { AL_PIE, estaEn, esPestana, menuDe, sinMenu } from '@/navigation/menu';
 
-// Card 75: *Tu menú* — what is sent, what is offered, and the screen's three rules.
-
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const lee = (path: string) => readFileSync(join(ROOT, path), 'utf8');
-const sql = lee('supabase/migrations/0109_a_kitchens_menu.sql');
-
-describe('the claim, against `0109`’s text', () => {
-  it('its two functions, and the limit in both of its places', () => {
-    expect(sql).toContain(`create function public.${KITCHEN_MENU}(p_workspace_id uuid)`);
-    expect(sql).toContain(`create function public.${SET_KITCHEN_MENU}(p_workspace_id uuid, p_body text)`);
-    expect(sql).toContain(`char_length(v_body) > ${TEXTO_MAXIMO}`);
-    expect(sql).toContain(`char_length(body) between 1 and ${TEXTO_MAXIMO}`);
-  });
-
-  it('the text goes whole, trimmed at its ends and nowhere else', () => {
-    expect(setMenuArgs('k', '\n# Desayunos\n\nMolletes  $45 \n')).toEqual({ p_workspace_id: 'k', p_body: '# Desayunos\n\nMolletes  $45' });
-  });
-
-  it('letters are counted as the database counts them', () => {
-    expect(letrasDe(' 🌮ñ ')).toBe(2);
-    expect([cabe('🌮'.repeat(TEXTO_MAXIMO)), cabe('ñ'.repeat(TEXTO_MAXIMO + 1))]).toEqual([true, false]);
-  });
-
-  it('an answer it cannot read is not *none*', () => {
-    expect(menuFrom({ body: null, updated_on: null })).toBeNull();
-    expect(menuFrom({ body: 'x', updated_on: '2026-01-12' })).toEqual({ texto: 'x', dia: '2026-01-12' });
-    expect(menuFrom({ body: 'x' })).toBeUndefined();
-  });
+const usa = (desde: Partial<Record<Servicio, string>>): LoQueUsa => ({
+  elecciones: Object.fromEntries(
+    Object.entries(desde).map(([servicio, dia]) => [servicio, { estado: 'on' as const, desde: new Date(dia) }]),
+  ),
+  ofrecidos: ['tarjeta', 'promociones', 'numeros'],
+  proximamente: false,
+  pedidosDeMenu: 0,
 });
+const rutas = (duena: boolean, loQueUsa?: LoQueUsa) => menuDe(duena, loQueUsa).map((fila) => fila.ruta);
 
-describe('offered', () => {
-  it('while Wera’s switch is on — unread or off, no', () => {
-    expect(seOfrece(undefined)).toBe(false);
-    expect(seOfrece(NADA)).toBe(false);
-    expect(seOfrece({ ...NADA, ofrecidos: ['menu'] })).toBe(true);
-  });
-});
-
-describe('the screen', () => {
-  const pantalla = lee('cocina/src/app/(cocina)/menu.tsx');
-
-  it('its example is read as the page will read it: two sections, every dish with its price', () => {
-    const menu = menuDe(ES.menu.ejemplo);
-    expect(menu.map((s) => s.titulo)).toEqual(['Desayunos', 'Bebidas']);
-    expect(menu.flatMap((s) => s.renglones).every((r) => r.precio !== null)).toBe(true);
+// The menu of a computer's screen (`@/navigation/menu`).
+describe('the menu', () => {
+  it('keeps the order it shipped with, and Mi cocina at the foot', () => {
+    expect(rutas(true)).toEqual(['/', '/apartados', '/ofertas', '/pagina']);
+    expect(AL_PIE.ruta).toBe('/mi-cocina');
   });
 
-  it('⚠️ never cuts a paste: no `maxLength`, and too long is refused in words', () => {
-    expect(pantalla).not.toMatch(/maxLength/);
-    expect(pantalla).toContain('if (!cabe(texto)) return setProblema(ES.menu.muyLargo(TEXTO_MAXIMO));');
+  it('adds a service at the bottom, even one that comes first in the features’ own order', () => {
+    const antes = rutas(true, usa({ numeros: '2026-12-01' }));
+    const despues = rutas(true, usa({ numeros: '2026-12-01', tarjeta: '2026-12-20' }));
+    expect(despues.slice(0, antes.length)).toEqual(antes);
+    expect(despues.at(-1)).toBe('/tarjeta');
   });
 
-  it('⚠️ opens its box only once her menu has been read', () => {
-    expect(pantalla).toContain('if (kitchen !== null && ofrecido && menu.data !== undefined) return <Form');
+  it('shows a helper no page to change and only the card', () => {
+    expect(rutas(false, usa({ tarjeta: '2026-12-01', numeros: '2026-12-02' }))).toEqual(['/', '/apartados', '/ofertas', '/tarjeta']);
   });
 
-  it('its row in *Tu página*, and her preview, only while it is offered', () => {
-    expect(lee('cocina/src/app/(cocina)/pagina.tsx')).toMatch(/\{ofrecido && \(\s*<Grupo>/);
-    expect(lee('cocina/src/app/(cocina)/como-la-ven.tsx')).toContain('ofrecido && menu.data != null ? menuDe(menu.data.texto) : []');
+  it('says where she is from a room’s inner screens', () => {
+    const apartados = menuDe(true, undefined).find((fila) => fila.ruta === '/apartados');
+    expect(apartados && estaEn(apartados, '/entregar')).toBe(true);
+    expect(apartados && estaEn(apartados, '/')).toBe(false);
+    const pagina = menuDe(true, undefined).find((fila) => fila.ruta === '/pagina');
+    expect(pagina && estaEn(pagina, '/menu')).toBe(true);
+    expect(esPestana('/mi-cocina')).toBe(true);
+    expect(esPestana('/ofertas')).toBe(false);
+    expect(sinMenu('/ya-estas')).toBe(true);
   });
 });

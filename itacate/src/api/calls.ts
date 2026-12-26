@@ -121,7 +121,7 @@ export async function onOfferNow(): Promise<Kitchen[]> {
   return kitchensFrom(data);
 }
 
-/** Card 75: one kitchen's menu (`0109`), asked as its page opens — `null` when it has none. */
+/** Card 75: one kitchen's menu (`0111`), asked as its page opens — `null` when it has none. */
 export async function menuOf(kitchenId: string): Promise<Menu | null> {
   const { data, error } = await supabase.rpc(MENU_OF, menuOfArgs(kitchenId));
   if (error) throw error;

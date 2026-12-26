@@ -1,5 +1,5 @@
 // ============================================================================
-// ONE KITCHEN'S MENU — A CONTRACT WITH POSTGRES. Card 75 of the board, on `0109`'s `menu_of`: the
+// ONE KITCHEN'S MENU — A CONTRACT WITH POSTGRES. Card 75 of the board, on `0111`'s `menu_of`: the
 // text its owner wrote and the day she last saved it, read when that kitchen's page opens and
 // never in the door, which answers every kitchen at once.
 //
@@ -9,7 +9,7 @@
 // The names are read OUT OF THIS FILE by `docs/checks/75-menu-contract.sh`.
 // ============================================================================
 
-/** `0109`'s read, one kitchen's — anyone signed in. */
+/** `0111`'s read, one kitchen's — anyone signed in. */
 export const MENU_OF = 'menu_of';
 
 export interface MenuOfArgs {

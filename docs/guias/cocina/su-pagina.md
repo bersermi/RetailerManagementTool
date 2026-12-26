@@ -26,7 +26,7 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   database answered); after *Deshacer*, the undone promotion's photo, once it is gone from her list — both through
   `deletePictures`, one call, never waited on and never throwing (the database refuses whatever something still names,
   and the runbook takes what is left after a day). A dish's photo is never deleted here: every offer keeps naming it.
-- **Her menu** (card 75 of the board, `0109`; ⚠️ off for everyone while Wera's switch `menu` is off): *Tu menú*, a row in
+- **Her menu** (card 75 of the board, `0111`; ⚠️ off for everyone while Wera's switch `menu` is off): *Tu menú*, a row in
   *Tu página* that opens `/menu` — ONE box where she writes, or pastes, what she already sends on WhatsApp, saved apart
   from the page's *Guardar*, with the section her neighbours will read live under it. ⚠️ **The text is what is kept, never
   its parts**: what a line is — a `#` section, a dish, what follows the dash, the price at the end — is worked out by

@@ -1,0 +1,59 @@
+// ============================================================================
+// ONE RULE FOR THE WIDTH OF A WINDOW, and every size a computer's screen takes from it.
+// Pure, so `test/ventana-ancha.test.ts` reads it.
+//
+// ⚠️ IT READS THE WINDOW, NEVER THE DEVICE: from `MENU_DESDE` points the menu stands at
+// the left and a sheet is a box in the middle; narrower, the app is the phone's. A window
+// made narrow on a computer is the phone's app too, with its bar at the foot.
+//
+// ⚠️ ONLY A BROWSER ASKS IT TODAY (`useAncha.web.ts`). A tablet lying flat would pass the
+// same number, and an update would hand it a frame nobody has looked at there: a phone's
+// and a tablet's build answer *no* (`useAncha.ts`) until somebody does.
+// ============================================================================
+
+import type { DensityMode } from '@/theme/density';
+
+/** The narrowest window with a menu at its left. */
+export const MENU_DESDE = 900;
+/** The menu's own width. */
+export const MENU_ANCHO = 240;
+/** A box that opens over the screen: wide enough to read, never the whole window. */
+export const HOJA_ANCHO = 520;
+
+export function esAncha(ventana: number): boolean {
+  return ventana >= MENU_DESDE;
+}
+
+/** Where a sheet stands in a wide window: its room below, a fifth of the height. */
+export function aireBajoLaHoja(alto: number): number {
+  return Math.round(alto / 5);
+}
+
+/** The cart that stands open at the right of Vender, Comprar and Merma. */
+export const CARRITO_ANCHO = 340;
+
+/** The narrowest a product's tile is drawn: its price tag and two lines of its name. */
+const BALDOSA_MINIMA = { normal: 150, elder: 200 } as const;
+
+/** Tiles across, beside the menu and the cart. Never fewer than the phone's. */
+export function columnasAnchas(ventana: number, mode: DensityMode, telefono: number): number {
+  const sitio = ventana - MENU_ANCHO - CARRITO_ANCHO;
+  return Math.max(telefono, Math.floor(sitio / BALDOSA_MINIMA[mode]));
+}
+
+/** The three counters use the whole window; everything else is read, in a column. */
+const DE_LADO_A_LADO: readonly string[] = ['/vender', '/comprar', '/desperdicio'];
+const COLUMNA = { inicio: 1040, lectura: 760 } as const;
+
+/** The widest a screen is drawn, or `null` for all there is. */
+export function columnaDe(ruta: string): number | null {
+  if (DE_LADO_A_LADO.includes(ruta)) return null;
+  return ruta === '/' ? COLUMNA.inicio : COLUMNA.lectura;
+}
+
+/** How wide the screen at `ruta` is drawn in this window, beside its menu or without one. */
+export function anchoDeColumna(ventana: number, ruta: string, conMenu: boolean): number {
+  const sitio = conMenu ? ventana - MENU_ANCHO : ventana;
+  if (!esAncha(ventana)) return ventana;
+  return Math.min(sitio, columnaDe(ruta) ?? sitio);
+}

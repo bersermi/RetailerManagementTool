@@ -1,5 +1,5 @@
 // ============================================================================
-// HER MENU — A CONTRACT WITH POSTGRES. Card 75 of the board, on `0109`'s `kitchen_menu` and
+// HER MENU — A CONTRACT WITH POSTGRES. Card 75 of the board, on `0111`'s `kitchen_menu` and
 // `set_kitchen_menu`: one text, as she sends it on WhatsApp, kept as written. What each line is —
 // a section, a dish, a price — is `@/vecinos/menu`'s, Itacate's own reading of it.
 //
@@ -8,14 +8,14 @@
 // still holds. ⚠️ OFFERED WHILE WERA'S SWITCH `menu` IS ON (`seOfrece`): off, a save is refused
 // (`TD024`) and no neighbour is shown one.
 // The names are read OUT OF THIS FILE by `docs/checks/75-menu-contract.sh`; `test/menu.test.ts`
-// holds the limit to `0109`'s TEXT.
+// holds the limit to `0111`'s TEXT.
 // ============================================================================
 
 import type { LoQueUsa } from '@/api/servicios';
 
-/** `0109`'s read — any member. */
+/** `0111`'s read — any member. */
 export const KITCHEN_MENU = 'kitchen_menu';
-/** `0109`'s write — the owner or a manager. */
+/** `0111`'s write — the owner or a manager. */
 export const SET_KITCHEN_MENU = 'set_kitchen_menu';
 
 /** How many letters the database takes, trimmed. */

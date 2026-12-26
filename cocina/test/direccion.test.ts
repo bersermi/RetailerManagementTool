@@ -226,7 +226,7 @@ describe('the two doors `0075` added, as the app sends them', () => {
 
   it('*Cambiar dirección* writes what `escrituras` chose, and nothing when nothing changed', () => {
     const screen = code('app/(cocina)/direccion/index.tsx');
-    expect(screen).toMatch(/const lista = escrituras\(here, valor, google, husoDelTelefono\(\)\);\s*if \(lista\.length === 0\) \{\s*router\.back\(\);\s*return null;\s*\}\s*const problem = await save\(lista\);/);
+    expect(screen).toMatch(/const lista = escrituras\(here, valor, google, husoDelTelefono\(\)\);\s*if \(lista\.length === 0\) \{\s*volverAMiCocina\(\);\s*return null;\s*\}\s*const problem = await save\(lista\);/);
     expect(code('api/hooks.ts')).toMatch(/mutationFn: \(lista: readonly Escritura\[\]\) => guardarSuDireccion\(lista, direccionCalls\)/);
   });
 });

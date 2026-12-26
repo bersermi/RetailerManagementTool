@@ -21,6 +21,8 @@ export function useDesfaseTeclado(tuned: number): {
 } {
   const [top, setTop] = useState<number | null>(null);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
+    // A computer has no keyboard over the screen, and its layout event names no view.
+    if (Platform.OS === 'web') return;
     (e.target as unknown as View).measureInWindow((_x, y) => setTop(y));
   }, []);
   return { onLayout, offset: desfaseTeclado(Platform.OS, Platform.Version, tuned, top) };

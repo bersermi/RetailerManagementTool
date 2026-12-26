@@ -28,11 +28,10 @@
 // file.
 // ============================================================================
 
-import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 
 import { PHOTO_PX } from '@/api/photos';
+import { bytesDeFoto, pedirFoto } from '@/capture/fuente';
 
 /** At most this many pixels across — enough to judge a product by. */
 export const PHOTO_WIDTH = 1280;
@@ -56,14 +55,8 @@ export type PhotoOutcome =
 
 export async function takePhoto(): Promise<PhotoOutcome> {
   try {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return { kind: 'denied' };
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 1,
-      exif: false,
-    });
+    const result = await pedirFoto();
+    if (result === null) return { kind: 'denied' };
     if (result.canceled) return { kind: 'cancelled' };
     const asset = result.assets[0];
     if (asset === undefined) return { kind: 'cancelled' };
@@ -79,7 +72,7 @@ export async function takePhoto(): Promise<PhotoOutcome> {
 
 /** The photo's bytes, for the upload. */
 export async function photoBytes(photo: TakenPhoto): Promise<Uint8Array> {
-  return new File(photo.uri).bytes();
+  return bytesDeFoto(photo.uri);
 }
 
 /**
@@ -105,14 +98,8 @@ export type ProductPhotoOutcome =
 
 export async function takeProductPhoto(): Promise<ProductPhotoOutcome> {
   try {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return { kind: 'denied' };
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 1,
-      exif: false,
-    });
+    const result = await pedirFoto();
+    if (result === null) return { kind: 'denied' };
     if (result.canceled) return { kind: 'cancelled' };
     const asset = result.assets[0];
     if (asset === undefined) return { kind: 'cancelled' };

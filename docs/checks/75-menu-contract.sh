@@ -3,7 +3,7 @@
 # database answers?
 #
 # WHY THIS EXISTS. `cocina/src/api/menu.ts` and `itacate/src/api/menu.ts` are the apps' claims about
-# `0109` (card 75 of the board): three functions, their arguments, and the two keys of the answer they
+# `0111` (card 75 of the board): three functions, their arguments, and the two keys of the answer they
 # share. PostgREST matches a function BY ITS ARGUMENTS' NAMES, so a misspelt `p_` name is a 404; a
 # misspelt key is a 200 the app reads as an answer it does not know, and no menu is drawn. The
 # typecheck, the suites and the bundler all pass over each one.
@@ -19,7 +19,7 @@
 #   6. Removed by an empty text, it is gone for both.
 #   7. Signed out, nothing is answered.
 #
-# ⚠️ WHAT IT DOES NOT ASSERT: the limit, the day's zone and who may write (`supabase/tests/0109_…`),
+# ⚠️ WHAT IT DOES NOT ASSERT: the limit, the day's zone and who may write (`supabase/tests/0111_…`),
 # or what a line of the text is read as (`itacate/test/menu.test.ts`).
 #
 # ⚠️ IT TURNS WERA'S SWITCH `menu` ON AND OFF as the database's owner, and back to what it was at the

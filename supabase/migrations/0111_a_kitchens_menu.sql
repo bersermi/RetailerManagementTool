@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0109 — a kitchen's menu: typed as she sends it on WhatsApp, read on her page
+-- 0111 — a kitchen's menu: typed as she sends it on WhatsApp, read on her page
 -- ============================================================================
 -- Card 75 of the board (wera-mx/pendientes), the plan's `I3-b`: *Tu menú*, her
 -- fixed menu written as text — `# Desayunos`, `Molletes $45` — and shown as a
@@ -60,7 +60,7 @@ comment on table servicio.kitchen_menu is
   'section), and when she last saved it. No row is no menu. Read by every member '
   '(kitchen_menu) and, while the switch menu is on, by any neighbour signed in (menu_of); '
   'written by the owner or a manager (set_kitchen_menu). Holds no person''s id. Goes with '
-  'the kitchen. 0109.';
+  'the kitchen. 0111.';
 
 revoke all on servicio.kitchen_menu from public, anon, authenticated;
 
@@ -84,7 +84,7 @@ $$;
 
 comment on function servicio.menu_answer(uuid) is
   'What kitchen_menu, set_kitchen_menu and menu_of answer: {body, updated_on (her zone, '
-  'YYYY-MM-DD)}, both null with no menu. Granted to nobody. 0109.';
+  'YYYY-MM-DD)}, both null with no menu. Granted to nobody. 0111.';
 
 
 -- ----------------------------------------------------------------------------
@@ -110,7 +110,7 @@ $$;
 
 comment on function public.kitchen_menu(uuid) is
   'Any member of a kitchen reads its menu, switched on or not: {body, updated_on}, both '
-  'null with none. 42501 when it is not one of hers. 0109.';
+  'null with none. 42501 when it is not one of hers. 0111.';
 
 -- ⚠️ SAVING THE SAME WORDS AGAIN MOVES THE DATE: that is how she says it still holds.
 create function public.set_kitchen_menu(p_workspace_id uuid, p_body text)
@@ -163,7 +163,7 @@ $$;
 comment on function public.set_kitchen_menu(uuid, text) is
   'The owner or a manager of a kitchen saves its menu, the text as she wrote it (up to '
   '4,000 characters); blank removes it, always allowed. Saving again moves its date. '
-  'Answers {body, updated_on}. 42501, TD013 a shop, 22023 too long, TD024 switched off. 0109.';
+  'Answers {body, updated_on}. 42501, TD013 a shop, 22023 too long, TD024 switched off. 0111.';
 
 
 -- ----------------------------------------------------------------------------
@@ -193,7 +193,7 @@ $$;
 comment on function public.menu_of(uuid) is
   'A neighbour signed in reads one kitchen''s menu as its page opens: {body, updated_on}, '
   'both null when it has none, is not a kitchen, is not active, or Wera has menus switched '
-  'off. Apart from the door (on_offer_now), which answers every kitchen at once. 0109.';
+  'off. Apart from the door (on_offer_now), which answers every kitchen at once. 0111.';
 
 
 -- ----------------------------------------------------------------------------

@@ -109,3 +109,8 @@ Each was measured against a real PostgREST or device.
   The nonce's HASH goes to Apple and the RAW string to Supabase; the other way round typechecks
   and refuses every sign-in. `app/test/apple.test.ts` reads the provider as text for that.
   Apple sends the name on the first sign-in only, and never in the token.
+- **The app is also a page on a computer** (plan 16.2; no address serves it yet): `scripts/web/exportar.sh app|cocina`
+  builds it into `dist-web/`. What only a browser answers is a `X.web.ts` beside `X.ts`, never an `if` in a screen; the
+  wide window is one rule (`src/theme/ventana.ts`) and its menu is data (`src/navigation/menu.ts`: a new row goes last).
+  ⚠️ **Nothing of it goes in `app.json`, `app.config.*`, `package.json`'s scripts or `app/.gitignore`**: each moves both
+  runtimes (measured 2026-12-26), and then no update reaches a phone.

@@ -33,6 +33,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import type { Online } from '@/api/connectivity';
 import type { Cart, Scope } from '@/cart/cart';
 import { useCart, useCartStore } from '@/cart/store';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { formatMXN } from '@/format/mxn';
 import { correctionAsk } from '@/offline/unsent';
 import { useOnline } from '@/offline/useOnline';
@@ -337,7 +338,7 @@ export default function Documentos() {
               ))}
             </View>
             <Text style={{ fontSize: scale.smallSize, color: PALETTE.atencion }}>
-              {ES.documents.unsentNote}
+              {EN_NAVEGADOR ? ES.computadora.sinEnviar : ES.documents.unsentNote}
             </Text>
           </View>
         ) : null}

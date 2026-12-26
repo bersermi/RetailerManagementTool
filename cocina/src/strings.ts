@@ -25,6 +25,8 @@ function siPasan(dias: number): { readonly pasa: string; readonly cuanto: string
 
 export const ES = {
   nombre: 'Wera Cocina',
+  /** The menu at the left of a computer's screen: its rows take each screen's own title but this one. */
+  menu: { tuPagina: 'Tu página' },
   /**
    * ⚠️ `10.5-v-a`: THE APP'S LINE, where it first greets her — under the band of
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
@@ -227,6 +229,8 @@ export const ES = {
   mapa: {
     titulo: 'Ajusta el punto',
     volver: 'Volver',
+    /** On a computer, until its own map arrives (`MapaPunto.web`): the phone's map library draws on no browser. */
+    enElTelefono: 'El mapa se ve y se mueve en Wera Cocina de tu teléfono.',
     /** The search box's hint, in muted ink — the magnifier says what the box is for. */
     buscar: 'Busca tu calle y número',
     buscarEtiqueta: 'Buscar tu calle en el mapa',
@@ -361,7 +365,7 @@ export const ES = {
   },
 
   /** Card 75: *Tu menú*, one text as she sends it on WhatsApp, with how neighbours will read it under it. */
-  menu: {
+  tuMenu: {
     titulo: 'Tu menú',
     volver: 'Volver',
     /** Its row in *Tu página*. */

@@ -545,14 +545,14 @@ function menuOrThrow(name: string, data: unknown): Menu | null {
   return menu;
 }
 
-/** Card 75: her menu, as she wrote it (`0109`) — any member. */
+/** Card 75: her menu, as she wrote it (`0111`) — any member. */
 export async function kitchenMenu(kitchenId: string): Promise<Menu | null> {
   const { data, error } = await supabase.rpc(KITCHEN_MENU, menuArgs(kitchenId));
   if (error) throw error;
   return menuOrThrow(KITCHEN_MENU, data);
 }
 
-/** Card 75: her menu saved, or removed by an empty text (`0109`); it answers with the menu as kept. */
+/** Card 75: her menu saved, or removed by an empty text (`0111`); it answers with the menu as kept. */
 export async function setKitchenMenu(kitchenId: string, texto: string): Promise<Menu | null> {
   const { data, error } = await supabase.rpc(SET_KITCHEN_MENU, setMenuArgs(kitchenId, texto));
   if (error) throw error;

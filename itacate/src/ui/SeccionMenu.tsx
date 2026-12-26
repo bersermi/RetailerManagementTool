@@ -8,7 +8,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 
 // ============================================================================
-// *MENÚ* ON A KITCHEN'S PAGE. Card 75 of the board, on `0109`: after *Hoy*, what she wrote read by
+// *MENÚ* ON A KITCHEN'S PAGE. Card 75 of the board, on `0111`: after *Hoy*, what she wrote read by
 // `@/lib/menu` — her first sections, *Ver todo el menú*, and the day she last saved it, since a
 // menu nobody keeps shows old prices. ⚠️ IT IS TO READ: nothing on it is tapped, and it says that
 // nothing is reserved from here — what can be is under *Hoy*.

@@ -144,7 +144,7 @@ on:
       - "docs/checks/10.9d-i-following-contract.sh"
       - "docs/checks/10.9d-i-following-contract-falsify.sh"
       # ⚠️ Card 75, A KITCHEN'S MENU: both apps' `menu.ts` (under `cocina/src/api/**` and `itacate/src/api/**`)
-      # name `0109`'s three. Its own job, `kitchen-menu`, below.
+      # name `0111`'s three. Its own job, `kitchen-menu`, below.
       - "docs/checks/75-menu-contract.sh"
       - "docs/checks/75-menu-contract-falsify.sh"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
@@ -2716,7 +2716,7 @@ jobs:
         run: supabase stop --no-backup
 
   # ===========================================================================
-  # A KITCHEN'S MENU (card 75 of the board, `0109`): Wera Cocina's `cocina/src/api/menu.ts` — her menu
+  # A KITCHEN'S MENU (card 75 of the board, `0111`): Wera Cocina's `cocina/src/api/menu.ts` — her menu
   # saved, read and removed, `TD024` with Wera's switch off — and Itacate's `itacate/src/api/menu.ts`, a
   # neighbour reading it as the kitchen's page opens. It turns Wera's switch for menus on and off for its
   # run and back. Its own job for `cocina-handover`'s reason: the falsifier runs the check eight times,
@@ -2741,7 +2741,7 @@ jobs:
       - name: Apply migrations from scratch
         run: supabase db reset
 
-      - name: Contract — do cocina/src/api/menu.ts and itacate/src/api/menu.ts write and read a kitchen's menu by the names 0109 answers (card 75)
+      - name: Contract — do cocina/src/api/menu.ts and itacate/src/api/menu.ts write and read a kitchen's menu by the names 0111 answers (card 75)
         run: bash docs/checks/75-menu-contract.sh
 
       - name: Contract — can the menu check still fail (its own fixtures; the runner counts them)

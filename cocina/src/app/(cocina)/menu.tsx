@@ -17,7 +17,7 @@ import { menuDe } from '@/vecinos/menu';
 import { SeccionMenu } from '@/vecinos/ui/SeccionMenu';
 
 // ============================================================================
-// *TU MENÚ*. Card 75 of the board, on `0109`: one box where she writes, or pastes, what she already
+// *TU MENÚ*. Card 75 of the board, on `0111`: one box where she writes, or pastes, what she already
 // sends on WhatsApp, and under it the section her neighbours will read — Itacate's own part
 // (`@/vecinos/ui/SeccionMenu`), live as she types. Opened from its row in *Tu página*.
 //
@@ -26,6 +26,12 @@ import { SeccionMenu } from '@/vecinos/ui/SeccionMenu';
 // ⚠️ THE BOX OPENS ONCE HER MENU HAS BEEN READ, so saving never writes over one she was not shown.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
 // ============================================================================
+/** Back to *Tu página*, also on a computer that opened this screen by its address, with nothing behind it. */
+function volverATuPagina() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/pagina');
+}
+
 export default function TuMenu() {
   const kitchen = useKitchen();
   const servicios = useServicios(kitchen?.id ?? null);
@@ -37,7 +43,7 @@ export default function TuMenu() {
   const fallo = servicios.isError || menu.isError;
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      <Banda titulo={ES.menu.titulo} volver={{ label: ES.menu.volver, onPress: () => router.back() }} />
+      <Banda titulo={ES.tuMenu.titulo} volver={{ label: ES.tuMenu.volver, onPress: () => volverATuPagina() }} />
       <View style={{ padding: SIZE.space * 2, gap: SIZE.space }}>
         {apagado ? (
           <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{ES.loQueUsas.noDisponible}</Text>
@@ -71,18 +77,18 @@ function Form({ kitchen, guardado }: { kitchen: Kitchen; guardado: string }) {
   async function enviar() {
     if (busy) return;
     Keyboard.dismiss();
-    if (!cabe(texto)) return setProblema(ES.menu.muyLargo(TEXTO_MAXIMO));
+    if (!cabe(texto)) return setProblema(ES.tuMenu.muyLargo(TEXTO_MAXIMO));
     const respuesta = await guardar(texto);
     setProblema(respuesta);
-    if (respuesta === null) router.back();
+    if (respuesta === null) volverATuPagina();
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda
-        titulo={ES.menu.titulo}
+        titulo={ES.tuMenu.titulo}
         antetitulo={kitchen.displayName}
-        volver={{ label: ES.menu.volver, onPress: () => !busy && router.back() }}
+        volver={{ label: ES.tuMenu.volver, onPress: () => !busy && volverATuPagina() }}
       />
       <Formulario
         contentContainerStyle={{
@@ -92,12 +98,12 @@ function Form({ kitchen, guardado }: { kitchen: Kitchen; guardado: string }) {
           gap: SIZE.space,
         }}
       >
-        <Text style={quiet}>{ES.menu.como}</Text>
+        <Text style={quiet}>{ES.tuMenu.como}</Text>
         <Campo
-          label={ES.menu.caja}
+          label={ES.tuMenu.caja}
           value={texto}
           onChangeText={setTexto}
-          placeholder={ES.menu.ejemplo}
+          placeholder={ES.tuMenu.ejemplo}
           autoCapitalize="sentences"
           multiline
           alto={SIZE.tapTarget * 5}
@@ -107,17 +113,17 @@ function Form({ kitchen, guardado }: { kitchen: Kitchen; guardado: string }) {
           editable={!busy}
         />
         <Text style={[quiet, { textAlign: 'right', marginTop: -SIZE.rowGap, color: cabe(texto) ? PALETTE.tintaApagada : PALETTE.error }]}>
-          {ES.menu.cuenta(letrasDe(texto), TEXTO_MAXIMO)}
+          {ES.tuMenu.cuenta(letrasDe(texto), TEXTO_MAXIMO)}
         </Text>
 
-        <Text style={quiet}>{secciones.length === 0 ? ES.menu.vacio : ES.menu.aviso}</Text>
+        <Text style={quiet}>{secciones.length === 0 ? ES.tuMenu.vacio : ES.tuMenu.aviso}</Text>
         {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
-        <BotonLleno variante="principal" label={ES.menu.guardar} busy={busy} onPress={() => void enviar()} />
+        <BotonLleno variante="principal" label={ES.tuMenu.guardar} busy={busy} onPress={() => void enviar()} />
 
         {secciones.length > 0 && (
           <>
             <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada, marginTop: SIZE.rowGap }}>
-              {ES.menu.asiSeVe}
+              {ES.tuMenu.asiSeVe}
             </Text>
             <SeccionMenu menu={secciones} dia={null} ahora={ahora} />
           </>

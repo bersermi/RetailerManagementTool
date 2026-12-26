@@ -69,7 +69,7 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   (`SELLO_FORMA`, `selloOf`) — and `ConfirmArgs` (`p_id`, `p_at`: *Ya lo tengo* with her minute). The reserving check's
   group 13 checks the seal's MAC with Python's `hmac` under the kitchen's secret as a fonda's phone is handed it; its
   falsifier's C18–C20 break the three claims.
-- **A kitchen's menu is `src/api/menu.ts`** (card 75 of the board, `0109`): `menu_of`, asked for ONE kitchen as its page opens
+- **A kitchen's menu is `src/api/menu.ts`** (card 75 of the board, `0111`): `menu_of`, asked for ONE kitchen as its page opens
   (`useMenu`, in memory only) and ⚠️ **never in the door**, which answers every kitchen at once. The answer is her text and the day
   she saved it; ⚠️ both `null` for a kitchen with none, for an id that is no kitchen and while Wera's switch `menu` is off, all alike.
   Unread or failed, her page draws no menu and says nothing: it is not what a neighbour came for. What each line is, is

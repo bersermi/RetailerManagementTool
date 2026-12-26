@@ -498,7 +498,7 @@ export function useSavePage(kitchenId: string | null) {
 }
 
 /**
- * Card 75: HER MENU (`kitchen_menu`, `0109`) — `null` when she has none. ⚠️ ASKED ONLY WHILE WERA OFFERS
+ * Card 75: HER MENU (`kitchen_menu`, `0111`) — `null` when she has none. ⚠️ ASKED ONLY WHILE WERA OFFERS
  * MENUS (`seOfrece`): off, no screen draws it and there is nothing to ask. `ofrecido` says which.
  */
 export function useMenu(kitchenId: string | null) {

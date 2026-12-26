@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0109 — a kitchen's menu: written as text by its owner or a manager, read by its
+-- 0111 — a kitchen's menu: written as text by its owner or a manager, read by its
 -- members and, one kitchen at a time, by a neighbour signed in (card 75).
 --
 -- Section 1 the shape and who may call what. Section 2 saving it: the words kept as
@@ -60,28 +60,28 @@ $$;
 create function public._body(p_who text)
 returns jsonb language sql as $$ select body from public._answer where who = p_who $$;
 
-\set mari    '\'0109aaaa-0000-4000-8000-000000000001\''
-\set gerente '\'0109aaaa-0000-4000-8000-000000000002\''
-\set cook    '\'0109aaaa-0000-4000-8000-000000000003\''
-\set tendera '\'0109aaaa-0000-4000-8000-000000000004\''
-\set ana     '\'0109aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0111aaaa-0000-4000-8000-000000000001\''
+\set gerente '\'0111aaaa-0000-4000-8000-000000000002\''
+\set cook    '\'0111aaaa-0000-4000-8000-000000000003\''
+\set tendera '\'0111aaaa-0000-4000-8000-000000000004\''
+\set ana     '\'0111aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data) values
-  (:mari,    'mari.0109@example.mx',    jsonb_build_object('full_name', 'Mari 0109')),
-  (:gerente, 'gerente.0109@example.mx', jsonb_build_object('full_name', 'Gerente 0109')),
-  (:cook,    'cook.0109@example.mx',    jsonb_build_object('full_name', 'Cook 0109')),
-  (:tendera, 'tendera.0109@example.mx', jsonb_build_object('full_name', 'Tendera 0109')),
-  (:ana,     'ana.0109@example.mx',     jsonb_build_object('full_name', 'Ana 0109'));
+  (:mari,    'mari.0111@example.mx',    jsonb_build_object('full_name', 'Mari 0111')),
+  (:gerente, 'gerente.0111@example.mx', jsonb_build_object('full_name', 'Gerente 0111')),
+  (:cook,    'cook.0111@example.mx',    jsonb_build_object('full_name', 'Cook 0111')),
+  (:tendera, 'tendera.0111@example.mx', jsonb_build_object('full_name', 'Tendera 0111')),
+  (:ana,     'ana.0111@example.mx',     jsonb_build_object('full_name', 'Ana 0111'));
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Fonda Mari 0109', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Fonda Mari 0111', p_kind => 'cocina') as ws \gset
 reset role;
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :gerente, 'manager', 'Gerente 0109'), (:'ws', :cook, 'staff', 'Cook 0109');
+  (:'ws', :gerente, 'manager', 'Gerente 0111'), (:'ws', :cook, 'staff', 'Cook 0111');
 select public._es(:tendera);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Abarrotes 0109') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0111') as ws_t \gset
 reset role;
 -- Her kitchen on Tijuana's clock, hours behind the server's.
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
@@ -223,7 +223,7 @@ update servicio.feature_switch set is_on = true where name = 'menu';
 select public._es(:mari);
 set local role authenticated;
 select public._try(format('select public.set_kitchen_menu(%L, %L)', :'ws', 'Molletes $45')) as w_last \gset
-select public._try(format('select public.delete_my_business(%L, %L)', :'ws', 'Fonda Mari 0109')) as del \gset
+select public._try(format('select public.delete_my_business(%L, %L)', :'ws', 'Fonda Mari 0111')) as del \gset
 reset role;
 select public.chk('5.1 the kitchen deleted by its owner takes its menu with it', :'w_last' = 'ok' and :'del' = 'ok'
   and not exists (select 1 from public.workspace where id = :'ws')

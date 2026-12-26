@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { MENU_OF, menuFrom, menuOfArgs } from '@/api/menu';
 import { RENGLONES_A_LA_VISTA, aLaVista, actualizadoTexto, menuDe, precioDeMenu, type RenglonDeMenu } from '@/lib/menu';
 
-// Card 75: her menu as a neighbour reads it, out of the text she wrote (`0109`).
+// Card 75: her menu as a neighbour reads it, out of the text she wrote (`0111`).
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const uno = (linea: string): RenglonDeMenu => {
@@ -182,8 +182,8 @@ describe('the answer', () => {
     }
   });
 
-  it('`0109` has the function, by that argument', () => {
-    const sql = readFileSync(join(ROOT, 'supabase/migrations/0109_a_kitchens_menu.sql'), 'utf8');
+  it('`0111` has the function, by that argument', () => {
+    const sql = readFileSync(join(ROOT, 'supabase/migrations/0111_a_kitchens_menu.sql'), 'utf8');
     expect(sql).toContain(`create function public.${MENU_OF}(${Object.keys(menuOfArgs('k')).join()} uuid)`);
   });
 });
