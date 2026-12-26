@@ -32,7 +32,7 @@ afterAll(() => {
   else process.env.TZ = before;
 });
 
-/** A promotion as the door writes it (`0087`'s nine keys). */
+/** A promotion as the door writes it (`0087`'s nine keys, and `0108`'s two). */
 const promo = (id: string, kind: string, patch: Record<string, unknown> = {}) => ({
   id,
   kind,
@@ -40,6 +40,8 @@ const promo = (id: string, kind: string, patch: Record<string, unknown> = {}) =>
   more: null,
   image_path: null,
   days: [1, 2, 3, 4, 5, 6, 7],
+  from_minute: null,
+  to_minute: null,
   starts_on: '2026-11-19',
   ends_on: '2026-12-17',
   conditions: 'Todos los días, del 19 de noviembre al 17 de diciembre de 2026, en Fonda Doña Mari, Sabino 12, Santa María la Ribera.',
@@ -113,6 +115,7 @@ describe('the door’s promotions, read (`promocionesOf`)', () => {
       loQue: 'Lo de d',
       mas: 'Pozole rojo o verde, grande, con tostadas.',
       dias: [4],
+      horas: null,
       hasta: '2026-12-17',
       condiciones: 'Todos los días, del 19 de noviembre al 17 de diciembre de 2026, en Fonda Doña Mari, Sabino 12, Santa María la Ribera.',
     });
@@ -194,13 +197,14 @@ describe('her page’s band (G29: the newest, and *y 2 más*)', () => {
   });
 
   it('every band in the door’s order, each as Wera Cocina’s preview drew it', () => {
-    const bandas = bandasDe(k);
+    const bandas = bandasDe(k, jueves(12));
     expect(bandas.map((b) => b.key)).toEqual(['newest', 'middle', 'oldest']);
     expect(bandas[0]).toEqual({
       key: 'newest',
       icono: 'calendar-star',
       marca: 'Los jueves',
       hasta: 'hasta el 17 de diciembre',
+      cuando: 'Hoy',
       loQue: 'Jueves pozolero',
       mas: 'Pozole rojo o verde, grande, con tostadas.',
       condiciones: promo('x', 'nuevo').conditions,
@@ -214,8 +218,32 @@ describe('her page’s band (G29: the newest, and *y 2 más*)', () => {
     expect(ES.pagina.yMasAyuda(1)).toBe('Ver la otra promoción');
   });
 
+  it('`0108`: one of only some days or hours goes first while it can still be used today, and last once it cannot', () => {
+    const c = cocina('c', {
+      promotions: [promo('martes', 'dia', { days: [2] }), promo('siempre', 'nuevo'), promo('comida', 'temporada', { from_minute: 780, to_minute: 1020 })],
+    });
+    expect(bandasDe(c, jueves(12)).map((b) => [b.key, b.cuando])).toEqual([
+      ['comida', 'Hoy, de 13:00 a 17:00'],
+      ['siempre', null],
+      ['martes', null],
+    ]);
+    expect(bandasDe(c, jueves(17)).map((b) => [b.key, b.cuando])).toEqual([
+      ['siempre', null],
+      ['martes', null],
+      ['comida', 'Todos los días, de 13:00 a 17:00'],
+    ]);
+  });
+
+  it('`0108`: its hours read from the door — none from a door without them, or a copy kept by an older build', () => {
+    expect(promocionesOf([promo('a', 'nuevo', { from_minute: 780, to_minute: 1020 })])[0].horas).toEqual({ desde: 780, hasta: 1020 });
+    expect(promocionesOf([promo('a', 'nuevo', { from_minute: undefined, to_minute: undefined })])[0].horas).toBeNull();
+    const vieja = cocina('v', { promotions: [promo('a', 'nuevo')] });
+    const { horas: _, ...sinHoras } = vieja.promociones[0];
+    expect(bandasDe({ ...vieja, promociones: [sinHoras as (typeof vieja.promociones)[number]] }, jueves(12))[0].cuando).toBeNull();
+  });
+
   it('none, no band — the page draws no *Promoción* at all', () => {
-    expect(bandasDe(cocina('quiet'))).toEqual([]);
+    expect(bandasDe(cocina('quiet'), jueves(12))).toEqual([]);
   });
 });
 
@@ -293,7 +321,7 @@ describe('*Mis cocinas*: a line per promotion of her kitchens (the page’s `pli
   ];
 
   it('her kitchens in *Tus cocinas*’ order, each kitchen’s newest first — and only hers', () => {
-    const lineas = promocionesDeMisCocinas(['espiga', 'mari', 'gone', 'mari'], cocinas);
+    const lineas = promocionesDeMisCocinas(['espiga', 'mari', 'gone', 'mari'], cocinas, jueves(12));
     expect(lineas.map((l) => [l.key, l.cocinaId])).toEqual([
       ['e1', 'espiga'],
       ['m2', 'mari'],
@@ -311,8 +339,8 @@ describe('*Mis cocinas*: a line per promotion of her kitchens (the page’s `pli
   });
 
   it('none before the door answers, and none for a kitchen it does not send', () => {
-    expect(promocionesDeMisCocinas(['mari'], undefined)).toEqual([]);
-    expect(promocionesDeMisCocinas(['gone'], cocinas)).toEqual([]);
+    expect(promocionesDeMisCocinas(['mari'], undefined, jueves(12))).toEqual([]);
+    expect(promocionesDeMisCocinas(['gone'], cocinas, jueves(12))).toEqual([]);
   });
 });
 
@@ -335,7 +363,7 @@ describe('the screens, read as text', () => {
   it('her page: *Promoción* after *Seguir*, the newest band, the rest behind *y N más*, *Condiciones* opening hers', () => {
     const page = code('ui/PaginaDeCocina.tsx');
     expect(page).toMatch(/import \{ BandaPromocion \} from '@\/ui\/BandaPromocion';/);
-    expect(page).toMatch(/const bandas = bandasDe\(cocina\);/);
+    expect(page).toMatch(/const bandas = bandasDe\(cocina, ahora\);/);
     expect(page).toMatch(/\(todas \? bandas : bandas\.slice\(0, 1\)\)\.map/);
     expect(page).toMatch(/!todas && bandas\.length > 1 &&/);
     expect(page).toMatch(/\{ES\.pagina\.yMas\(bandas\.length - 1\)\}/);
@@ -359,7 +387,7 @@ describe('the screens, read as text', () => {
   it('a quiet kitchen’s card, and *Mis cocinas*’ lines under *Tus cocinas*', () => {
     expect(code('ui/TarjetaCocina.tsx')).toMatch(/const promocion = marcaDeSuPromocion\(cocina\);/);
     const mis = code('app/(vecino)/(tabs)/mis-cocinas.tsx');
-    expect(mis).toMatch(/promocionesDeMisCocinas\(\[\.\.\.filas\.map\(\(fila\) => fila\.seguida\.id\), \.\.\.soloTarjeta\.map\(\(card\) => card\.id\)\], cocinas\.data\)/);
+    expect(mis).toMatch(/promocionesDeMisCocinas\(\[\.\.\.filas\.map\(\(fila\) => fila\.seguida\.id\), \.\.\.soloTarjeta\.map\(\(card\) => card\.id\)\], cocinas\.data, ahora\)/);
     expect(mis.indexOf('<LineaPromocion')).toBeLessThan(mis.indexOf('ES.misCocinas.anteriores'));
   });
 

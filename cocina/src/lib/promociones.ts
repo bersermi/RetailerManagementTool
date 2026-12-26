@@ -16,8 +16,10 @@ import {
   TRES_ACTIVAS,
   YA_NO_SE_DESHACE,
   diaDeLaSemana,
+  horasDe,
   type Borrador as Envio,
   type Dia,
+  type Horas,
   type PromotionRow,
   type PromotionsRow,
   type Tipo,
@@ -119,10 +121,61 @@ export function diasTexto(dias: readonly Dia[]): string {
   return ES.promociones.los(nombres.length === 0 ? ultimo : `${nombres.join(', ')} y ${ultimo}`);
 }
 
+/** *Los martes, de 13:00 a 17:00* — its days, and its hours when it has them (`0108`). */
+export function cuandoTexto(dias: readonly Dia[], horas: Horas | null): string {
+  return horas === null ? diasTexto(dias) : ES.promociones.conHoras(diasTexto(dias), horasTexto(horas));
+}
+
+/** *de 13:00 a 17:00*. */
+export function horasTexto({ desde, hasta }: Horas): string {
+  const reloj = (minuto: number) => `${Math.floor(minuto / 60)}:${String(minuto % 60).padStart(2, '0')}`;
+  return ES.promociones.horas(reloj(desde), reloj(hasta));
+}
+
+/** Whether it can still be used today: `ahora` is one of its days, and its hours are not over. */
+export function tocaHoy(dias: readonly Dia[], horas: Horas | null, ahora: Date): boolean {
+  const dia = (ahora.getDay() === 0 ? 7 : ahora.getDay()) as Dia;
+  return dias.includes(dia) && (horas === null || ahora.getHours() * 60 + ahora.getMinutes() < horas.hasta);
+}
+
+/**
+ * ⚠️ `0108`: WHEN IT RUNS, on its band: *Hoy, de 13:00 a 17:00* while it can still be used today, else its days and
+ * hours. Nothing for one of every day, all day; nor on another day for *Un día especial* with no hours — its mark says it.
+ */
+export function cuandoDe(tipo: Tipo, dias: readonly Dia[], horas: Horas | null, ahora: Date): string | null {
+  if (horas === null && sonTodos(dias)) return null;
+  if (tocaHoy(dias, horas, ahora)) return horas === null ? ES.promociones.hoy : ES.promociones.conHoras(ES.promociones.hoy, horasTexto(horas));
+  return horas === null && tipo === 'dia' ? null : cuandoTexto(dias, horas);
+}
+
 /** The mark her offers wear and her page's band carries (call 25): *Un día especial*'s is its days. */
 export function marcaDe(tipo: Tipo, dias: readonly Dia[]): string {
   if (tipo === 'dia') return sonTodos(dias) ? ES.promociones.marcas.especial : diasTexto(dias);
   return ES.promociones.marcas[tipo];
+}
+
+// ---- its hours: *¿Solo a ciertas horas?* (`0108`) ----------------------------------------------
+
+/** A window in minutes from the midnight of the day it opens — past 1440 when it closes the day after. */
+export function minutosDe({ start, end }: { readonly start: Date; readonly end: Date }): Horas {
+  const desde = start.getHours() * 60 + start.getMinutes();
+  return { desde, hasta: desde + Math.round((end.getTime() - start.getTime()) / 60_000) };
+}
+
+/** What they open with once she asks for them: the hours of a *comida*, 13:00 to 17:00. */
+export const HORAS_DE_COMIDA: Horas = { desde: 13 * 60, hasta: 17 * 60 };
+/** The wheels turn by a quarter of an hour, as *Publicar*'s; so the shortest is one. */
+export const CUARTO = 15;
+const DIA_ENTERO = 24 * 60;
+
+/**
+ * One end turned to `minuto`. ⚠️ The start takes the end with it, so the promotion keeps its length while the day
+ * lasts; the end stops a quarter after the start. Neither crosses midnight: 24:00 is the last.
+ */
+export function conHora(horas: Horas, cual: 'desde' | 'hasta', minuto: number): Horas {
+  if (cual === 'hasta') return { desde: horas.desde, hasta: Math.min(DIA_ENTERO, Math.max(horas.desde + CUARTO, minuto)) };
+  const desde = Math.min(DIA_ENTERO - CUARTO, Math.max(0, minuto));
+  return { desde, hasta: Math.min(DIA_ENTERO, desde + horas.hasta - horas.desde) };
 }
 
 // ---- its end: *¿Hasta cuándo?* ----------------------------------------------------------------
@@ -205,13 +258,13 @@ function periodo(desde: string, hasta: string): string {
  * day, and her kitchen's name and address — the drawing's `condTxt`. Before she picks an end, *desde el …*.
  */
 export function condicionesDe(
-  b: { readonly tipo: Tipo; readonly dias: readonly Dia[]; readonly hasta: string | null },
+  b: { readonly tipo: Tipo; readonly dias: readonly Dia[]; readonly horas: Horas | null; readonly hasta: string | null },
   hoy: string,
   cocina: string,
   direccion: string | null,
 ): string {
   const cuando = b.hasta === null ? ES.promociones.desde(ES.promociones.conAnio(delMes(hoy), hoy.slice(0, 4))) : periodo(hoy, b.hasta);
-  const partes = [`${diasTexto(b.dias)}, ${cuando}, ${ES.promociones.en(cocina, direccion)}`];
+  const partes = [`${cuandoTexto(b.dias, b.horas)}, ${cuando}, ${ES.promociones.en(cocina, direccion)}`];
   if (b.tipo === 'clientes') partes.unshift(ES.promociones.conTarjeta);
   return partes.join(' ');
 }
@@ -225,6 +278,8 @@ export interface Borrador {
   readonly mas: string;
   readonly foto: Foto;
   readonly dias: readonly Dia[];
+  /** *¿Solo a ciertas horas?* (`0108`) — `null` until she asks for them: the whole day. */
+  readonly horas: Horas | null;
   readonly hasta: Hasta | null;
   /** Her own conditions after *Cambiar* — `null` while they are written for her from the fields. */
   readonly condiciones: string | null;
@@ -233,7 +288,7 @@ export interface Borrador {
 }
 
 /** A new form: *Platillo nuevo*, every day, no end yet, *Avisar a quienes te siguen* on (the drawing's `freshPromo`). */
-export const NUEVO: Borrador = { tipo: 'nuevo', loQue: '', mas: '', foto: NINGUNA, dias: TODOS, hasta: null, condiciones: null, avisar: true };
+export const NUEVO: Borrador = { tipo: 'nuevo', loQue: '', mas: '', foto: NINGUNA, dias: TODOS, horas: null, hasta: null, condiciones: null, avisar: true };
 
 /** Whether publishing announces it: her switch on, and the database offering it now (`promotion_alert_offered`). */
 export function avisaAlPublicar(b: Borrador, ofrecido: boolean | undefined): boolean {
@@ -253,6 +308,7 @@ export function borradorDe(p: PromotionRow, conTarjeta: boolean): Borrador {
     mas: p.more ?? '',
     foto: guardada(p.image_path),
     dias: p.days,
+    horas: horasDe(p.from_minute, p.to_minute),
   };
 }
 
@@ -263,7 +319,7 @@ export function hastaDelBorrador(b: Borrador, hoy: string): string | null {
 
 /** The conditions it will publish: hers after *Cambiar*, else written from the fields. */
 export function condicionesDelBorrador(b: Borrador, hoy: string, cocina: string, direccion: string | null): string {
-  return b.condiciones ?? condicionesDe({ tipo: b.tipo, dias: b.dias, hasta: hastaDelBorrador(b, hoy) }, hoy, cocina, direccion);
+  return b.condiciones ?? condicionesDe({ tipo: b.tipo, dias: b.dias, horas: b.horas, hasta: hastaDelBorrador(b, hoy) }, hoy, cocina, direccion);
 }
 
 /** One line, as the database keeps it: no line break, no tab, no control character — every run of space one space. */
@@ -309,6 +365,7 @@ export function envioDe(b: Borrador, hoy: string, cocina: string, direccion: str
     dias: b.dias,
     hasta: hastaDelBorrador(b, hoy) as string,
     condiciones: condicionesLimpias(condicionesDelBorrador(b, hoy, cocina, direccion)).slice(0, CONDICIONES_MAX),
+    horas: b.horas,
   };
 }
 
@@ -333,7 +390,7 @@ export function activas(row: PromotionsRow): PromotionRow[] {
 /** Under each row's name: *Platillo nuevo · todos los días · hasta el 30 de noviembre*, or *… · terminó el 18 de noviembre*. */
 export function filaDe(p: PromotionRow): string {
   const tipo = ES.promociones.tipos[p.kind];
-  if (p.state === 'activa') return ES.promociones.filaActiva(tipo, diasTexto(p.days).toLowerCase(), delMes(p.ends_on));
+  if (p.state === 'activa') return ES.promociones.filaActiva(tipo, cuandoTexto(p.days, horasDe(p.from_minute, p.to_minute)).toLowerCase(), delMes(p.ends_on));
   return ES.promociones.filaTerminada(tipo, delMes(p.ended_on ?? p.ends_on));
 }
 
@@ -349,25 +406,35 @@ export interface Banda {
   readonly tipo: Tipo;
   readonly marca: string;
   readonly hasta: string | null;
+  /** *Hoy, de 13:00 a 17:00*, or its days and hours — `null` when there is nothing to say (`cuandoDe`). */
+  readonly cuando: string | null;
   readonly loQue: string;
   readonly mas: string | null;
 }
 
-export function bandaDe(p: { readonly tipo: Tipo; readonly dias: readonly Dia[]; readonly hasta: string | null; readonly loQue: string; readonly mas: string | null }): Banda {
+export function bandaDe(
+  p: { readonly tipo: Tipo; readonly dias: readonly Dia[]; readonly horas: Horas | null; readonly hasta: string | null; readonly loQue: string; readonly mas: string | null },
+  ahora: Date,
+): Banda {
   const loQue = enUnaLinea(p.loQue);
   const mas = p.mas === null ? null : enUnaLinea(p.mas);
   return {
     tipo: p.tipo,
     marca: marcaDe(p.tipo, p.dias),
     hasta: p.hasta === null ? null : ES.promociones.hastaEl(delMes(p.hasta)),
+    cuando: cuandoDe(p.tipo, p.dias, p.horas, ahora),
     loQue: loQue === '' ? ES.promociones.ejemplos[p.tipo] : loQue,
     mas: mas === '' ? null : mas,
   };
 }
 
 /** A stored promotion's band. */
-export function bandaDeFila(p: PromotionRow): Banda {
-  return bandaDe({ tipo: p.kind, dias: p.days, hasta: p.state === 'activa' ? p.ends_on : null, loQue: p.what, mas: p.more });
+export function bandaDeFila(p: PromotionRow, ahora: Date): Banda {
+  const corre = p.state === 'activa';
+  const horas = horasDe(p.from_minute, p.to_minute);
+  const banda = bandaDe({ tipo: p.kind, dias: p.days, horas, hasta: corre ? p.ends_on : null, loQue: p.what, mas: p.more }, ahora);
+  // One that ended is never *Hoy*.
+  return corre ? banda : { ...banda, cuando: null };
 }
 
 // ---- *Hoy*'s tile, and who reads them ------------------------------------------------------------

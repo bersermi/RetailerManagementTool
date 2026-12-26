@@ -66,7 +66,7 @@ export function PaginaDePlatillo({
   const llegar = comoLlegarUrl(cocina);
   const comer = comerTexto(platillo);
   const promocion = promocionDe(cocina, oferta);
-  const banda = promocion === null ? null : bandaVistaDe(promocion);
+  const banda = promocion === null ? null : bandaVistaDe(promocion, ahora);
   const [condiciones, setCondiciones] = useState(false);
 
   return (
@@ -142,6 +142,7 @@ export function PaginaDePlatillo({
                 icono={banda.icono}
                 marca={banda.marca}
                 hasta={banda.hasta}
+                cuando={banda.cuando}
                 loQue={banda.loQue}
                 mas={banda.mas}
                 condiciones={condiciones ? ES.pagina.ocultarCondiciones : ES.pagina.condiciones}

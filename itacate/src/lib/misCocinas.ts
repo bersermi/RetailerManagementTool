@@ -232,14 +232,14 @@ export interface LineaDePromocion {
  * neighbour sees now; a kitchen it does not send has none here. Never a kitchen she keeps nowhere: *Cerca* is
  * where she finds the others.
  */
-export function promocionesDeMisCocinas(ids: readonly string[], cocinas: readonly Kitchen[] | undefined): readonly LineaDePromocion[] {
+export function promocionesDeMisCocinas(ids: readonly string[], cocinas: readonly Kitchen[] | undefined, ahora: Date): readonly LineaDePromocion[] {
   if (cocinas === undefined) return [];
   const lineas: LineaDePromocion[] = [];
   for (const id of new Set(ids)) {
     const cocina = cocinas.find((k) => k.id === id);
     if (cocina === undefined) continue;
     for (const p of cocina.promociones) {
-      const banda = bandaVistaDe(p);
+      const banda = bandaVistaDe(p, ahora);
       lineas.push({
         key: p.id,
         cocinaId: cocina.id,

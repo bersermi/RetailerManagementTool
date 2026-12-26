@@ -48,6 +48,7 @@ export function BandaPromocion({
   icono,
   marca,
   hasta,
+  cuando,
   loQue,
   mas,
   condiciones,
@@ -56,6 +57,7 @@ export function BandaPromocion({
   icono: NombreIcono;
   marca: string;
   hasta: string | null;
+  cuando: string | null;
   loQue: string;
   mas: string | null;
   condiciones: string;
@@ -77,6 +79,7 @@ export function BandaPromocion({
         </View>
         {hasta !== null && <Text style={{ fontSize: SIZE.smallSize - 1, fontWeight: '600', color: PALETTE.marca }}>{hasta}</Text>}
       </View>
+      {cuando !== null && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '700', color: PALETTE.marca }}>{cuando}</Text>}
       <Text style={{ fontSize: SIZE.bodySize, ...TITULO, color: PALETTE.tinta }}>{loQue}</Text>
       {mas !== null && <Text style={{ fontSize: SIZE.smallSize - 0.5, lineHeight: 18, color: PALETTE.tinta }}>{mas}</Text>}
       {onCondiciones !== null ? (

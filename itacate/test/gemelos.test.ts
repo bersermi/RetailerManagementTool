@@ -406,6 +406,10 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     'export function delMes(',
     'export function sonTodos(',
     'export function diasTexto(',
+    'export function cuandoTexto(',
+    'export function horasTexto(',
+    'export function tocaHoy(',
+    'export function cuandoDe(',
     'export function marcaDe(',
     'export function enUnaLinea(',
     'export interface Banda {',
@@ -416,7 +420,7 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     });
   }
 
-  for (const inicio of ['export const TIPOS =', 'export type Tipo =', 'export const DIAS =', 'export type Dia =']) {
+  for (const inicio of ['export const TIPOS =', 'export type Tipo =', 'export const DIAS =', 'export type Dia =', 'export interface Horas {', 'export function horasDe(']) {
     it(`api/cocinas.ts ${inicio} is cocina/src/api/promociones.ts’`, () => {
       expect(bloque(itacate('api/cocinas.ts'), inicio)).toBe(bloque(cocina('api/promociones.ts'), inicio));
     });
@@ -428,6 +432,9 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     expect(ES.promociones.todosLosDias).toBe(COCINA.promociones.todosLosDias);
     expect([...ES.promociones.losDias]).toEqual([...COCINA.promociones.losDias]);
     expect(ES.promociones.los('lunes y jueves')).toBe(COCINA.promociones.los('lunes y jueves'));
+    expect(ES.promociones.horas('13:00', '17:00')).toBe(COCINA.promociones.horas('13:00', '17:00'));
+    expect(ES.promociones.conHoras('Hoy', 'de 13:00 a 17:00')).toBe(COCINA.promociones.conHoras('Hoy', 'de 13:00 a 17:00'));
+    expect(ES.promociones.hoy).toBe(COCINA.promociones.hoy);
     expect(ES.promociones.hastaEl('17 de diciembre')).toBe(COCINA.promociones.hastaEl('17 de diciembre'));
   });
 

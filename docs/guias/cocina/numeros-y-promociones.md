@@ -67,6 +67,8 @@ analyst rules** (the plan's decisions block, since `10.9g-iii`): nothing of this
   while any runs it asks first (`@/ui/HojaConfirmar`) and offers no *Deshacer*; with none, her numbers' way, *Deshacer* for 8 seconds.
 - ***Nueva promoción*** (`(cocina)/nueva-promocion`, `?de=<id>` for *Usarla otra vez*): the four kinds (`tiposDe(card_open)` — *Para tus
   clientes* only while her card is open), what (40), more (80), a square photo (a dish's `CampoFoto`), *Todos* or her days (`tocarDia`),
+  under them *¿Solo a ciertas horas?* (`0108`; `@/ui/HorasDePromocion`): the whole day until she asks, then *Desde* and *Hasta* on wheels,
+  by quarters of an hour — ⚠️ **never across midnight** (`conHora`; 24:00 is the last), and in her conditions with the days;
   *Esta semana · Dos semanas · Fin de mes · Otra fecha…* — ⚠️ **a calendar drawn in JavaScript** (`@/ui/Calendario`, `calendarioDe`: no
   date-picker module, which would be a native build), the conditions written for her (`condicionesDe`) with *Cambiar* (her own text kept
   when the fields change; *Que se escriban solas* puts them back), *Así la verán en tu página* — the band and the mark (`@/ui/BandaPromocion`).
@@ -82,7 +84,7 @@ analyst rules** (the plan's decisions block, since `10.9g-iii`): nothing of this
   el 17 de diciembre · y 2 más* — or *Ninguna ahora*; a failed or paused read says *— · No se pudieron leer*; unread, it waits. ⚠️ **The
   owner's alone** (G18): asked only on her phone (`duena && seLeen`); a helper has no tile (`mosaicosPara`) and the screen sends her to *Hoy*.
 - ***¿Es parte de una promoción?*** in *Publicar* (G30, G36 — a helper too): asked only while her kitchen uses them (`seLeen`) and one runs on
-  the window's day (`activasEl`); *No* chosen at first; the pick in terracotta, dropped when the window leaves its days; sent as `publishBody`'s
+  the window's day and, when it has hours, during part of the window (`activasEl`); *No* chosen at first; the pick in terracotta, dropped when the window leaves its days; sent as `publishBody`'s
   `p_promotion_id`. `TD031` (it ended meanwhile) is said in words and her promotions are read again (`usePublish`).
 - ⚠️ **The band and the mark are written to be copied** (`@/ui/BandaPromocion`: every word and its picture from its caller; terracotta,
   never the action's colour): ✅ Itacate draws them since `10.9g-iii` from a copy its `test/gemelos.test.ts` holds to this file — a change
