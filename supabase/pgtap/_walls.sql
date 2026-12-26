@@ -135,6 +135,9 @@ signed_in (proname) as (values
   -- per day since a date, one json value — security invoker, so what it reads is
   -- `sale_line`'s policy's: a cashier her own stores', nobody another shop's
   ('daily_sales'),
+  -- a kitchen's menu (`0109`): read by every member and written by its owner or a manager;
+  -- a neighbour reads one kitchen's as its page opens, while Wera has menus switched on
+  ('kitchen_menu'), ('set_kitchen_menu'), ('menu_of'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

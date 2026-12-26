@@ -102,6 +102,8 @@ describe('what she may pick — offered by Wera now AND built here', () => {
   it('*Tu menú a la mano · Próximamente* on the step only while every Próximamente may show', () => {
     expect(menuEnLaEleccion(loQueUsa())).toBe(false);
     expect(menuEnLaEleccion(loQueUsa({ proximamente: true }))).toBe(true);
+    // Card 75: offered now, it is not *Próximamente* anywhere.
+    expect(menuEnLaEleccion(loQueUsa({ proximamente: true, ofrecidos: ['menu'] }))).toBe(false);
   });
 });
 
@@ -163,6 +165,7 @@ describe('*Lo que usas* — each feature offered, with its state', () => {
   it('*Tu menú · Próximamente* while every Próximamente may show; *Anotado* once she said *Me interesa*', () => {
     expect(menuDe(loQueUsa())).toBeNull();
     expect(menuDe(loQueUsa({ proximamente: true }))).toEqual({ anotado: false });
+    expect(menuDe(loQueUsa({ proximamente: true, ofrecidos: ['menu'] }))).toBeNull();
     expect(menuDe(loQueUsa({ proximamente: true, elecciones: { menu: elegido('interesada') } }))).toEqual({ anotado: true });
     expect(menuDe(loQueUsa({ proximamente: true, elecciones: { menu: elegido('off') } }))).toEqual({ anotado: false });
   });
@@ -189,6 +192,7 @@ describe('*Cuéntanos cómo necesitas tu menú* at the foot of *Hoy*', () => {
     expect(cuentanosEnHoy(loQueUsa(), false)).toBe(false);
     expect(cuentanosEnHoy({ ...abierto, pedidosDeMenu: 1 }, false)).toBe(false);
     expect(cuentanosEnHoy(abierto, true)).toBe(false);
+    expect(cuentanosEnHoy({ ...abierto, ofrecidos: ['menu'] }, false)).toBe(false);
   });
 
   it('something to send: blank is refused on the phone, as the database refuses it (`22023`)', () => {

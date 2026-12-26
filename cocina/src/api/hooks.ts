@@ -66,6 +66,7 @@ import {
 } from '@/api/equipo';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
+import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
 import {
@@ -147,6 +148,8 @@ import {
   setNotificationSwitch,
   myConsent,
   setMyConsent,
+  kitchenMenu,
+  setKitchenMenu,
 } from '@/api/calls';
 import { deLaCocina, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
@@ -492,6 +495,50 @@ export function useSavePage(kitchenId: string | null) {
   }
 
   return { save, busy: mutation.isPending };
+}
+
+/**
+ * Card 75: HER MENU (`kitchen_menu`, `0109`) — `null` when she has none. ⚠️ ASKED ONLY WHILE WERA OFFERS
+ * MENUS (`seOfrece`): off, no screen draws it and there is nothing to ask. `ofrecido` says which.
+ */
+export function useMenu(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const ofrecido = seOfrece(useServicios(kitchenId).data);
+  const menu = useQuery<Menu | null>({
+    queryKey: menuKey(userId, kitchenId),
+    queryFn: () => kitchenMenu(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && ofrecido,
+  });
+  return { menu, ofrecido };
+}
+
+/**
+ * Card 75: *Guardar* on her menu (`set_kitchen_menu`): the whole text, always sent — the same words again
+ * move its date. `guardar` answers `null`, or the sentence to show; `TD024`, switched off meanwhile, in words.
+ */
+export function useGuardarMenu(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const mutation = useMutation({
+    mutationFn: (texto: string) => setKitchenMenu(kitchenId as string, texto),
+    onSuccess: (menu) => {
+      queries.setQueryData<Menu | null>(menuKey(userId, kitchenId), menu);
+    },
+  });
+
+  async function guardar(texto: string): Promise<string | null> {
+    if (kitchenId === null || mutation.isPending) return null;
+    try {
+      await mutation.mutateAsync(texto);
+      return null;
+    } catch (thrown) {
+      return servicioErrorMessage(thrown);
+    }
+  }
+
+  return { guardar, busy: mutation.isPending };
 }
 
 /**

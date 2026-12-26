@@ -360,6 +360,24 @@ export const ES = {
     },
   },
 
+  /** Card 75: *Tu menú*, one text as she sends it on WhatsApp, with how neighbours will read it under it. */
+  menu: {
+    titulo: 'Tu menú',
+    volver: 'Volver',
+    /** Its row in *Tu página*. */
+    sinMenu: 'Lo que vendes siempre, con sus precios',
+    caja: 'Escríbelo, o pega el que mandas por WhatsApp',
+    ejemplo: '# Desayunos\nChilaquiles - verdes o rojos, con huevo $75\nMolletes $45\n# Bebidas\nAgua de jamaica $20',
+    como: 'Un # abre una sección. El precio va al final del renglón. Después de un guion va la descripción.',
+    /** What the prices promise, and what the date says. */
+    aviso: 'Pon el precio completo que se paga. Tus vecinos ven el día en que lo guardaste: si sigue igual, guárdalo otra vez.',
+    cuenta: (n: number, max: number) => `${n} / ${max}`,
+    asiSeVe: 'Así lo leen tus vecinos',
+    vacio: 'Si lo dejas vacío, tu página no muestra menú.',
+    guardar: 'Guardar',
+    muyLargo: (max: number) => `Tu menú es muy largo: hasta ${max} letras.`,
+  },
+
   /** `10.5-ii`: what a tap on *Tomar foto* or *Elegir* can come to, besides a photo. */
   foto: {
     denegada: 'Wera Cocina no tiene permiso para usar la cámara. Puedes darlo en los ajustes de tu teléfono.',
@@ -2247,6 +2265,13 @@ export const VECINOS = {
     yMasAyuda: (n: number) => (n === 1 ? 'Ver la otra promoción' : `Ver las otras ${n} promociones`),
     condiciones: 'Condiciones',
     ocultarCondiciones: 'Ocultar condiciones',
+    /** Card 75: her menu, the text she wrote (`@/vecinos/ui/SeccionMenu`) — to read, with the day she last saved it. */
+    menu: 'Menú',
+    menuParaLeer: 'Es para que lo conozcas: desde aquí no se aparta nada.',
+    menuVerTodo: 'Ver todo el menú',
+    menuVerMenos: 'Ver menos',
+    menuActualizado: (dia: number, mes: string) => `Actualizado el ${dia} de ${mes}`,
+    menuActualizadoEn: (dia: number, mes: string, anio: number) => `Actualizado el ${dia} de ${mes} de ${anio}`,
   },
 
   platillo: {

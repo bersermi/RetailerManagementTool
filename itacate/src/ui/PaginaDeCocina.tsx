@@ -74,6 +74,7 @@ export function PaginaDeCocina({
   atras = true,
   seguir = null,
   tarjeta = null,
+  menu = null,
   reportar = null,
 }: {
   cocina: Kitchen;
@@ -99,6 +100,11 @@ export function PaginaDeCocina({
    * Cocina's *Ver como la ven*: the card's own screen shows her how neighbours see it.
    */
   tarjeta?: ReactNode;
+  /**
+   * Card 75: her menu, after *Hoy* — the route's to hand it (`SeccionMenu`), so this page still reads
+   * nothing; `null` while it is unread, when she has none, and while Wera has menus switched off.
+   */
+  menu?: ReactNode;
   /**
    * His yes of 2026-12-02 (point 4): *Reportar esta cocina* at the page's foot — the route's to hand the link
    * (Itacate's `@/lib/tu`'s `reportarUrl`, a chat on WhatsApp with the kitchen's name typed); none in Wera
@@ -303,6 +309,8 @@ export function PaginaDeCocina({
           </View>
         )}
       </View>
+
+      {menu !== null && <View style={{ marginTop: SIZE.space * 2, paddingHorizontal: MARGEN }}>{menu}</View>}
 
       {tarjeta !== null && <View style={{ marginTop: SIZE.space * 2, paddingHorizontal: MARGEN }}>{tarjeta}</View>}
 

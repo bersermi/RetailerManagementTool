@@ -44,6 +44,7 @@ import {
   deleteMyAccount,
   giveMyYes,
   kitchenGiros,
+  menuOf,
   myFollows,
   myReservationRows,
   myStanding,
@@ -81,6 +82,7 @@ import { apartadosConCola, deLaUsuaria } from '@/api/cola';
 import { hayPendientes, pendientesDe } from '@/lib/apartados';
 import { guardarBoletos, leerBoletos } from '@/lib/boletos';
 import { encolarRecogi, useCola } from '@/lib/cola';
+import { menuKey, type Menu } from '@/api/menu';
 import { NO_ES_COCINA, SIGUIENDO_KEY, siguiendoKey, type Cambio, type Siguiendo, type Switches } from '@/api/siguiendo';
 import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
 import { releaseStep } from '@/auth/apple';
@@ -120,6 +122,21 @@ export function useGiros() {
     queryFn: kitchenGiros,
     enabled: ready && userId !== null,
     staleTime: GIROS_STALE_MS,
+  });
+}
+
+/**
+ * Card 75: ONE KITCHEN'S MENU (`menu_of`, `0109`), asked as its page opens and never with the list.
+ * Keyed on the login and the kitchen, in memory only, as every read here. `null` is no menu;
+ * unread or failed, her page draws none — it is never what a neighbour came for.
+ */
+export function useMenu(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Menu | null>({
+    queryKey: menuKey(userId, kitchenId),
+    queryFn: () => menuOf(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
   });
 }
 
