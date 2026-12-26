@@ -20,7 +20,8 @@ import { PALETTE } from '@/theme/palette';
 // `@/ui/CodigoQR` draws (`@/lib/qr`) — and nothing is fetched: the logo arrives as a data URI or not at all.
 // ⚠️ TWO MORE SHEETS FROM THE SAME DESIGN (`I3-d`, card wera-mx/pendientes#77): `mesaHtml`, two table cards that fold into
 // a tent, and `calcomaniaHtml`, six stickers. The same circle, colour, words and QR (`partes`), never another promise; her
-// address stays on the poster alone, since whoever reads these is already there. Both are A4, as the poster.
+// address stays on the poster alone, since whoever reads these is already there. All three are letter size, what a Mexican print shop has
+// (his yes of 2026-12-26; the poster was A4 before): `CARTA`, 279 mm of its 279.4 so a rounded millimetre is never a second page.
 // Pure: `test/tarjetaCocina.test.ts` reads the rectangles back into the grid, has a real reader decode them, and
 // checks every word. ⚠️ `11.7-ii`: ITS TWO INKS ARE THE PALETTE'S `tinta` AND `tintaApagada` (direction A),
 // read from `@/theme/palette`, never written here — the page is white paper, so both clear 4.5:1 on it.
@@ -87,20 +88,26 @@ function partes(d: DatosDelCartel): { color: string; circulo: string; titulo: st
   return { color, circulo, titulo, cond };
 }
 
-/** The poster's HTML, one A4 page. */
+/** A letter page, in CSS: 8.5 × 11 in. */
+const CARTA = 'width: 215.9mm; height: 279mm;';
+
+/** Past this many letters her name is written smaller on the poster, so the page stays one. */
+const NOMBRE_LARGO = 36;
+
+/** The poster's HTML, one letter page. */
 export function cartelHtml(d: DatosDelCartel): string {
   const { color, circulo, titulo, cond } = partes(d);
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapar(`${ES.cartel.archivo} · ${d.nombre}`)}</title>
 <style>
-@page { size: A4; margin: 0; }
+@page { size: letter; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif; color: ${PALETTE.tinta}; }
-.hoja { width: 210mm; height: 297mm; display: flex; flex-direction: column; }
-.banda { background: ${color}; height: 78mm; display: flex; align-items: center; justify-content: center; }
-.logo { width: 52mm; height: 52mm; border-radius: 50%; border: 2mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
-.ini { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 22mm; }
-.cuerpo { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10mm 18mm 12mm; gap: 6mm; }
-.nombre { font-size: 15mm; font-weight: 800; line-height: 1.05; }
+.hoja { ${CARTA} display: flex; flex-direction: column; }
+.banda { background: ${color}; height: 70mm; flex: none; display: flex; align-items: center; justify-content: center; }
+.logo { width: 48mm; height: 48mm; border-radius: 50%; border: 2mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
+.ini { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 20mm; }
+.cuerpo { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 9mm 18mm 10mm; gap: 5mm; }
+.nombre { font-size: ${d.nombre.length > NOMBRE_LARGO ? 10 : 15}mm; font-weight: 800; line-height: 1.05; }
 .titulo { font-size: 8mm; font-weight: 700; color: ${color}; line-height: 1.2; }
 .cond { font-size: 5mm; color: ${PALETTE.tintaApagada}; margin-top: -3mm; }
 .qr svg { width: 72mm; height: 72mm; }
@@ -124,7 +131,7 @@ ${d.direccion === null ? '' : `<div class="dir">${escapar(d.direccion)}</div>`}
 function hojaChica(d: DatosDelCartel, titulo: string, estilo: string, cuerpo: string): string {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>${escapar(`${titulo} · ${d.nombre}`)}</title>
 <style>
-@page { size: A4; margin: 0; }
+@page { size: letter; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; font-family: -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif; color: ${PALETTE.tinta}; }
 .ini { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
@@ -137,7 +144,7 @@ ${estilo}
 }
 
 /**
- * Two table cards on one A4: cut down the middle, each folds into a tent — two faces back to back, the upper one printed
+ * Two table cards on one letter page: cut down the middle, each folds into a tent — two faces back to back, the upper one printed
  * upside down so both stand upright, and a flap at each end that overlaps under it.
  */
 export function mesaHtml(d: DatosDelCartel): string {
@@ -154,20 +161,20 @@ ${cond}
   return hojaChica(
     d,
     ES.cartel.mesa.archivo,
-    `.hoja { width: 210mm; height: 297mm; display: flex; overflow: hidden; }
-.tarjeta { width: 105mm; height: 297mm; }
+    `.hoja { ${CARTA} display: flex; overflow: hidden; }
+.tarjeta { width: 50%; height: 100%; }
 .tarjeta + .tarjeta { border-left: .2mm dashed ${PALETTE.tintaApagada}; }
-.pestana { height: 18mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; color: ${PALETTE.tintaApagada}; }
-.cara { height: 130.5mm; display: flex; flex-direction: column; overflow: hidden; border-bottom: .2mm dashed ${PALETTE.tintaApagada}; }
+.pestana { height: 15.5mm; display: flex; align-items: center; justify-content: center; font-size: 3mm; color: ${PALETTE.tintaApagada}; }
+.cara { height: 124mm; display: flex; flex-direction: column; overflow: hidden; border-bottom: .2mm dashed ${PALETTE.tintaApagada}; }
 .alreves { transform: rotate(180deg); }
-.banda { background: ${color}; height: 27mm; flex: none; display: flex; align-items: center; justify-content: center; }
-.logo { width: 21mm; height: 21mm; border-radius: 50%; border: 1mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
-.ini { font-size: 9mm; }
-.cuerpo { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4mm 8mm 3mm; gap: 2mm; }
+.banda { background: ${color}; height: 24mm; flex: none; display: flex; align-items: center; justify-content: center; }
+.logo { width: 19mm; height: 19mm; border-radius: 50%; border: 1mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
+.ini { font-size: 8mm; }
+.cuerpo { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 3.5mm 7mm 2.5mm; gap: 1.8mm; }
 .nombre { font-size: 7mm; }
 .titulo { font-size: 4.6mm; color: ${color}; }
 .cond { font-size: 3.2mm; margin-top: -1mm; }
-.qr svg { display: block; width: 42mm; height: 42mm; }
+.qr svg { display: block; width: 41mm; height: 41mm; }
 .escanea { font-size: 3.8mm; }
 .itacate { font-size: 2.8mm; margin-top: auto; }`,
     `<div class="hoja">${tarjeta}${tarjeta}</div>`,
@@ -177,7 +184,7 @@ ${cond}
 /** How many stickers a sheet holds. */
 export const CALCOMANIAS = 6;
 
-/** Six stickers on one A4, for adhesive paper: a door, the till, a bag. */
+/** Six stickers on one letter page, for adhesive paper: a door, the till, a bag. */
 export function calcomaniaHtml(d: DatosDelCartel): string {
   const { color, circulo, titulo, cond } = partes(d);
   const una = `<div class="una"><div class="banda">${circulo}<div class="nombre">${escapar(d.nombre)}</div></div>
@@ -189,9 +196,9 @@ ${cond}
   return hojaChica(
     d,
     ES.cartel.calcomania.archivo,
-    `.hoja { width: 210mm; height: 297mm; padding: 7.5mm 12mm; display: grid; grid-template-columns: 90mm 90mm; grid-auto-rows: 90mm; gap: 6mm; overflow: hidden; }
+    `.hoja { ${CARTA} padding: 7mm 14.95mm; display: grid; grid-template-columns: 90mm 90mm; grid-auto-rows: 85mm; gap: 5mm 6mm; overflow: hidden; }
 .una { border: .3mm solid ${color}; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; }
-.banda { background: ${color}; height: 18mm; flex: none; display: flex; align-items: center; gap: 3mm; padding: 0 4mm; }
+.banda { background: ${color}; height: 17mm; flex: none; display: flex; align-items: center; gap: 3mm; padding: 0 4mm; }
 .logo { width: 14mm; height: 14mm; flex: none; border-radius: 50%; border: .7mm solid rgba(255,255,255,.7); object-fit: cover; background: ${color}; }
 .ini { font-size: 6mm; }
 .nombre { font-size: 5mm; color: #fff; }

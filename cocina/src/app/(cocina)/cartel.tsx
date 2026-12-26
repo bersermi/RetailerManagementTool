@@ -30,17 +30,17 @@ import { Foto } from '@/vecinos/ui/Foto';
 //     the QR of her kitchen's address on tu-wera.com (`@/lib/cartel`), *Escanéalo con tu cámara*, her
 //     address, *en Itacate* small. Wera all but absent: nowhere.
 //   - *IMPRIMIR* opens the phone's own print window (`expo-print`'s `printAsync`); *MANDARLO COMO PDF* makes
-//     the file (`printToFileAsync`, A4) and opens the phone's share sheet (`expo-sharing`) — WhatsApp to her
+//     the file (`printToFileAsync`, letter size) and opens the phone's share sheet (`expo-sharing`) — WhatsApp to her
 //     papelería, or saved. Both from the same HTML (`cartelHtml`).
 //   - ⚠️ `I3-d` (card wera-mx/pendientes#77): *CARTEL · MESA · CALCOMANÍA* above it — the same design on three sheets, each
-//     A4; the two buttons print or send whichever is chosen, and the screen says what to do with the sheet.
+//     letter size; the two buttons print or send whichever is chosen, and the screen says what to do with the sheet.
 // ⚠️ THE QR IS HER KITCHEN'S ADDRESS, NEVER *SELLAR*'S CODE, which changes every minute. Her logo is fetched
 // with her token and written into the page (`useLogoDelCartel`); with none, her initials.
 // NO CHECK CAN SEE THIS SCREEN OR THE PAPER (ADR-035 §2.11): the phone and a printer are its instruments.
 // ============================================================================
 
-/** A4 in points — `expo-print`'s page, in the units it takes. */
-const A4 = { width: 595, height: 842 } as const;
+/** Letter size in points — `expo-print`'s page, in the units it takes. */
+const CARTA = { width: 612, height: 792 } as const;
 
 type Formato = 'cartel' | 'mesa' | 'calcomania';
 
@@ -112,9 +112,9 @@ export default function Cartel() {
     try {
       const html = HOJAS[formato](datos);
       if (que === 'imprimir') {
-        await Print.printAsync({ html, ...A4 });
+        await Print.printAsync({ html, ...CARTA });
       } else {
-        const { uri } = await Print.printToFileAsync({ html, ...A4 });
+        const { uri } = await Print.printToFileAsync({ html, ...CARTA });
         await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: ES.cartel.titulo });
       }
     } catch (thrown) {

@@ -645,9 +645,17 @@ describe('the table card and the stickers (`I3-d`) — the poster’s design on 
     expect(html).not.toMatch(/<Mari|<mínima/);
     // Whoever reads it is already there: her address is the poster's.
     expect(html).not.toContain('Sabino');
-    expect(html).toContain('@page { size: A4; margin: 0; }');
+    for (const pagina of [html, cartelHtml(datos)]) {
+      expect(pagina).toContain('@page { size: letter; margin: 0; }');
+      expect(pagina).toContain('.hoja { width: 215.9mm; height: 279mm;');
+    }
     expect(hoja({ ...datos, tarjeta: null })).toContain('Mira lo que hay hoy');
     expect(hoja({ ...datos, color: 'red;}body{display:none' })).not.toContain('display:none');
+  });
+
+  it('a long name is written smaller on the poster, so letter size stays one page', () => {
+    expect(cartelHtml({ ...datos, nombre: 'x'.repeat(36) })).toContain('.nombre { font-size: 15mm;');
+    expect(cartelHtml({ ...datos, nombre: 'x'.repeat(37) })).toContain('.nombre { font-size: 10mm;');
   });
 
   it('⚠️ each table card has one face upside down, so both stand upright once folded', () => {
