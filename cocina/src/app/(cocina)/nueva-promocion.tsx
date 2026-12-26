@@ -43,6 +43,7 @@ import {
   tocarDia,
   type Borrador,
 } from '@/lib/promociones';
+import { promocionIntacta, promocionPropuesta } from '@/lib/propuestas';
 import { direccionCorta } from '@/lib/tarjeta';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
@@ -58,6 +59,7 @@ import { CampoFoto } from '@/ui/CampoFoto';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
+import { Propuesta } from '@/ui/Propuesta';
 
 // ============================================================================
 // *NUEVA PROMOCIÓN* — THE FORM, TOP TO BOTTOM (the family-shell page's `promoForm` and its section *Crear promoción*).
@@ -83,6 +85,8 @@ import { Grupo } from '@/ui/Grupo';
 //     (`@/lib/avisoDePromocion`): *Deshacer* stops it, and *Deshacer* refused sends it at once.
 // ⚠️ A RETRY IS THE SAME PROMOTION: the id is kept while what it sends is unchanged; a press after an edit is a new one.
 // ⚠️ *USARLA OTRA VEZ* (`?de=<id>`): the form filled from an old one (`borradorDe`) — a new promotion, a new id.
+// ⚠️ HER FIRST ONE: over the empty form, one proposed whole and one tap to fill it in (`@/ui/Propuesta`,
+// wera-mx/pendientes#79); gone once she picks or writes, and never for a kitchen that has published one.
 // ⚠️ THE OWNER'S (G18): a helper reads that it is not hers.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11): the phone is its instrument.
 // ============================================================================
@@ -163,6 +167,7 @@ export default function NuevaPromocion() {
   const temporada = b.tipo === 'temporada' ? temporadaDe(hoy) : null;
   const previa = bandaDe({ tipo: b.tipo, dias: b.dias, hasta, loQue: b.loQue, mas: b.mas });
   const tipos = tiposDe(row.card_open);
+  const propuesta = promocionPropuesta(row.card_open, kitchen.giroPrincipal);
   const section = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
   const nota = { fontSize: SIZE.smallSize - 0.6, lineHeight: 18, color: PALETTE.tintaApagada } as const;
 
@@ -224,6 +229,13 @@ export default function NuevaPromocion() {
         contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: SIZE.space * 2, gap: SIZE.space * 1.5 }}
       >
         <Text style={{ fontSize: SIZE.smallSize + 1, lineHeight: 20, color: PALETTE.tintaApagada }}>{ES.nuevaPromocion.subtitulo}</Text>
+
+        {propuesta !== null && row.promotions.length === 0 && promocionIntacta(b) && (
+          <Propuesta
+            texto={ES.propuesta.promocion(ES.promociones.tipos[propuesta.tipo], propuesta.loQue)}
+            onUsar={() => cambiar(propuesta)}
+          />
+        )}
 
         <View style={{ gap: SIZE.rowGap }}>
           <Text style={section}>{ES.nuevaPromocion.tipo}</Text>

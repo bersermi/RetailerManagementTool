@@ -30,9 +30,9 @@
 # Wera, Wera Cocina and Itacate, the outbox included, without knowing which are
 # in use. The price: a removal nobody calls needs that one line.
 #
-# HOW. The schema before is the base commit's migrations (`supabase db reset
-# --version <its newest> --no-seed`); the schema after is that plus this change's
-# new migrations, applied on top with `supabase migration up` — what
+# HOW. The schema before is the base commit's migrations, in a database this check
+# makes for itself and removes (`lib/own-db.sh`); the schema after is that plus this
+# change's new migrations, applied on top with `supabase migration up` — what
 # `supabase db push` does to the shop. `lib/field-surface.sql` reads each;
 # `lib/field-compare.py` says what broke (its header lists every rule).
 #
@@ -56,11 +56,11 @@
 #   * The hosted project. This proves the migration files; `5R-f` proves what
 #     the shop runs.
 #
-# Run:  supabase start && bash docs/checks/field-rule.sh [BASE]
+# Run:  bash docs/checks/field-rule.sh [BASE]      (Docker running; nothing else)
 #       BASE: the commit before the change (default origin/main; CI passes the
 #       pull request's base, or the push's previous head).
-# ⚠️ IT LEAVES THE LOCAL DATABASE at this change's schema with NO SEED and no
-#       rows: it resets it twice. `supabase db reset` brings the seed back.
+# ⚠️ IT NEVER TOUCHES THE LOCAL DATABASE. It used to reset it twice without asking,
+#       and on 2026-12-26 that erased 236 test accounts (wera-mx/pendientes#114).
 # Exit: 0 every call still answers; 1 otherwise.
 
 set -uo pipefail
@@ -71,7 +71,9 @@ BASE_REF="${1:-origin/main}"
 SURFACE="docs/checks/lib/field-surface.sql"
 COMPARE="docs/checks/lib/field-compare.py"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/field-rule.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+# shellcheck source=docs/checks/lib/own-db.sh
+source docs/checks/lib/own-db.sh || { echo "FAIL: cannot read docs/checks/lib/own-db.sh"; exit 1; }
+trap 'own_db_drop; rm -rf "$WORK"' EXIT
 
 fails=0
 ok()   { echo "  ok    $*"; }
@@ -128,19 +130,17 @@ fi
 echo "  new   $NEW"
 (( fails > 0 )) && { echo "$fails failure(s)."; exit 1; }
 
-DB="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)"
-[[ -n "$DB" ]] || { echo "FAIL: no local Supabase. Run \`supabase start\`."; exit 1; }
-
-surface() { # out-file — the surface of whatever the local database holds now
+surface() { # out-file — the surface of whatever this check's own database holds now
   { cat "$SURFACE"; echo ';'; } \
-    | docker exec -i "$DB" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 --csv \
+    | docker exec -i "$OWN_DB" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 --csv \
       > "$1" 2> "$1.err"
 }
 
 # --- 2. the schema before, and the schema after -----------------------------
-if ! supabase db reset --version "$BASE_VERSION" --no-seed > "$WORK/reset.log" 2>&1; then
+# shellcheck disable=SC2086 # both are lists of paths without spaces
+if ! own_db_start "$WORK/db" $BASE_MIGRATIONS > "$WORK/start.log" 2>&1; then
   echo "FAIL: could not build the base's schema (through $BASE_VERSION):"
-  tail -5 "$WORK/reset.log"
+  tail -8 "$WORK/start.log"
   exit 1
 fi
 if ! surface "$WORK/before.csv"; then
@@ -149,7 +149,8 @@ if ! surface "$WORK/before.csv"; then
 fi
 ok "read the schema through $BASE_VERSION, the base's newest migration"
 
-if ! supabase migration up --local > "$WORK/up.log" 2>&1; then
+# shellcheck disable=SC2086
+if ! own_db_up $NEW > "$WORK/up.log" 2>&1; then
   echo "FAIL: this change's migrations do not apply on top of the base's schema:"
   tail -8 "$WORK/up.log"
   exit 1
@@ -166,7 +167,6 @@ python3 "$COMPARE" "$WORK/before.csv" "$WORK/after.csv" $NEW
 compared=$?
 (( compared == 0 )) || fails=$((fails+1))
 
-echo "  note  the local database is at this change's schema with no seed: \`supabase db reset\` restores it"
 if (( fails > 0 )); then
   echo "$fails failure(s)."
   exit 1

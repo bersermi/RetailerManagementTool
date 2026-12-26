@@ -27,10 +27,11 @@
 // Cocina never asks for her location. It would be a lie told by a file.
 // ============================================================================
 
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
-import { FILE_OF, cropFor, pixelsOf, type Archivo, type Forma, type PhotoSize } from '@/api/fotos';
+import { FILE_OF, PHOTO_SIDES, bytesOf, cropFor, pixelsOf, type Archivo, type Forma, type PhotoSize } from '@/api/fotos';
+import { base64Of, cuadroDeLogo, encuadre, lleno, muestraDe, type Fondo, type Lugar, type Muestra } from '@/api/logo';
 
 /** JPEG quality after the resize, 0 to 1 — Wera's. */
 export const PHOTO_COMPRESS = 0.7;
@@ -47,18 +48,29 @@ export type FotoOutcome =
 
 const SIZES: readonly PhotoSize[] = ['grande', 'chica'];
 
+/** The camera, or `null` when she has not let the app use it. */
+async function camara(): Promise<ImagePicker.ImagePickerResult | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) return null;
+  return ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1, exif: false });
+}
+
+/** The phone's own picker, one photo. */
+function galeria(): Promise<ImagePicker.ImagePickerResult> {
+  return ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: false,
+    allowsMultipleSelection: false,
+    quality: 1,
+    exif: false,
+  });
+}
+
 /** *Tomar foto*: the camera, after its permission. */
 export async function tomarFoto(forma: Forma): Promise<FotoOutcome> {
   try {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return { kind: 'denegada' };
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 1,
-      exif: false,
-    });
-    return await prepare(result, forma);
+    const result = await camara();
+    return result === null ? { kind: 'denegada' } : await prepare(result, forma);
   } catch {
     return { kind: 'fallo' };
   }
@@ -67,13 +79,7 @@ export async function tomarFoto(forma: Forma): Promise<FotoOutcome> {
 /** *Elegir*: one photo from the phone's own picker, no permission asked. */
 export async function elegirFoto(forma: Forma): Promise<FotoOutcome> {
   try {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      allowsMultipleSelection: false,
-      quality: 1,
-      exif: false,
-    });
+    const result = await galeria();
     return await prepare(result, forma);
   } catch {
     return { kind: 'fallo' };
@@ -91,6 +97,11 @@ async function prepare(result: ImagePicker.ImagePickerResult, forma: Forma): Pro
   if (asset === undefined) return { kind: 'cancelada' };
   const upright = await ImageManipulator.manipulate(asset.uri).renderAsync();
   const framed = await ImageManipulator.manipulate(upright).crop(cropFor(upright.width, upright.height, forma)).renderAsync();
+  return guardarTamanos(framed, forma);
+}
+
+/** A picture already in its shape, saved at its two sizes. */
+async function guardarTamanos(framed: ImageRef, forma: Forma): Promise<FotoOutcome> {
   const archivos: Archivo[] = [];
   for (const size of SIZES) {
     const image = await ImageManipulator.manipulate(framed).resize(pixelsOf(forma, size)).renderAsync();
@@ -99,4 +110,79 @@ async function prepare(result: ImagePicker.ImagePickerResult, forma: Forma): Pro
     archivos.push({ name: FILE_OF[size], uri: saved.uri, base64: saved.base64 });
   }
   return { kind: 'tomada', archivos };
+}
+
+// ----------------------------------------------------------------------------
+// Her logo, which she places herself (card wera-mx/pendientes#21)
+// ----------------------------------------------------------------------------
+
+/** The longest side of the copy she moves about: enough to come closer, small enough for an old phone. */
+const LADO_ABIERTO = 1440;
+/** The small copy its colours are read from. */
+const LADO_MUESTRA = 48;
+
+/** A picture open to be placed: this phone's own re-encoded copy, never the original. */
+export interface LogoAbierto {
+  readonly uri: string;
+  readonly width: number;
+  readonly height: number;
+  readonly muestra: Muestra;
+}
+
+export type LogoOutcome =
+  | { readonly kind: 'abierto'; readonly logo: LogoAbierto }
+  | { readonly kind: 'cancelada' }
+  | { readonly kind: 'denegada' }
+  | { readonly kind: 'fallo' };
+
+/** The picture for her logo, taken or chosen, open and not yet cut. */
+export async function abrirLogo(tomar: boolean): Promise<LogoOutcome> {
+  try {
+    const result = tomar ? await camara() : await galeria();
+    if (result === null) return { kind: 'denegada' };
+    const asset = result.canceled ? undefined : result.assets[0];
+    if (asset === undefined) return { kind: 'cancelada' };
+    return { kind: 'abierto', logo: await abrirImagen(asset.uri) };
+  } catch {
+    return { kind: 'fallo' };
+  }
+}
+
+/** ⚠️ PNG, so what is see-through stays so until a colour is put behind it; re-encoded, so it carries no place. */
+export async function abrirImagen(uri: string): Promise<LogoAbierto> {
+  const upright = await ImageManipulator.manipulate(uri).renderAsync();
+  const side = Math.max(upright.width, upright.height);
+  // both sides named, and never none: a strip of a sign must not round down to nothing
+  const scaled = (n: number, to: number) => Math.max(1, Math.round((n * to) / side));
+  const smaller = async (to: number) =>
+    side <= to
+      ? upright
+      : ImageManipulator.manipulate(upright).resize({ width: scaled(upright.width, to), height: scaled(upright.height, to) }).renderAsync();
+  const copy = await smaller(LADO_ABIERTO);
+  const saved = await copy.saveAsync({ format: SaveFormat.PNG });
+  const small = await (await smaller(LADO_MUESTRA)).saveAsync({ format: SaveFormat.PNG, base64: true });
+  return { uri: saved.uri, width: copy.width, height: copy.height, muestra: muestraDe(bytesOf(small.base64 ?? '')) };
+}
+
+/**
+ * Her logo as its two files, where she put it. The phone cuts and shrinks; when something shows behind
+ * the picture, `@/api/logo` paints the square, and the phone turns it into the JPEGs every screen reads.
+ */
+export async function colocarLogo(logo: LogoAbierto, lugar: Lugar, fondo: Fondo): Promise<FotoOutcome> {
+  try {
+    const lado = PHOTO_SIDES.grande;
+    const place = encuadre(logo.width, logo.height, lugar, lado);
+    if (place === null) return { kind: 'fallo' };
+    const { corte, destino } = place;
+    const cut = await ImageManipulator.manipulate(logo.uri)
+      .crop({ originX: corte.x, originY: corte.y, width: corte.width, height: corte.height })
+      .resize({ width: destino.width, height: destino.height })
+      .renderAsync();
+    if (lleno(place, lado) && !logo.muestra.transparente) return await guardarTamanos(cut, 'logo');
+    const png = await cut.saveAsync({ format: SaveFormat.PNG, base64: true });
+    const square = cuadroDeLogo(bytesOf(png.base64 ?? ''), destino, lado, fondo);
+    return await guardarTamanos(await ImageManipulator.manipulate(`data:image/png;base64,${base64Of(square)}`).renderAsync(), 'logo');
+  } catch {
+    return { kind: 'fallo' };
+  }
 }
