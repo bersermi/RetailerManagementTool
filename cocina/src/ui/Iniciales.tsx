@@ -21,7 +21,8 @@ export function Iniciales({ nombre, color, size }: { nombre: string; color: Colo
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, { backgroundColor: HUES[color], alignItems: 'center', justifyContent: 'center' }]}
     >
-      <Text style={{ fontSize: Math.round(size * 0.38), fontWeight: '800', color: PALETTE.superficie }}>{kitchenInitials(nombre)}</Text>
+      {/* ⚠️ The circle does not grow with the phone's text, so neither do its letters: at the largest, `DM` was cut to `D`. */}
+      <Text allowFontScaling={false} style={{ fontSize: Math.round(size * 0.38), fontWeight: '800', color: PALETTE.superficie }}>{kitchenInitials(nombre)}</Text>
     </View>
   );
 }

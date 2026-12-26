@@ -171,6 +171,8 @@ describe('the nine trades’ drawings — Wera Cocina’s pictures, by their byt
     ] as const) {
       expect(bloque(itacate(file), inicio), `${file} ${inicio}`).toBe(bloque(cocina(file), inicio));
     }
+    // The circle keeps its size at every text size, so its letters do too: at the largest, `DM` was cut to `D`.
+    expect(itacate('ui/Iniciales.tsx')).toMatch(/<Text allowFontScaling=\{false\}/);
   });
 });
 
