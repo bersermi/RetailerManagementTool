@@ -51,4 +51,4 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           COCINA_DEMO_EMAIL: ${{ secrets.COCINA_DEMO_EMAIL }}
           COCINA_DEMO_PASSWORD: ${{ secrets.COCINA_DEMO_PASSWORD }}
-        run: node docs/runbooks/cocina-demo.mjs oferta --hasta 2026-12-22
+        run: node docs/runbooks/cocina-demo.mjs oferta --hasta 2027-01-09

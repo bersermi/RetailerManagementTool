@@ -211,7 +211,7 @@ apps' own sign-up and Wera Cocina's own calls, and read back as a neighbour sees
 3. **An offer at every hour of the review, published by itself.** An offer lasts at most 12 hours and must start
    within a day, so `.github/workflows/cocina-demo.yml` publishes each day's two — **11:00 to 23:00 and 23:00 to 11:00,
    Mexico City** — at 09:07 and again at 12:37 (a second run adds nothing), as the kitchen's own account, until the
-   date written in the workflow (**2026-12-22**). It needs four repository secrets, set once by the owner with
+   date written in the workflow (**2027-01-09**). It needs four repository secrets, set once by the owner with
    `bash docs/runbooks/set-cocina-demo-secrets.sh`. A neighbour can reserve in either window (measured on a local
    stack, 2026-12-03); the demo neighbour account can hold one reservation at a time, as any new account.
 4. **After both apps are approved in both stores**, let the date pass: a run after it publishes nothing, and 14 days
