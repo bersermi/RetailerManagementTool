@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0110 — Accounts with no data: what they may not do, joined into a saved one,
+-- 0111 — Accounts with no data: what they may not do, joined into a saved one,
 --        the wall's days, and forgotten after ninety days unused
 -- ============================================================================
 -- Card wera-mx/pendientes#12 (`10.9p-i`), the first part of the neighbours' app
@@ -84,7 +84,7 @@ comment on function servicio.sin_datos(uuid) is
   'Whether an account has no data (Supabase''s anonymous sign-in) — an id with no login '
   'has none either — read from auth.users and '
   'not from the token, which outlives the saving of an account by up to an hour. Called '
-  'inside security definer functions; granted to nobody. 0110, card wera-mx/pendientes#12.';
+  'inside security definer functions; granted to nobody. 0111, card wera-mx/pendientes#12.';
 
 
 -- ----------------------------------------------------------------------------
@@ -102,7 +102,7 @@ begin
     raise exception 'no login % exists for a new membership', new.user_id
       using errcode = 'foreign_key_violation';
   end if;
-  -- New in 0110: every way into a business at once — opened, joined by a code, or
+  -- New in 0111: every way into a business at once — opened, joined by a code, or
   -- written by its owner.
   if servicio.sin_datos(new.user_id) then
     raise exception 'an account with no data belongs to no business: it is saved first'
@@ -137,7 +137,7 @@ begin
       using errcode = 'insufficient_privilege';
   end if;
 
-  -- New in 0110: a business nobody could ever sign back into is not opened. An id with no
+  -- New in 0111: a business nobody could ever sign back into is not opened. An id with no
   -- login is left to the membership's trigger, which has always answered it (`0053`).
   if servicio.sin_datos(v_user_id) and exists (select 1 from auth.users u where u.id = v_user_id) then
     raise exception 'onboard_workspace: an account with no data opens no business: it is saved first'
@@ -208,7 +208,7 @@ begin
   if v_user is null then
     raise exception 'reserve_plate requires an authenticated caller' using errcode = '42501';
   end if;
-  -- New in 0110: the kitchen hands a plate to somebody, so she saves her account first.
+  -- New in 0111: the kitchen hands a plate to somebody, so she saves her account first.
   if servicio.sin_datos(v_user) then
     raise exception 'reserve_plate: an account with no data does not reserve: she saves it first'
       using errcode = 'TD033';
@@ -378,7 +378,7 @@ revoke all on table servicio.wall_rule from public, anon, authenticated;
 comment on table servicio.wall_rule is
   'One row: how many days the neighbours'' app is used with no saved account before it asks '
   'for one (the owner''s call 2 of 2026-12-24: seven, changed here with no new version). '
-  'Read by my_wall(). 0110, card wera-mx/pendientes#12.';
+  'Read by my_wall(). 0111, card wera-mx/pendientes#12.';
 
 create function public.my_wall()
 returns jsonb
@@ -412,7 +412,7 @@ comment on function public.my_wall() is
   'Her account, for the wall: {saved, days, since, asks_at}. With an account saved, since and '
   'asks_at are null and nothing is asked. days is servicio.wall_rule''s. It draws the wall and '
   'guards nothing: what an account with no data may not do is refused where it is done. '
-  '0110, card wera-mx/pendientes#12.';
+  '0111, card wera-mx/pendientes#12.';
 
 
 -- ----------------------------------------------------------------------------
@@ -454,7 +454,7 @@ revoke all on function servicio.delete_account_with_no_data(uuid) from public, a
 comment on function servicio.delete_account_with_no_data(uuid) is
   'Deletes one account with no data and what is only hers; the stamps and claimed prizes a '
   'kitchen counts stay, pointing to nobody (as delete_my_account). False, changing nothing, '
-  'for a saved account or one with a membership or a reservation. Granted to nobody. 0110.';
+  'for a saved account or one with a membership or a reservation. Granted to nobody. 0111.';
 
 
 -- ----------------------------------------------------------------------------
@@ -485,7 +485,7 @@ revoke all on table servicio.join_token from public, anon, authenticated;
 comment on table servicio.join_token is
   'The one-time tokens that join an account with no data into a saved one: hashed, ninety '
   'days, one live per account; spent, it stays as long, so a lost reply can be asked again. Read by no '
-  'client. 0110, card wera-mx/pendientes#12.';
+  'client. 0111, card wera-mx/pendientes#12.';
 
 -- `0107`'s body, word for word, but for whose stamp it is: her login is held first, so a
 -- stamp and the joining of her account run one after the other.
@@ -518,13 +518,13 @@ declare
   v_given   integer := 0;
   v_won     integer := 0;
   v_stopped text;
-  -- New in 0110.
+  -- New in 0111.
   v_now     uuid;
 begin
   if not servicio.card_switched_on() then
     return jsonb_build_object('result', 'apagada', 'given', 0, 'won', 0);
   end if;
-  -- New in 0110: held until this ends. Joined a moment ago, the stamp is her saved account's.
+  -- New in 0111: held until this ends. Joined a moment ago, the stamp is her saved account's.
   perform 1 from auth.users u where u.id = p_user_id for key share;
   if not found then
     select t.used_by into v_now from servicio.join_token t where t.was = p_user_id;
@@ -687,7 +687,7 @@ $$;
 comment on function public.make_join_token() is
   'Asked by an account with no data before she signs into the one she already had: a token '
   'that joins the first into the second (join_my_account), once, within ninety days. A new one '
-  'replaces the last. 22023 for a saved account. 0110, card wera-mx/pendientes#12.';
+  'replaces the last. 22023 for a saved account. 0111, card wera-mx/pendientes#12.';
 
 create function servicio.join_cards(p_from uuid, p_to uuid)
 returns jsonb
@@ -826,7 +826,7 @@ revoke all on function servicio.join_cards(uuid, uuid) from public, anon, authen
 comment on function servicio.join_cards(uuid, uuid) is
   'Per kitchen, the stamps, prizes and history of an account with no data put on a saved '
   'one''s: summed on her card''s rules, a day''s limit held across the two, full a prize and '
-  'the rest carried. {kitchens, stamps, won, prizes}. Granted to nobody. 0110.';
+  'the rest carried. {kitchens, stamps, won, prizes}. Granted to nobody. 0111.';
 
 create function public.join_my_account(p_token text)
 returns jsonb
@@ -902,7 +902,7 @@ comment on function public.join_my_account(text) is
   'transaction. {result: juntada, kitchens, stamps, won, prizes, follows}; no_valido for a '
   'token unknown, spent by another or over ninety days old; ya_guardada when that account was '
   'saved meanwhile, which stays as it is. Asked again it repeats its answer. TD033 when the '
-  'caller has no data either. 0110, card wera-mx/pendientes#12.';
+  'caller has no data either. 0111, card wera-mx/pendientes#12.';
 
 
 -- ----------------------------------------------------------------------------
@@ -954,7 +954,7 @@ comment on function servicio.forget_accounts_with_no_data(timestamptz) is
   'Run every night by pg_cron (forget-accounts-with-no-data): deletes the accounts with no '
   'data unused for 90 days (the owner''s call 6 of 2026-12-24) — no session, phone or stamp '
   'since — at most 5000 a night, and the join tokens past their ninety days. A saved account '
-  'is never one. Granted to nobody. Returns how many accounts. 0110.';
+  'is never one. Granted to nobody. Returns how many accounts. 0111.';
 
 -- 09:29 UTC is 03:29 in Mexico City, after the other nightly jobs.
 select cron.schedule('forget-accounts-with-no-data', '29 9 * * *',

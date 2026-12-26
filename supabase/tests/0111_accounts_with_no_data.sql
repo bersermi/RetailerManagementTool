@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0110 — accounts with no data (card wera-mx/pendientes#12, `10.9p-i`): what one
+-- 0111 — accounts with no data (card wera-mx/pendientes#12, `10.9p-i`): what one
 -- may not do, joined into a saved one, the wall's days, ninety days unused.
 -- Every call is made AS THE PERSON, under `set role authenticated` with her
 -- claims; the nightly job's function is run as postgres, as pg_cron runs it.
@@ -68,22 +68,22 @@ returns text language sql as $$
                      where r.workspace_id = p_ws and r.user_id = p_user and r.claimed_at is null)
 $$;
 
-\set cook  '''0110aaaa-0000-4000-8000-000000000001'''
-\set ana   '''0110aaaa-0000-4000-8000-000000000002'''
-\set sin   '''0110aaaa-0000-4000-8000-000000000003'''
-\set sin2  '''0110aaaa-0000-4000-8000-000000000004'''
-\set sin3  '''0110aaaa-0000-4000-8000-000000000005'''
-\set otra  '''0110aaaa-0000-4000-8000-000000000006'''
-\set vieja '''0110aaaa-0000-4000-8000-000000000007'''
-\set usada '''0110aaaa-0000-4000-8000-000000000008'''
-\set sello '''0110aaaa-0000-4000-8000-000000000009'''
-\set tel   '''0110aaaa-0000-4000-8000-000000000011'''
-\set tarde '''0110aaaa-0000-4000-8000-000000000012'''
-\set guard '''0110aaaa-0000-4000-8000-000000000010'''
+\set cook  '''0111aaaa-0000-4000-8000-000000000001'''
+\set ana   '''0111aaaa-0000-4000-8000-000000000002'''
+\set sin   '''0111aaaa-0000-4000-8000-000000000003'''
+\set sin2  '''0111aaaa-0000-4000-8000-000000000004'''
+\set sin3  '''0111aaaa-0000-4000-8000-000000000005'''
+\set otra  '''0111aaaa-0000-4000-8000-000000000006'''
+\set vieja '''0111aaaa-0000-4000-8000-000000000007'''
+\set usada '''0111aaaa-0000-4000-8000-000000000008'''
+\set sello '''0111aaaa-0000-4000-8000-000000000009'''
+\set tel   '''0111aaaa-0000-4000-8000-000000000011'''
+\set tarde '''0111aaaa-0000-4000-8000-000000000012'''
+\set guard '''0111aaaa-0000-4000-8000-000000000010'''
 
 update servicio.feature_switch set is_on = true where name = 'tarjeta';
-select public._login(:cook, false, 'cook@0110.invalid'), public._login(:ana, false, 'ana@0110.invalid'),
-       public._login(:otra, false, 'otra@0110.invalid'), public._login(:sin, true), public._login(:sin2, true),
+select public._login(:cook, false, 'cook@0111.invalid'), public._login(:ana, false, 'ana@0111.invalid'),
+       public._login(:otra, false, 'otra@0111.invalid'), public._login(:sin, true), public._login(:sin2, true),
        public._login(:sin3, true) \g /dev/null
 
 -- Nine kitchens of the cook's, each with a card of 4 stamps, no days, one a day.
@@ -223,7 +223,7 @@ select public.chk('a stamp on its way to the joined account lands on her saved o
 
 select public._as(:sin2, 'select public.make_join_token()') ->> 'token' as tok2 \gset
 select public._as(:sin3, 'select public.make_join_token()') ->> 'token' as tok3 \gset
-update auth.users set is_anonymous = false, email = 'sin2@0110.invalid' where id = :sin2;
+update auth.users set is_anonymous = false, email = 'sin2@0111.invalid' where id = :sin2;
 update servicio.join_token set expires_at = now() where user_id = :sin3;
 select public.chk('⚠️ it lasts ninety days, as long as the account it opens can go unused',
   (select bool_and(expires_at - made_at = interval '90 days') from servicio.join_token where user_id = :sin2));
@@ -250,12 +250,12 @@ select public.chk('saved, it may now open a business',
 
 -- ---- 6. ninety days unused -----------------------------------------------------------------
 select public._login(:tel, true, null, now() - interval '91 days'), public._login(:vieja, true, null, now() - interval '91 days'), public._login(:usada, true, null, now() - interval '91 days'),
-       public._login(:sello, true, null, now() - interval '91 days'), public._login(:guard, false, 'guard@0110.invalid', now() - interval '400 days') \g /dev/null
+       public._login(:sello, true, null, now() - interval '91 days'), public._login(:guard, false, 'guard@0111.invalid', now() - interval '400 days') \g /dev/null
 insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at)
 values (gen_random_uuid(), :vieja, now() - interval '91 days', now() - interval '91 days', null),
        (gen_random_uuid(), :usada, now() - interval '91 days', now() - interval '2 days', (now() - interval '2 days') at time zone 'UTC');
 insert into servicio.push_token (user_id, app, token, platform, allowed, seen_at)
-values (:tel, 'itacate', 'ExponentPushToken[t0110]', 'ios', true, now() - interval '3 days');
+values (:tel, 'itacate', 'ExponentPushToken[t0111]', 'ios', true, now() - interval '3 days');
 select public._stamps(public._w('nueva'), :sello, :cook, 1, 5) \g /dev/null
 select servicio.forget_accounts_with_no_data() as n \gset
 select public.chk('⚠️ only the unused one goes: not one used two days ago, not one whose phone was seen, not one stamped, never a saved account',
