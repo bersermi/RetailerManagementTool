@@ -7,14 +7,14 @@ import { ES } from '@/strings';
 
 /** What she was doing when she saved: on *Tú*, reserving, or looking at a prize. */
 export type Tras = 'tu' | 'apartar' | 'premio';
-export type Modo = 'correo' | 'entrar' | 'listo';
+export type Modo = 'correo' | 'entrar' | 'listo' | 'sinjuntar';
 
 /** The route's two words, read — anything else is *Tú*'s, and the form. */
 export function trasDe(raw: string): Tras {
   return raw === 'apartar' || raw === 'premio' ? raw : 'tu';
 }
 export function modoDe(raw: string): Modo {
-  return raw === 'entrar' || raw === 'listo' ? raw : 'correo';
+  return raw === 'entrar' || raw === 'listo' || raw === 'sinjuntar' ? raw : 'correo';
 }
 
 /** What a join did, a sentence each, in the order she would ask: her stamps, what they won, what she can claim, her kitchens. */

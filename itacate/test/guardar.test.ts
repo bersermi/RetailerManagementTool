@@ -165,7 +165,7 @@ describe('back at the dish she was reserving', () => {
 
   it('the route’s words, anything else read as *Tú*’s form', () => {
     expect([trasDe('apartar'), trasDe('premio'), trasDe('x'), trasDe('')]).toEqual(['apartar', 'premio', 'tu', 'tu']);
-    expect([modoDe('entrar'), modoDe('listo'), modoDe('x')]).toEqual(['entrar', 'listo', 'correo']);
+    expect([modoDe('entrar'), modoDe('listo'), modoDe('sinjuntar'), modoDe('x')]).toEqual(['entrar', 'listo', 'sinjuntar', 'correo']);
   });
 });
 
@@ -187,7 +187,7 @@ describe('the wiring', () => {
     const lugares = pasos.map((paso) => entrar.indexOf(paso));
     expect(lugares.every((at) => at > 0)).toBe(true);
     expect([...lugares].sort((a, b) => a - b)).toEqual(lugares);
-    expect(entrar).toMatch(/catch \(thrown\) \{\s*return \{ kind: 'problema', mensaje: apiErrorMessage\(thrown\) \};/);
+    expect(entrar).toMatch(/catch \(thrown\) \{\s*(?:if \([^\n]*await releer\(\)\)\) return \{ kind: 'guardada' \};\s*)return \{ kind: 'problema', mensaje: apiErrorMessage\(thrown\) \};/);
     // The screen that signs her in with something on this phone goes through it, every way.
     const pantalla = code('app/(vecino)/guardar.tsx');
     expect(pantalla.match(/void entrar\(|\? entrar\(/g)).toHaveLength(4);
@@ -228,5 +228,32 @@ describe('one ask per token at a time', () => {
   it('one that failed is asked again', async () => {
     await expect(unaVez(TOKEN, () => Promise.reject(new Error('sin señal')))).rejects.toThrow('sin señal');
     await expect(unaVez(TOKEN, () => Promise.resolve('juntada'))).resolves.toBe('juntada');
+  });
+});
+
+describe('⚠️ back late, or on a phone that would not keep it', () => {
+  it('the token lasts as long as the login it opens can go unused', () => {
+    expect(SQL).toMatch(/expires_at timestamptz not null default now\(\) \+ interval '90 days'/);
+    expect(SQL).toMatch(/v_line timestamptz := p_now - interval '90 days'/);
+  });
+
+  it('a phone that could not write it says so, and she is not taken out of her login', () => {
+    const lleno: DeviceStore = { getItem: () => null, setItem: () => { throw new Error('disk full'); }, removeItem: () => {} };
+    expect(guardarPendiente(lleno, { token: TOKEN, de: UNO, a: null })).toBe(false);
+    expect(guardarPendiente(memoria(), { token: TOKEN, de: UNO, a: null })).toBe(true);
+    const hooks = code('api/hooks.ts');
+    expect(hooks).toMatch(/if \(!guardarPendiente\([^)]*\)\) return \{ kind: 'problema'[^\n]*\n\s*const mensaje = await entrar\(\);/);
+  });
+
+  it('only her own login still in forgets the token; one that could not be read keeps it', () => {
+    const hooks = code('api/hooks.ts');
+    expect(hooks).toMatch(/if \(usuario === de\) \{\s*olvidarPendiente\(store\);/);
+    expect(hooks).toMatch(/if \(usuario === null\) return mensaje === null \? \{ kind: 'porJuntar' \}/);
+  });
+
+  it('a no is said: on the screen that asked, or on its own when the app asked', () => {
+    expect(code('api/hooks.ts')).toMatch(/if \(union\.result === 'no_valido'\) return \{ kind: 'sinJuntar' \};/);
+    expect(code('lib/JuntarPendiente.tsx')).toMatch(/params: \{ modo: 'sinjuntar' \}/);
+    expect(ES.guardar.sinJuntar.detalle).toBe('No pudimos juntar los sellos que tenías en este teléfono.');
   });
 });

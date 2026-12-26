@@ -89,6 +89,7 @@ import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
 import { releaseStep } from '@/auth/apple';
 import { loginGuardado, useAuth } from '@/auth/AuthProvider';
 import { sinDatos } from '@/auth/sinCuenta';
+import { ES } from '@/strings';
 import { guardarPendiente, olvidarPendiente, pasarFestejos, porJuntar, unaVez, type Pendiente } from '@/lib/union';
 
 /**
@@ -735,7 +736,11 @@ export type Entrado =
   | { readonly kind: 'problema'; readonly mensaje: string }
   /** She is in; the join has had no answer yet, and is asked again (`useJuntarPendiente`). */
   | { readonly kind: 'porJuntar' }
-  | { readonly kind: 'dentro'; readonly union: Union | null };
+  | { readonly kind: 'dentro'; readonly union: Union | null }
+  /** She is in, and the database will not join what this phone had: said, never passed over. */
+  | { readonly kind: 'sinJuntar' }
+  /** Nothing to go into: the login she has was saved already, and this phone had not heard. */
+  | { readonly kind: 'guardada' };
 
 /** The join, asked and answered: what the phone kept for it goes, and what it moved is read again. */
 function useJuntar() {
@@ -764,7 +769,7 @@ function useJuntar() {
  * (`@/auth/AuthProvider`), so who the phone holds afterwards says whether she is in.
  */
 export function useEntrarConLoMio() {
-  const { session } = useAuth();
+  const { session, releer } = useAuth();
   const juntar = useJuntar();
   const de = sinDatos(session?.user) ? (session?.user.id ?? null) : null;
   return useCallback(
@@ -775,38 +780,54 @@ export function useEntrarConLoMio() {
       try {
         token = await makeJoinToken();
       } catch (thrown) {
+        // `22023`: the login is saved — Google was linked and its answer lost. Read again, it says so everywhere.
+        if ((thrown as { code?: unknown } | null)?.code === YA_GUARDADA && (await releer())) return { kind: 'guardada' };
         return { kind: 'problema', mensaje: apiErrorMessage(thrown) };
       }
-      guardarPendiente(store, { token, de, a: null });
+      if (!guardarPendiente(store, { token, de, a: null })) return { kind: 'problema', mensaje: ES.guardar.sinLugar };
       const mensaje = await entrar();
       const usuario = loginGuardado();
-      if (usuario === null || usuario === de) {
+      if (usuario === de) {
         olvidarPendiente(store);
         return mensaje === null ? { kind: 'cancelada' } : { kind: 'problema', mensaje };
       }
+      // ⚠️ NOBODY READ IS NOT NOBODY IN: a store that would not answer keeps the token, asked with the next open.
+      if (usuario === null) return mensaje === null ? { kind: 'porJuntar' } : { kind: 'problema', mensaje };
       const pendiente: Pendiente = { token, de, a: usuario };
       guardarPendiente(store, pendiente);
       try {
         const union = await juntar(pendiente, usuario);
+        if (union.result === 'no_valido') return { kind: 'sinJuntar' };
         return { kind: 'dentro', union: juntoAlgo(union) ? union : null };
       } catch {
         return { kind: 'porJuntar' };
       }
     },
-    [de, juntar],
+    [de, juntar, releer],
   );
 }
 
+/** What `make_join_token` says to a login that is saved. */
+const YA_GUARDADA = '22023';
+
 /** A join whose answer never came, asked again when `cuando` changes: she signs in, the signal is back, the app opens. */
-export function useJuntarPendiente(cuando: unknown, puede: boolean): void {
+export function useJuntarPendiente(cuando: unknown, puede: boolean, noSePudo: () => void): void {
   const { session, ready } = useAuth();
   const juntar = useJuntar();
   const usuario = session?.user.id ?? null;
   const vacia = sinDatos(session?.user);
+  const dilo = useRef(noSePudo);
+  useEffect(() => {
+    dilo.current = noSePudo;
+  }, [noSePudo]);
   useEffect(() => {
     if (!ready || !puede) return;
     const pendiente = porJuntar(deviceStore(), usuario, vacia);
     if (pendiente === null || usuario === null) return;
-    juntar(pendiente, usuario).catch(() => {});
+    juntar(pendiente, usuario)
+      .then((union) => {
+        if (union.result === 'no_valido') dilo.current();
+      })
+      .catch(() => {});
   }, [ready, puede, usuario, vacia, cuando, juntar]);
 }

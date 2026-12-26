@@ -86,6 +86,11 @@ interface Auth {
     acceptedAviso: boolean,
   ) => Promise<Guardado>;
   /**
+   * Her login read again from the server, for one that was saved while this phone's answer was lost: its token says
+   * *no data* for up to an hour. Whether it was read.
+   */
+  readonly releer: () => Promise<boolean>;
+  /**
    * Apple, asked once more, for a deletion (`10.5-iii-b`). `null` when there is
    * nothing to ask: no Apple link on this login, or no sheet on this phone.
    */
@@ -107,6 +112,7 @@ const AuthContext = createContext<Auth>({
   guardarConGoogle: async () => ({ kind: 'cancelada' }),
   guardarConApple: async () => ({ kind: 'cancelada' }),
   guardarConCorreo: async () => ({ kind: 'cancelada' }),
+  releer: async () => false,
   askAppleAgain: async () => null,
   signOut: async () => {},
 });
@@ -367,6 +373,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const releer = useCallback(async (): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      return error === null && data.session !== null;
+    } catch {
+      return false;
+    }
+  }, []);
+
   // ⚠️ THE SAME SHEET, ASKED AGAIN, AND ONLY A DELETION ASKS (Wera's `5R-k`).
   // Apple hands back a fresh authorization code, issued to THIS app's bundle id,
   // which `apple-revoke` trades and revokes before the account goes. No nonce
@@ -438,6 +453,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       guardarConGoogle,
       guardarConApple,
       guardarConCorreo,
+      releer,
       askAppleAgain,
       signOut,
     }),
@@ -453,6 +469,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       guardarConGoogle,
       guardarConApple,
       guardarConCorreo,
+      releer,
       askAppleAgain,
       signOut,
     ],
