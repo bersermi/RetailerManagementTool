@@ -18,7 +18,8 @@ import { ESQUINA } from '@/theme/density';
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'] as const;
 
-export function Casillas({ codigo, mal }: { codigo: string; mal: boolean }) {
+/** `enTurno`: the box the next digit goes to is outlined — no keypad under it says so. */
+export function Casillas({ codigo, mal, enTurno = false }: { codigo: string; mal: boolean; enTurno?: boolean }) {
   return (
     <View accessible accessibilityLabel={codigo.split('').join(' ')} style={{ flexDirection: 'row', justifyContent: 'center', gap: SIZE.space }}>
       {Array.from({ length: DIGITOS }, (_, i) => {
@@ -33,7 +34,7 @@ export function Casillas({ codigo, mal }: { codigo: string; mal: boolean }) {
               borderWidth: 2,
               alignItems: 'center',
               justifyContent: 'center',
-              borderColor: mal ? PALETTE.error : digito !== '' ? PALETTE.accion : PALETTE.linea,
+              borderColor: mal ? PALETTE.error : digito !== '' || (enTurno && i === codigo.length) ? PALETTE.accion : PALETTE.linea,
               backgroundColor: PALETTE.superficie,
             }}
           >

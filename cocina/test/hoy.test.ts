@@ -426,7 +426,7 @@ describe('Hoy — a hub: a number and a door in each zone, nothing edited in pla
     expect(hoy).toMatch(/const seguidores = useSeguidores\(kitchen\.id\);/);
     expect(hoy).toMatch(/apartados\.data === undefined \|\| ordenes === null\s*\?\s*null/);
     // *Lo que sigue* is drawn only while something is still to hand over; *Entregar* opens the code.
-    expect(hoy).toMatch(/\{sigue !== null && \(/);
+    expect(hoy).toMatch(/\{sigue !== null && !ancha && \(/);
     expect(hoy).toMatch(/onEntregar=\{\(\) => router\.push\('\/entregar'\)\}/);
     expect(hoy).toMatch(/onPress=\{\(\) => void repetir\(listing\)\}/);
   });

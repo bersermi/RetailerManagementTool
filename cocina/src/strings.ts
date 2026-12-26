@@ -976,6 +976,8 @@ export const ES = {
     volver: 'Volver',
     escribe: 'Escribe el código del vecino',
     teLoDice: 'Te lo dice o te enseña su teléfono.',
+    /** The box always ready beside *Hoy* and *Apartados* on a computer (the page the owner approved on 2026-12-25). */
+    caja: { titulo: 'Entregar', escribe: 'Escribe el código del vecino, o escanéalo.' },
     noEsta: 'Ese código no está en tus apartados de hoy. Pídeselo otra vez.',
     borrar: 'Borrar',
     codigo: (codigo: string) => `Código ${codigo}`,

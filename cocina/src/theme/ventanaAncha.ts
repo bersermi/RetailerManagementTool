@@ -27,18 +27,25 @@ export function aireBajoLaHoja(alto: number): number {
   return Math.round(alto / 5);
 }
 
-const COLUMNA = { pestana: 900, lectura: 680, mostrador: 1240 } as const;
-const PESTANAS: readonly string[] = ['/', '/apartados', '/mi-cocina'];
-/** The rooms drawn in columns in a wide window. */
-const MOSTRADOR: readonly string[] = ['/platillos', '/traer-menu'];
+const COLUMNA = { mostrador: 1240, pestana: 900, lectura: 680 } as const;
+/** The two that hold the code's box beside them (`@/ui/CajaDeEntrega`), and the dishes in columns. */
+const MOSTRADOR: readonly string[] = ['/', '/apartados', '/platillos', '/traer-menu'];
 
-/** The widest a screen is drawn: her three tabs a little more than what is read or filled in. */
-export function columnaDe(ruta: string): number {
-  if (MOSTRADOR.includes(ruta)) return COLUMNA.mostrador;
-  return PESTANAS.includes(ruta) ? COLUMNA.pestana : COLUMNA.lectura;
+/** The code's box beside *Hoy* and *Apartados*, and the list of orders at the left of *Apartados*. */
+export const CAJA_ANCHO = 330;
+export const LISTA_ANCHO = 304;
+/** From here the list, the order and the box stand side by side; narrower, the box is over the order. */
+const TRES_DESDE = MENU_ANCHO + LISTA_ANCHO + CAJA_ANCHO + 400;
+
+export function cabenTres(ventana: number): boolean {
+  return ventana >= TRES_DESDE;
 }
 
-export const CAJA_ANCHO = 330;
+/** The widest a screen is drawn: her tabs more than what is read or filled in. */
+export function columnaDe(ruta: string): number {
+  if (MOSTRADOR.includes(ruta)) return COLUMNA.mostrador;
+  return ruta === '/mi-cocina' ? COLUMNA.pestana : COLUMNA.lectura;
+}
 
 /** How many columns of at least `minimo` fit in `ancho`, never fewer than one. */
 export function columnasDe(ancho: number, minimo: number, hueco: number, maximo: number): number {

@@ -155,7 +155,7 @@ describe('`@/ui/Movimientos` — one file in both siblings, its numbers the them
 
 describe('where Wera Cocina plays them (`11.8-ii`)', () => {
   it('the handover is one gesture: her tap queues it, then the stub she tapped tears and *Entregado* lands 40 ms later', () => {
-    const entregar = code('app/(cocina)/entregar.tsx');
+    const entregar = code('ui/CajaDeEntrega.tsx');
     // Queued first (C10.3), then drawn: the order handed over here, her thumb's panel, and its stub tearing.
     expect(entregar).toMatch(/entregar\(o\.id\);\s*setEntregadaAqui\(o\.id\);\s*setPanelPara\(o\.id\);\s*setArrancando\(o\.id\);/);
     expect(entregar).toMatch(/arranca=\{arrancando === orden\.id\}\s*onArrancado=\{\(\) => setArrancando\(null\)\}/);
