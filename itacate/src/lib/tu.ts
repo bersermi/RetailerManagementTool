@@ -17,6 +17,7 @@ import { ES } from '@/strings';
 /** As much of a signed-in user as *Tú* reads: `@/auth/quien`'s, and the providers. */
 export interface Usuario extends Quien {
   readonly app_metadata?: { readonly provider?: unknown; readonly providers?: unknown } | null;
+  readonly identities?: readonly { readonly provider?: string | null }[] | null;
 }
 
 /** A way she signs in. Supabase calls an address and a password `email`. */
@@ -27,7 +28,9 @@ const ORDEN: readonly Forma[] = ['google', 'apple', 'correo'];
 /** Every way this login signs in, Google first, then Apple, then her address. */
 export function formasDe(user: Usuario | null | undefined): Forma[] {
   const meta = user?.app_metadata;
-  const dichas = Array.isArray(meta?.providers) ? meta.providers : [meta?.provider];
+  const dichas: unknown[] = Array.isArray(meta?.providers) ? [...meta.providers] : [meta?.provider];
+  // `10.9p-ii-b`: an address written on a login with no data is on its identities alone until she signs in with it.
+  for (const identidad of user?.identities ?? []) dichas.push(identidad.provider);
   const formas = new Set<Forma>();
   for (const dicha of dichas) {
     if (dicha === 'google') formas.add('google');

@@ -161,7 +161,12 @@ describe('the aviso the two places an account is made open', () => {
   it('is opened by the sign-in screen, from the box and from the line under the providers', () => {
     const screen = read('app/(auth)/entrar.tsx');
     expect(screen).toMatch(/openBrowserAsync\(AVISO_URL\)/);
-    expect((screen.match(/onPress=\{openAviso\}/g) ?? []).length).toBe(2);
+    expect((screen.match(/onPress=\{openAviso\}/g) ?? []).length).toBe(1);
+    // The line under the providers is drawn with them since `10.9p-ii-b`, here and wherever she saves her account.
+    expect(screen).toMatch(/<Proveedores\b/);
+    const proveedores = read('ui/Proveedores.tsx');
+    expect(proveedores).toMatch(/openBrowserAsync\(AVISO_URL\)/);
+    expect(proveedores).toMatch(/onPress=\{openAviso\}/);
   });
 });
 

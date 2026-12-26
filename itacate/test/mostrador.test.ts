@@ -167,7 +167,8 @@ describe('where the neighbours’ app draws them — what `11.7-ii` left to `11.
 
   it('*¡Ganaste …!* is set in her hand — Mansalva — and its words are the app’s', () => {
     // ⚠️ `11.10-ii`: white, on the sheet of her colour (`test/dibujos.test.ts`).
-    expect(code('app/(vecino)/gano/[cocina].tsx')).toMatch(/<Text accessibilityRole="header" style=\{\{ \.\.\.letraPremio\(\), color: PALETTE\.superficie, textAlign: 'center' \}\}>\s*\{ES\.gano\.titulo\(/);
+    expect(code('app/(vecino)/gano/[cocina].tsx')).toMatch(/<Text accessibilityRole="header" style=\{\{ \.\.\.letraPremio\(\), color: PALETTE\.superficie, textAlign: 'center' \}\}>\s*\{ganaste\}/);
+    expect(code('app/(vecino)/gano/[cocina].tsx')).toMatch(/const ganaste = ES\.gano\.titulo\(/);
     expect(ES.gano.titulo('una comida corrida')).toBe('¡Ganaste una comida corrida!');
   });
 });

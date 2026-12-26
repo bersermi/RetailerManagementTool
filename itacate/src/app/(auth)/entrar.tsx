@@ -1,12 +1,7 @@
-import {
-  AppleAuthenticationButton,
-  AppleAuthenticationButtonStyle,
-  AppleAuthenticationButtonType,
-} from 'expo-apple-authentication';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState } from 'react';
-import { Image, Keyboard, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -22,6 +17,7 @@ import { Campo } from '@/ui/Campo';
 import { Casilla } from '@/ui/Casilla';
 import { Formulario } from '@/ui/Formulario';
 import { Llega } from '@/ui/Llega';
+import { Proveedores } from '@/ui/Proveedores';
 
 // ============================================================================
 // THE WAY IN. Plan task `10.5-iii-a`.
@@ -52,8 +48,7 @@ import { Llega } from '@/ui/Llega';
 // apps (the family-shell page's *Tu cuenta*).
 // ⚠️ `10.5-v-b`: ITS TITLE IN NUNITO (`@/ui/Banda`) AND ONE ENTRANCE (`@/ui/Llega`) —
 // the line, then everything under it, 40 ms later; swapping the halves moves nothing.
-// ⚠️ APPLE'S BUTTON IS APPLE'S: its words in the phone's language, its colours,
-// and on an iPhone only. It has no `disabled`, so `busy` stops touches around it.
+// ⚠️ GOOGLE'S AND APPLE'S BUTTONS ARE `@/ui/Proveedores`' since `10.9p-ii-b`.
 // ⚠️ *¿OLVIDASTE TU CONTRASEÑA?* IS WERA'S `5R-h`: it opens WhatsApp to the
 // owner, who sets a new password by hand — not a reset. Under *Entrar* only (a
 // person creating an account has nothing to forget), and absent on a build
@@ -64,7 +59,7 @@ import { Llega } from '@/ui/Llega';
 // ============================================================================
 export default function Entrar() {
   const insets = useSafeAreaInsets();
-  const { signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple } = useAuth();
+  const { signIn, signUp, signInWithGoogle, signInWithApple } = useAuth();
   const { cuenta } = useLocalSearchParams<{ cuenta?: string }>();
 
   const [email, setEmail] = useState('');
@@ -136,49 +131,11 @@ export default function Entrar() {
           <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.hola.misma}</Text>
         </Llega>
         <Llega i={1} style={{ gap: SIZE.space }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ES.auth.google}
-            disabled={busy}
-            onPress={() => void attempt(() => signInWithGoogle())}
-            style={{
-              minHeight: SIZE.tapTarget,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: SIZE.rowGap,
-              borderRadius: ESQUINA.boton,
-              borderWidth: 1,
-              borderColor: PALETTE.linea,
-              backgroundColor: PALETTE.superficie,
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            {/* `11.10-i`: Google's own G, in its colours, on the white — its rules (`brand/marcas/README.md`). */}
-            <Image source={require('@/marca/google/g.png')} style={{ width: SIZE.tapTarget / 2, height: SIZE.tapTarget / 2 }} accessibilityIgnoresInvertColors />
-            <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.auth.google}</Text>
-          </Pressable>
-
-          {appleAvailable && (
-            <View pointerEvents={busy ? 'none' : 'auto'} style={{ opacity: busy ? 0.6 : 1 }}>
-              <AppleAuthenticationButton
-                buttonType={AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={ESQUINA.boton}
-                onPress={() => void attempt(() => signInWithApple())}
-                style={{ width: '100%', height: SIZE.tapTarget }}
-              />
-            </View>
-          )}
-
-          <Pressable accessibilityRole="link" disabled={busy} onPress={openAviso} style={{ alignItems: 'center' }}>
-            <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
-              {ES.auth.avisoGoogleLead}
-              <Text style={{ textDecorationLine: 'underline', fontWeight: '600', color: PALETTE.tinta }}>
-                {ES.auth.aviso}
-              </Text>
-            </Text>
-          </Pressable>
+          <Proveedores
+            busy={busy}
+            onGoogle={() => void attempt(() => signInWithGoogle())}
+            onApple={() => void attempt(() => signInWithApple())}
+          />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space, marginTop: SIZE.rowGap }}>
             <View style={{ flex: 1, borderTopWidth: 1, borderTopColor: PALETTE.linea }} />

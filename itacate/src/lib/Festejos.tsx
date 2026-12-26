@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useTarjetas } from '@/api/hooks';
@@ -29,6 +29,9 @@ import { festejoDe } from '@/lib/tarjeta';
  */
 export const ESPERA_MS = 900;
 
+/** `10.9p-ii-b`: while she saves her account, or is on a dish she may be reserving, it waits for her to finish. */
+export const NO_AHORA = /^\/(guardar|platillo)(\/|$)/;
+
 /** The rewards this app run has celebrated — the guard when the phone's store cannot keep them. */
 const empujados = new Set<string>();
 
@@ -37,8 +40,9 @@ export function Festejos() {
   const userId = session?.user.id ?? null;
   const tarjetas = useTarjetas();
   const data = tarjetas.data;
+  const ocupada = NO_AHORA.test(usePathname());
   useEffect(() => {
-    if (userId === null || data === undefined) return;
+    if (userId === null || data === undefined || ocupada) return;
     const guardados = festejados(deviceStore(), userId);
     const vistos = guardados === null && empujados.size === 0 ? null : new Set([...(guardados ?? []), ...empujados]);
     const festejo = festejoDe(data, vistos);
@@ -49,6 +53,6 @@ export function Festejos() {
       router.push({ pathname: '/gano/[cocina]', params: { cocina: festejo.cocina.id, premio: festejo.premio.id, vistos: festejo.ids.join(',') } });
     }, ESPERA_MS);
     return () => clearTimeout(reloj);
-  }, [userId, data]);
+  }, [userId, data, ocupada]);
   return null;
 }

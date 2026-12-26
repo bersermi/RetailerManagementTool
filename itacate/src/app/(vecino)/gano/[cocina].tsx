@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCocinas, useTarjetas } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
+import { sinDatos } from '@/auth/sinCuenta';
 import { marcarFestejados } from '@/lib/festejado';
 import { deviceStore } from '@/lib/store';
 import { parametro } from '@/lib/paginas';
@@ -16,6 +17,7 @@ import { PREMIO } from '@/theme/dibujos';
 import { letraPremio } from '@/theme/frase';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { HojaGuardar } from '@/ui/HojaGuardar';
 import { Llega } from '@/ui/Llega';
 
 // ============================================================================
@@ -39,6 +41,9 @@ import { Llega } from '@/ui/Llega';
 /** The gift's side, in points (`brand/dibujos/dibujos.json`'s `premio`: drawn at 160, shown at 150 as `11.4` drew it). */
 const LADO_PREMIO = 150;
 
+/** `10.9p-ii-b`: how long her prize has the screen to itself before the sheet asks her to save it. */
+const ANTES_DE_GUARDAR_MS = 1_500;
+
 export default function Gano() {
   const params = useLocalSearchParams<{ cocina: string; premio?: string; vistos?: string }>();
   const cocinaId = parametro(params.cocina);
@@ -50,6 +55,14 @@ export default function Gano() {
   useEffect(() => {
     if (userId !== null && vistos !== '') marcarFestejados(deviceStore(), userId, vistos.split(','));
   }, [userId, vistos]);
+  // With nothing saved, the prize lives on this phone alone — said once, here, and *Ahora no* leaves her with it.
+  const sinGuardar = sinDatos(session?.user);
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    if (!sinGuardar) return;
+    const reloj = setTimeout(() => setGuardando(true), ANTES_DE_GUARDAR_MS);
+    return () => clearTimeout(reloj);
+  }, [sinGuardar]);
   const insets = useSafeAreaInsets();
   const tarjetas = useTarjetas();
   const cocinas = useCocinas();
@@ -58,6 +71,7 @@ export default function Gano() {
   const premio = card?.rewards.find((r) => r.id === premioId) ?? card?.rewards[0] ?? null;
   const nombre = card?.name ?? puerta?.name ?? '';
   const hue = card === undefined ? PALETTE.accion : HUES[colorDeTarjeta(card, puerta)];
+  const ganaste = ES.gano.titulo(enFrase(premio?.reward ?? card?.reward ?? ''));
   const despues = () => (router.canGoBack() ? router.back() : router.replace('/mis-cocinas'));
 
   return (
@@ -73,7 +87,7 @@ export default function Gano() {
               style={{ width: LADO_PREMIO, height: LADO_PREMIO, tintColor: PALETTE.superficie }}
             />
             <Text accessibilityRole="header" style={{ ...letraPremio(), color: PALETTE.superficie, textAlign: 'center' }}>
-              {ES.gano.titulo(enFrase(premio?.reward ?? card?.reward ?? ''))}
+              {ganaste}
             </Text>
             <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.superficie, textAlign: 'center' }}>{ES.gano.detalle(nombre)}</Text>
           </View>
@@ -87,6 +101,14 @@ export default function Gano() {
         />
         <BotonLleno variante="discreto" label={ES.gano.despues} onPress={despues} />
       </Llega>
+      <HojaGuardar
+        visible={guardando}
+        titulo={ganaste}
+        detalle={ES.guardar.premio(nombre)}
+        tras="premio"
+        onCerrar={() => setGuardando(false)}
+        onGuardada={() => setGuardando(false)}
+      />
     </View>
   );
 }

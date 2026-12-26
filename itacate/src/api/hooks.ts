@@ -43,7 +43,9 @@ import {
   cancelMyReservation,
   deleteMyAccount,
   giveMyYes,
+  joinMyAccount,
   kitchenGiros,
+  makeJoinToken,
   myFollows,
   myReservationRows,
   myStanding,
@@ -71,7 +73,8 @@ import {
   type Aviso,
   type Consentimiento,
 } from '@/api/push';
-import { apiErrorKey } from '@/api/errors';
+import { juntoAlgo, type Union } from '@/api/cuenta';
+import { apiErrorKey, apiErrorMessage } from '@/api/errors';
 import { TARJETAS_KEY, tarjetasKey, type MyCardRow, type ScanRow } from '@/api/tarjeta';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { deviceStore } from '@/lib/store';
@@ -85,6 +88,8 @@ import { NO_ES_COCINA, SIGUIENDO_KEY, siguiendoKey, type Cambio, type Siguiendo,
 import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
 import { releaseStep } from '@/auth/apple';
 import { loginGuardado, useAuth } from '@/auth/AuthProvider';
+import { sinDatos } from '@/auth/sinCuenta';
+import { guardarPendiente, olvidarPendiente, pasarFestejos, porJuntar, unaVez, type Pendiente } from '@/lib/union';
 
 /**
  * ⚠️ `10.5-iv-a-i`: EVERY KITCHEN A NEIGHBOUR MAY SEE, through the one door (`0078`).
@@ -718,4 +723,90 @@ export function useResponderOfertas() {
   }
 
   return { responder, busy: mutation.isPending };
+}
+
+// ----------------------------------------------------------------------------
+// `10.9p-ii-b` — *Ya tengo cuenta*, from a phone with something on it and nothing saved
+// ----------------------------------------------------------------------------
+
+/** What signing into her account did, and what was joined into it (`union` null: there was nothing of this phone's). */
+export type Entrado =
+  | { readonly kind: 'cancelada' }
+  | { readonly kind: 'problema'; readonly mensaje: string }
+  /** She is in; the join has had no answer yet, and is asked again (`useJuntarPendiente`). */
+  | { readonly kind: 'porJuntar' }
+  | { readonly kind: 'dentro'; readonly union: Union | null };
+
+/** The join, asked and answered: what the phone kept for it goes, and what it moved is read again. */
+function useJuntar() {
+  const queries = useQueryClient();
+  return useCallback(
+    (pendiente: Pendiente, usuario: string): Promise<Union> =>
+      unaVez(pendiente.token, async () => {
+        const union = await joinMyAccount(pendiente.token);
+        const store = deviceStore();
+        pasarFestejos(store, pendiente.de, usuario);
+        olvidarPendiente(store);
+        await Promise.all([
+          queries.invalidateQueries({ queryKey: TARJETAS_KEY }),
+          queries.invalidateQueries({ queryKey: SIGUIENDO_KEY }),
+        ]);
+        return union;
+      }),
+    [queries],
+  );
+}
+
+/**
+ * ⚠️ HER SAVED ACCOUNT, WITH WHAT THIS PHONE HAS (`0110`). In this order and no other: the token is asked and KEPT
+ * ON THE PHONE, then she signs in, then it is spent. ⚠️ WITH NO TOKEN SHE IS NOT SIGNED IN: leaving the login with no
+ * data without one would lose its stamps for good. ⚠️ `entrar` ANSWERS `null` FOR A CLOSED BROWSER TOO
+ * (`@/auth/AuthProvider`), so who the phone holds afterwards says whether she is in.
+ */
+export function useEntrarConLoMio() {
+  const { session } = useAuth();
+  const juntar = useJuntar();
+  const de = sinDatos(session?.user) ? (session?.user.id ?? null) : null;
+  return useCallback(
+    async (entrar: () => Promise<string | null>): Promise<Entrado> => {
+      const store = deviceStore();
+      if (de === null) return { kind: 'cancelada' };
+      let token: string;
+      try {
+        token = await makeJoinToken();
+      } catch (thrown) {
+        return { kind: 'problema', mensaje: apiErrorMessage(thrown) };
+      }
+      guardarPendiente(store, { token, de, a: null });
+      const mensaje = await entrar();
+      const usuario = loginGuardado();
+      if (usuario === null || usuario === de) {
+        olvidarPendiente(store);
+        return mensaje === null ? { kind: 'cancelada' } : { kind: 'problema', mensaje };
+      }
+      const pendiente: Pendiente = { token, de, a: usuario };
+      guardarPendiente(store, pendiente);
+      try {
+        const union = await juntar(pendiente, usuario);
+        return { kind: 'dentro', union: juntoAlgo(union) ? union : null };
+      } catch {
+        return { kind: 'porJuntar' };
+      }
+    },
+    [de, juntar],
+  );
+}
+
+/** A join whose answer never came, asked again when `cuando` changes: she signs in, the signal is back, the app opens. */
+export function useJuntarPendiente(cuando: unknown, puede: boolean): void {
+  const { session, ready } = useAuth();
+  const juntar = useJuntar();
+  const usuario = session?.user.id ?? null;
+  const vacia = sinDatos(session?.user);
+  useEffect(() => {
+    if (!ready || !puede) return;
+    const pendiente = porJuntar(deviceStore(), usuario, vacia);
+    if (pendiente === null || usuario === null) return;
+    juntar(pendiente, usuario).catch(() => {});
+  }, [ready, puede, usuario, vacia, cuando, juntar]);
 }

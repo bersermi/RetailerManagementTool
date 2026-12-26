@@ -122,7 +122,7 @@ describe('`11.10-i` — Google’s G is Google’s own, in its colours, by its r
   });
 
   it('*Continuar con Google* draws the picture at half the button’s height, on white, never a glyph', () => {
-    const entrar = code(`${APP}/src/app/(auth)/entrar.tsx`);
+    const entrar = code(`${APP}/src/ui/Proveedores.tsx`);
     expect(entrar).not.toMatch(/name="google"/);
     expect(entrar).toMatch(
       /<Image source=\{require\('@\/marca\/google\/g\.png'\)\} style=\{\{ width: (scale|SIZE)\.tapTarget \/ 2, height: \1\.tapTarget \/ 2 \}\} accessibilityIgnoresInvertColors \/>/,

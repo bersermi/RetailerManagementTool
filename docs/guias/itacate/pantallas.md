@@ -27,8 +27,15 @@ follows it, as `cocina/CLAUDE.md`'s does:
   `TD033`). Every rule is `@/auth/sinCuenta`'s, pinned by `test/sinCuenta.test.ts`. **Where such a login may not start** — the hosted
   switch off, or its hourly limit reached — *Empezar* opens *Crear cuenta*, so this app may reach phones before the switch is on.
   ⚠️ **No *Cerrar sesión* on it**: nobody can sign into it again. The switch, saving it and the limit are three hosted settings the owner
-  sets with `docs/runbooks/set-no-account-sign-in.sh`, after `0110` and **only once saving (`10.9p-ii-b`) is on phones**: until then
-  *Guarda tu cuenta* on *Tú* is a row that opens nothing.
+  sets with `docs/runbooks/set-no-account-sign-in.sh`, after `0110` and **only once saving (`10.9p-ii-b`) is on phones**.
+- ⚠️ **Saving it** (`10.9p-ii-b`, card wera-mx/pendientes#14). One set of ways in, `@/ui/OpcionesDeGuardar`, in the sheet
+  `@/ui/HojaGuardar` from *Tú*'s row, over a prize just won (1.5 s after it) and as *Apartar*'s first step; what needs a keyboard is
+  the screen `(vecino)/guardar`, which goes back to where she was (`@/lib/guardar`). Google, Apple or an email with a password are
+  added to THE SAME login, so nothing moves. ⚠️ **Her name is written on the account by the app** (`nombrePorEscribir`): linked, it stays
+  on the identity, where no kitchen reads it. **An account she already had** (*Ya tengo cuenta*) is a join, the database's (`0110`):
+  the token is asked and kept on the phone (`@/lib/union`) BEFORE she signs in, spent once she is in, and asked again when the app
+  opens or the signal returns until it is answered. With no token she is not signed in: her stamps would be lost. One ask per token
+  at a time (`unaVez`). Pinned by `test/guardar.test.ts`.
 - **Following, and her reservation pinned** (`10.9d-ii`; G20–G23 and G39, as the family-shell page draws stage 3). Every rule is
   `@/lib/misCocinas`', pure, pinned by `test/misCocinas.test.ts`. **Her reservation is pinned** (`@/ui/ApartadoFijado`) in *Cerca*'s
   sheet head — so it shows at every height of the list — and heading *Mis cocinas*; a tap opens *Apartados* over the tabs. What is pinned

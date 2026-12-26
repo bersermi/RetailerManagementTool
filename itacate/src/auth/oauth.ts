@@ -27,7 +27,8 @@ export const OAUTH_REDIRECT_URI = `${DEEP_LINK_SCHEME}://auth/callback`;
 export type OAuthReturn =
   | { readonly kind: 'code'; readonly code: string }
   | { readonly kind: 'cancelled' }
-  | { readonly kind: 'failed'; readonly detail: string };
+  /** `codigo` is the server's own word for it (`identity_already_exists`), when it sent one. */
+  | { readonly kind: 'failed'; readonly detail: string; readonly codigo?: string };
 
 /** The shape `WebBrowser.openAuthSessionAsync` resolves to, as much as is read. */
 export interface BrowserResult {
@@ -56,7 +57,8 @@ export function parseOAuthReturn(url: string): OAuthReturn {
   const error = params.get('error') ?? params.get('error_code');
   if (error !== undefined) {
     if (error === 'access_denied') return { kind: 'cancelled' };
-    return { kind: 'failed', detail: params.get('error_description') ?? error };
+    const codigo = params.get('error_code');
+    return { kind: 'failed', detail: params.get('error_description') ?? error, ...(codigo === undefined ? {} : { codigo }) };
   }
   const code = params.get('code');
   if (code !== undefined && code !== '') return { kind: 'code', code };

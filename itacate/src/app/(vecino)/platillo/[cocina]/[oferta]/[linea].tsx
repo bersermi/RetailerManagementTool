@@ -1,14 +1,17 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
 import { useApartados, useCocinas, usePosicion } from '@/api/hooks';
 import type { Dish, Kitchen, Offer } from '@/api/cocinas';
+import { useAuth } from '@/auth/AuthProvider';
+import { sinDatos } from '@/auth/sinCuenta';
 import { formatMXN } from '@/format/mxn';
 import { esDeEstePlatillo, pieDe } from '@/lib/apartar';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
+import { alVolver } from '@/lib/guardar';
 import { lineaDe, parametro, platilloDe } from '@/lib/paginas';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
@@ -59,6 +62,35 @@ export default function PaginaDelPlatillo() {
   const [abierta, setAbierta] = useState<{ readonly cocina: Kitchen; readonly oferta: Offer; readonly platillo: Dish } | null>(null);
 
   const estado = platilloDe(cocinas.data, cocinaId, parametro(params.oferta), lineaDe(parametro(params.linea)), ahora);
+  const fallo =
+    (apartados.data === undefined && apartados.isError) || (posicion.data === undefined && posicion.isError);
+  const pie =
+    estado.kind === 'terminado'
+      ? null
+      : pieDe({ cocina: estado.cocina, oferta: estado.oferta, platillo: estado.platillo, apartados: apartados.data, posicion: posicion.data, fallo, ahora });
+
+  // `10.9p-ii-b`: back from saving her account on its own screen, the sheet she left opens again (`alVolver`).
+  const { session } = useAuth();
+  const sinGuardar = sinDatos(session?.user);
+  const [quiereApartar, setQuiereApartar] = useState(false);
+  const alFrente = useIsFocused();
+  const [salio, setSalio] = useState(false);
+  useEffect(() => {
+    if (!quiereApartar) return;
+    // She leaves first: until then this page is still the one in front.
+    if (!alFrente) {
+      setSalio(true);
+      return;
+    }
+    if (!salio) return;
+    // Another account reads the kitchens again: until they are in, this dish has not ended.
+    const que = alVolver(quiereApartar, sinGuardar, cocinas.isPending ? 'cargando' : (pie?.kind ?? null));
+    if (que === 'espera') return;
+    setQuiereApartar(false);
+    setSalio(false);
+    if (que === 'abre') setApartando(true);
+  }, [quiereApartar, salio, alFrente, sinGuardar, cocinas.isPending, pie?.kind]);
+
   const abrirCocina = (id: string) => router.push({ pathname: '/cocina/[id]', params: { id } });
   const verApartados = () => {
     setApartando(false);
@@ -78,10 +110,14 @@ export default function PaginaDelPlatillo() {
         ahora={ahora}
         onCerrar={() => setApartando(false)}
         onVerApartado={verApartados}
+        onGuardarAparte={() => {
+          setApartando(false);
+          setQuiereApartar(true);
+        }}
       />
     );
 
-  if (estado.kind === 'terminado') {
+  if (estado.kind === 'terminado' || pie === null) {
     let pagina;
     if (cocinas.data === undefined && cocinas.isPending) pagina = <PaginaVacia key="pagina" texto={ES.platillo.cargando} esperando />;
     else if (cocinas.data === undefined && cocinas.isError) pagina = <PaginaVacia key="pagina" texto={apiErrorMessage(cocinas.error)} />;
@@ -112,9 +148,6 @@ export default function PaginaDelPlatillo() {
   }
 
   const { cocina, oferta, platillo } = estado;
-  const fallo =
-    (apartados.data === undefined && apartados.isError) || (posicion.data === undefined && posicion.isError);
-  const pie = pieDe({ cocina, oferta, platillo, apartados: apartados.data, posicion: posicion.data, fallo, ahora });
   return (
     <>
       <PaginaDePlatillo
