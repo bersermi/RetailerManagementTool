@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { SIN_DISTANCIAS, usePonerDistancias } from '@/lib/DistanciasProvider';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDondeBuscar } from '@/lib/DondeBuscarProvider';
-import { ORDEN_INICIAL, conOfertas, distanciasDe, tarjetasDe, type Orden, type Tarjeta } from '@/lib/lista';
+import { ORDEN_INICIAL, cercanas, conOfertas, distanciasDe, tarjetasDe, type Orden, type Tarjeta } from '@/lib/lista';
 import {
   NIVEL_INICIAL,
   claveDeOrigen,
@@ -364,7 +364,7 @@ export default function Cerca() {
                     ) : cocinas.isError ? (
                       <Aviso texto={apiErrorMessage(cocinas.error)} />
                     ) : (
-                      <Aviso texto={tarjetas.length === 0 ? ES.cerca.vacio : soloOfertas ? ES.cerca.soloOfertas.vacio : ES.mapa.nadaAqui} dibujo="mapa" />
+                      <Aviso texto={tarjetas.length === 0 ? ES.cerca.vacio : soloOfertas && cercanas(tarjetas).length > 0 ? ES.cerca.soloOfertas.vacio : ES.mapa.nadaAqui} dibujo="mapa" />
                     )}
                   </Llega>
                 )
