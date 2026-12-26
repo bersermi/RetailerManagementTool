@@ -99,7 +99,7 @@ export function Pestanas({ state, navigation }: BottomTabBarProps) {
                 />
               )}
             </View>
-            <Text style={{ fontSize: 12, fontWeight: enUso ? '700' : '500', color }}>{pestana.label}</Text>
+            <Text style={{ fontSize: 12, fontWeight: enUso ? '700' : '500', color, textAlign: 'center' }}>{pestana.label}</Text>
             <Trazo on={enUso} color={PALETTE.accion} />
           </Pressable>
         );

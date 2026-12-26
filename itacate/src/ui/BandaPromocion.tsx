@@ -33,7 +33,7 @@ export function MarcaPromocion({ icono, texto, chica = false }: { icono: NombreI
       }}
     >
       <Icono name={icono} size={chica ? 12 : 14} color={PALETTE.superficie} />
-      <Text numberOfLines={1} style={{ fontSize: chica ? 11 : 12, fontWeight: '700', color: PALETTE.superficie }}>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: chica ? 11 : 12, fontWeight: '700', color: PALETTE.superficie }}>
         {texto}
       </Text>
     </View>
@@ -73,7 +73,8 @@ export function BandaPromocion({
         backgroundColor: PALETTE.marcaSuave,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
+      {/* ⚠️ With large text the two do not fit in one line: the date drops under the mark (it was covered by it). */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: SIZE.rowGap, rowGap: 4 }}>
         <View style={{ flexShrink: 1 }}>
           <MarcaPromocion icono={icono} texto={marca} />
         </View>

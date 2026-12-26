@@ -70,10 +70,11 @@ export function PaginaDePlatillo({
   const [condiciones, setCondiciones] = useState(false);
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+    // The clock's room is the frame's, never the scroll's: what is scrolled ends below it (card 116).
+    <View style={{ flex: 1, backgroundColor: PALETTE.fondo, paddingTop: insets.top }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: (pie === null ? insets.bottom : 0) + SIZE.space * 3 }}
+        contentContainerStyle={{ paddingBottom: (pie === null ? insets.bottom : 0) + SIZE.space * 3 }}
       >
         <View style={{ width: '100%', aspectRatio: FOTO, overflow: 'hidden', backgroundColor: HUES[color] }}>
           <Dibujo dibujo={defaultsFor(cocina.giro).dibujo} color={color} modo="portada" />

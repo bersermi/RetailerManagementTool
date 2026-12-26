@@ -330,6 +330,22 @@ export const ES = {
     cuenta: (n: number, max: number) => `${n} / ${max}`,
     logo: 'Tu logo (opcional)',
     sinLogo: 'Sin logo, van tus iniciales.',
+    /** Card wera-mx/pendientes#21: she places her logo in its circle; the owner's yes of 2026-12-25. */
+    acomodar: {
+      boton: 'Acomodar',
+      titulo: 'Acomoda tu logo',
+      ayuda: 'Muévelo con un dedo. Con dos dedos lo haces más grande o más chico.',
+      circulo: 'Tu logo en su círculo',
+      masChico: 'Más chico',
+      masGrande: 'Más grande',
+      fondo: 'Color de atrás',
+      fondoN: (n: number, total: number) => `Color ${n} de ${total}`,
+      listo: 'Listo',
+      cancelar: 'Cancelar',
+      fallo: 'No se pudo guardar así. Intenta de nuevo.',
+      vaCon: (color: string) => `Tu logo combina con ${color}.`,
+      usarColor: 'Usar este color',
+    },
     enlace: 'Tu enlace de Google Maps (opcional)',
     enlaceEjemplo: 'https://maps.app.goo.gl/…',
     enlaceComo: 'En Google Maps, busca tu cocina, toca Compartir, copia el enlace y pégalo aquí.',
@@ -1816,6 +1832,27 @@ export const ES = {
     sinPreparar: 'Tu cocina todavía no prepara su tarjeta.',
     /** The toast of her first stamp given (the page's `firstToast('sello', …)`). */
     primerSello: 'Diste tu primer sello',
+  },
+
+  /** *Llega lleno* (card wera-mx/pendientes#79): over an empty form, a proposal and one tap that fills it. */
+  propuesta: {
+    titulo: 'Para empezar rápido',
+    usar: 'Usar esta propuesta',
+    nota: 'Se llena aquí abajo y cambias lo que quieras.',
+    /** The card's reward by trade (`giro-*`); a trade without one is offered the plain meal. */
+    premio: 'Una comida corrida',
+    premios: {
+      'giro-restaurante': 'Un platillo del día',
+      'giro-cafeteria': 'Un café',
+      'giro-panaderia': 'Un pan dulce',
+      'giro-rosticeria': 'Medio pollo rostizado',
+      'giro-taqueria': 'Una orden de tacos',
+      'giro-antojitos': 'Un antojito',
+      'giro-mariscos': 'Un cóctel de camarón',
+    },
+    tarjeta: (sellos: number, premio: string, dias: string) =>
+      `Con ${sellos} sellos, ${premio.toLowerCase()}. Sus sellos se borran si pasan ${dias} sin venir.`,
+    promocion: (tipo: string, que: string) => `${tipo}: ${que}. Por dos semanas.`,
   },
 
   /** `10.9e-ii` (G7, G8, G15, G34): the setup on one screen, nothing pre-chosen, hints only. */
