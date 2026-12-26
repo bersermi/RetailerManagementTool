@@ -171,12 +171,15 @@ describe('⚠️ `10.9p-iv`: the kitchen of the poster, through the store', () =
     const raiz = archivo('app/_layout.tsx');
     expect(raiz).toMatch(/if \(dentro\) \{\s*gastarTienda\(\);\s*return;/);
     expect(raiz).toMatch(/if \(vive && cocina !== null && despues\.current === null\)/);
+    // *Empezar* gives the store a moment before anyone is in.
+    expect(archivo('app/(auth)/hola.tsx')).toMatch(/await esperarTienda\(\);\s*const entrada = await empezar\(\);/);
     expect(archivo('lib/deLaTienda.ts')).toMatch(/Platform\.OS !== 'android' \|\| readKey\(deviceStore\(\), TIENDA_KEY\) !== null\) return null;/);
   });
 
   it('the scanner opens the poster’s kitchen, and never while a reward is being claimed', () => {
     const escanear = archivo('app/(vecino)/escanear.tsx');
     expect(escanear).toMatch(/premioId === null \? cocinaDelEnlace\(texto\) : null;/);
-    expect(escanear).toMatch(/router\.dismissTo\(\{ pathname: '\/cocina\/\[id\]', params: \{ id: cartel \} \}\)/);
+    // ⚠️ `dismissTo` finds a page by its name: only for the kitchen whose page is under the scanner.
+    expect(escanear).toMatch(/if \(cartel === cocinaId\?\.toLowerCase\(\)\) router\.dismissTo\(pagina\);\s*else router\.replace\(pagina\);/);
   });
 });

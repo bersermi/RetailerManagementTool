@@ -23,7 +23,7 @@ export function gastarTienda(): void {
   if (readKey(store, TIENDA_KEY) === null) writeKey(store, TIENDA_KEY, 'usada');
 }
 
-export async function cocinaDeLaTienda(): Promise<string | null> {
+async function preguntar(): Promise<string | null> {
   if (Platform.OS !== 'android' || readKey(deviceStore(), TIENDA_KEY) !== null) return null;
   try {
     return cocinaDelReferente(await Application.getInstallReferrerAsync());
@@ -31,4 +31,19 @@ export async function cocinaDeLaTienda(): Promise<string | null> {
     // No Play on this phone, or it did not answer: she lands on *Cerca*, as anyone.
     return null;
   }
+}
+
+let pregunta: Promise<string | null> | null = null;
+
+/** Asked once each time the app opens; everyone waits for the same answer. */
+export function cocinaDeLaTienda(): Promise<string | null> {
+  pregunta ??= preguntar();
+  return pregunta;
+}
+
+/** How long *Empezar* waits for it, at most: once she is in, a late answer is nobody's. */
+const ESPERA = 1000;
+
+export function esperarTienda(): Promise<unknown> {
+  return Promise.race([cocinaDeLaTienda(), new Promise((listo) => setTimeout(listo, ESPERA))]);
 }

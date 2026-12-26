@@ -183,6 +183,14 @@ export const ES = {
     codigo: 'Mostrar mi código',
   },
 
+  /** `10.9p-iv`: on *Cerca*, on an iPhone, for who just started — its store passes no kitchen on. */
+  pista: {
+    titulo: '¿Estás en una cocina?',
+    detalle: 'Escanea su cartel y te llevamos a su tarjeta.',
+    escanear: 'Escanear el cartel',
+    quitar: 'Quitar',
+  },
+
   /**
    * ⚠️ `10.5-iv-a-i`: THE KITCHENS CLOSE TO HER, AS A LIST — the screen she lands
    * on, which replaced the skeleton's map. Proposal B's list (the owner's ruling of
@@ -194,14 +202,6 @@ export const ES = {
    * not the neighbour's, and no word here makes the food sound left over
    * (`test/palabras.test.ts`).
    */
-  /** `10.9p-iv`: on *Cerca*, on an iPhone, for who just started — its store passes no kitchen on. */
-  pista: {
-    titulo: '¿Estás en una cocina?',
-    detalle: 'Escanea su cartel y te llevamos a su tarjeta.',
-    escanear: 'Escanear el cartel',
-    quitar: 'Quitar',
-  },
-
   cerca: {
     titulo: 'Cerca de ti',
     /** Under the title: where the distances are measured from. */
@@ -358,14 +358,14 @@ export const ES = {
     /** What a screen reader says for the two links, which open Google Maps. */
     comoLlegarAyuda: 'Cómo llegar, en Google Maps',
     verEnMapsAyuda: 'Ver en Google Maps',
+    /** `10.9p-iv`: to *Cerca*, for who came in by this kitchen's poster or link and has seen nothing else. */
+    masCerca: 'Ver más ofertas cerca',
     /**
      * His yes of 2026-12-02 (point 4 of the launch-words page; Apple 1.2 and Google's user-content policy ask for
      * a way to report what users post): at the foot of a kitchen's page, a chat with Wera on WhatsApp, the
      * kitchen's name already typed. Drawn only where the screen hands the page a link (never in Wera Cocina's
      * preview, and not on a build without the support number).
      */
-    /** `10.9p-iv`: to *Cerca*, for who came in by this kitchen's poster or link and has seen nothing else. */
-    masCerca: 'Ver más ofertas cerca',
     reportar: 'Reportar esta cocina',
     reportarAyuda: 'Reportar esta cocina, por WhatsApp',
     reportarMensaje: (cocina: string) => `Hola, quiero reportar la cocina «${cocina}» en Wera.`,

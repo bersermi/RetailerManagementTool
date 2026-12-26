@@ -150,7 +150,11 @@ export default function Escanear() {
                   // ⚠️ `10.9p-iv`: THE POSTER opens its kitchen, and gives nothing: it never changes, so it proves no visit.
                   const cartel = premioId === null ? cocinaDelEnlace(texto) : null;
                   if (cartel === null) return false;
-                  router.dismissTo({ pathname: '/cocina/[id]', params: { id: cartel } });
+                  // ⚠️ Back to her page only when it is the one under this screen: `dismissTo` finds a page by its name, and
+                  // would turn another kitchen's into this one with what it remembered.
+                  const pagina = { pathname: '/cocina/[id]', params: { id: cartel } } as const;
+                  if (cartel === cocinaId?.toLowerCase()) router.dismissTo(pagina);
+                  else router.replace(pagina);
                   return true;
                 }}
               />
