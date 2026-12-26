@@ -10,10 +10,11 @@ import { FULL_NAME_KEY, checkCredentials, checkSignUp } from '@/auth/credentials
 import { authErrorKey, authErrorMessage } from '@/auth/errors';
 import { heldSession, sessionKeyOf, sessionToHold } from '@/auth/held';
 import { OAUTH_REDIRECT_URI, oauthOutcome } from '@/auth/oauth';
+import { entradaDe, type Entrada } from '@/auth/sinCuenta';
 import { leerToken, olvidarToken } from '@/lib/avisosPush';
 import { newNoncePair } from '@/lib/ids';
 import { olvidarBoletos } from '@/lib/boletos';
-import { deviceStore, readKey, removeKey } from '@/lib/store';
+import { deviceStore, readKey, readKeyOrThrow, removeKey } from '@/lib/store';
 import { SUPABASE_URL, supabase } from '@/lib/supabase';
 import { ES } from '@/strings';
 
@@ -59,6 +60,8 @@ interface Auth {
   readonly session: Session | null;
   /** Has the stored session been LOOKED FOR? False for the first frames of every launch. */
   readonly ready: boolean;
+  /** *Empezar*: in with no account and nothing typed (`@/auth/sinCuenta`, `10.9p-ii-a`). */
+  readonly empezar: () => Promise<Entrada>;
   readonly signIn: (email: string, password: string) => Promise<string | null>;
   /** The name is asked once, here, and the aviso's box ticked once, here. */
   readonly signUp: (
@@ -85,6 +88,7 @@ const AuthContext = createContext<Auth>({
   // ⚠️ `ready: false` is the harmless default: outside the provider nothing is
   // decided, rather than a signed-in person being sent to *Entrar*.
   ready: false,
+  empezar: async () => ({ kind: 'crear' }),
   signIn: async () => null,
   signUp: async () => null,
   signInWithGoogle: async () => null,
@@ -136,6 +140,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       sub.subscription.unsubscribe();
     };
+  }, []);
+
+  // ⚠️ `10.9p-ii-a`: A LOGIN WITH NO DATA. ⚠️ NEVER OVER A SIGN-IN THIS PHONE STILL HOLDS: the library would
+  // replace it, and one with no data cannot be signed into again — its stamps would be gone.
+  const empezar = useCallback(async (): Promise<Entrada> => {
+    try {
+      // ⚠️ A STORE THAT CANNOT BE READ STOPS HERE: it may be holding one, and she is asked to try again.
+      const guardado = heldSession(readKeyOrThrow(deviceStore(), SESSION_KEY));
+      if (guardado !== null) {
+        setSession(guardado);
+        return { kind: 'dentro' };
+      }
+      const { error } = await supabase.auth.signInAnonymously();
+      return entradaDe(error);
+    } catch (thrown) {
+      return entradaDe(thrown);
+    }
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -309,8 +330,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Auth>(
-    () => ({ session, ready, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut }),
-    [session, ready, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut],
+    () => ({ session, ready, empezar, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut }),
+    [session, ready, empezar, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

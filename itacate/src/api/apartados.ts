@@ -564,6 +564,7 @@ export type Falla =
   | 'limite'
   | 'tuCocina'
   | 'calificacion'
+  | 'sinCuenta'
   | 'sinSi'
   | 'cambio'
   | 'yaNoPendiente'
@@ -588,6 +589,8 @@ export const POR_CODIGO: Readonly<Record<string, Falla>> = {
   TD021: 'sinSi',
   // Nothing to rate there now: not collected, or the day after its window is over.
   TD022: 'yaNoSeCalifica',
+  // Her login has no data (`0110`): the kitchen needs her name.
+  TD033: 'sinCuenta',
   // An hour that is no longer one she may pick, or a method or way the kitchen no longer offers.
   '22023': 'cambio',
   // The session is gone.

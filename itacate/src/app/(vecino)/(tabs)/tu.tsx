@@ -6,6 +6,7 @@ import { ETIQUETAS } from '@/api/apartados';
 import { usePosicion } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL } from '@/auth/aviso';
+import { sinDatos } from '@/auth/sinCuenta';
 import { porcentajeDe } from '@/lib/apartar';
 import { usePermisoDeAvisos } from '@/lib/AvisosDelTelefono';
 import { useDondeBuscar } from '@/lib/DondeBuscarProvider';
@@ -42,6 +43,8 @@ import { Salidas } from '@/ui/Salidas';
 // build that carries the owner's number. ⚠️ SINCE `10.9e-iii` *LO QUE CADA COCINA VE DE TI* (G42), after
 // *Dónde buscar*, as the drawing orders it. NO CHECK CAN SEE THIS SCREEN (§2.11): the phone
 // is its instrument.
+// ⚠️ SINCE `10.9p-ii-a`, WITH NOTHING SAVED, *GUARDA TU CUENTA* in her account's place: quiet, one row, nothing
+// that interrupts. It opens nothing yet — saving is `10.9p-ii-b`'s, which gives it its door.
 // ============================================================================
 
 /** The cow, Wera's mark, in its rust — `app/src/marca/vaca-oxido.png`, byte for byte. */
@@ -98,6 +101,7 @@ export default function Tu() {
         <Llega i={0}>
           <Grupo>
             {cuenta.titulo !== null && <Fila icono="account-outline" titulo={cuenta.titulo} detalle={cuenta.detalle} />}
+            {sinDatos(session?.user) && <Fila icono="account-outline" titulo={ES.tu.guarda} detalle={ES.tu.guardaDetalle} />}
             <Fila
               icono="map-marker-outline"
               titulo={ES.tu.dondeBuscar}
