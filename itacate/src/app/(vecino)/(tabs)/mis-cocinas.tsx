@@ -18,6 +18,7 @@ import { HUES } from '@/theme/colores';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { ApartadoFijado } from '@/ui/ApartadoFijado';
+import { BandaGuardar } from '@/ui/BandaGuardar';
 import { MarcaPromocion } from '@/ui/BandaPromocion';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cabeza } from '@/ui/Cabeza';
@@ -93,6 +94,7 @@ export default function MisCocinas() {
       <Cabeza titulo={ES.misCocinas.titulo}>
         <Text style={styles.detalle}>{conTarjeta ? ES.misCocinas.detalleConTarjeta : ES.misCocinas.detalle}</Text>
       </Cabeza>
+      <BandaGuardar />
       <ScrollView
         contentContainerStyle={styles.cuerpo}
         refreshControl={<RefreshControl refreshing={jalando} onRefresh={() => void refrescar()} tintColor={PALETTE.accion} />}

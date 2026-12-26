@@ -165,6 +165,16 @@ export const ES = {
     seguir: 'Seguir',
   },
 
+  /** `10.9p-iii`: the last three days before she needs an account, and the day it comes. */
+  muro: {
+    banda: (dias: number) => (dias === 1 ? 'Te queda 1 día para guardar tu cuenta' : `Te quedan ${dias} días para guardar tu cuenta`),
+    guardar: 'Guardar',
+    titulo: 'Guarda tu cuenta para seguir usando Wera',
+    detalle: 'Tus sellos, tus premios y las cocinas que sigues se quedan.',
+    /** With no signal she cannot save, and a kitchen can still scan her. */
+    codigo: 'Mostrar mi código',
+  },
+
   /**
    * ⚠️ `10.5-iv-a-i`: THE KITCHENS CLOSE TO HER, AS A LIST — the screen she lands
    * on, which replaced the skeleton's map. Proposal B's list (the owner's ruling of

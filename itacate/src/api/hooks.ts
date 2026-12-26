@@ -64,6 +64,7 @@ import {
   myNotificationKinds,
   setMyConsent,
   setNotificationSwitch,
+  myWall,
 } from '@/api/calls';
 import {
   AVISOS_KEY,
@@ -77,6 +78,7 @@ import { juntoAlgo, type Union } from '@/api/cuenta';
 import { apiErrorKey, apiErrorMessage } from '@/api/errors';
 import { TARJETAS_KEY, tarjetasKey, type MyCardRow, type ScanRow } from '@/api/tarjeta';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
+import { faseDe, guardarPide, leerPide, type Fase } from '@/lib/muro';
 import { deviceStore } from '@/lib/store';
 import { tarjetaErrorMessage } from '@/lib/tarjeta';
 import { COCINAS_KEY, cocinasKey, girosKey, type Giro, type Kitchen } from '@/api/cocinas';
@@ -809,4 +811,29 @@ export function useJuntarPendiente(cuando: unknown, puede: boolean): void {
     if (pendiente === null || usuario === null) return;
     juntar(pendiente, usuario).catch(() => {});
   }, [ready, puede, usuario, vacia, cuando, juntar]);
+}
+
+// ----------------------------------------------------------------------------
+// `10.9p-iii` — the countdown to an account (`0110`)
+// ----------------------------------------------------------------------------
+
+/**
+ * ⚠️ WHERE SHE IS IN THE COUNT (`@/lib/muro`), worked out from the day `my_wall` said and this phone kept, so it holds
+ * with no signal. Asked only for a login with no data: once saved there is nothing to count, at once.
+ */
+export function useFase(ahora: Date): Fase {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const vacia = sinDatos(session?.user);
+  const { data } = useQuery({
+    queryKey: ['muro', userId],
+    queryFn: async () => {
+      const pide = await myWall();
+      if (userId !== null) guardarPide(deviceStore(), userId, pide);
+      return pide;
+    },
+    enabled: ready && vacia && userId !== null,
+  });
+  if (!vacia || userId === null) return { kind: 'nada' };
+  return faseDe(data === undefined ? leerPide(deviceStore(), userId) : data, ahora);
 }

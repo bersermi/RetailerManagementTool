@@ -13,6 +13,7 @@ import { DondeBuscarProvider } from '@/lib/DondeBuscarProvider';
 import { FUENTES } from '@/marca/fuentes';
 import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
 import { holdSplash, releaseSplash } from '@/lib/splash';
+import { ConMuro } from '@/ui/Muro';
 
 // ============================================================================
 // THE ROOT OF ITACATE. Plan tasks `10.2a` (one screen), `10.5-iii-a` (signing
@@ -55,7 +56,10 @@ export default function RootLayout() {
             <StatusBar style="dark" />
             <DistanciasProvider>
               <DondeBuscarProvider>
-                <Stack screenOptions={{ headerShown: false }} />
+                {/* ⚠️ `10.9p-iii`: the day she needs an account is drawn OVER every screen (`@/ui/Muro`). */}
+                <ConMuro>
+                  <Stack screenOptions={{ headerShown: false }} />
+                </ConMuro>
               </DondeBuscarProvider>
             </DistanciasProvider>
           </ColaProvider>

@@ -58,7 +58,7 @@ import {
   type Eleccion,
   type Posicion,
 } from '@/api/apartados';
-import { JOIN_MY_ACCOUNT, MAKE_JOIN_TOKEN, joinArgs, tokenFrom, unionFrom, type Union } from '@/api/cuenta';
+import { JOIN_MY_ACCOUNT, MAKE_JOIN_TOKEN, MY_WALL, joinArgs, pideFrom, tokenFrom, unionFrom, type Union } from '@/api/cuenta';
 import {
   COUNT_CAMPAIGN_TAP,
   COUNT_NOTIFICATION_TAP,
@@ -423,4 +423,13 @@ export async function joinMyAccount(token: string): Promise<Union> {
   const union = unionFrom(data);
   if (union === null) throw new TypeError(`${JOIN_MY_ACCOUNT}: an answer this build cannot read`);
   return union;
+}
+
+/** When this login is asked for an account (`my_wall`), `null` once it is saved. It draws the wall and guards nothing. */
+export async function myWall(): Promise<string | null> {
+  const { data, error } = await supabase.rpc(MY_WALL);
+  if (error) throw error;
+  const pide = pideFrom(data);
+  if (pide === undefined) throw new TypeError(`${MY_WALL}: an answer this build cannot read`);
+  return pide;
 }
