@@ -88,4 +88,5 @@ TZ=UTC npm --prefix cocina test           # CI's zone: the window's arithmetic i
   the router as well as to the browser session, which is what `src/app/auth/callback.tsx` is for.
 - **It is also a page on a computer** (plan 16.2) — `app/CLAUDE.md`'s last rule holds here word for word. The wide window's
   rule is `src/theme/ventanaAncha.ts`, its menu `src/navigation/menu.ts`: a service enters at the bottom, in the order she
-  turned it on. Both maps are a sentence there (`MapaPunto.web.tsx`, `MapaFijo.web.tsx`): `react-native-maps` has no web.
+  turned it on. Her queue there is `src/lib/almacenDeCola.web.ts`, held by
+  one window. Both maps are a sentence there (`MapaPunto.web.tsx`, `MapaFijo.web.tsx`): `react-native-maps` has no web.

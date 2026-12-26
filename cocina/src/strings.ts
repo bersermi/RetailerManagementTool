@@ -10,6 +10,11 @@
 // is changed here too. The reasons behind each sentence live beside Wera's copy.
 // ============================================================================
 
+import { EN_NAVEGADOR } from '@/lib/navegador';
+
+/** The device in her hands, for what it keeps until there is signal. */
+const AQUI = EN_NAVEGADOR ? 'esta computadora' : 'este teléfono';
+
 /**
  * ⚠️ `10.9k`: HOW LONG HER STAMPS WAIT, AS THE WHEEL SAYS IT (the owner's rulings of 2026-11-19 and, since `10.9o`,
  * 2026-12-12) — whole months of 30 days, else whole weeks up to twelve, else days; 30 is *un mes* and 365 *un año* (one,
@@ -27,6 +32,24 @@ export const ES = {
   nombre: 'Wera Cocina',
   /** The menu at the left of a computer's screen: its rows take each screen's own title but this one. */
   menu: { tuPagina: 'Tu página' },
+  /** What only a computer says: why nothing may be recorded on it now (`@/lib/useDetenida`). */
+  computadora: {
+    sinInternet: {
+      titulo: 'Sin internet',
+      texto: 'Aquí no se registra nada hasta que vuelva. Lo que estabas haciendo sigue como lo dejaste, y todo continúa solo.',
+    },
+    noGuarda: {
+      titulo: 'Esta computadora no está guardando',
+      texto: 'No hay espacio o el navegador no lo permite. Usa tu teléfono mientras lo revisas, para no perder nada.',
+    },
+    otraVentana: {
+      titulo: 'Wera Cocina ya está abierta',
+      texto: 'Está en otra ventana de esta computadora. Úsala ahí; si la cierras, esta continúa sola.',
+    },
+    porEnviar: (n: number) => (n === 1 ? 'Falta enviar 1 registro. No cierres esta ventana.' : `Faltan por enviar ${n} registros. No cierres esta ventana.`),
+    reintentar: 'Intentar de nuevo',
+    instalar: 'Instalar en esta computadora',
+  },
   /**
    * ⚠️ `10.5-v-a`: THE APP'S LINE, where it first greets her — under the band of
    * the way in — and in its store text (the owner's ruling of 2026-11-05, the
@@ -897,7 +920,7 @@ export const ES = {
      */
     noEstaSinSenal: (cuando: string) => `Ese código no está en tus apartados de ${cuando}. Sin señal no llegan los nuevos.`,
     /** `10.5b-iv-b`: under *Entregado* while her handover waits on the phone. */
-    guardadaAqui: 'Guardada en este teléfono. Se envía sola cuando vuelve la señal.',
+    guardadaAqui: `Guardada en ${AQUI}. Se envía sola cuando vuelve la señal.`,
     /**
      * ⚠️ `10.9j-ii-b` (the owner's J2 and J3 of 2026-11-20, as `10.9j-i`'s drawing words them): HER TICKET'S QR,
      * sealed by the database with her kitchen's secret and checked on THIS phone with no signal — offered on the
@@ -905,7 +928,7 @@ export const ES = {
      * this phone never read (J3: a typed code it never read is never handed over).
      */
     escanear: {
-      ayuda: 'Escanea el código de su apartado: tu teléfono lo revisa sin señal.',
+      ayuda: `Escanea el código de su apartado: ${EN_NAVEGADOR ? 'esta computadora' : 'tu teléfono'} lo revisa sin señal.`,
       escaner: {
         boton: 'Escanear su código',
         apunta: 'Apunta al código de su apartado',
@@ -916,7 +939,7 @@ export const ES = {
       },
     },
     /** ⚠️ `10.9j-ii-b`: an order drawn from her ticket's seal — this phone never read it, and checked it itself. */
-    revisado: 'Revisado en este teléfono',
+    revisado: `Revisado en ${AQUI}`,
     /** ⚠️ `10.9j-ii-b`: the seal never carries her name (J2) — it comes with the next read. */
     despues: 'Su nombre y su calificación aparecen cuando vuelva la señal.',
   },
@@ -950,11 +973,11 @@ export const ES = {
     seEnvian: (cuantas: number, femenino = true) =>
       cuantas === 1
         ? femenino
-          ? 'Todavía está en este teléfono. Se envía sola cuando vuelve la señal.'
-          : 'Todavía está en este teléfono. Se envía cuando vuelve la señal.'
+          ? `Todavía está en ${AQUI}. Se envía sola cuando vuelve la señal.`
+          : `Todavía está en ${AQUI}. Se envía cuando vuelve la señal.`
         : femenino
-          ? 'Todavía están en este teléfono. Se envían solas cuando vuelve la señal.'
-          : 'Todavía están en este teléfono. Se envían cuando vuelve la señal.',
+          ? `Todavía están en ${AQUI}. Se envían solas cuando vuelve la señal.`
+          : `Todavía están en ${AQUI}. Se envían cuando vuelve la señal.`,
   },
 
   /**
@@ -2052,13 +2075,13 @@ export const ES = {
     /** With no signal: nothing can be read about her, so the stamp waits on the phone. */
     sinSenal: {
       titulo: 'Sin señal',
-      texto: 'Ahora no podemos ver su tarjeta. Su sello se guarda en este teléfono y se envía solo cuando vuelva la señal.',
+      texto: `Ahora no podemos ver su tarjeta. Su sello se guarda en ${AQUI} y se envía solo cuando vuelva la señal.`,
       darSello: 'Dar sello sin señal',
-      guardado: 'Guardado en este teléfono. Se envía solo cuando vuelva la señal.',
-      premioGuardado: 'Su premio se guardó en este teléfono y se envía solo cuando vuelva la señal. Entrégaselo.',
+      guardado: `Guardado en ${AQUI}. Se envía solo cuando vuelva la señal.`,
+      premioGuardado: `Su premio se guardó en ${AQUI} y se envía solo cuando vuelva la señal. Entrégaselo.`,
       /** The same scan again, still on the phone: it goes once. */
-      yaGuardado: 'Lo de ese código ya está guardado en este teléfono. Se envía una sola vez.',
-      premioYaGuardado: 'Ese premio ya está guardado en este teléfono. No lo entregues otra vez.',
+      yaGuardado: `Lo de ese código ya está guardado en ${AQUI}. Se envía una sola vez.`,
+      premioYaGuardado: `Ese premio ya está guardado en ${AQUI}. No lo entregues otra vez.`,
     },
     /** This scan gave a reward (one a scan, `0085`). */
     otroPremio: 'Para darle otro premio, escanea su código otra vez cuando cambie.',

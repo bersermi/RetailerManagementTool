@@ -17,3 +17,4 @@ cd "$raiz/$app"
 export WERA_WEB=1 EXPO_NO_WEB_SETUP=1
 export NODE_OPTIONS="--require $raiz/scripts/web/plataforma-web.cjs ${NODE_OPTIONS:-}"
 npx expo export --platform web --output-dir dist-web --clear
+node "$raiz/scripts/web/instalable.cjs" dist-web "$app"

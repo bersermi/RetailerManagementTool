@@ -114,3 +114,5 @@ Each was measured against a real PostgREST or device.
   wide window is one rule (`src/theme/ventana.ts`) and its menu is data (`src/navigation/menu.ts`: a new row goes last).
   ⚠️ **Nothing of it goes in `app.json`, `app.config.*`, `package.json`'s scripts or `app/.gitignore`**: each moves both
   runtimes (measured 2026-12-26), and then no update reaches a phone.
+  With no internet a tab stops (`offline/Detenida`) and the installed one keeps and sends (`lib/outboxDb.web`, ADR-035 §2.2);
+  what makes it installable is `scripts/web/instalable.cjs` and `sw.js`, run by the export.

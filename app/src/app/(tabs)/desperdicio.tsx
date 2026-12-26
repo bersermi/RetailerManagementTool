@@ -96,6 +96,7 @@ import {
   weekdayInitials,
 } from '@/format/date';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { comportamientoTeclado } from '@/lib/teclado';
@@ -872,7 +873,7 @@ function Tirar() {
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
-    setRecorded(true);
+    alGuardar(done.write.id, () => setRecorded(true));
   }, [basketful, clear, openReason, setWasteDay, pilot, day, tomar]);
 
   const canRecord = basketful !== null && canCommit(basketful);
