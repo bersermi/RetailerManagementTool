@@ -35,6 +35,19 @@ export const ES = {
   computadora: {
     densityHint: 'Elige el tamaño que se lea mejor en esta computadora.',
     salirValue: 'En esta computadora',
+    /** A tab with no internet stops (the owner's ruling of 2026-12-25), and says what became of her work. */
+    sinInternet: {
+      titulo: 'Sin internet',
+      texto: 'Aquí no se registra nada hasta que vuelva. Lo que estabas haciendo sigue como lo dejaste, y todo continúa solo.',
+    },
+    /** The installed one could not write to this computer's disk: no room, or a browser that erases on closing. */
+    noGuarda: {
+      titulo: 'Esta computadora no está guardando',
+      texto: 'No hay espacio o el navegador no lo permite. Usa tu teléfono mientras lo revisas, para no perder nada.',
+    },
+    porEnviar: (n: number) => (n === 1 ? 'Falta enviar 1 registro. No cierres esta ventana.' : `Faltan por enviar ${n} registros. No cierres esta ventana.`),
+    reintentar: 'Intentar de nuevo',
+    instalar: 'Instalar en esta computadora',
     sinEnviar: 'Todavía están en esta computadora. Se envían solas cuando vuelve la señal.',
   },
 

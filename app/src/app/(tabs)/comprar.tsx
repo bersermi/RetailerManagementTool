@@ -79,6 +79,7 @@ import { pasilloAlEscribir, vitrinaDe } from '@/cart/vitrina';
 import { formatLastBought, formatLastBoughtShort } from '@/format/date';
 import { formatMXN } from '@/format/mxn';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { comportamientoTeclado } from '@/lib/teclado';
 import { useDesfaseTeclado } from '@/lib/useDesfaseTeclado';
@@ -614,7 +615,7 @@ export default function Comprar() {
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
-    setRecorded(true);
+    alGuardar(done.write.id, () => setRecorded(true));
   }, [basketful, clear, pilot, tomar]);
 
   return (

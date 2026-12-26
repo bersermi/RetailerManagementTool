@@ -39,6 +39,7 @@ import { conMenos, pasilloAlEscribir, toqueDe, toqueLargoDe, vitrinaDe, type Toq
 import { useCart, useCartStore, useCorrects, useTyped } from '@/cart/store';
 import { formatMXN } from '@/format/mxn';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { usePilotVisit } from '@/pilot/usePilotVisit';
 import { correctingLine } from '@/api/corrections';
@@ -523,7 +524,7 @@ export default function Vender() {
     // works without internet — and no other sale ever does (`@/offline/ensenar`).
     // The line is the phone's: a page on a computer does not sell without internet.
     setSoldNote(!EN_NAVEGADOR && firstTime(deviceStore(), FIRST_SALE_KEY) ? ES.offline.firstSale : null);
-    setSold(true);
+    alGuardar(done.write.id, () => setSold(true));
   }, [basketful, clear, pilot, tomar]);
 
   return (

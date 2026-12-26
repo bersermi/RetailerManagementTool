@@ -7,7 +7,7 @@
 // ============================================================================
 
 import { router, usePathname, useSegments } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { esDuena } from '@/api/equipo';
@@ -16,13 +16,17 @@ import type { Kitchen } from '@/api/kitchen';
 import { useAuth } from '@/auth/AuthProvider';
 import { groupOf } from '@/auth/guard';
 import { ordenesDe, porCalificar } from '@/lib/apartados';
+import { useCola } from '@/lib/cola';
 import { useAhora } from '@/lib/useAhora';
+import { useInstalar } from '@/lib/instalar.web';
+import { useDetenida } from '@/lib/useDetenida';
 import { AL_PIE, esPestana, estaEn, menuDe, sinMenu, type FilaDeMenu } from '@/navigation/menu';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { MENU_ANCHO, columnaDe } from '@/theme/ventanaAncha';
+import { Detenida } from '@/ui/Detenida';
 import { Icono } from '@/ui/Icono';
 import { Trazo } from '@/ui/Mostrador';
 import { Cuenta } from '@/ui/Segmento';
@@ -37,14 +41,37 @@ export function Marco({ children }: { children: ReactNode }) {
   const kitchen = useKitchen();
   const ancha = useAncha();
   const adentro = ancha && session !== null && membership === 'member' && group === 'cocina';
+  const detencion = useDetenida();
+  const detenida = detencion !== null && detencion !== undefined && group === 'cocina';
+  const debajo = useRef<View>(null);
+  useEffect(() => {
+    (debajo.current as unknown as HTMLElement | null)?.toggleAttribute('inert', detenida);
+  }, [detenida, detencion]);
+  usePreguntarAlCerrar();
+  // Her queue is read before anything can be marked: a mark made sooner would be written over.
+  if (detencion === undefined) return null;
   return (
-    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: PALETTE.fondo }}>
-      {adentro && kitchen !== null && !sinMenu(ruta) ? <Menu kitchen={kitchen} ruta={ruta} /> : null}
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: adentro ? columnaDe(ruta) : undefined }}>{children}</View>
+    <View style={{ flex: 1 }}>
+      <View ref={debajo} style={{ flex: 1, flexDirection: 'row', backgroundColor: PALETTE.fondo }}>
+        {adentro && kitchen !== null && !sinMenu(ruta) ? <Menu kitchen={kitchen} ruta={ruta} /> : null}
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <View style={{ flex: 1, width: '100%', maxWidth: adentro ? columnaDe(ruta) : undefined }}>{children}</View>
+        </View>
       </View>
+      {detenida ? <Detenida por={detencion} /> : null}
     </View>
   );
+}
+
+/** A window that still holds something unsent asks before it closes. */
+function usePreguntarAlCerrar() {
+  const faltan = useCola().envios.length;
+  useEffect(() => {
+    if (faltan === 0) return undefined;
+    const preguntar = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', preguntar);
+    return () => window.removeEventListener('beforeunload', preguntar);
+  }, [faltan]);
 }
 
 function Menu({ kitchen, ruta }: { kitchen: Kitchen; ruta: string }) {
@@ -76,9 +103,24 @@ function Menu({ kitchen, ruta }: { kitchen: Kitchen; ruta: string }) {
         ))}
       </ScrollView>
       <View style={{ borderTopWidth: 1, borderTopColor: PALETTE.linea, paddingVertical: SIZE.rowGap / 2 }}>
+        <Instalar />
         <Renglon fila={AL_PIE} ruta={ruta} cuenta={0} />
       </View>
     </View>
+  );
+}
+
+function Instalar() {
+  const instalar = useInstalar();
+  if (instalar === null) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={instalar}
+      style={{ justifyContent: 'center', minHeight: 44, paddingHorizontal: SIZE.space }}
+    >
+      <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.accion }}>{ES.computadora.instalar}</Text>
+    </Pressable>
   );
 }
 

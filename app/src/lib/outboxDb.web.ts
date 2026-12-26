@@ -1,18 +1,17 @@
 // ============================================================================
-// THE OUTBOX ON A COMPUTER. `outboxDb.ts` is the phone's, and its header holds the
-// rules both keep: which rows are read, which are left alone, and that a second
-// enqueue of one id does nothing. `expo-sqlite` does not open in a browser as it does
-// on a phone, so the two tables are two lists under two keys of `localStorage`.
+// THE OUTBOX ON A COMPUTER. `outboxDb.ts` is the phone's, and its header holds the rules both
+// keep: which rows are read, which are left alone, and that a second enqueue of one id does
+// nothing. `expo-sqlite` does not open in a browser as it does on a phone, so the rows live in
+// memory and each write goes through to IndexedDB (`@/lib/gaveta`, which says why there).
 //
-// ⚠️⚠️ THIS IS THE WEB'S HALF ONLY: a page that needs the internet, where a row waits
-// here for the second its send takes. IT IS NOT A PLACE TO KEEP SALES THROUGH A POWER CUT.
-// Measured 2026-12-25: Chrome killed after a write lost it at 0, 0.5, 2 and 4 seconds
-// (8 of 8) and kept it at 7; IndexedDB kept it from the moment the write was confirmed
-// (20 of 20). The installed version, which must keep what it sold through a cut, moves
-// this queue there before any shop is told the address.
+// ⚠️⚠️ THE PHONE'S CALLS ANSWER AT ONCE AND THE DISK DOES NOT, so a screen here does not say
+// *registrada* on the enqueue: it waits (`@/lib/guardado`).
 //
-// ⚠️ A WRITE THAT DOES NOT FIT THROWS, as SQLite's would: the screen that called must
-// not say a sale was recorded when nothing holds it.
+// ⚠️⚠️ EVERY ROW KEEPS WHOSE IT IS. A counter's computer is shared: without it, what one
+// person sold with no signal would be sent under the next one's name. A row is read, and so
+// sent, only while its own person is signed in; the phone's queue has never needed it.
+//
+// ⚠️ NOTHING IS READ BEFORE `cargar` ANSWERED — `Marco.web.tsx` waits for it before it draws.
 // ============================================================================
 
 import {
@@ -25,57 +24,109 @@ import {
   type QueuedWrite,
 } from '@/api/outbox';
 import { isQueuedPrice, type PriceState, type QueuedPrice } from '@/api/shelfPrice';
+import { gaveta } from '@/lib/gaveta';
 
-type Fila = Readonly<Record<string, unknown>>;
+type Fila = { readonly id: string } & Readonly<Record<string, unknown>>;
+type Cajon = 'notas' | 'precios';
+type Cola = Record<Cajon, readonly Fila[]>;
 
-/** The two lists, by the names their tables have on the phone. */
-interface Cola {
-  readonly notas: string;
-  readonly precios: string;
-}
+const COLA: Cola = { notas: [], precios: [] };
+const disco = gaveta(['notas', 'precios']);
 
-const COLA: Cola = { notas: 'wera-outbox.queued_write', precios: 'wera-outbox.queued_price' };
+let persona: string | null = null;
+let fallo = false;
+const oyentes = new Set<() => void>();
+const escrituras = new Map<string, Promise<void>>();
 
 export function outboxDb(): Cola {
   return COLA;
 }
 
-/** ⚠️ An unreadable list answers empty and is never written over by a read. */
-function filas(llave: string): readonly Fila[] {
-  const guardado = globalThis.localStorage.getItem(llave);
-  if (guardado === null) return [];
+/** Who is signed in: the one whose rows are read, and whose name a new one carries. */
+export function setPersona(id: string | null): void {
+  persona = id;
+}
+
+/** What an earlier visit left unsent, brought to memory. ⚠️ A browser that keeps nothing still opens. */
+export async function cargar(): Promise<void> {
   try {
-    const leido: unknown = JSON.parse(guardado);
-    return Array.isArray(leido) ? leido.filter((f): f is Fila => typeof f === 'object' && f !== null) : [];
+    COLA.notas = (await disco.leer('notas')) as readonly Fila[];
+    COLA.precios = (await disco.leer('precios')) as readonly Fila[];
   } catch {
-    return [];
+    fallar();
   }
 }
 
-function escribir(llave: string, siguientes: readonly unknown[]): void {
-  globalThis.localStorage.setItem(llave, JSON.stringify(siguientes));
+/** Resolves once the row is on the disk; rejects if it could not be written. */
+export function enDisco(id: string): Promise<void> {
+  return escrituras.get(id) ?? Promise.resolve();
 }
 
-function agregar(llave: string, fila: { readonly id: string }): void {
-  const antes = filas(llave);
-  if (!antes.some((f) => f.id === fila.id)) escribir(llave, [...antes, fila]);
+/** Did this computer fail to keep a row? No room, or a private window. */
+export function noGuarda(): boolean {
+  return fallo;
 }
 
-function cambiar(llave: string, id: string, cambio: Fila): void {
-  escribir(llave, filas(llave).map((f) => (f.id === id ? { ...f, ...cambio } : f)));
+export function alFallar(oyente: () => void): () => void {
+  oyentes.add(oyente);
+  return () => {
+    oyentes.delete(oyente);
+  };
+}
+
+function fallar(): void {
+  fallo = true;
+  for (const oyente of oyentes) oyente();
+}
+
+/** How many rows of the person signed in wait to be sent — a refused one waits for her answer, not for the signal. */
+export function porEnviar(): number {
+  return [...mias('notas'), ...mias('precios')].filter((f) => f.state !== 'dead').length;
+}
+
+function mias(cajon: Cajon): readonly Fila[] {
+  return COLA[cajon].filter((f) => f.persona === persona);
+}
+
+/** ⚠️ In order: a row's change never reaches the disk before the row. */
+let turno: Promise<void> = Promise.resolve();
+function llevar(escribir: () => Promise<void>): Promise<void> {
+  const esta = turno.then(escribir);
+  turno = esta.catch(fallar);
+  return esta;
+}
+
+function agregar(cajon: Cajon, fila: { readonly id: string }): void {
+  if (COLA[cajon].some((f) => f.id === fila.id)) return;
+  const suya: Fila = { ...fila, persona };
+  COLA[cajon] = [...COLA[cajon], suya];
+  const escrita = llevar(() => disco.poner(cajon, suya));
+  escrituras.set(fila.id, escrita);
+  escrita.catch(() => {});
+}
+
+function cambiar(cajon: Cajon, id: string, cambio: object): void {
+  COLA[cajon] = COLA[cajon].map((f) => (f.id === id ? { ...f, ...cambio } : f));
+  llevar(() => disco.cambiar(cajon, id, cambio)).catch(() => {});
+}
+
+function quitar(cajon: Cajon, id: string): void {
+  COLA[cajon] = COLA[cajon].filter((f) => f.id !== id);
+  escrituras.delete(id);
+  llevar(() => disco.quitar(cajon, id)).catch(() => {});
 }
 
 function porEdad(a: { readonly queuedAt: string }, b: { readonly queuedAt: string }): number {
   return a.queuedAt < b.queuedAt ? -1 : a.queuedAt > b.queuedAt ? 1 : 0;
 }
 
-export function enqueue(db: Cola, write: QueuedWrite): void {
-  agregar(db.notas, write);
+export function enqueue(_db: Cola, write: QueuedWrite): void {
+  agregar('notas', write);
 }
 
-export function readQueue(db: Cola): readonly QueuedWrite[] {
+export function readQueue(_db: Cola): readonly QueuedWrite[] {
   const out: QueuedWrite[] = [];
-  for (const f of filas(db.notas)) {
+  for (const f of mias('notas')) {
     const id = normalizeUuid(f.id as string);
     const workspaceId = typeof f.workspaceId === 'string' ? normalizeUuid(f.workspaceId) : null;
     if (id === null || workspaceId === null) continue;
@@ -88,37 +139,35 @@ export function readQueue(db: Cola): readonly QueuedWrite[] {
   return out.sort(porEdad);
 }
 
-export function settle(db: Cola, id: string, state: OutboxState, attempts: number): void {
-  cambiar(db.notas, id, { state, attempts });
+export function settle(_db: Cola, id: string, state: OutboxState, attempts: number): void {
+  cambiar('notas', id, { state, attempts });
 }
 
-export function forget(db: Cola, id: string): void {
-  escribir(db.notas, filas(db.notas).filter((f) => f.id !== id));
+export function forget(_db: Cola, id: string): void {
+  quitar('notas', id);
 }
 
 export function drop(db: Cola, id: string): boolean {
-  const antes = filas(db.notas);
-  const quedan = antes.filter((f) => f.id !== id || f.state !== DROPPABLE_STATE);
-  if (quedan.length === antes.length) return false;
-  escribir(db.notas, quedan);
+  if (!db.notas.some((f) => f.id === id && f.state === DROPPABLE_STATE)) return false;
+  quitar('notas', id);
   return true;
 }
 
-export function enqueuePrice(db: Cola, price: QueuedPrice): void {
-  agregar(db.precios, price);
+export function enqueuePrice(_db: Cola, price: QueuedPrice): void {
+  agregar('precios', price);
 }
 
-export function readPrices(db: Cola): readonly QueuedPrice[] {
-  return filas(db.precios)
+export function readPrices(_db: Cola): readonly QueuedPrice[] {
+  return mias('precios')
     .map((f) => f as unknown as QueuedPrice)
     .filter(isQueuedPrice)
     .sort(porEdad);
 }
 
-export function settlePrice(db: Cola, id: string, state: PriceState, attempts: number): void {
-  cambiar(db.precios, id, { state, attempts });
+export function settlePrice(_db: Cola, id: string, state: PriceState, attempts: number): void {
+  cambiar('precios', id, { state, attempts });
 }
 
-export function forgetPrice(db: Cola, id: string): void {
-  escribir(db.precios, filas(db.precios).filter((f) => f.id !== id));
+export function forgetPrice(_db: Cola, id: string): void {
+  quitar('precios', id);
 }
