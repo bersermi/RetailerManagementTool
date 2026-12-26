@@ -80,6 +80,7 @@ import { COCINAS_KEY, cocinasKey, girosKey, type Giro, type Kitchen } from '@/ap
 import { apartadosConCola, deLaUsuaria } from '@/api/cola';
 import { hayPendientes, pendientesDe } from '@/lib/apartados';
 import { guardarBoletos, leerBoletos } from '@/lib/boletos';
+import { guardarSiguiendo, guardarTarjetas } from '@/lib/guardadas';
 import { encolarRecogi, useCola } from '@/lib/cola';
 import { NO_ES_COCINA, SIGUIENDO_KEY, siguiendoKey, type Cambio, type Siguiendo, type Switches } from '@/api/siguiendo';
 import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
@@ -421,15 +422,22 @@ export function useCalificar() {
 
 /**
  * ⚠️ `10.9d-ii`: HER KITCHENS (`my_follows`, `0084`) — *Mis cocinas*, *Seguir*'s state on a kitchen's
- * page and *¿Seguir a …?*. Keyed on the login, in memory only, as every read here; read again when the
+ * page and *¿Seguir a …?*. Keyed on the login; read again when the
  * app comes back to the front once a minute old (`@/api/QueryProvider`), and after each of her taps.
+ * ⚠️ `10.9p-v`: each read is copied to her phone (`@/lib/guardadas`), which THIS HOOK NEVER READS BACK: a screen that
+ * only shows takes `@/lib/useGuardadas`.
  */
 export function useSiguiendo() {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useQuery<Siguiendo>({
     queryKey: siguiendoKey(userId),
-    queryFn: myFollows,
+    queryFn: async () => {
+      const siguiendo = await myFollows();
+      // `10.9p-v`: only while the phone still holds her login, as her tickets.
+      if (userId !== null && loginGuardado() === userId) guardarSiguiendo(deviceStore(), userId, new Date(), siguiendo);
+      return siguiendo;
+    },
     enabled: ready && userId !== null,
   });
 }
@@ -478,16 +486,20 @@ const MI_CODIGO_CADA_MS = 5_000;
 
 /**
  * ⚠️ `10.9e-iii`: HER CARDS (`my_cards`, `0085`) — *Mis cocinas*, her card on a kitchen's page, *Cerca*'s mark,
- * the celebration. Keyed on the login, in memory only, as every read here; read again when the app comes back
+ * the celebration. Keyed on the login; read again when the app comes back
  * to the front once a minute old (`@/api/QueryProvider`) — which is how *¡Ganaste!* shows at her next open —
- * and after every scan. `vivo`: every five seconds, while *Mi código* is in front.
+ * and after every scan. ⚠️ `10.9p-v`: copied to her phone too, and never read back here (`useSiguiendo`). `vivo`: every five seconds, while *Mi código* is in front.
  */
 export function useTarjetas({ vivo = false }: { vivo?: boolean } = {}) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useQuery<MyCardRow[]>({
     queryKey: tarjetasKey(userId),
-    queryFn: myCards,
+    queryFn: async () => {
+      const cards = await myCards();
+      if (userId !== null && loginGuardado() === userId) guardarTarjetas(deviceStore(), userId, new Date(), cards);
+      return cards;
+    },
     enabled: ready && userId !== null,
     refetchInterval: vivo ? MI_CODIGO_CADA_MS : false,
   });

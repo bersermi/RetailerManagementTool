@@ -6,7 +6,7 @@
 // cancelled or a day past its window, all at Cerrar sesión; with no signal Itacate opens on
 // her ticket under Sin señal. Lo que ves se leyó a las 13:40."*
 //
-// ⚠️⚠️ THE ONE READ THIS APP KEEPS ON THE DISK. Itacate's rule since `10.5-iii-a` — nothing of a
+// ⚠️⚠️ THE FIRST READ THIS APP KEPT ON THE DISK (the other: `@/lib/guardadas`, `10.9p-v`). Itacate's rule since `10.5-iii-a` — nothing of a
 // read on the phone — gives way for this one, by his ruling, and only this far:
 //   * ONLY WHAT IS STILL TO COLLECT: a row of `my_reservations` with a seal — the database sends
 //     `seal` exactly while a reservation is not handed over, not confirmed, not cancelled and no

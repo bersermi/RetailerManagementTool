@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Kitchen } from '@/api/cocinas';
-import { useTarjetas } from '@/api/hooks';
 import { colorOf } from '@/api/pagina';
 import { condicionesDeCocina, enFrase, vistaDe } from '@/lib/tarjeta';
+import { useTarjetasVistas } from '@/lib/useGuardadas';
 import { useInvitacionVista } from '@/lib/useSellosNuevos';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
@@ -34,12 +34,12 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 // ============================================================================
 
 export function SeccionTarjeta({ cocina }: { cocina: Kitchen }) {
-  const tarjetas = useTarjetas();
+  const { tarjetas } = useTarjetasVistas();
   const [condiciones, setCondiciones] = useState(false);
-  const mia = tarjetas.data?.find((card) => card.id === cocina.id);
+  const mia = tarjetas?.valor.find((card) => card.id === cocina.id);
   const vista = mia === undefined ? null : vistaDe(mia, cocina);
   const terminos = condicionesDeCocina(cocina);
-  useInvitacionVista(cocina.id, tarjetas.data !== undefined && vista === null && terminos !== null && cocina.tarjeta !== null);
+  useInvitacionVista(cocina.id, tarjetas !== null && !tarjetas.delTelefono && vista === null && terminos !== null && cocina.tarjeta !== null);
   if (vista === null && (terminos === null || cocina.tarjeta === null)) return null;
 
   const hue = HUES[colorOf(cocina.page, cocina.giro)];

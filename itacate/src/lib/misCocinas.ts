@@ -143,7 +143,9 @@ export function misCocinasDe(siguiendo: Siguiendo | null | undefined, ahora: Dat
 }
 
 /** A row's second line: when it last published, else where it is. */
-export function detalleDe(fila: FilaSeguida): string {
+export function detalleDe(fila: FilaSeguida, delTelefono = false): string {
+  // `10.9p-v`: the phone's copy keeps no day, so it cannot say she published nothing.
+  if (delTelefono) return fila.seguida.colonia ?? '';
   return fila.cuando ?? fila.seguida.colonia ?? ES.misCocinas.sinOfertas;
 }
 

@@ -239,7 +239,7 @@ describe('a new stamp on her card lands — the count she last saw, kept on her 
     expect(tarjeta).toMatch(/const nuevos = useSellosNuevos\(vista\.cocinaId, vista\.sellos, fila\);/);
     expect(tarjeta).toMatch(/<View ref=\{fila\} style=\{\{ flexDirection: 'row'/);
     // ⚠️ The invitation keeps 0 only once her cards are read — before that, she may have one.
-    expect(code('ui/SeccionTarjeta.tsx')).toMatch(/useInvitacionVista\(cocina\.id, tarjetas\.data !== undefined && vista === null && terminos !== null && cocina\.tarjeta !== null\);/);
+    expect(code('ui/SeccionTarjeta.tsx')).toMatch(/useInvitacionVista\(cocina\.id, tarjetas !== null && !tarjetas\.delTelefono && vista === null && terminos !== null && cocina\.tarjeta !== null\);/);
   });
 });
 

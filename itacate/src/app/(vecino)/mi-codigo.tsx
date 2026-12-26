@@ -10,6 +10,7 @@ import { codigoEn, comoSeLee, secretoDe, textoDelQR } from '@/lib/codigo';
 import { parametro } from '@/lib/paginas';
 import { condicionesDeSuTarjeta, enFrase, novedadDe, vistaDe, type Novedad } from '@/lib/tarjeta';
 import { useAhora } from '@/lib/useAhora';
+import { useTarjetasVistas } from '@/lib/useGuardadas';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -41,6 +42,8 @@ export default function MiCodigo() {
   const [premioId, setPremioId] = useState<string | null>(parametro(params.premio) || null);
   const enFrente = useIsFocused();
   const tarjetas = useTarjetas({ vivo: enFrente });
+  // `10.9p-v`: only to name the prize she chose, with no signal — what is compared below is always a read of this run.
+  const { tarjetas: vistas } = useTarjetasVistas();
   const cocinas = useCocinas();
   const { estado, reintentar, renovar, renovando, renovarFallo } = useMiLlave();
   const ahora = useAhora(1_000);
@@ -74,7 +77,7 @@ export default function MiCodigo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `enFrente` read, not a reason to compare again
   }, [tarjetas.data, tarjetas.dataUpdatedAt]);
 
-  const premio = premioId === null ? null : (tarjetas.data ?? []).flatMap((c) => c.rewards.map((r) => ({ r, c }))).find((x) => x.r.id === premioId) ?? null;
+  const premio = premioId === null ? null : (vistas?.valor ?? []).flatMap((c) => c.rewards.map((r) => ({ r, c }))).find((x) => x.r.id === premioId) ?? null;
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/mis-cocinas'));
   const quiet = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
 

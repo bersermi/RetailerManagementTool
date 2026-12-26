@@ -698,6 +698,8 @@ export const ES = {
       dia === null ? `Sin señal. Lo que ves se leyó a las ${hora}.` : `Sin señal. Lo que ves se leyó ${dia} a las ${hora}.`,
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
+    /** `10.9p-v`: the same on *Mis cocinas* and *Tus premios*. */
+    sinCocinas: 'Sin señal. Tus cocinas y tus sellos aparecen aquí en cuanto vuelva.',
   },
   fechas: {
     hoy: 'Hoy',

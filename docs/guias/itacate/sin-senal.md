@@ -37,6 +37,15 @@ staleness, one write queued and drawn at once.
   words, held to them), *Sin señal. Tus apartados aparecen aquí en cuanto vuelva.* with nothing kept. **A launch with no
   signal opens on her ticket** (`@/lib/AbrirBoleto`, with the tabs): the app's FIRST signal reading none and a sealed ticket
   kept — once a run; a signal lost while she looks moves nothing (`abreSuBoleto`).
+- ⚠️ **Her cards, her prizes and the kitchens she follows too** (`10.9p-v`, his word of 2026-12-24; `@/lib/guardadas`, pinned by
+  `test/guardadas.test.ts`; keys `itacate.tarjetas` and `itacate.siguiendo`): each read with signal writes them — her cards without the
+  logo's path; of a kitchen its name, colonia, trade and colour, field by field — and *Mis cocinas*, *Tus premios en …*, her card's page and
+  *Cobrar* draw them **only with no signal or once the read failed** (`@/lib/useGuardadas`), under *Sin señal. Lo que ves se leyó a las …*
+  (the older of the two moments). ⚠️ **Never handed to a query**: `useTarjetas` and `useSiguiendo` stay this run's reads, so the
+  celebration, *Seguir*, *¿Seguir a …?* and *Mi código*'s comparison never act on an old copy. ⚠️ **Read back as true today**: a card whose
+  days ran out shows no stamps, one closed over 30 days ago nothing. Not kept: when a kitchen last published, the bell, offers, *Cerca*,
+  her history, photos. A kitchen she follows and holds no card at opens nothing with no signal. Forgotten at *Cerrar sesión*, both times.
+  ⚠️ **The aviso does not say it yet** (`site/privacidad/cocina-e-itacate`, *Lo que Wera guarda en tu teléfono*): its line goes first.
 - ⚠️ **Unchanged, and not asked:** reserving, *Cancelar* and *No voy a poder ir*, and her stars need signal.
 - **The aviso's lines** (what her phone keeps, what the QR shows a kitchen) are `10.5b-vi`'s revision, with every line on
   reserving; nothing here reaches a phone before the final MVP version (his ruling of 2026-11-19).

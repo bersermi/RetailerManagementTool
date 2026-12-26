@@ -12,7 +12,9 @@ import { leerLlave } from '@/lib/llave';
 import { cocinaDeSeguida, detalleDe, fijadoDe, misCocinasDe, promocionesDeMisCocinas, type FilaSeguida, type LineaDePromocion } from '@/lib/misCocinas';
 import { deviceStore } from '@/lib/store';
 import { ayudaDeTarjeta, bitsDeTarjeta, cocinaDeTarjeta, colorDeTarjeta, conPremios, hayTarjetas, porCocina } from '@/lib/tarjeta';
+import { masVieja } from '@/lib/guardadas';
 import { useAhora } from '@/lib/useAhora';
+import { useSiguiendoVisto, useTarjetasVistas } from '@/lib/useGuardadas';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -26,6 +28,7 @@ import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { Llega } from '@/ui/Llega';
 import { DibujoVacio } from '@/ui/Dibujo';
+import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
 // *MIS COCINAS*, THE SECOND TAB. Plan task `10.9d-ii`, the owner's rulings G21–G23 and G39 of
@@ -58,6 +61,11 @@ export default function MisCocinas() {
   const apartados = useApartados();
   const cocinas = useCocinas();
   const tarjetas = useTarjetas();
+  // ⚠️ `10.9p-v`: what is drawn — this run's read, else, with no signal, the phone's copy and when it was read.
+  const { tarjetas: tarjetasVistas, sinSenal: sinTarjetas } = useTarjetasVistas();
+  const { siguiendo: siguiendoVisto, sinSenal: sinSiguiendo } = useSiguiendoVisto();
+  const cards = tarjetasVistas?.valor;
+  const sinSenal = sinTarjetas || sinSiguiendo;
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const ahora = useAhora(CADA_MINUTO);
@@ -74,16 +82,16 @@ export default function MisCocinas() {
   }
 
   const fijado = fijadoDe(apartados.data, ahora);
-  const { filas, seFueron } = misCocinasDe(siguiendo.data, ahora);
+  const { filas, seFueron } = misCocinasDe(siguiendoVisto?.valor, ahora);
   const puertaDe = (id: string) => cocinas.data?.find((cocina) => cocina.id === id);
   const abrir = (id: string) => router.push({ pathname: '/cocina/[id]', params: { id } });
-  const misTarjetas = porCocina(tarjetas.data);
+  const misTarjetas = porCocina(cards);
   const seguidas = new Set(filas.map((fila) => fila.seguida.id));
   // The kitchens whose card she holds and does not follow — after those she follows, most recent first.
-  const soloTarjeta = (tarjetas.data ?? []).filter((card) => !seguidas.has(card.id));
-  const premios = conPremios(tarjetas.data);
+  const soloTarjeta = (cards ?? []).filter((card) => !seguidas.has(card.id));
+  const premios = conPremios(cards);
   const promociones = promocionesDeMisCocinas([...filas.map((fila) => fila.seguida.id), ...soloTarjeta.map((card) => card.id)], cocinas.data);
-  const conTarjeta = hayTarjetas(cocinas.data, tarjetas.data, userId !== null && leerLlave(deviceStore(), userId) !== null);
+  const conTarjeta = hayTarjetas(cocinas.data, cards, userId !== null && leerLlave(deviceStore(), userId) !== null);
   // The head — *Escanear* and *Mi código*, her pinned reservation — arrives first, then each section after.
   const arriba = conTarjeta || fijado !== null;
   const desde = arriba ? 1 : 0;
@@ -97,6 +105,7 @@ export default function MisCocinas() {
         contentContainerStyle={styles.cuerpo}
         refreshControl={<RefreshControl refreshing={jalando} onRefresh={() => void refrescar()} tintColor={PALETTE.accion} />}
       >
+        <SinSenal sinSenal={sinSenal} leidoEn={masVieja(tarjetasVistas, siguiendoVisto)} ahora={ahora} nada={ES.senal.sinCocinas} />
         {arriba && (
           <Llega i={0} style={styles.seccion}>
             {conTarjeta && (
@@ -130,9 +139,9 @@ export default function MisCocinas() {
 
         <Llega i={desde + 1} style={styles.seccion}>
           <Text style={styles.titulo}>{ES.misCocinas.tusCocinas}</Text>
-          {siguiendo.data === undefined ? (
+          {siguiendoVisto === null && !(sinSenal && soloTarjeta.length > 0) ? (
             <View style={styles.centro}>
-              {siguiendo.isError ? (
+              {sinSenal ? null : siguiendo.isError ? (
                 <Text style={styles.nota}>{apiErrorMessage(siguiendo.error)}</Text>
               ) : (
                 <>
@@ -154,6 +163,7 @@ export default function MisCocinas() {
                 <RenglonSeguida
                   key={fila.seguida.id}
                   fila={fila}
+                  delTelefono={siguiendoVisto?.delTelefono === true}
                   puerta={puertaDe(fila.seguida.id)}
                   tarjeta={bitsDeTarjeta(misTarjetas.get(fila.seguida.id))}
                   tarjetaAyuda={ayudaDeTarjeta(misTarjetas.get(fila.seguida.id))}
@@ -194,12 +204,15 @@ export default function MisCocinas() {
 /** One kitchen she follows: her circle, her name, *Publicó hoy* or when she last did, her card's *5/8*, the bell. */
 function RenglonSeguida({
   fila,
+  delTelefono,
   puerta,
   tarjeta,
   tarjetaAyuda,
   onPress,
 }: {
   fila: FilaSeguida;
+  /** Drawn from the phone's copy (`10.9p-v`), which keeps no day and no bell. */
+  delTelefono: boolean;
   puerta: Parameters<typeof cocinaDeSeguida>[1] | undefined;
   tarjeta: string | null;
   /** The same in words a screen reader says. */
@@ -207,7 +220,7 @@ function RenglonSeguida({
   onPress: () => void;
 }) {
   const { seguida, publicoHoy } = fila;
-  const detalle = detalleDe(fila);
+  const detalle = detalleDe(fila, delTelefono);
   return (
     <Pressable
       accessibilityRole="button"
@@ -220,7 +233,7 @@ function RenglonSeguida({
         <Text style={styles.nombre}>{seguida.nombre}</Text>
         <Text style={styles.linea}>
           <Text style={publicoHoy ? styles.publicoHoy : undefined}>{detalle}</Text>
-          {tarjeta !== null && ` · ${tarjeta}`}
+          {tarjeta !== null && (detalle === '' ? tarjeta : ` · ${tarjeta}`)}
         </Text>
       </View>
       {seguida.campana && <Icono name="bell" size={16} color={PALETTE.tintaApagada} />}

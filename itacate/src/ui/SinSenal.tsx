@@ -16,7 +16,8 @@ import { ESQUINA } from '@/theme/density';
 // tienes*. NO CHECK CAN SEE THIS LINE (ADR-035 §2.11): the phone is its instrument.
 // ============================================================================
 
-export function SinSenal({ sinSenal, leidoEn, ahora }: { sinSenal: boolean; leidoEn: Date | null; ahora: Date }) {
+/** `nada`: what it says when the phone holds nothing — her tickets' words unless the screen has its own. */
+export function SinSenal({ sinSenal, leidoEn, ahora, nada = ES.senal.sinDatos }: { sinSenal: boolean; leidoEn: Date | null; ahora: Date; nada?: string }) {
   if (!sinSenal) return null;
   return (
     <View
@@ -32,7 +33,7 @@ export function SinSenal({ sinSenal, leidoEn, ahora }: { sinSenal: boolean; leid
     >
       <Icono name="wifi-off" size={18} color={PALETTE.tintaApagada} />
       <Text style={{ flex: 1, fontSize: SIZE.smallSize, lineHeight: 18, fontWeight: '600', color: PALETTE.tinta }}>
-        {leidoEn === null ? ES.senal.sinDatos : sinSenalTexto(leidoEn, ahora)}
+        {leidoEn === null ? nada : sinSenalTexto(leidoEn, ahora)}
       </Text>
     </View>
   );
