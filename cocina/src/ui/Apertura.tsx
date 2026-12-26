@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Platform, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -50,6 +50,10 @@ const VACA = require('@/marca/vaca-crema.png') as number;
 // grew empty while they loaded — so nothing starts, and the splash is not let go
 // (`onCargada`), until both are drawn. ⚠️ AND ON ANDROID NOT UNTIL THE SPLASH HAS FADED
 // (`esperaDe`): measured on the emulator, the square and the nod otherwise play under it.
+// ⚠️ THE WORDS AND THE BUTTONS MAKE ROOM FOR EACH OTHER, AND THE SCREEN SCROLLS WHEN THEY DO
+// NOT FIT: placed from the top and from the foot apart, on a short Android with the phone's
+// large text the buttons covered the words (seen on the emulator, 2026-12-26). Where they
+// fit, both are where they were. What scrolls ends below the clock.
 // ⚠️ WITHOUT `plays` IT IS SIMPLY THERE, settled: every later launch, and a phone that
 // cannot remember. ⚠️ `ReduceMotion.System`: a phone set to reduce motion is shown the
 // end at once. ⚠️ A MOTION PART, AS `@/ui/Llega` AND `@/ui/Nota` ARE: opacity and
@@ -163,39 +167,48 @@ export function Apertura({
 
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      <Animated.View
-        pointerEvents="none"
-        accessible={false}
-        style={[{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, backgroundColor: PALETTE.tinta }, pulso]}
-      />
-      <Animated.View
-        accessible={false}
-        style={[
-          { position: 'absolute', left: width / 2 - SQUARE_SIDE / 2, top: height / 2 - SQUARE_SIDE / 2, width: SQUARE_SIDE, height: SQUARE_SIDE },
-          logo,
-        ]}
+      <ScrollView
+        style={{ flex: 1, marginTop: insets.top }}
+        alwaysBounceVertical={false}
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'space-between',
+          gap: step,
+          paddingHorizontal: step * 1.5,
+          paddingTop: restY - insets.top + SELLO / 2 + SIZE.space * 1.5,
+          paddingBottom: insets.bottom + step * 2,
+        }}
       >
         <Animated.View
-          style={[
-            { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: SQUARE_SIDE * SQUARE_CORNER, backgroundColor: PALETTE.accion },
-            fondo,
-          ]}
+          pointerEvents="none"
+          accessible={false}
+          style={[{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, backgroundColor: PALETTE.tinta }, pulso]}
         />
-        <Animated.View style={[vaca, verde]}>
-          <Image source={VACA} fadeDuration={0} onLoad={contar} onError={contar} style={{ width: COW_BOX, height: COW_BOX, tintColor: PALETTE.accion }} accessibilityIgnoresInvertColors />
+        <Animated.View
+          accessible={false}
+          style={[
+            { position: 'absolute', left: width / 2 - SQUARE_SIDE / 2, top: height / 2 - insets.top - SQUARE_SIDE / 2, width: SQUARE_SIDE, height: SQUARE_SIDE },
+            logo,
+          ]}
+        >
+          <Animated.View
+            style={[
+              { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: SQUARE_SIDE * SQUARE_CORNER, backgroundColor: PALETTE.accion },
+              fondo,
+            ]}
+          />
+          <Animated.View style={[vaca, verde]}>
+            <Image source={VACA} fadeDuration={0} onLoad={contar} onError={contar} style={{ width: COW_BOX, height: COW_BOX, tintColor: PALETTE.accion }} accessibilityIgnoresInvertColors />
+          </Animated.View>
+          <Animated.View style={[vaca, blanca]}>
+            <Image source={VACA} fadeDuration={0} onLoad={contar} onError={contar} style={{ width: COW_BOX, height: COW_BOX }} accessibilityIgnoresInvertColors />
+          </Animated.View>
         </Animated.View>
-        <Animated.View style={[vaca, blanca]}>
-          <Image source={VACA} fadeDuration={0} onLoad={contar} onError={contar} style={{ width: COW_BOX, height: COW_BOX }} accessibilityIgnoresInvertColors />
-        </Animated.View>
-      </Animated.View>
 
-      <Animated.View style={[{ position: 'absolute', left: step * 1.5, right: step * 1.5, top: restY + SELLO / 2 + SIZE.space * 1.5 }, arriba]}>
-        {palabras}
-      </Animated.View>
+        <Animated.View style={arriba}>{palabras}</Animated.View>
 
-      <Animated.View style={[{ position: 'absolute', left: step * 1.5, right: step * 1.5, bottom: insets.bottom + step * 2 }, abajo]}>
-        {botones}
-      </Animated.View>
+        <Animated.View style={abajo}>{botones}</Animated.View>
+      </ScrollView>
     </View>
   );
 }

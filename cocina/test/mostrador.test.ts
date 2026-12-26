@@ -142,7 +142,7 @@ describe('a reward won, in her hand (`11.8-i`, the design system’s *Mano*)', (
 
 describe('where Wera Cocina draws them — what `11.7-ii` left to `11.8` (`11.8-i`)', () => {
   it('the tab in use has the marker’s stroke under its word, in the tab’s colour', () => {
-    expect(code('ui/Pestanas.tsx')).toMatch(/<Text style=\{\{ fontSize: 12, fontWeight: enUso \? '700' : '500', color \}\}>\{pestana\.label\}<\/Text>\s*<Trazo on=\{enUso\} color=\{PALETTE\.accion\} \/>/);
+    expect(code('ui/Pestanas.tsx')).toMatch(/<Text style=\{\{ fontSize: 12, fontWeight: enUso \? '700' : '500', color, textAlign: 'center' \}\}>\{pestana\.label\}<\/Text>\s*<Trazo on=\{enUso\} color=\{PALETTE\.accion\} \/>/);
   });
 
   it('her offer is a ticket in her green, its stub holding *Te siguen* and the door', () => {

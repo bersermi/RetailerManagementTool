@@ -363,6 +363,10 @@ describe('the screens, read as text', () => {
     expect(mis.indexOf('<LineaPromocion')).toBeLessThan(mis.indexOf('ES.misCocinas.anteriores'));
   });
 
+  it('with large text the date drops under the mark, never behind it', () => {
+    expect(code('ui/BandaPromocion.tsx')).toMatch(/flexDirection: 'row', flexWrap: 'wrap', [^}]*\}\}>\s*<View style=\{\{ flexShrink: 1 \}\}>\s*<MarcaPromocion/);
+  });
+
   it('⚠️ terracotta, never the action’s colour (the drawing: a message, not a price)', () => {
     const banda = code('ui/BandaPromocion.tsx');
     expect(banda).toContain('backgroundColor: PALETTE.marca,');
