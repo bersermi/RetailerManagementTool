@@ -58,14 +58,20 @@ export function tocaHoy(dias: readonly Dia[], horas: Horas | null, ahora: Date):
   return dias.includes(dia) && (horas === null || ahora.getHours() * 60 + ahora.getMinutes() < horas.hasta);
 }
 
+function enMayuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 /**
  * ⚠️ `0108`: WHEN IT RUNS, on its band: *Hoy, de 13:00 a 17:00* while it can still be used today, else its days and
- * hours. Nothing for one of every day, all day; nor on another day for *Un día especial* with no hours — its mark says it.
+ * hours — its hours alone for *Un día especial*, whose mark names the days. Nothing for one of every day, all day.
  */
 export function cuandoDe(tipo: Tipo, dias: readonly Dia[], horas: Horas | null, ahora: Date): string | null {
   if (horas === null && sonTodos(dias)) return null;
   if (tocaHoy(dias, horas, ahora)) return horas === null ? ES.promociones.hoy : ES.promociones.conHoras(ES.promociones.hoy, horasTexto(horas));
-  return horas === null && tipo === 'dia' ? null : cuandoTexto(dias, horas);
+  // *Un día especial*'s mark names its days already: only its hours are left to say.
+  if (tipo === 'dia' && !sonTodos(dias)) return horas === null ? null : enMayuscula(horasTexto(horas));
+  return cuandoTexto(dias, horas);
 }
 
 /** The mark her offers wear and her page's band carries (call 25): *Un día especial*'s is its days. */

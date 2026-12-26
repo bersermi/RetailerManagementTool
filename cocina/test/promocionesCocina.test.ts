@@ -382,7 +382,8 @@ describe('her list, its sheet and its tile', () => {
     expect(cuandoDe('nuevo', TODOS_LOS_DIAS, comida, jueves(17))).toBe('Todos los días, de 13:00 a 17:00');
     expect(cuandoDe('dia', [4], null, jueves(9))).toBe('Hoy');
     expect(cuandoDe('dia', [4], null, VIERNES)).toBeNull(); // its mark says *Los jueves*
-    expect(cuandoDe('dia', [4], comida, VIERNES)).toBe('Los jueves, de 13:00 a 17:00');
+    expect(cuandoDe('dia', [4], comida, VIERNES)).toBe('De 13:00 a 17:00');
+    expect(cuandoDe('temporada', [4], comida, VIERNES)).toBe('Los jueves, de 13:00 a 17:00');
     expect(cuandoDe('temporada', [4], null, VIERNES)).toBe('Los jueves');
     expect(cuandoDe('dia', [7], null, new Date(2026, 10, 8, 9))).toBe('Hoy'); // a Sunday
   });

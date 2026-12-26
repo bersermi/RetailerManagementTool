@@ -409,6 +409,7 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     'export function cuandoTexto(',
     'export function horasTexto(',
     'export function tocaHoy(',
+    'function enMayuscula(',
     'export function cuandoDe(',
     'export function marcaDe(',
     'export function enUnaLinea(',
