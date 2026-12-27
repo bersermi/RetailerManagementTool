@@ -208,6 +208,13 @@ signed_in (proname) as (values
   ('kitchen_sitting'), ('seat_order'),
   -- the kitchen's screen (`0136`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
   ('kitchen_tickets'), ('mark_lines'), ('save_stations'),
+  -- accounts with no data (`0138`, card wera-mx/pendientes#12): an anonymous sign-in IS a
+  -- signed-in person here, and every name on this list was read for what one may do with it
+  -- (that file's header) — refused inside `onboard_workspace` and `reserve_plate`, and by the
+  -- membership trigger for every other way into a business. Her three, keyed on her own id:
+  -- the wall's days, a one-time token of an account with no data, and that account joined
+  -- into the saved one that holds the token
+  ('my_wall'), ('make_join_token'), ('join_my_account'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),
