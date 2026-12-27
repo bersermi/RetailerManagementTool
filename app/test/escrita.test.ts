@@ -43,8 +43,12 @@ describe('one rule for a comma, in every box', () => {
     const guarda = (typed: string) => porGuardar(conCambio({}, JAMON, typed), [JAMON], FACTORES, 'w', '2026-12-27');
     expect(['65,50', '1,250', '30,00', '1,25,50'].map((t) => [guarda(t).lista[0]?.draft.pricePerBase, guarda(t).ilegibles.size])).toEqual([['0.065500', 0], ['1.250000', 0], [undefined, 0], [undefined, 1]]);
     expect(moverTodos({}, [JAMON], 'subir', 'porciento', '12,5')).toEqual({ v1: '34' });
+    expect(moverTodos({}, [JAMON], 'subir', 'porciento', '12,500')).toEqual({});
+    expect(moverTodos({}, [JAMON], 'subir', 'pesos', '1,250')).toEqual({ v1: '1280' });
     const deCosto = (typed: string) => costoLeido({ costo: cifraDe(typed, 2, 6) } as Borrador).costo;
     expect(['65,50', '1,250', '1,250.00', '65.50', '1,25,50', '65,'].map(deCosto)).toEqual(['65.5', '1250', '1250', '65.50', '1,25,50', '65']);
+    // Past six whole figures it is cut as one with no commas is.
+    expect([cifraDe('1,234,567', 2, 6), cifraDe('1234567', 2, 6), cifraDe('123,456.50', 2, 6)]).toEqual(['123456', '123456', '123,456.50']);
     expect(['65,50', '1,250', '1,250,50', '1,25,50', '0,250', '19,'].map(precioEscrito)).toEqual(['65.50', '1250', '1250.50', null, null, '19']);
   });
 
@@ -58,7 +62,7 @@ describe('one rule for a comma, in every box', () => {
   });
 
   it('and with a comma a price\u2019s box says how it was read; without one, or while it is no figure, nothing', () => {
-    expect(['1,250', '65,50', '65.50', '1,', 'a,5'].map(seLeyo)).toEqual(['$1,250.00', '$65.50', null, null, null]);
+    expect(['1,250', '65,50', '65.50', '1,', 'a,5', '99999999999999999,5'].map(seLeyo)).toEqual(['$1,250.00', '$65.50', null, null, null, null]);
     expect(sinComas('65.555', 2)).toBe('65.555');
   });
 

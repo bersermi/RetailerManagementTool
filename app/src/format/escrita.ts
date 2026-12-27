@@ -9,7 +9,7 @@ import { formatMXN } from '@/format/mxn';
 
 /**
  * ⚠️ THE ONE RULE FOR A COMMA SHE TYPES (card wera-mx/pendientes#224), for every box of money or quantity, and the same as Wera
- * Cocina's (`cocina/src/format/escrita.ts`): *65,50* is 65.50, *1,250.00* and *1,250,50* are a thousand and something, and *1,250*,
+ * Cocina's: *65,50* is 65.50, *1,250.00* and *1,250,50* are a thousand and something, and *1,250*,
  * which could be either, is 1,250: `seLeyo` says so beside the box. The figure with a point and no commas, or `null` when its
  * commas are neither: never repaired. `decimales`: how many a comma may leave after it.
  */
@@ -49,6 +49,11 @@ export function seLeyo(typed: string): string | null {
   if (!typed.includes(',')) return null;
   const figure = sinComas(typed, SCALE.money);
   if (figure === null || !/^\d+(?:\.\d+)?$/.test(figure)) return null;
-  const pesos = formatMXN(parseDecimal(figure, SCALE.money));
-  return pesos.includes('.') ? pesos : `${pesos}.00`;
+  try {
+    const pesos = formatMXN(parseDecimal(figure, SCALE.money));
+    return pesos.includes('.') ? pesos : `${pesos}.00`;
+  } catch {
+    // ⚠️ Asked while a screen is drawn: a figure too long to hold is no price, and never a screen that falls.
+    return null;
+  }
 }
