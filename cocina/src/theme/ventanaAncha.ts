@@ -44,6 +44,7 @@ const MOSTRADOR: readonly string[] = [
   '/equipo',
   '/insumos',
   '/compras',
+  '/merma',
   '/que-lleva',
   '/plano',
   '/mesas',

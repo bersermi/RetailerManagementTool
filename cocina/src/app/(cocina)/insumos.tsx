@@ -131,7 +131,7 @@ export default function PantallaInsumos() {
     const suyo = aqui(laDe, lugar);
     const clave = `${donde.k}:${laDe.id}`;
     if (donde.k === 'uno') {
-      return <UnInsumo key={clave} insumo={laDe} aqui={suyo} cambia={leidos.cambia} ahora={ahora} llevan={llevan(laDe)} onHay={(que, id, hay) => marcar(que, id, !hay)} onDecir={(e) => dice(laDe, e)} onIr={(k) => setDonde({ k, de: laDe.id })} onAtras={atras} marco={marco} />;
+      return <UnInsumo key={clave} insumo={laDe} aqui={suyo} cambia={leidos.cambia} ahora={ahora} llevan={llevan(laDe)} onHay={(que, id, hay) => marcar(que, id, !hay)} onDecir={(e) => dice(laDe, e)} onMerma={() => router.push({ pathname: '/merma', params: { insumo: laDe.id } })} onIr={(k) => setDonde({ k, de: laDe.id })} onAtras={atras} marco={marco} />;
     }
     if (donde.k === 'cambiar' && puedeCambiar) {
       return (
@@ -216,11 +216,10 @@ export default function PantallaInsumos() {
       puedeCambiar ? null : leidos.seOfrece && <Text style={texto}>{ES.insumos.vaciaAyudante}</Text>
     ) : (
       <>
-        {compra && (
-          <Grupo>
-            <Fila icono="shopping-outline" titulo={ES.compras.titulo} detalle={ES.compras.entrada} onPress={() => router.push('/compras')} />
-          </Grupo>
-        )}
+        <Grupo>
+          {compra && <Fila icono="shopping-outline" titulo={ES.compras.titulo} detalle={ES.compras.entrada} onPress={() => router.push('/compras')} />}
+          <Fila icono="delete-outline" titulo={ES.merma.titulo} detalle={ES.merma.entrada} onPress={() => router.push('/merma')} />
+        </Grupo>
         {/* ⚠️ There with nothing missing too: coming in at the first mark it would push the list down under her finger. */}
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.insumos.ver} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
           <Ficha texto={ES.insumos.todo(suyos.length)} on={!deFalta} disabled={false} onPress={() => setSoloFalta(false)} />

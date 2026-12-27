@@ -103,6 +103,7 @@ import {
 } from '@/api/promos';
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
 import { YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasKey, kitchenPurchasesArgs, saveSupplierArgs, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor } from '@/api/compras';
+import { cancelWasteArgs, kitchenWasteArgs, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
@@ -193,7 +194,9 @@ import {
   myTills,
   kitchenRecipes,
   cancelPurchase,
+  cancelWaste,
   kitchenPurchases,
+  kitchenWaste,
   kitchenSupplies,
   saveRecipes,
   saveSupplier,
@@ -228,7 +231,7 @@ import {
   setKitchenMenu,
   kitchenChoices,
 } from '@/api/calls';
-import { agotadosEnCola, cajaEnCola, comandasEnCola, comprasEnCola, deLaCocina, insumosEnCola, mesasEnCola, pedidosEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, cajaEnCola, comandasEnCola, comprasEnCola, deLaCocina, insumosEnCola, mermaEnCola, mesasEnCola, pedidosEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -272,7 +275,8 @@ import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
 import { comprasConCola, conCompra, type ComprasLeidas } from '@/lib/compras';
-import { insumosConCola } from '@/lib/insumos';
+import { deInsumos, insumosConCola } from '@/lib/insumos';
+import { conMerma, mermaConCola, type MermaLeida } from '@/lib/merma';
 import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
@@ -866,7 +870,7 @@ export function useInsumos(kitchenId: string | null, { activa }: { activa: boole
   });
   const cola = useCola();
   const { data } = lectura;
-  const conCola = useMemo(() => (data === undefined ? undefined : insumosConCola(data, deLaCocina(cola, userId, kitchenId).filter((e) => e.tipo === 'insumo' || e.tipo === 'compra'))), [data, cola, userId, kitchenId]);
+  const conCola = useMemo(() => (data === undefined ? undefined : insumosConCola(data, deInsumos(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
   return { ...lectura, data: conCola };
 }
 
@@ -975,6 +979,62 @@ export function useCambiarCompras(kitchenId: string | null) {
     cambiarProveedor: (proveedor: Proveedor, guardado: boolean) => hacer({ proveedor, guardado }),
     busy: mutation.isPending,
   };
+}
+
+/** Card 185: what was thrown away, thirty at a time, with what waits on this phone first. ⚠️ Never kept on the phone. */
+export function useMerma(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lectura = useInfiniteQuery({
+    queryKey: mermaKey(userId, kitchenId),
+    queryFn: ({ pageParam }) => kitchenWaste(kitchenWasteArgs(kitchenId as string, pageParam)),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima: PaginaDeMerma) => ultima.sigue,
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
+  const cola = useCola();
+  const { data } = lectura;
+  const merma = useMemo(() => mermaConCola(data?.pages, mermaEnCola(deLaCocina(cola, userId, kitchenId))), [data, cola, userId, kitchenId]);
+  return { ...lectura, merma };
+}
+
+/** Card 185: something was thrown away: on the phone before this returns, then sent. */
+export function useAnotarMerma(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useCallback(
+    (merma: MermaNueva): void => {
+      if (userId === null || kitchenId === null) return;
+      encolarEnvio({ usuario: userId, cocina: kitchenId, tipo: 'merma', reserva: `${merma.id}:merma`, en: new Date(), merma });
+    },
+    [userId, kitchenId],
+  );
+}
+
+/** Card 185: one taken back. Answers `null`, or why not. ⚠️ It needs signal. */
+export function useQuitarMerma(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = mermaKey(session?.user.id ?? null, kitchenId);
+  const mutation = useMutation({
+    mutationFn: async (id: string) => {
+      const quitada = await cancelWaste(cancelWasteArgs(kitchenId as string, id));
+      await queries.cancelQueries({ queryKey: key });
+      queries.setQueryData<MermaLeida>(key, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, quitada)));
+      void queries.invalidateQueries({ queryKey: INSUMOS_KEY });
+    },
+  });
+  async function quitar(id: string): Promise<string | null> {
+    if (kitchenId === null) return apiErrorMessage(null);
+    try {
+      await mutation.mutateAsync(id);
+      return null;
+    } catch (thrown) {
+      return servicioErrorMessage(thrown);
+    }
+  }
+  return { quitar, busy: mutation.isPending };
 }
 
 /** Card 206: what each dish takes. ⚠️ Not kept on the phone: only whoever runs the kitchen reads it, and changing it needs signal. */

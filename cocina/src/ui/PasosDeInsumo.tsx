@@ -131,6 +131,7 @@ export function UnInsumo({
   llevan,
   onHay,
   onDecir,
+  onMerma,
   onIr,
   onAtras,
   marco,
@@ -143,6 +144,7 @@ export function UnInsumo({
   llevan: readonly LoLleva[];
   onHay: (que: QueNoHay, id: string, hay: boolean) => void;
   onDecir: (e: EstadoDeInsumo) => void;
+  onMerma: () => void;
   onIr: (a: 'conteo' | 'entrada' | 'salida' | 'cambiar' | 'anotado') => void;
   onAtras: () => void;
   marco: Marco;
@@ -193,12 +195,11 @@ export function UnInsumo({
         llevan.length > 0 && <Text style={quieto}>{ES.insumos.loLlevan(llevan.map((x) => x.nombre).join(', '))}</Text>
       )}
       {i.porCantidad && i.usadoEn.length > 0 && <Text style={quieto}>{ES.insumos.apartadosNo}</Text>}
-      {cambia && (
-        <View>
-          <Enlace texto={ES.insumos.cambiar} onPress={() => onIr('cambiar')} />
-          <Enlace texto={ES.insumos.verAnotado} onPress={() => onIr('anotado')} />
-        </View>
-      )}
+      <View>
+        <Enlace texto={ES.insumos.seTiro} onPress={onMerma} />
+        {cambia && <Enlace texto={ES.insumos.cambiar} onPress={() => onIr('cambiar')} />}
+        {cambia && <Enlace texto={ES.insumos.verAnotado} onPress={() => onIr('anotado')} />}
+      </View>
     </View>
   );
   return marco({ titulo: i.nombre, cuerpo, pie: i.porCantidad ? <BotonLleno variante="principal" label={ES.insumos.contar} onPress={() => onIr('conteo')} /> : null, atras: onAtras });

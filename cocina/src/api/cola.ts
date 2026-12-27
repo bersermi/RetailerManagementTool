@@ -134,6 +134,7 @@ import {
 } from '@/api/caja';
 import { compraNuevaOf, savePurchaseArgs, type CompraNueva, type SavePurchaseArgs } from '@/api/compras';
 import { markSupplyArgs, marcaNuevaOf, type MarcaNueva, type MarkSupplyArgs } from '@/api/insumos';
+import { mermaNuevaOf, saveWasteArgs, type MermaNueva, type SaveWasteArgs } from '@/api/merma';
 import { NO_ES_DE_SU_PUESTO, PIDE_PIN, type Permiso } from '@/api/poderes';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
 
@@ -315,7 +316,13 @@ export interface CompraEnCola extends EnvioBase {
   readonly compra: CompraNueva;
 }
 
-export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido | DeUnaCaja | InsumoEnCola | CompraEnCola | MesaEnCola | ComandaEnCola;
+/** Card 185: something thrown away. ⚠️ Never lost, as a purchase. */
+export interface MermaEnCola extends EnvioBase {
+  readonly tipo: 'merma';
+  readonly merma: MermaNueva;
+}
+
+export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido | DeUnaCaja | InsumoEnCola | CompraEnCola | MermaEnCola | MesaEnCola | ComandaEnCola;
 
 /** Whether a send is about a till. */
 export const esDeCaja = (e: { readonly tipo: Envio['tipo'] }): boolean =>
@@ -417,6 +424,7 @@ export type Nuevo =
   | { readonly tipo: 'mueve'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja: string; readonly movimiento: MovimientoNuevo }
   | { readonly tipo: 'cuenta'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja: string; readonly conteo: ConteoNuevo }
   | { readonly tipo: 'compra'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly compra: CompraNueva }
+  | { readonly tipo: 'merma'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly merma: MermaNueva }
   | { readonly tipo: 'insumo'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly marca: MarcaNueva }
   | {
       readonly tipo: 'agotado';
@@ -535,7 +543,7 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
     if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos: otros };
     return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: otros };
   }
-  if (nuevo.tipo === 'compra') {
+  if (nuevo.tipo === 'compra' || nuevo.tipo === 'merma') {
     if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos };
     return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos };
   }
@@ -643,6 +651,7 @@ export type Llamada =
   | { readonly tipo: 'mueve'; readonly args: MoveTillArgs }
   | { readonly tipo: 'cuenta'; readonly args: CountTillArgs }
   | { readonly tipo: 'compra'; readonly args: SavePurchaseArgs }
+  | { readonly tipo: 'merma'; readonly args: SaveWasteArgs }
   | { readonly tipo: 'insumo'; readonly args: MarkSupplyArgs };
 
 /** How soon after her tap a till's opening is still *now*, and not one that waited for signal. */
@@ -658,6 +667,7 @@ export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   }
   if (envio.tipo === 'comanda') return { tipo: 'comanda', args: markLinesArgs(envio.cocina, envio.marca, envio.en) };
   if (envio.tipo === 'compra') return { tipo: 'compra', args: savePurchaseArgs(envio.cocina, envio.compra, at, ahora) };
+  if (envio.tipo === 'merma') return { tipo: 'merma', args: saveWasteArgs(envio.cocina, envio.merma, at, ahora) };
   if (envio.tipo === 'insumo') return { tipo: 'insumo', args: markSupplyArgs(envio.cocina, envio.marca, at, ahora) };
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
   if (envio.tipo === 'toma') return { tipo: 'toma', args: takeOrderArgs(envio.cocina, envio.nuevo) };
@@ -831,6 +841,11 @@ export function comprasEnCola(envios: readonly Envio[]): readonly CompraEnCola[]
   return envios.filter((e): e is CompraEnCola => e.tipo === 'compra');
 }
 
+/** Card 185: what she threw away that has not been sent. */
+export function mermaEnCola(envios: readonly Envio[]): readonly MermaEnCola[] {
+  return envios.filter((e): e is MermaEnCola => e.tipo === 'merma');
+}
+
 /** And what the database did not keep of it, in the last day: how it is measured had changed. */
 export function rechazosDeInsumos(estado: EstadoDeCola, usuario: string | null, cocina: string | null, now: Date): readonly Rechazo[] {
   if (usuario === null || cocina === null) return [];
@@ -957,8 +972,8 @@ export function desenlaceDe(error: unknown, tipo?: Envio['tipo']): Desenlace {
     return suya ? { tipo: 'final', falla: 'sesion' } : { tipo: 'sesion' };
   }
   // ⚠️ AN ORDER TAKEN AND ONE CHARGED ARE NEVER LOST: the food went out and the money came in. Refused for anything but
-  // not being her kitchen's, they wait here, drawn in *Pedidos*, and the rest goes on. Nor what she bought (card 185).
-  if (tipo === 'toma' || tipo === 'cobro' || tipo === 'compra') return { tipo: 'esperar' };
+  // not being her kitchen's, they wait here, drawn in *Pedidos*, and the rest goes on. Nor what she bought or threw away (card 185).
+  if (tipo === 'toma' || tipo === 'cobro' || tipo === 'compra' || tipo === 'merma') return { tipo: 'esperar' };
   // Card 153: with the team on, `0121` keeps some things for whoever runs the kitchen, and others for another post.
   if (code === PIDE_PIN && tipo !== undefined && CON_PIN.includes(tipo)) return { tipo: 'pin' };
   if (code === PIDE_PIN || code === NO_ES_DE_SU_PUESTO) return { tipo: 'final', falla: 'otra' };
@@ -1045,6 +1060,10 @@ function envioSinMarca(v: unknown): Envio | null {
     const compra = compraNuevaOf(e.compra);
     return compra === null ? null : { tipo: 'compra', ...base, compra };
   }
+  if (e.tipo === 'merma') {
+    const merma = mermaNuevaOf(e.merma);
+    return merma === null ? null : { tipo: 'merma', ...base, merma };
+  }
   if (e.tipo === 'insumo') {
     const marca = marcaNuevaOf(e.marca);
     return marca === null ? null : { tipo: 'insumo', ...base, marca };
@@ -1056,7 +1075,7 @@ function envioSinMarca(v: unknown): Envio | null {
   return null;
 }
 
-const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta', 'insumo', 'compra', 'mesa', 'comanda'];
+const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta', 'insumo', 'compra', 'merma', 'mesa', 'comanda'];
 const FALLAS: readonly Falla[] = ['sesion', 'cambio', 'yaNoSeCalifica', 'sinSenal', 'otra'];
 
 /** A refusal's SQLSTATE and message, as strings, when it has them. */

@@ -30,6 +30,7 @@ import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } fro
 import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
 import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { comprasKey, type Compra } from '@/api/compras';
+import { mermaKey, type Merma } from '@/api/merma';
 import { insumosKey, type Insumo, type Insumos } from '@/api/insumos';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
@@ -38,6 +39,7 @@ import { unir } from '@/lib/apartados';
 import { conCaja } from '@/lib/caja';
 import { conCompra, type ComprasLeidas } from '@/lib/compras';
 import { conInsumo, insumosConCola } from '@/lib/insumos';
+import { conMerma, type MermaLeida } from '@/lib/merma';
 import { conPedido } from '@/lib/pedidos';
 
 /** `rateNeighbour`'s answer, read by `@/api/calls` into a `Pulgar`. */
@@ -74,11 +76,13 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     });
     return;
   }
-  if (envio.tipo === 'compra') {
-    const suyas = comprasKey(envio.usuario, envio.cocina);
+  if (envio.tipo === 'compra' || envio.tipo === 'merma') {
+    const suyas = envio.tipo === 'compra' ? comprasKey(envio.usuario, envio.cocina) : mermaKey(envio.usuario, envio.cocina);
     await client.cancelQueries({ queryKey: suyas });
-    client.setQueryData<ComprasLeidas>(suyas, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, respuesta as Compra)), { updatedAt: client.getQueryState(suyas)?.dataUpdatedAt });
-    // What came in, as her list drew it while it waited: the database's own is read right after.
+    const alDia = { updatedAt: client.getQueryState(suyas)?.dataUpdatedAt };
+    if (envio.tipo === 'compra') client.setQueryData<ComprasLeidas>(suyas, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, respuesta as Compra)), alDia);
+    else client.setQueryData<MermaLeida>(suyas, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, respuesta as Merma)), alDia);
+    // What came in or went out, as her list drew it while it waited: the database's own is read right after.
     const key = insumosKey(envio.usuario, envio.cocina);
     await client.cancelQueries({ queryKey: key });
     client.setQueryData<Insumos>(key, (leidos) => (leidos === undefined ? undefined : insumosConCola(leidos, [envio])), { updatedAt: client.getQueryState(key)?.dataUpdatedAt });

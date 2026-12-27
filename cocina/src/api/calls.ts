@@ -158,6 +158,18 @@ import {
   type SaveSupplierArgs,
 } from '@/api/compras';
 import {
+  CANCEL_WASTE,
+  KITCHEN_WASTE,
+  SAVE_WASTE,
+  mermaFrom,
+  unaMermaFrom,
+  type CancelWasteArgs,
+  type KitchenWasteArgs,
+  type Merma,
+  type PaginaDeMerma,
+  type SaveWasteArgs,
+} from '@/api/merma';
+import {
   KITCHEN_SUPPLIES,
   MARK_SUPPLY,
   SAVE_SUPPLIES,
@@ -914,6 +926,10 @@ export const kitchenPurchases = (args: KitchenPurchasesArgs): Promise<PaginaDeCo
 export const savePurchase = (args: SavePurchaseArgs): Promise<Compra> => deInsumos(SAVE_PURCHASE, args, compraFrom);
 export const cancelPurchase = (args: CancelPurchaseArgs): Promise<Compra> => deInsumos(CANCEL_PURCHASE, args, compraFrom);
 export const saveSupplier = (args: SaveSupplierArgs): Promise<readonly Proveedor[]> => deInsumos(SAVE_SUPPLIER, args, proveedoresFrom);
+/** Card 185: what was thrown away, a page at a time; one written, and one taken back (`0142`). */
+export const kitchenWaste = (args: KitchenWasteArgs): Promise<PaginaDeMerma> => deInsumos(KITCHEN_WASTE, args, mermaFrom);
+export const saveWaste = (args: SaveWasteArgs): Promise<Merma> => deInsumos(SAVE_WASTE, args, unaMermaFrom);
+export const cancelWaste = (args: CancelWasteArgs): Promise<Merma> => deInsumos(CANCEL_WASTE, args, unaMermaFrom);
 export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deInsumos(SUPPLY_MARKS, args, anotadoFrom);
 
 /**

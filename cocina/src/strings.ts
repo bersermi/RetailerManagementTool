@@ -1090,7 +1090,7 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0, mesas = 0, comandas = 0, compras = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0, mesas = 0, comandas = 0, compras = 0, merma = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
@@ -1103,6 +1103,7 @@ export const ES = {
       if (caja > 0) partes.push(caja === 1 ? '1 registro de la caja' : `${caja} registros de la caja`);
       if (insumos > 0) partes.push(insumos === 1 ? '1 insumo anotado' : `${insumos} insumos anotados`);
       if (compras > 0) partes.push(compras === 1 ? '1 compra' : `${compras} compras`);
+      if (merma > 0) partes.push(`${merma} de merma`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -3278,6 +3279,54 @@ export const ES = {
     proveedorAyuda: 'Lo que ya le compraste se queda anotado.',
     yaHayProveedor: 'Ya tienes a alguien con ese nombre.',
   },
+  merma: {
+    titulo: 'Merma',
+    volver: 'Volver',
+    /** Its row in *Insumos*. */
+    entrada: 'Anota lo que se echó a perder o sobró',
+    leyendo: 'Leyendo tu merma…',
+    sinLeer: 'No pudimos leer tu merma. Revisa tu conexión a internet.',
+    /** Written. */
+    nueva: 'Anotar merma',
+    queSeTiro: '¿Qué se tiró?',
+    busca: 'Busca un platillo o un insumo',
+    platillos: 'Platillos',
+    insumos: 'Insumos',
+    noEsta: 'No está en tu menú ni en tu lista de insumos.',
+    cancelados: 'Los pedidos que cancelaste ya preparados se descuentan solos. No los anotes aquí.',
+    tamano: '¿De qué tamaño?',
+    cuantos: '¿Cuántos?',
+    cuanto: '¿Cuánto? (si lo sabes)',
+    seDescuenta: 'Se descuenta de tus insumos lo que lleva.',
+    porque: '¿Por qué?',
+    porques: { echado_a_perder: 'Se echó a perder', sobro: 'Sobró', accidente: 'Se cayó o se quemó', otro: 'Otro motivo' },
+    guardar: 'Guardar merma',
+    guardada: 'Merma guardada',
+    faltaTamano: 'Di de qué tamaño.',
+    faltaCuantos: 'Escribe cuántos, del 1 al 999.',
+    faltaCuanto: 'Escribe cuánto, como 2 o 2.5, o déjalo vacío.',
+    faltaUnidad: 'Di en qué se mide.',
+    /** Said before. */
+    verAntes: 'Ver lo que se tiró antes',
+    antes: 'Lo que se tiró',
+    vacia: 'Todavía no hay nada anotado.',
+    vaciaHoy: 'Hoy no has anotado nada.',
+    soloTuyo: 'Aquí ves lo que tú anotaste hoy.',
+    verMas: 'Ver más',
+    abrir: (que: string) => `Ver la merma: ${que}`,
+    porEnviar: 'Por enviar',
+    quitada: 'Quitada',
+    veces: (n: number, nombre: string) => (n === 1 ? nombre : `${n} × ${nombre}`),
+    desconto: 'Se descontó de tus insumos.',
+    noDesconto: 'No se descontó nada de tus insumos.',
+    quitar: 'Quitar esta merma',
+    quitarTitulo: '¿Quitar esta merma?',
+    quitarTexto: 'Lo que se descontó de tus insumos regresa. En la lista se queda como quitada.',
+    quitarEsperaTexto: 'Todavía no se envía. Si la quitas, es como si no la hubieras anotado.',
+    quitando: 'Quitando…',
+    mejorNo: 'Mejor no',
+    laQuito: (quien: string | null, cuando: string) => (quien === null ? `Se quitó · ${cuando}` : `La quitó ${quien} · ${cuando}`),
+  },
   insumos: {
     titulo: 'Insumos',
     volver: 'Volver',
@@ -3330,6 +3379,7 @@ export const ES = {
     entrada: 'Entró',
     salida: 'Salió',
     cambiar: 'Cambiar nombre o cantidad',
+    seTiro: 'Se echó a perder',
     verAnotado: 'Ver lo que se anotó',
     minimo: (cuanto: string) => `Queda poco desde ${cuanto}`,
     bajoCero: 'Salió más de lo que había anotado. Cuéntalo otra vez.',
@@ -3343,7 +3393,7 @@ export const ES = {
     cuantoSalio: '¿Cuánto salió?',
     enQue: '¿En qué lo cuentas?',
     porque: '¿Por qué? (si quieres)',
-    motivos: { entrada: ['Compra', 'Lo trajeron'], salida: ['Se usó', 'Se echó a perder', 'Se regaló'] },
+    motivos: { entrada: ['Compra', 'Lo trajeron'], salida: ['Se usó', 'Se regaló'] },
     guardarConteo: (cuanto: string) => `Guardar ${cuanto}`,
     faltaCuanto: 'Escribe cuánto, como 2 o 2.5.',
     faltaCuantoMas: 'Escribe cuánto, mayor que cero.',

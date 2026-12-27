@@ -49,7 +49,7 @@ export const renglonNuevo = (id: string, i: Pick<Insumo, 'id' | 'nombre' | 'unid
 /** What it may be bought in: as she measures it, or by the piece; of what she does not measure, any. */
 export const medidasPara = (r: Pick<RenglonEscrito, 'medida'>): readonly Unidad[] => UNIDADES.filter((u) => r.medida === null || u === 'pza' || enUnidad(1, u, r.medida) !== null);
 
-const llano = (x: string): string => x.trim().replace(/\s+/g, ' ').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
+export const llano = (x: string): string => x.trim().replace(/\s+/g, ' ').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 
 /** How many of her list are offered at once; the rest, by writing part of the name. */
 export const A_LA_VISTA = 12;

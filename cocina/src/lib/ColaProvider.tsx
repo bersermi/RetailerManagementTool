@@ -7,6 +7,7 @@ import { MESAS_KEY } from '@/api/mesas';
 import { CAJA_KEY } from '@/api/caja';
 import { COMPRAS_KEY } from '@/api/compras';
 import { ANOTADO_KEY, INSUMOS_KEY } from '@/api/insumos';
+import { MERMA_KEY } from '@/api/merma';
 import { NUMEROS_KEY } from '@/api/numeros';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
 import { PLATILLOS_KEY } from '@/api/platillos';
@@ -65,6 +66,7 @@ export function ColaProvider({ children }: { children: ReactNode }) {
         void client.invalidateQueries({ queryKey: INSUMOS_KEY });
         void client.invalidateQueries({ queryKey: ANOTADO_KEY });
         void client.invalidateQueries({ queryKey: COMPRAS_KEY });
+        void client.invalidateQueries({ queryKey: MERMA_KEY });
       }
     });
     const parar = start(drenarCola);

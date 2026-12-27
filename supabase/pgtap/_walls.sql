@@ -186,6 +186,9 @@ signed_in (proname) as (values
   -- what a kitchen buys (`0141`): any member reads what was bought where she works, as her post may she
   -- writes it, and the amounts are told to the numbers' readers and to who wrote it, that day
   ('kitchen_purchases'), ('save_purchase'), ('cancel_purchase'), ('save_supplier'),
+  -- what a kitchen throws away (`0142`): any member writes it where she works and reads her own of that
+  -- day; whoever runs the kitchen, all of it
+  ('kitchen_waste'), ('save_waste'), ('cancel_waste'),
   -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
   -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
   ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),
