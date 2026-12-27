@@ -202,7 +202,8 @@ export default function PantallaCaja() {
     ) : (
       <>
         {cual}
-        {caja !== undefined && <Abierta caja={caja} faltaEnviar={deLaCocina(cola, userId, kitchenId).length > 0} ahora={ahora} />}
+        {/* ⚠️ In a wide window the count is beside this: what there should be is out of sight until she has counted. */}
+        {caja !== undefined && <Abierta caja={donde.k === 'contar' ? { ...caja, debe: null } : caja} faltaEnviar={deLaCocina(cola, userId, kitchenId).length > 0} ahora={ahora} />}
         {suyas.length === 0 && !cajas.seOfrece && <Text style={texto}>{ES.caja.noSeOfrece}</Text>}
         {alFondo}
       </>
