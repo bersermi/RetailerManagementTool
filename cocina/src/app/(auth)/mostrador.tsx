@@ -95,8 +95,8 @@ export default function Mostrador() {
             <>
               <Text
                 selectable
-                numberOfLines={1}
-                adjustsFontSizeToFit
+                numberOfLines={ancha ? undefined : 1}
+                adjustsFontSizeToFit={!ancha}
                 accessibilityLabel={number.split('').join(' ')}
                 style={{
                   ...letraNumero(SIZE),

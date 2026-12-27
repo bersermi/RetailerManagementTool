@@ -9,6 +9,7 @@ import { porQueNo } from '@/api/poderes';
 import { nadieContesto, type Quien, quienesEntran } from '@/api/turno';
 import { useAuth } from '@/auth/AuthProvider';
 import { groupOf } from '@/auth/guard';
+import { Debajo } from '@/lib/debajo';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { entrarConPin, entrarSinRevisar, guardarGente, ponerBloqueado, salir, tocado, useGente, useTurno, yaPaso } from '@/lib/turno';
 import { useSenal } from '@/lib/useSenal';
@@ -19,7 +20,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { HOJA_ANCHO, PARA_CLIENTES } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { Intro, PIN_DESDE, Puntos, conTecla } from '@/ui/PinEscrito';
+import { Intro, PIN_DESDE, Puntos, usePinEscrito } from '@/ui/PinEscrito';
 import { Teclado } from '@/ui/Teclado';
 import { Text } from '@/ui/Texto';
 
@@ -85,6 +86,7 @@ export function ConQuien({ children, lista = true }: { children: ReactNode; list
     ponerBloqueado(bloqueado);
     if (!bloqueado) return undefined;
     Keyboard.dismiss();
+    if (EN_NAVEGADOR) return sinEscape();
     const atras = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => atras.remove();
   }, [bloqueado]);
@@ -112,19 +114,30 @@ export function ConQuien({ children, lista = true }: { children: ReactNode; list
       }}
     >
       <View ref={debajo} style={{ flex: 1 }} pointerEvents={bloqueado ? 'none' : 'auto'} accessibilityElementsHidden={bloqueado} importantForAccessibility={bloqueado ? 'no-hide-descendants' : 'auto'}>
-        {children}
+        <Debajo.Provider value={bloqueado}>{children}</Debajo.Provider>
       </View>
       {bloqueado ? <QuienEres usuario={usuario} cocina={cocina} nombre={kitchen?.displayName ?? null} gente={gente} otraVez={() => void equipo.refetch()} /> : null}
     </View>
   );
 }
 
-/** A computer is used without a tap: its keys, and its wheel. */
+/** Escape would close what is under the question, and with it a sale half made. */
+function sinEscape(): () => void {
+  const tecla = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  window.addEventListener('keydown', tecla, true);
+  return () => window.removeEventListener('keydown', tecla, true);
+}
+
+/** A computer is used without a tap: its keys, and its wheel. ⚠️ On the way down: a pad on screen keeps its keys to itself (`lib/teclas.web`). */
 function oirLaVentana(): () => void {
   const que = ['pointerdown', 'keydown', 'wheel'] as const;
-  for (const uno of que) window.addEventListener(uno, tocado, { passive: true });
+  for (const uno of que) window.addEventListener(uno, tocado, { passive: true, capture: true });
   return () => {
-    for (const uno of que) window.removeEventListener(uno, tocado);
+    for (const uno of que) window.removeEventListener(uno, tocado, { capture: true });
   };
 }
 
@@ -133,7 +146,7 @@ function QuienEres({ usuario, cocina, nombre, gente, otraVez }: { usuario: strin
   const insets = useSafeAreaInsets();
   const senal = useSenal();
   const [elegida, setElegida] = useState<string | null>(null);
-  const [pin, setPin] = useState('');
+  const pin = usePinEscrito();
   const [busy, setBusy] = useState(false);
   const [problema, setProblema] = useState<string | null>(null);
   const [cortada, setCortada] = useState(false);
@@ -147,17 +160,17 @@ function QuienEres({ usuario, cocina, nombre, gente, otraVez }: { usuario: strin
 
   function elegir(id: string | null) {
     setElegida(id);
-    setPin('');
+    pin.borrar();
     setProblema(null);
     setCortada(false);
   }
 
   async function entrar() {
     if (busy || quien === undefined) return;
-    if (pin.length < PIN_DESDE) return setProblema(ES.permiso.faltaPin);
+    const suyo = pin.leer();
+    if (suyo.length < PIN_DESDE) return setProblema(ES.permiso.faltaPin);
     setBusy(true);
-    const suyo = pin;
-    setPin('');
+    pin.borrar();
     try {
       const r = await entrarConPin({ usuario, cocina, quien }, suyo);
       if (!r.si) setProblema(porQueNo(r, quien.nombre));
@@ -218,7 +231,7 @@ function QuienEres({ usuario, cocina, nombre, gente, otraVez }: { usuario: strin
           ) : (
             <>
               <Text style={texto}>{t.pon}</Text>
-              <Puntos cuantos={pin.length} mal={problema !== null} />
+              <Puntos cuantos={pin.cuantos} mal={problema !== null} />
               {problema !== null && (
                 <Text accessibilityLiveRegion="polite" style={{ ...texto, fontWeight: '600', color: PALETTE.error }}>
                   {problema}
@@ -228,7 +241,7 @@ function QuienEres({ usuario, cocina, nombre, gente, otraVez }: { usuario: strin
                 onTecla={(tecla) => {
                   if (busy) return;
                   setProblema(null);
-                  setPin((antes) => conTecla(antes, tecla));
+                  pin.tecla(tecla);
                 }}
               />
               <Intro onIntro={() => void entrar()} />

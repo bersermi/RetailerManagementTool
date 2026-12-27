@@ -14,7 +14,7 @@ import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Modal } from '@/ui/Encima';
 import { Ficha } from '@/ui/Ficha';
-import { Intro, PIN_DESDE, Puntos, conTecla } from '@/ui/PinEscrito';
+import { Intro, PIN_DESDE, Puntos, usePinEscrito } from '@/ui/PinEscrito';
 import { Teclado } from '@/ui/Teclado';
 import { Text } from '@/ui/Texto';
 
@@ -97,7 +97,7 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
   const equipo = usePersonas(kitchenId);
   const { autorizar, busy } = useAutorizar(kitchenId);
   const [elegida, setElegida] = useState<string | null>(null);
-  const [pin, setPin] = useState('');
+  const pin = usePinEscrito();
   const [problema, setProblema] = useState<string | null>(null);
 
   const quienes = quienAutoriza(equipo.data);
@@ -108,9 +108,10 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
   async function enviar() {
     if (busy) return;
     if (quien === undefined) return setProblema(t.faltaQuien);
-    if (pin.length < PIN_DESDE) return setProblema(t.faltaPin);
-    const r = await autorizar(permiso, quien.id, pin);
-    setPin('');
+    const suyo = pin.leer();
+    if (suyo.length < PIN_DESDE) return setProblema(t.faltaPin);
+    const r = await autorizar(permiso, quien.id, suyo);
+    pin.borrar();
     if (typeof r === 'string') return setProblema(r);
     if (r.si) return onListo(true);
     setProblema(porQueNo(r, quien.nombre));
@@ -119,7 +120,7 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
   function tecla(cual: string) {
     if (busy) return;
     setProblema(null);
-    setPin((antes) => conTecla(antes, cual));
+    pin.tecla(cual);
   }
 
   return (
@@ -160,14 +161,14 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
                         disabled={busy}
                         onPress={() => {
                           setElegida(p.id);
-                          setPin('');
+                          pin.borrar();
                           setProblema(null);
                         }}
                       />
                     ))}
                   </View>
                 )}
-                <Puntos cuantos={pin.length} mal={problema !== null} />
+                <Puntos cuantos={pin.cuantos} mal={problema !== null} />
                 {problema !== null && (
                   <Text accessibilityLiveRegion="polite" style={{ ...texto, fontWeight: '600', color: PALETTE.error, textAlign: 'center' }}>
                     {problema}
