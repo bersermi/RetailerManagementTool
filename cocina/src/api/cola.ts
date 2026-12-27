@@ -82,6 +82,10 @@ import {
   type Reserva,
   type SobreElVecino,
 } from '@/api/apartados';
+import { changeSittingArgs, openSittingArgs, pasoOf, type ChangeSittingArgs, type MesaGuardada, type OpenSittingArgs } from '@/api/mesas';
+import { marcaOf, markLinesArgs, type MarkLinesArgs } from '@/api/comandas';
+import type { Marca } from '@/lib/comandas';
+import type { PasoDeMesa } from '@/lib/sala';
 import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
 import { sinPromoArgs, type PromoOnOrderArgs } from '@/api/promos';
 import { setDishOutArgs, type QueNoHay, type SetDishOutArgs } from '@/api/platillos';
@@ -203,6 +207,30 @@ export interface AgotadoEnCola extends EnvioBase {
   readonly noHay: boolean;
 }
 
+/**
+ * Card 197: one tap on her tables. ⚠️ ALWAYS through here, so a table is opened and freed with no signal. Each is made
+ * once and has its own id: `reserva` is the sitting's id, `:`, and the tap's. ⚠️ They are sent in the order she tapped
+ * them, all of a kitchen's (`temaDe`): one that waits holds back the rest, or two would be moved over each other.
+ */
+export interface MesaEnCola extends EnvioBase {
+  readonly tipo: 'mesa';
+  readonly paso: PasoDeMesa;
+}
+
+/**
+ * Card 210: one tap on the kitchen's screen. Each has its own id (`reserva` is the order's, `:`, and the tap's), and an
+ * order's are sent in the order she tapped them.
+ */
+export interface ComandaEnCola extends EnvioBase {
+  readonly tipo: 'comanda';
+  readonly marca: Marca;
+}
+
+
+
+/** The identity of a tap on her tables. */
+export const reservaDePaso = (paso: PasoDeMesa): string => `${paso.sentada}:${paso.que === 'abrir' ? 'abrir' : paso.id}`;
+
 /** Card 137: an order taken one step on, or back. */
 export interface PedidoEnCola extends EnvioBase {
   readonly tipo: 'pedido';
@@ -280,7 +308,7 @@ export interface InsumoEnCola extends EnvioBase {
   readonly marca: MarcaNueva;
 }
 
-export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido | DeUnaCaja | InsumoEnCola;
+export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido | DeUnaCaja | InsumoEnCola | MesaEnCola | ComandaEnCola;
 
 /** Whether a send is about a till. */
 export const esDeCaja = (e: { readonly tipo: Envio['tipo'] }): boolean =>
@@ -299,8 +327,47 @@ export function enLaCaja(e: Envio, noSeAbrio: AbreEnCola, caja: string): Envio {
   if (e.usuario !== noSeAbrio.usuario || e.cocina !== noSeAbrio.cocina || !('caja' in e) || e.caja !== suya) return e;
   return esDeCaja(e) ? { ...e, caja, reserva: `${caja}${e.reserva.slice(suya.length)}` } : { ...e, caja };
 }
-/** What a send waits behind: its order, its till, its supply, or its reservation. */
-export const temaDe = (e: Envio): string => (e.tipo === 'insumo' ? e.marca.insumo : e.tipo === 'abre' ? e.nueva.id : e.tipo === 'mueve' || e.tipo === 'cuenta' ? e.caja : (deQuePedido(e) ?? e.reserva));
+/** What a send waits behind: its order, its till, its supply, a kitchen's tables, or its reservation. */
+export function temaDe(e: Envio): string {
+  if (e.tipo === 'mesa') return `mesas:${e.cocina}`;
+  if (e.tipo === 'comanda') return e.marca.pedido;
+  if (e.tipo === 'insumo') return e.marca.insumo;
+  if (e.tipo === 'abre') return e.nueva.id;
+  if (e.tipo === 'mueve' || e.tipo === 'cuenta') return e.caja;
+  return deQuePedido(e) ?? e.reserva;
+}
+
+/**
+ * Card 197: her tables' taps that wait for something else, and hold back nobody's table but their own.
+ *
+ * ⚠️ A TABLE IS FREED AFTER WHAT STILL WAITS ABOUT ITS ORDERS, a charge that asks for a PIN too: freed before its charge,
+ * the database would write down for good that they left owing. ⚠️ And then nothing more of that sitting goes ahead of it,
+ * nor anybody moved to a table that may be theirs. A sitting OPENED meanwhile goes: an order never waits for a table, and
+ * `0133` frees with them only who was there by then.
+ */
+export function mesasRetenidas(envios: readonly Envio[], usuario: string): ReadonlySet<Envio> {
+  const pedidos = new Set<string>();
+  const sentadas = new Set<string>();
+  const porLiberar = new Set<string>();
+  const retenidas = new Set<Envio>();
+  for (const e of envios) {
+    if (e.usuario !== usuario) continue;
+    const pedido = deQuePedido(e);
+    if (pedido !== null) pedidos.add(pedido);
+    if (e.tipo !== 'mesa') continue;
+    const { paso, cocina } = e;
+    const espera =
+      sentadas.has(paso.sentada) ||
+      (paso.que === 'juntar' && sentadas.has(paso.con)) ||
+      (paso.que === 'liberar' && (paso.pedidos ?? []).some((id) => pedidos.has(id))) ||
+      ((paso.que === 'mover' || (paso.que === 'separar' && paso.mesas !== null)) && porLiberar.has(cocina));
+    if (!espera) continue;
+    retenidas.add(e);
+    sentadas.add(paso.sentada);
+    if (paso.que === 'liberar') porLiberar.add(cocina);
+  }
+  return retenidas;
+}
 
 /** Whether a send is the card's — about a scan, not an order. */
 export const esDeTarjeta = (e: { readonly tipo: Envio['tipo'] }): boolean => e.tipo === 'sello' || e.tipo === 'premio';
@@ -336,6 +403,8 @@ export const VACIA: EstadoDeCola = { envios: [], rechazos: [] };
 
 /** What a screen asks to queue. */
 export type Nuevo =
+  | { readonly tipo: 'comanda'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly marca: Marca }
+  | { readonly tipo: 'mesa'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly paso: PasoDeMesa }
   | { readonly tipo: 'entrega'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja?: string }
   | { readonly tipo: 'abre'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly nueva: CajaNueva }
   | { readonly tipo: 'mueve'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja: string; readonly movimiento: MovimientoNuevo }
@@ -422,6 +491,16 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
         ? { tipo: 'sello', ...base, codigo: nuevo.codigo, llave: nuevo.llave, dada: nuevo.dada }
         : { tipo: 'premio', ...base, codigo: nuevo.codigo, llave: nuevo.llave, premio: nuevo.premio };
     return { envios: [...estado.envios, envio], rechazos };
+  }
+  if (nuevo.tipo === 'comanda') {
+    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos };
+    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos };
+  }
+  if (nuevo.tipo === 'mesa') {
+    // What was refused of her tables is no longer drawn: she saw it, and goes on.
+    const otros = rechazos.filter((r) => !(r.tipo === 'mesa' && r.usuario === nuevo.usuario && r.cocina === nuevo.cocina));
+    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos: otros };
+    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: otros };
   }
   if (nuevo.tipo === 'descuenta' && nuevo.descuento.quita) {
     // Taken back while it waits for its PIN: it was never given, so there is nothing to take back.
@@ -540,6 +619,9 @@ export type Llamada =
   | { readonly tipo: 'sello'; readonly args: StampArgs }
   | { readonly tipo: 'premio'; readonly args: RewardArgs }
   | { readonly tipo: 'agotado'; readonly args: SetDishOutArgs }
+  | { readonly tipo: 'abreMesa'; readonly args: OpenSittingArgs }
+  | { readonly tipo: 'cambiaMesa'; readonly args: ChangeSittingArgs }
+  | { readonly tipo: 'comanda'; readonly args: MarkLinesArgs }
   | { readonly tipo: 'pedido'; readonly args: SetOrderStateArgs }
   | { readonly tipo: 'toma'; readonly args: TakeOrderArgs }
   | { readonly tipo: 'cobro'; readonly args: PayOrderArgs }
@@ -560,6 +642,11 @@ const esReciente = (en: Date, ahora: Date): boolean => ahora.getTime() >= en.get
 /** `ahora`: when it is sent, which only a supply's mark and a till's opening say. */
 export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   const at = new Date(envio.en);
+  if (envio.tipo === 'mesa') {
+    const { paso } = envio;
+    return paso.que === 'abrir' ? { tipo: 'abreMesa', args: openSittingArgs(envio.cocina, paso, envio.en) } : { tipo: 'cambiaMesa', args: changeSittingArgs(envio.cocina, paso, envio.en) };
+  }
+  if (envio.tipo === 'comanda') return { tipo: 'comanda', args: markLinesArgs(envio.cocina, envio.marca, envio.en) };
   if (envio.tipo === 'insumo') return { tipo: 'insumo', args: markSupplyArgs(envio.cocina, envio.marca, at, ahora) };
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
   if (envio.tipo === 'toma') return { tipo: 'toma', args: takeOrderArgs(envio.cocina, envio.nuevo) };
@@ -692,6 +779,21 @@ export function agotadosEnCola(envios: readonly Envio[]): readonly AgotadoEnCola
   return envios.filter((e): e is AgotadoEnCola => e.tipo === 'agotado');
 }
 
+/** Card 197: what she did with her tables that has not been sent. */
+export function mesasEnCola(envios: readonly Envio[]): readonly MesaEnCola[] {
+  return envios.filter((e): e is MesaEnCola => e.tipo === 'mesa');
+}
+
+/** Card 210: what the kitchen marked that has not been sent. */
+export function comandasEnCola(envios: readonly Envio[]): readonly ComandaEnCola[] {
+  return envios.filter((e): e is ComandaEnCola => e.tipo === 'comanda');
+}
+
+/** The last of it that was not kept: somebody else got there first. */
+export function rechazoDeMesas(estado: EstadoDeCola, usuario: string | null, cocina: string | null, now: Date): Rechazo | undefined {
+  return estado.rechazos.filter((r) => r.tipo === 'mesa' && r.usuario === usuario && r.cocina === cocina && now.getTime() - new Date(r.en).getTime() < RECHAZO_MS).at(-1);
+}
+
 /** Card 137: the steps of her orders that have not been sent. ⚠️ One that waits for a PIN is not among them: it is not done. */
 export function pedidosEnCola(envios: readonly Envio[]): readonly DeUnPedido[] {
   return envios.filter((e): e is DeUnPedido => deQuePedido(e) !== null && e.pidePin !== true);
@@ -747,6 +849,8 @@ export const NO_ES_DE_SU_COCINA = /reservation is not at one of your kitchens/;
  */
 export const NO_ES_SU_COCINA_DE_TARJETA = /that kitchen is not one of yours/;
 
+/** `0133`'s own `42501` about a table, and `0136`'s about an order: hers no longer, or she does not work at that place. */
+export const NO_ES_SU_MESA = /that (?:sitting|order) is not at one of your kitchens|you do not work at that place/;
 /** Card 137: `set_order_state`'s own `42501` (`0114`), final for the same reason. */
 export const NO_ES_SU_PEDIDO = /that order is not at one of your kitchens/;
 
@@ -791,6 +895,12 @@ export const DIO: readonly string[] = ['primer', 'sello', 'gano', 'cobrado'];
 
 /** A card's landed answer that gave nothing — her result and name — or `null` when it gave (or is not the card's). */
 export function noDio(envio: Envio, respuesta: unknown): { readonly resultado: string; readonly nombre: string | null; readonly monto?: number } | null {
+  if (envio.tipo === 'mesa') {
+    const { hecho, porque } = respuesta as MesaGuardada;
+    // Freed twice, reopened twice, separated twice: it is as she wanted.
+    if (hecho || porque === 'abierta' || porque === 'sola' || (porque === 'libre' && envio.paso.que === 'liberar')) return null;
+    return { resultado: porque ?? 'otro', nombre: null };
+  }
   // One of that name was open there already, and it is the one to use.
   if (envio.tipo === 'abre') return (respuesta as CajaGuardada).hecho ? null : { resultado: 'abierta', nombre: null };
   // Card 156: somebody had closed that till first, so it was not written.
@@ -827,7 +937,7 @@ export function desenlaceDe(error: unknown, tipo?: Envio['tipo']): Desenlace {
   const message = (error as { message?: unknown }).message;
   if (typeof code === 'string' && CODIGOS_DE_SESION.includes(code)) return { tipo: 'sesion' };
   if (code === '42501') {
-    const suya = typeof message === 'string' && [NO_ES_DE_SU_COCINA, NO_ES_SU_COCINA_DE_TARJETA, NO_ES_SU_PEDIDO, NO_TRABAJA_AHI, NO_ES_SU_CAJA, NO_ES_SU_INSUMO].some((frase) => frase.test(message));
+    const suya = typeof message === 'string' && [NO_ES_DE_SU_COCINA, NO_ES_SU_COCINA_DE_TARJETA, NO_ES_SU_PEDIDO, NO_TRABAJA_AHI, NO_ES_SU_CAJA, NO_ES_SU_INSUMO, NO_ES_SU_MESA].some((frase) => frase.test(message));
     return suya ? { tipo: 'final', falla: 'sesion' } : { tipo: 'sesion' };
   }
   // ⚠️ AN ORDER TAKEN AND ONE CHARGED ARE NEVER LOST: the food went out and the money came in. Refused for anything but
@@ -872,6 +982,14 @@ function envioSinMarca(v: unknown): Envio | null {
   if (e.tipo === 'premio' && texto(e.codigo) && texto(e.premio)) return { tipo: 'premio', ...base, codigo: e.codigo, llave, premio: e.premio };
   if (e.tipo === 'agotado' && (e.que === 'platillo' || e.que === 'tamano' || e.que === 'opcion') && texto(e.cosa) && typeof e.noHay === 'boolean') {
     return { tipo: 'agotado', ...base, que: e.que, cosa: e.cosa, noHay: e.noHay };
+  }
+  if (e.tipo === 'comanda') {
+    const marca = marcaOf(e.marca);
+    return marca === null ? null : { tipo: 'comanda', ...base, marca };
+  }
+  if (e.tipo === 'mesa') {
+    const paso = pasoOf(e.paso);
+    return paso === null ? null : { tipo: 'mesa', ...base, paso };
   }
   const estado = ESTADOS_DE_PEDIDO.find((x) => x === e.estado);
   if (e.tipo === 'pedido' && texto(e.pedido) && estado !== undefined) return { tipo: 'pedido', ...base, pedido: e.pedido, estado };
@@ -918,7 +1036,7 @@ function envioSinMarca(v: unknown): Envio | null {
   return null;
 }
 
-const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta', 'insumo'];
+const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta', 'insumo', 'mesa', 'comanda'];
 const FALLAS: readonly Falla[] = ['sesion', 'cambio', 'yaNoSeCalifica', 'sinSenal', 'otra'];
 
 /** A refusal's SQLSTATE and message, as strings, when it has them. */
@@ -1052,9 +1170,9 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         // ⚠️ A NEW LOGIN ENDS THE DRAIN (the review of `10.5b-iv-b`): her sends would go on under the next
         // person's session — signed by them, or refused for good as not at their kitchens.
         if (puertos.usuario() !== usuario) break;
-        const envio = puertos
-          .leer()
-          .envios.find((e) => e.usuario === usuario && !detenidas.has(temaDe(e)) && !(e.pidePin === true && pedidas.has(`${clave(e)}:${e.version}`)) && intentados.get(clave(e)) !== e.version);
+        const { envios } = puertos.leer();
+        const retenidas = mesasRetenidas(envios, usuario);
+        const envio = envios.find((e) => e.usuario === usuario && !retenidas.has(e) && !detenidas.has(temaDe(e)) && !(e.pidePin === true && pedidas.has(`${clave(e)}:${e.version}`)) && intentados.get(clave(e)) !== e.version);
         if (envio === undefined) break;
         intentados.set(clave(envio), envio.version);
         let respuesta: unknown;
@@ -1137,7 +1255,9 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         }
       }
       // ⚠️ What waits for a PIN waits for a person: the signal's ladder does not climb for it.
-      const restan = puertos.leer().envios.some((e) => e.usuario === usuario && e.pidePin !== true);
+      const quedan = puertos.leer().envios;
+      const retenidas = mesasRetenidas(quedan, usuario);
+      const restan = quedan.some((e) => e.usuario === usuario && e.pidePin !== true && !retenidas.has(e));
       return { stop: restan ? 'failed' : 'drained', llegaron, rechazados, ...(cortado ? { cortado: true as const } : null) };
     } finally {
       corriendo = false;

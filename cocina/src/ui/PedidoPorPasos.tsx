@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { rechazoDePedido } from '@/api/cola';
-import { usePoderes, useVender } from '@/api/hooks';
+import { usePoderes, useSala, useVender } from '@/api/hooks';
 import type { EstadoDePedido, Pedido } from '@/api/pedidos';
 import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
@@ -12,6 +12,7 @@ import { useCola } from '@/lib/cola';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { devolucionesDe, metodosDe, porDevolver, quitarDe } from '@/lib/pedidos';
+import { nombresDeSentadas } from '@/lib/sala';
 import { cobradoTexto, descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -41,6 +42,8 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   const alPedido = useCallback(() => setDonde('pedido'), []);
   useAtras(donde === 'pedido' ? null : alPedido);
   const debe = p.debe ?? 0;
+  const sala = useSala(kitchenId, { activa: p.sentada != null }).data;
+  const mesa = p.sentada == null ? null : (nombresDeSentadas(sala).get(p.sentada) ?? null);
   const poderes = usePoderes(kitchenId);
   // Off an order with money in it, taking something off is giving back.
   const pagado = p.total > debe;
@@ -128,7 +131,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
             {rechazo.codigo === NO_ES_DE_SU_PUESTO ? ES.permiso.noEsTuyo : ES.pedidos.noSePudo}
           </Text>
         )}
-        <DetalleDePedido pedido={p} hoy={hoy} />
+        <DetalleDePedido pedido={p} hoy={hoy} mesa={mesa} />
         <CompartirTicket pedido={p} />
         {seCambia && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>

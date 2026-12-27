@@ -6,7 +6,7 @@ import { ES } from '@/strings';
 
 // ============================================================================
 // *QUÉ LLEVA*, PURE: what of a dish can take supplies, how each reads, and what she is writing. Card 206 of the board, on
-// `0132` (`@/api/recetas`). `test/recetas.test.ts` pins it.
+// `0137` (`@/api/recetas`). `test/recetas.test.ts` pins it.
 //
 // ⚠️ A SALE ADDS THEM: the dish's, always; its size's and its options', over it. So each is written apart, once.
 // ============================================================================

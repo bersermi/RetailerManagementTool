@@ -180,7 +180,7 @@ on:
       - "docs/checks/203-supplies-contract.sh"
       - "docs/checks/203-supplies-contract-falsify.sh"
       - "docs/checks/lib/203-supplies-contract.mjs"
-      # Card 206, WHAT EACH DISH TAKES: `recetas.ts` names `0132`'s two. In `kitchen-supplies` too: a recipe is made of supplies.
+      # Card 206, WHAT EACH DISH TAKES: `recetas.ts` names `0137`'s two. In `kitchen-supplies` too: a recipe is made of supplies.
       - "docs/checks/206-recipes-contract.sh"
       - "docs/checks/206-recipes-contract-falsify.sh"
       - "docs/checks/lib/206-recipes-contract.mjs"
@@ -2952,7 +2952,7 @@ jobs:
       - name: Contract — can the supplies check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/203-supplies-contract-falsify.sh
 
-      - name: Contract — does cocina/src/api/recetas.ts read and write what each dish takes by the names 0132 answers (card 206)
+      - name: Contract — does cocina/src/api/recetas.ts read and write what each dish takes by the names 0137 answers (card 206)
         run: bash docs/checks/206-recipes-contract.sh
 
       - name: Contract — can the recipes check still fail (its own fixtures; the runner counts them)

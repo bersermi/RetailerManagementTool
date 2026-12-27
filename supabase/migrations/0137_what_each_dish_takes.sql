@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0132 — what each dish takes of the kitchen's supplies
+-- 0137 — what each dish takes of the kitchen's supplies
 -- ============================================================================
 -- `E7-2` of Wera Cocina. ⚠️ NO SWITCH OF ITS OWN: it needs her dishes and `insumos` (`0131`), which is off.
 --
@@ -52,7 +52,7 @@ create unique index recipe_line_now on servicio.recipe_line (workspace_id, targe
 create index recipe_line_supply on servicio.recipe_line (workspace_id, supply_id);
 comment on table servicio.recipe_line is
   'What a dish, a size or an option takes of a supply, in the base unit (null, only named), from a moment to another. '
-  'Never overwritten: a change ends one and begins another. 0132.';
+  'Never overwritten: a change ends one and begins another. 0137.';
 revoke all on servicio.recipe_line from public, anon, authenticated;
 
 -- Whether it is still in the kitchen's menu.
@@ -70,7 +70,7 @@ as $$
     else false end
 $$;
 comment on function servicio.recipe_of(uuid, text, uuid) is
-  'Whether a dish, a size or an option is in this kitchen''s menu. Granted to nobody. 0132.';
+  'Whether a dish, a size or an option is in this kitchen''s menu. Granted to nobody. 0137.';
 revoke all on function servicio.recipe_of(uuid, text, uuid) from public, anon, authenticated;
 
 
@@ -91,11 +91,11 @@ update servicio.kitchen_order_choice c set sold_option = c.option_id where c.opt
 alter table servicio.kitchen_order_line alter column sold_at set not null;
 
 create index kitchen_order_line_sold_when on servicio.kitchen_order_line (workspace_id, sold_at);
-comment on column servicio.kitchen_order_line.sold_dish is 'The dish it was, though it left the menu since. 0132.';
-comment on column servicio.kitchen_order_line.sold_size is 'The size it was, though it left the menu since. 0132.';
-comment on column servicio.kitchen_order_line.sold_at is 'When its food was asked for: of what is left of a line, when that line was. 0132.';
-comment on column servicio.kitchen_order_line.was_made is 'It was taken off when its order was already being prepared. 0132.';
-comment on column servicio.kitchen_order_choice.sold_option is 'The option it was, though it left the menu since. 0132.';
+comment on column servicio.kitchen_order_line.sold_dish is 'The dish it was, though it left the menu since. 0137.';
+comment on column servicio.kitchen_order_line.sold_size is 'The size it was, though it left the menu since. 0137.';
+comment on column servicio.kitchen_order_line.sold_at is 'When its food was asked for: of what is left of a line, when that line was. 0137.';
+comment on column servicio.kitchen_order_line.was_made is 'It was taken off when its order was already being prepared. 0137.';
+comment on column servicio.kitchen_order_choice.sold_option is 'The option it was, though it left the menu since. 0137.';
 
 create function servicio.line_as_sold()
 returns trigger
@@ -134,10 +134,10 @@ begin
   return new;
 end;
 $$;
-create trigger kitchen_order_line_taken_off before update of cancelled_at on servicio.kitchen_order_line
+create trigger kitchen_order_line_was_made before update of cancelled_at on servicio.kitchen_order_line
   for each row when (old.cancelled_at is null and new.cancelled_at is not null) execute function servicio.line_taken_off();
-comment on function servicio.line_as_sold()   is 'Keeps what a line and what was chosen on it were when sold. Granted to nobody. 0132.';
-comment on function servicio.line_taken_off() is 'Keeps whether a line taken off had been made, and when the one in its place was asked for. Granted to nobody. 0132.';
+comment on function servicio.line_as_sold()   is 'Keeps what a line and what was chosen on it were when sold. Granted to nobody. 0137.';
+comment on function servicio.line_taken_off() is 'Keeps whether a line taken off had been made, and when the one in its place was asked for. Granted to nobody. 0137.';
 revoke all on function servicio.line_as_sold()   from public, anon, authenticated;
 revoke all on function servicio.line_taken_off() from public, anon, authenticated;
 
@@ -200,7 +200,7 @@ as $$
 $$;
 comment on function servicio.supplies_used(uuid, uuid, uuid[], timestamptz[], timestamptz[]) is
   'What the orders of a place took of some supplies, each after a moment and before another, by the recipe there was when each '
-  'was sold: sold, and wasted (made and cancelled). One not answered, nothing. Granted to nobody. 0132.';
+  'was sold: sold, and wasted (made and cancelled). One not answered, nothing. Granted to nobody. 0137.';
 revoke all on function servicio.supplies_used(uuid, uuid, uuid[], timestamptz[], timestamptz[]) from public, anon, authenticated;
 
 -- Of all that a kitchen keeps by quantity, since the last count of each: {supply: {sold, wasted}}.
@@ -221,7 +221,7 @@ as $$
          lateral servicio.supplies_used(p_workspace_id, p_location_id, a.ids, a.after) x
 $$;
 comment on function servicio.supplies_used_now(uuid, uuid) is
-  'What the orders of a place took of each supply kept by quantity since its last count. Granted to nobody. 0132.';
+  'What the orders of a place took of each supply kept by quantity since its last count. Granted to nobody. 0137.';
 revoke all on function servicio.supplies_used_now(uuid, uuid) from public, anon, authenticated;
 
 -- `0131`'s, less what the orders took since the last count: `p_used`, `supplies_used_now`'s when it is already known.
@@ -394,19 +394,38 @@ end;
 $$;
 
 comment on function servicio.supply_now(servicio.supply, uuid, timestamptz, jsonb) is
-  'What there is of a supply at a place, now or just before a moment, worked out from what was said of it and what the orders took. Granted to nobody. 0131, 0132.';
+  'What there is of a supply at a place, now or just before a moment, worked out from what was said of it and what the orders took. Granted to nobody. 0131, 0137.';
 comment on function servicio.supply_answer(servicio.supply, jsonb) is
-  'What the app is told of a supply, at the caller''s places. Granted to nobody. 0131, 0132.';
+  'What the app is told of a supply, at the caller''s places. Granted to nobody. 0131, 0137.';
 comment on function public.kitchen_supplies(uuid, uuid) is
   'Any member: {offered, changes: whether she changes the list, supplies: [{id, name, unit, by_quantity, away, used_in: [{kind: platillo, tamano or opcion, of}], '
   'places: [{location_id, state: hay, poco, no_hay or null, at, by; kept by quantity: minimum, quantity, real (below nothing, something was not written), '
   'needs_count, counted_at, before, sold and wasted (what the orders took since it was counted, wasted what was made and cancelled)}]}]}. '
-  'Quantities as text, in the supply''s unit. 42501. 0131, 0132.';
+  'Quantities as text, in the supply''s unit. 42501. 0131, 0137.';
 comment on function public.supply_marks(uuid, uuid, uuid, timestamptz, uuid) is
   'Whoever runs the kitchen: what was said of a supply at a place, the latest first, thirty before p_before: [{id, kind, state, quantity, unit, reason, at, by; '
-  'of a count, expected: what there should have been, and sold and wasted: what the orders had taken since the one before}]. 42501. 0131, 0132.';
+  'of a count, expected: what there should have been, and sold and wasted: what the orders had taken since the one before}]. 42501. 0131, 0137.';
 revoke all on function servicio.supply_now(servicio.supply, uuid, timestamptz, jsonb) from public, anon, authenticated;
 revoke all on function servicio.supply_answer(servicio.supply, jsonb)                 from public, anon, authenticated;
+
+
+-- ⚠️ On her other devices a moment later, as `0135` does with her orders: that something changed, never what.
+do $$
+declare
+  v_t record;
+begin
+  for v_t in
+    select * from (values
+      ('servicio.supply',         'insumos'),
+      ('servicio.supply_minimum', 'insumos'),
+      ('servicio.supply_mark',    'insumos'),
+      ('servicio.recipe_line',    'insumos')
+    ) as t (de, que)
+  loop
+    execute format('create trigger announced after insert or update or delete on %s for each row execute function servicio.announce_change(%L)', v_t.de, v_t.que);
+  end loop;
+end;
+$$;
 
 
 -- ----------------------------------------------------------------------------
@@ -518,10 +537,10 @@ $$;
 
 comment on function public.kitchen_recipes(uuid, uuid) is
   'Whoever runs the kitchen: {offered, recipes: [{kind: platillo, tamano or opcion, of: its id, supplies: [{supply_id, quantity and unit '
-  '(null, only named), other_measure: she measures it otherwise now and it takes nothing}]}]}, of what is in the menu. 42501. 0132.';
+  '(null, only named), other_measure: she measures it otherwise now and it takes nothing}]}]}, of what is in the menu. 42501. 0137.';
 comment on function public.save_recipes(uuid, jsonb, uuid) is
   'Whoever runs the kitchen: p_changes is {recipes: [{kind, of, supplies: [{supply_id, quantity: as text, unit}]}]}, each whole. It counts '
-  'for what is sold from now on. Answers kitchen_recipes. 42501, TD024, TD043 (not in the menu, its id in the detail), 22023. 0132.';
+  'for what is sold from now on. Answers kitchen_recipes. 42501, TD024, TD043 (not in the menu, its id in the detail), 22023. 0137.';
 revoke all on function public.kitchen_recipes(uuid, uuid)        from public, anon;
 revoke all on function public.save_recipes(uuid, jsonb, uuid)    from public, anon;
 grant execute on function public.kitchen_recipes(uuid, uuid)     to authenticated;

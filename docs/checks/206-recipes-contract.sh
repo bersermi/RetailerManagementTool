@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 206-recipes-contract — does Wera Cocina write and read what each dish takes by the names the database answers?
 #
-# WHY THIS EXISTS. `cocina/src/api/recetas.ts` is the app's claim about `0132`: two functions, their arguments and the keys of a
+# WHY THIS EXISTS. `cocina/src/api/recetas.ts` is the app's claim about `0137`: two functions, their arguments and the keys of a
 # recipe. A misspelt argument is a 404 or a 22023, and a key read under another name is a dish that looks as if it took nothing.
 # The typecheck and the suite pass over each one.
 #
@@ -16,7 +16,7 @@
 #   6. What left her menu is refused by the code the app knows; a measure that is not the supply's, a neighbour and a signed-out
 #      caller are refused.
 #
-# ⚠️ WHAT IT DOES NOT ASSERT: every case of what a sale takes off (`supabase/tests/0132_…`).
+# ⚠️ WHAT IT DOES NOT ASSERT: every case of what a sale takes off (`supabase/tests/0137_…`).
 # ⚠️ IT TURNS WERA'S SWITCHES `insumos`, `platillos` AND `pedidos` ON, and back to what they were. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/206-recipes-contract.sh

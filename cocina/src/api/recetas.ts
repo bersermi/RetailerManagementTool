@@ -1,7 +1,7 @@
 import type { Unidad } from '@/api/insumos';
 
 // ============================================================================
-// WHAT EACH DISH TAKES — A CONTRACT WITH POSTGRES. Card 206 of the board, on `0132`: of a dish, of one of its sizes and of an
+// WHAT EACH DISH TAKES — A CONTRACT WITH POSTGRES. Card 206 of the board, on `0137`: of a dish, of one of its sizes and of an
 // option, the supplies it uses, and how much of those she keeps by quantity. A sale adds the three together.
 //
 // ⚠️ EACH ONE IS SAVED WHOLE: what is left out of it is taken off. Those not sent stay as they were.
@@ -10,7 +10,7 @@ import type { Unidad } from '@/api/insumos';
 // ⚠️ THIS FILE IMPORTS NOTHING BUT TYPES, so `docs/checks/206-recipes-contract.sh` runs it as it is.
 // ============================================================================
 
-/** `0132`'s two. */
+/** `0137`'s two. */
 export const KITCHEN_RECIPES = 'kitchen_recipes';
 export const SAVE_RECIPES = 'save_recipes';
 

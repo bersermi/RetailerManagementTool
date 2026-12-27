@@ -25,6 +25,8 @@
 
 import type { FunctionRegion } from '@supabase/supabase-js';
 
+import { KITCHEN_TICKETS, MARK_LINES, SAVE_STATIONS, comandaFrom, comandasFrom, estacionesFrom, estacionesPayload, type Comandas, type MarkLinesArgs } from '@/api/comandas';
+import type { Comanda, Estacion } from '@/lib/comandas';
 import {
   AJUSTES_COLUMNS,
   AJUSTES_OWNER_COLUMN,
@@ -195,6 +197,22 @@ import {
   type Platillos,
   type SetDishOutArgs,
 } from '@/api/platillos';
+import {
+  CHANGE_SITTING,
+  KITCHEN_TABLES,
+  OPEN_SITTING,
+  SAVE_TABLES,
+  mesaGuardadaFrom,
+  mesasFrom,
+  planoGuardadoFrom,
+  planoPayload,
+  type ChangeSittingArgs,
+  type MesaGuardada,
+  type Mesas,
+  type OpenSittingArgs,
+  type PlanoGuardado,
+} from '@/api/mesas';
+import type { Plano } from '@/lib/plano';
 import {
   MY_POWERS,
   MY_TEAM,
@@ -872,7 +890,7 @@ async function deInsumos<T>(fn: string, args: object, lee: (v: unknown) => T | u
 export const kitchenSupplies = (kitchenId: string): Promise<Insumos> => deInsumos(KITCHEN_SUPPLIES, kitchenSuppliesArgs(kitchenId), insumosFrom);
 export const saveSupplies = (args: SaveSuppliesArgs): Promise<Insumos> => deInsumos(SAVE_SUPPLIES, args, insumosFrom);
 export const markSupply = (args: MarkSupplyArgs): Promise<Insumo> => deInsumos(MARK_SUPPLY, args, insumoFrom);
-/** Card 206: what each dish takes (`0132`), whoever runs the kitchen. */
+/** Card 206: what each dish takes (`0137`), whoever runs the kitchen. */
 export const kitchenRecipes = (kitchenId: string): Promise<Recetas> => deInsumos(KITCHEN_RECIPES, kitchenRecipesArgs(kitchenId), recetasFrom);
 export const saveRecipes = (args: SaveRecipesArgs): Promise<Recetas> => deInsumos(SAVE_RECIPES, args, recetasFrom);
 export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deInsumos(SUPPLY_MARKS, args, anotadoFrom);
@@ -1067,6 +1085,68 @@ export async function setPersonPin(kitchenId: string, personId: string, pin: str
 export async function removePerson(kitchenId: string, personId: string): Promise<void> {
   const { error } = await supabase.rpc(REMOVE_PERSON, { p_workspace_id: kitchenId, p_person_id: personId });
   if (error) throw error;
+}
+
+/** Card 210: what is to be made and her stations (`kitchen_tickets`, `0136`) — any member. */
+export async function kitchenTickets(kitchenId: string): Promise<Comandas> {
+  const { data, error } = await supabase.rpc(KITCHEN_TICKETS, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const comandas = comandasFrom(data);
+  if (comandas === undefined) throw new TypeError(`${KITCHEN_TICKETS}: an answer this build cannot read`);
+  return comandas;
+}
+
+export async function markLines(args: MarkLinesArgs): Promise<Comanda> {
+  const { data, error } = await supabase.rpc(MARK_LINES, args);
+  if (error) throw error;
+  const comanda = comandaFrom(data);
+  if (comanda === null) throw new TypeError(`${MARK_LINES}: an answer this build cannot read`);
+  return comanda;
+}
+
+export async function saveStations(kitchenId: string, estaciones: readonly Estacion[]): Promise<readonly Estacion[]> {
+  const { data, error } = await supabase.rpc(SAVE_STATIONS, { p_workspace_id: kitchenId, p_stations: estacionesPayload(estaciones) });
+  if (error) throw error;
+  const guardadas = estacionesFrom((data as { stations?: unknown } | null)?.stations);
+  if (guardadas === undefined) throw new TypeError(`${SAVE_STATIONS}: an answer this build cannot read`);
+  return guardadas;
+}
+
+/** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — any member. */
+export async function kitchenTables(kitchenId: string): Promise<Mesas> {
+  const { data, error } = await supabase.rpc(KITCHEN_TABLES, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const mesas = mesasFrom(data);
+  if (mesas === undefined) throw new TypeError(`${KITCHEN_TABLES}: an answer this build cannot read`);
+  return mesas;
+}
+
+/** Card 197: people sat down, or one thing done to them (`0133`). ⚠️ Each id is the app's, so one sent twice is one. */
+export async function openSitting(args: OpenSittingArgs): Promise<MesaGuardada> {
+  const { data, error } = await supabase.rpc(OPEN_SITTING, args);
+  if (error) throw error;
+  return mesaGuardadaOrThrow(OPEN_SITTING, data);
+}
+
+export async function changeSitting(args: ChangeSittingArgs): Promise<MesaGuardada> {
+  const { data, error } = await supabase.rpc(CHANGE_SITTING, args);
+  if (error) throw error;
+  return mesaGuardadaOrThrow(CHANGE_SITTING, data);
+}
+
+function mesaGuardadaOrThrow(name: string, data: unknown): MesaGuardada {
+  const guardada = mesaGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return guardada;
+}
+
+/** A place's plan, whole. ⚠️ Every id is the app's, so the same one sent twice is one plan. */
+export async function saveTables(kitchenId: string, plano: Plano): Promise<PlanoGuardado> {
+  const { data, error } = await supabase.rpc(SAVE_TABLES, { p_workspace_id: kitchenId, p_plan: planoPayload(plano) });
+  if (error) throw error;
+  const guardado = planoGuardadoFrom(data);
+  if (guardado === undefined) throw new TypeError(`${SAVE_TABLES}: an answer this build cannot read`);
+  return guardado;
 }
 
 /** What the owner lets her manager do (`my_powers`, `0121`). */

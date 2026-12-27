@@ -65,7 +65,7 @@ const aceite = { id: randomUUID(), nombre: 'Aceite', unidad: null, porCantidad: 
 const jitomate = { id: randomUUID(), nombre: 'Jitomate', unidad: 'kg', porCantidad: true, guardado: false };
 const lista = read(I.SAVE_SUPPLIES, await guarda([jitomate, aceite], [{ insumo: jitomate.id, lugar: place, minimo: 1.5 }]), I.insumosFrom);
 if (lista) {
-  same([lista.insumos.map(({ lugares: _l, ...i }) => i), lista.insumos.map(de)], [[aceite, jitomate], [[null, null, null, null, false, null], [null, null, null, 1.5, true, null]]])
+  same([lista.insumos.map(({ lugares: _l, usadoEn: _u, ...i }) => i), lista.insumos.map(de)], [[aceite, jitomate], [[null, null, null, null, false, null], [null, null, null, 1.5, true, null]]])
     ? ok('her list, whole, with its minimum, by name') : fail(`her list read ${JSON.stringify(lista.insumos)}`);
 }
 const repetido = await guarda([{ ...aceite, id: randomUUID(), nombre: ' aceite ' }]);

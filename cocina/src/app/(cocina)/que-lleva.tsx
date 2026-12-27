@@ -24,7 +24,7 @@ import { EnCaja, type Marco } from '@/ui/Paso';
 
 // ============================================================================
 // *QUÉ LLEVA* A DISH: the supplies it uses, of the dish itself, of each size and of each option it asks for. Card 206 of the
-// board, on `0132`; opened from the dish. ⚠️ Hers only while she uses *Insumos*.
+// board, on `0137`; opened from the dish. ⚠️ Hers only while she uses *Insumos*.
 // ⚠️ A DISH WITH NO SIZES NOR OPTIONS OPENS ON ITS SUPPLIES; the others, on their parts.
 // ⚠️ ON A PHONE a part takes the screen; IN A WIDE WINDOW it stands beside the list. Leaving with something written asks first.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11); its rules are `@/lib/recetas`'.

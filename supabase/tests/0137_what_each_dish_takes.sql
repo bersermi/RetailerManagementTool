@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0132 — what each dish takes of the kitchen's supplies.
+-- 0137 — what each dish takes of the kitchen's supplies.
 --
 -- 1 writing them. 2 what a sale takes. 3 what comes back. 4 recipes change. 5 counting.
 --
@@ -58,29 +58,29 @@ create function public._id(p_kind text, p_n integer)
 returns uuid language sql immutable as $$
   select (lpad(to_hex(ascii(p_kind)), 8, '0') || '-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid
 $$;
-\set mari    '\'0132aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0132aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0132aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0132aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0132aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0137aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0137aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0137aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0137aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0137aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0132@example.mx', jsonb_build_object('full_name', n || ' 0132')
+select u::uuid, n || '.0137@example.mx', jsonb_build_object('full_name', n || ' 0137')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0132', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0137', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0132', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0137', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0132') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0137') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0132', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0137', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0132'), (:'ws', :otro, 'staff', 'Otro 0132');
+  (:'ws', :cook, 'staff', 'Cook 0137'), (:'ws', :otro, 'staff', 'Otro 0137');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -202,6 +202,15 @@ select public.chk('3.2 ⚠️ one of five off before it is begun comes back whol
   concat_ws(' | ', :'t33', :'t34', :'cuatro', public._hoy(:mari, :'ws', :'loc', 1), public._hoy(:mari, :'ws', :'loc', 2)) = 'ok ok | ok ok ok | 3.75 3.75 1.05 0.2 | 0.79 0.79 0.21 0 | 3.75 3.75 0.95 0.3 | 0.79 0.79 0.18 0.03',
   concat_ws(' | ', :'t33', :'t34', :'cuatro', public._hoy(:mari, :'ws', :'loc', 1), public._hoy(:mari, :'ws', :'loc', 2)));
 select public.chk('3.3 what is left of a line is of when the line was, so a count in between does not take it twice', (select bool_and(sold_at = now() - interval '50 hours') from servicio.kitchen_order_line where workspace_id = :'ws' and order_id = public._id('p', 7)));
+-- Freeing a table hands over what nobody marked, and its undo puts each back as it was (`0133`'s screen, card 197).
+select public._hoy(:mari, :'ws', :'loc', 1) as sin \gset
+select concat_ws(' ', public._pide(:cook, :'ws', :'loc', 14, '45 hours', '[[1,1,null,null]]'), public._pasa(:cook, :'ws', 14, 'entregado', '44 hours')) as t35 \gset
+select public._hoy(:mari, :'ws', :'loc', 1) as libre \gset
+select public._pasa(:cook, :'ws', 14, 'tomado', '43 hours') as t36 \gset
+select public._hoy(:mari, :'ws', :'loc', 1) as deshecho \gset
+select public._as(:mari, 'x', format('select public.cancel_order(%L, %L, %L, %L)', :'ws', public._id('p', 14), 'Se fue', now() - interval '42 hours')) as t37 \gset
+select public.chk('3.4 ⚠️ handed over by freeing its table and put back by its undo it is sold once all along, and cancelled then it comes back whole',
+  concat_ws(' ', :'t35', :'t36', :'t37') = 'ok ok ok ok' and :'libre' = :'deshecho' and :'libre' <> :'sin' and public._hoy(:mari, :'ws', :'loc', 1) = :'sin', concat_ws(' | ', :'sin', :'libre', :'deshecho', public._hoy(:mari, :'ws', :'loc', 1)));
 
 -- ---- 4. recipes change -----------------------------------------------------------------
 select public._hoy(:mari, :'ws', :'loc', 1) as antes \gset
@@ -227,10 +236,13 @@ select concat_ws(' ', public._mark(:mari, 'x', :'ws', :'loc', 51, 4, public._son
 select public.chk('5.1 ⚠️ below nothing it shows 0 and asks for a count, and the sale was never stopped; counted, it starts from there and says what the orders had taken',
   :'t51' = 'ok ok' and :'abajo' = 'ok 0 -5 7 0' and :'t52' = 'ok ok' and public._hoy(:mari, :'ws', :'loc', 4) = '1.5 1.5 0 0' and (select concat_ws(' ', e ->> 'expected', e ->> 'sold', e ->> 'wasted') from jsonb_array_elements(public._body('marcas')) e limit 1) = '-5 7 0',
   concat_ws(' | ', :'t51', :'abajo', :'t52', public._hoy(:mari, :'ws', :'loc', 4), public._body('marcas')::text));
+select set_config('wera.announced', '', true) \gset x_
+select public._mark(:mari, 'x', :'ws', :'loc', 52, 4, public._son('1.5', 'l'), '9 minutes') as t54 \gset
+select public.chk('5.4 ⚠️ what is said of a supply is announced to her other devices, by its kind alone', :'t54' = 'ok' and current_setting('wera.announced', true) = ' ' || :'ws' || ':insumos', current_setting('wera.announced', true));
 update servicio.feature_switch set is_on = false where name = 'insumos';
 select public.chk('5.2 switched off, nothing is written and selling goes on', concat_ws(' ', public._recetas(:mari, 'x', :'ws', '[]'), public._pide(:cook, :'ws', :'loc', 12, '1 minute', '[[3,1,null,null]]')) = 'TD024 ok');
 delete from vault.secrets where name = 'discord_avisos_webhook';
-select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0132')) as t53 \gset
+select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0137')) as t53 \gset
 select public.chk('5.3 a business deleted takes them with it', :'t53' = 'ok' and not exists (select 1 from servicio.recipe_line));
 
 
@@ -245,8 +257,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 16 then
-    raise exception 'expected 16 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 18 then
+    raise exception 'expected 18 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

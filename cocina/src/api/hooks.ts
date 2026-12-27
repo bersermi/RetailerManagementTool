@@ -65,6 +65,10 @@ import {
   type MemberRow,
   type Rol,
 } from '@/api/equipo';
+import { comandasConCola, comandasKey, estacionesErrorMessage, type Comandas } from '@/api/comandas';
+import type { Estacion, Marca } from '@/lib/comandas';
+import { conPlano, mesasConCola, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
+import type { Plano } from '@/lib/plano';
 import {
   PERSONAS_KEY,
   conMiembro,
@@ -100,7 +104,7 @@ import {
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
-import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
+import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -139,7 +143,11 @@ import {
   setManagerRule,
   allowOnce,
   myPowers,
+  kitchenTables,
+  kitchenTickets,
+  saveStations,
   savePerson,
+  saveTables,
   removePerson,
   managerRules,
   kitchenPeople,
@@ -216,7 +224,7 @@ import {
   setKitchenMenu,
   kitchenChoices,
 } from '@/api/calls';
-import { agotadosEnCola, cajaEnCola, deLaCocina, insumosEnCola, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, cajaEnCola, comandasEnCola, deLaCocina, insumosEnCola, mesasEnCola, pedidosEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -275,6 +283,7 @@ import { deviceStore } from '@/lib/store';
 import { servicioErrorMessage } from '@/lib/loQueUsas';
 import { promoErrorMessage } from '@/lib/promos';
 import { noSeUne, promocionErrorMessage } from '@/lib/promociones';
+import type { PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
@@ -714,11 +723,11 @@ export function useVender(kitchenId: string | null) {
     };
     return {
       /** `puesta`: the account she saw, with a promotion on it. ⚠️ Taken at the moment she saw it, or its hours could be over by now. */
-      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null): string {
+      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null, mesa: MesaDePedido | null = null): string {
         const en = puesta?.en ?? new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
-        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null }) });
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
         if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
         return id;
@@ -1914,6 +1923,74 @@ export function useGuardarPersona(kitchenId: string | null) {
   };
 }
 
+/** Card 196: her tables, and whether Wera offers them. ⚠️ `undefined` is *not read*, never a place with none. */
+export function useMesas(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Mesas>({
+    queryKey: mesasKey(userId, kitchenId),
+    queryFn: () => kitchenTables(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/** The orders taken on this phone and not sent: the database does not count them at any table yet. */
+export function useSinEnviar(kitchenId: string | null): ReadonlySet<string> {
+  const userId = useAuth().session?.user.id ?? null;
+  const cola = useCola();
+  return useMemo(() => new Set(pedidosEnCola(deLaCocina(cola, userId, kitchenId)).flatMap((e) => (e.tipo === 'toma' ? [e.nuevo.id] : []))), [cola, userId, kitchenId]);
+}
+
+/** Card 197: her tables and who is at them, with what waits on this phone laid over the read, and one tap more. */
+export function useSala(kitchenId: string | null, { activa = true }: { activa?: boolean } = {}) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const cola = useCola();
+  const lectura = useQuery<Mesas>({
+    queryKey: mesasKey(userId, kitchenId),
+    queryFn: () => kitchenTables(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    refetchInterval: APARTADOS_CADA_MS,
+  });
+  const { data } = lectura;
+  const porEnviar = useMemo(() => mesasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
+  const mesas = useMemo(() => (data === undefined ? undefined : mesasConCola(data, porEnviar)), [data, porEnviar]);
+  const hacer = useCallback(
+    (paso: PasoDeMesa) => {
+      if (userId === null || kitchenId === null) return;
+      encolarEnvio({ tipo: 'mesa', usuario: userId, cocina: kitchenId, reserva: reservaDePaso(paso), en: new Date(), paso });
+    },
+    [userId, kitchenId],
+  );
+  return { ...lectura, data: mesas, porEnviar, rechazo: rechazoDeMesas(cola, userId, kitchenId, new Date()), hacer };
+}
+
+/** Her plan, saved whole: `cambio` is somebody else's, come back instead of being written over. */
+export function useGuardarPlano(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = mesasKey(session?.user.id ?? null, kitchenId);
+  const poner = (plano: Plano) => queries.setQueryData<Mesas>(key, (mesas) => conPlano(mesas, plano));
+  const envio = useMutation({
+    mutationFn: (plano: Plano) => saveTables(kitchenId as string, plano),
+    onSuccess: ({ guardado, plano }) => {
+      if (guardado) poner(plano);
+    },
+  });
+  return {
+    async guardar(plano: Plano, antes: Plano): Promise<{ kind: 'guardado' } | { kind: 'cambio'; plano: Plano } | { kind: 'fallo'; problema: string }> {
+      try {
+        const r = await envio.mutateAsync(plano);
+        return r.guardado ? { kind: 'guardado' } : { kind: 'cambio', plano: r.plano };
+      } catch (thrown) {
+        return { kind: 'fallo', problema: planoErrorMessage(thrown, antes) };
+      }
+    },
+    poner,
+    busy: envio.isPending,
+  };
+}
+
 /** What the owner lets her manager do, and changing one: drawn once it landed. */
 export function useReglas(kitchenId: string | null, hace: boolean) {
   const queries = useQueryClient();
@@ -2682,4 +2759,53 @@ export function useResponderOfertas() {
   }
 
   return { responder, busy: mutation.isPending };
+}
+
+/** Card 210: what is to be made, with what was marked here laid over the read, and one mark more. */
+export function useComandas(kitchenId: string | null, { activa = true }: { activa?: boolean } = {}) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const cola = useCola();
+  const lectura = useQuery<Comandas>({
+    queryKey: comandasKey(userId, kitchenId),
+    queryFn: () => kitchenTickets(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    refetchInterval: APARTADOS_CADA_MS,
+  });
+  const { data } = lectura;
+  const porEnviar = useMemo(() => comandasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
+  const comandas = useMemo(() => (data === undefined ? undefined : comandasConCola(data, porEnviar)), [data, porEnviar]);
+  const marcar = useCallback(
+    (marca: Marca) => {
+      if (userId === null || kitchenId === null || marca.lineas.length === 0) return;
+      encolarEnvio({ tipo: 'comanda', usuario: userId, cocina: kitchenId, reserva: `${marca.pedido}:${newId()}`, en: new Date(), marca });
+    },
+    [userId, kitchenId],
+  );
+  return { ...lectura, data: comandas, porEnviar, marcar };
+}
+
+/** Her stations, saved whole. */
+export function useGuardarEstaciones(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = comandasKey(session?.user.id ?? null, kitchenId);
+  const envio = useMutation({
+    mutationFn: (estaciones: readonly Estacion[]) => saveStations(kitchenId as string, estaciones),
+    onSuccess: (estaciones) => {
+      queries.setQueryData<Comandas>(key, (c) => (c === undefined ? undefined : { ...c, estaciones }));
+      void queries.invalidateQueries({ queryKey: key });
+    },
+  });
+  return {
+    busy: envio.isPending,
+    guardar: async (estaciones: readonly Estacion[]): Promise<string | null> => {
+      try {
+        await envio.mutateAsync(estaciones);
+        return null;
+      } catch (thrown) {
+        return estacionesErrorMessage(thrown);
+      }
+    },
+  };
 }

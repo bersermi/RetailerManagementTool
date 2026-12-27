@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { hoyDe } from '@/lib/agotados';
 import { aqui, cuantoTexto, cuantosFaltan, enSuLista, loLlevan, loLlevanTexto, rechazoTexto, usaInsumos, type LoLleva } from '@/lib/insumos';
 import { useCola } from '@/lib/cola';
+import { useEnVivo } from '@/lib/enVivo';
 import { useNota } from '@/lib/NotaProvider';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
@@ -55,6 +56,7 @@ export default function PantallaInsumos() {
   // ⚠️ Her menu is read only once something of it says what it takes.
   const menu = usePlatillos(usa && lectura.data?.insumos.some((i) => i.usadoEn.length > 0) === true ? kitchenId : null).data;
   const marcar = useMarcarAgotado(kitchenId);
+  useEnVivo(usa ? kitchenId : null);
   const decir = useDecirDeInsumo(kitchenId);
   const { guardar, busy } = useGuardarInsumos(kitchenId);
   const userId = useAuth().session?.user.id ?? null;

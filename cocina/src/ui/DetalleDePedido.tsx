@@ -56,7 +56,7 @@ export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string
   );
 }
 
-export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: string }) {
+export function DetalleDePedido({ pedido: p, hoy, mesa = null }: { pedido: Pedido; hoy: string; mesa?: string | null }) {
   const promo = p.promo != null && p.promo.quita > 0 ? p.promo : null;
   const grande = useLetraGrande();
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
@@ -66,8 +66,8 @@ export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: strin
     <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
       <View style={{ gap: 6, alignItems: 'flex-start' }}>
         <MarcaDePedido estado={p.estado} />
-        <Text style={{ fontSize: SIZE.bodySize + 1, fontWeight: '700', color: PALETTE.tinta }}>{p.nombre ?? canalTexto(p.canal)}</Text>
-        <Text style={quieto}>{cuandoTexto(p, hoy)}</Text>
+        <Text style={{ fontSize: SIZE.bodySize + 1, fontWeight: '700', color: PALETTE.tinta }}>{p.nombre ?? mesa ?? canalTexto(p.canal)}</Text>
+        <Text style={quieto}>{cuandoTexto(p, hoy, mesa)}</Text>
         {historiaDe(p).map((linea) => (
           <Text key={linea} style={quieto}>
             {linea}
