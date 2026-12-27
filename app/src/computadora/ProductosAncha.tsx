@@ -55,13 +55,13 @@ export function ProductosAncha({
   const { width } = useWindowDimensions();
   const conFicha = cabeLaFicha(width);
   const conSemana = cabeLaSemana(width);
-  const { nuevo, pasillo } = useLocalSearchParams<{ nuevo?: string; pasillo?: string }>();
+  const { nuevo, pasillo, ver } = useLocalSearchParams<{ nuevo?: string; pasillo?: string; ver?: string }>();
   const [typed, setTyped] = useState('');
   const [aisle, setAisle] = useState<string | null>(pasillo ?? null);
   const [elegido, setElegido] = useState<string | null>(nuevo ?? null);
   const [soloCambiados, setSoloCambiados] = useState(false);
   const [guardados, setGuardados] = useState(0);
-  const [pestana, setPestana] = useState<Pestana>('lista');
+  const [pestana, setPestana] = useState<Pestana>(ver === 'letreros' ? 'letreros' : 'lista');
   // Card wera-mx/pendientes#64: what was last saved here is what her shelves say wrong.
   const [cambiaron, setCambiaron] = useState<readonly string[]>([]);
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());

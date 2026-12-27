@@ -47,6 +47,9 @@ const COLUMNA = { inicio: 1040, tabla: 1240, lectura: 760 } as const;
 /** What is worked on in a table. */
 const EN_TABLA: readonly string[] = ['/productos'];
 
+/** What she only reads, at the right of Inicio. */
+export const LADO_DE_INICIO = 320;
+
 /** One product's page, open beside the table of all of them. */
 export const FICHA_ANCHO = 320;
 
@@ -65,6 +68,12 @@ export function columnaDe(ruta: string): number | null {
   if (DE_LADO_A_LADO.includes(ruta)) return null;
   if (EN_TABLA.includes(ruta)) return COLUMNA.tabla;
   return ruta === '/' ? COLUMNA.inicio : COLUMNA.lectura;
+}
+
+/** The screens before there is a shop, with no menu beside them. */
+export function columnaSinMenu(ruta: string): number | null {
+  if (ruta === '/entrar') return HOJA_ANCHO;
+  return ruta === '/bienvenida' ? COLUMNA.inicio : null;
 }
 
 /** How wide the screen at `ruta` is drawn in this window, beside its menu or without one. */

@@ -2348,6 +2348,20 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** The computer's Inicio, and the first screen of a new shop there. */
+  inicioAncho: {
+    rapido: 'Más rápido aquí que en el teléfono',
+    puertas: {
+      precios: { titulo: 'Cambiar precios', texto: 'Muchos de una vez, en una tabla' },
+      letreros: { titulo: 'Imprimir letreros', texto: 'Con el precio que ya tienes' },
+      nota: { titulo: 'Copiar una nota', texto: 'Lo que te trajo un proveedor' },
+    },
+    tusProductos: 'Tus productos',
+    tusProductosTexto: 'Quita lo que no vendes. Sus precios los cambias después, todos juntos.',
+    eligeGiro: 'Elige qué vendes y aquí aparecen tus productos.',
+    abrirCon: (n: number) => (n === 1 ? 'Abrir mi tienda con 1 producto' : `Abrir mi tienda con ${n} productos`),
+  },
+
   /** The price signs, on the computer (`@/letreros/hoja`). */
   letreros: {
     pestanas: { lista: 'Lista', letreros: 'Letreros' },
