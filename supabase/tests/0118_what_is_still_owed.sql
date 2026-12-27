@@ -177,6 +177,22 @@ select public.chk('1.3 ⚠️ its one-pass sums are those of each order',
   (select sum((e ->> 'due')::numeric) from jsonb_array_elements(public._body('debe') -> 'orders') e)
     = (public._body('debe') ->> 'owed')::numeric - (public._body('debe') ->> 'to_return')::numeric
   and (select count(*) from servicio.kitchen_order o where o.workspace_id = :'ws' and servicio.order_total(o) <> servicio.order_paid(o)) = 4);
+-- 30, at the second place: a line cancelled, a discount taken back, 20 paid and 5 of it given back.
+select string_agg(r, ' ') as r1d from (values
+  (public._take(:otro, 'x', :'ws', public._order(30, jsonb_build_object('location_id', :'loc2')))),
+  (public._as(:otro, 'x', format('select public.change_order(%L, %L, %L::jsonb)', :'ws', public._id('o', 30), jsonb_build_object(
+     'add', jsonb_build_array(jsonb_build_object('id', public._id('l', 31), 'name', 'Agua', 'price', '15')))))),
+  (public._as(:otro, 'x', format('select public.change_order(%L, %L, %L::jsonb)', :'ws', public._id('o', 30), jsonb_build_object(
+     'cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 31), 'reason', 'x')))))),
+  (public._off(:otro, 'x', :'ws', 30, jsonb_build_object('id', public._id('e', 30), 'amount', '3', 'reason', 'x'))),
+  (public._off(:otro, 'x', :'ws', 30, jsonb_build_object('id', public._id('e', 30), 'cancel', true))),
+  (public._pay(:otro, 'x', :'ws', 30, jsonb_build_array(public._cash(30, '20')))),
+  (public._as(:otro, 'x', format('select public.refund_payment(%L, %L, %L::jsonb)', :'ws', public._id('y', 30),
+     jsonb_build_object('id', public._id('y', 31), 'amount', '5', 'reason', 'x'))))) v (r) \gset
+select public._owed(:otro, 'parte', :'ws') as r1e \gset
+select public.chk('1.5 a line cancelled and a discount taken back count for nothing, and what was given back is owed again',
+  public._body('parte') ->> 'count' = '1' and public._body('parte') ->> 'owed' = '5.00'
+  and public._body('parte') #>> '{orders,0,due}' = '5.00', :'r1d' || ' ' || coalesce((public._body('parte') - 'orders')::text, :'r1e'));
 insert into servicio.kitchen_order (workspace_id, id, location_id, day, folio, channel, eat, taken_at, by_user)
   select :'ws', public._id('m', n), :'loc', date '2026-01-01', n::text, 'mostrador', 'aqui', timestamptz '2026-01-01 12:00Z' + n * interval '1 minute', :cook from generate_series(1, 250) n;
 insert into servicio.kitchen_order_line (workspace_id, id, order_id, position, name, unit_price, quantity, added_at, by_user, round)
@@ -205,7 +221,7 @@ select public.chk('2.4 nothing, a key it does not know, or an hour with no zone,
 
 -- ---- 3. who ------------------------------------------------------------------------------------------
 select public.chk('3.1 another place''s is neither seen nor described, nor another kitchen''s',
-  public._owed(:otro, 'otro', :'ws') = 'ok' and public._body('otro') ->> 'count' = '0' and public._body('otro') ->> 'owed' = '0.00'
+  public._owed(:otro, 'otro', :'ws') = 'ok' and public._body('otro') ->> 'count' = '1' and public._body('otro') #>> '{orders,0,id}' = public._id('o', 30)::text
   and public._owed(:tere, 'no', :'ws') = '42501' and public._describe(:otro, 'no', :'ws', 20, '{"label": "x"}') = '42501'
   and public._describe(:tere, 'no', :'ws', 20, '{"label": "x"}') = '42501' and public._describe(:tere, 'no', :'casa', 20, '{"label": "x"}') = '42501');
 select public.chk('3.2 both execute for the signed-in alone',
@@ -224,8 +240,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 10 then
-    raise exception 'expected 10 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 11 then
+    raise exception 'expected 11 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
