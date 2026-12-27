@@ -219,6 +219,7 @@ function UnRenglon({
                   accessibilityLabel={ES.recetas.cuantoDe(i.nombre)}
                   value={r.escrito}
                   keyboardType="decimal-pad"
+                  mide="cantidad"
                   inputMode="decimal"
                   autoComplete="off"
                   editable={!busy}

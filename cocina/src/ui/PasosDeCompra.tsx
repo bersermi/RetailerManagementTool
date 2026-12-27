@@ -206,7 +206,7 @@ function UnRenglon({ renglon: r, primero, abierto, onAbrir, onCambio, onQuitar }
               </View>
             )}
             <View style={caja}>
-              <Campo label={r.bultos === null ? ES.compras.cuanto : ES.compras.cadaUno} accessibilityLabel={ES.compras.cuantoDe(r.nombre)} value={r.cuanto} {...numeros} autoFocus={r.bultos === null} onChangeText={(cuanto) => onCambio({ cuanto })} />
+              <Campo label={r.bultos === null ? ES.compras.cuanto : ES.compras.cadaUno} accessibilityLabel={ES.compras.cuantoDe(r.nombre)} value={r.cuanto} {...numeros} mide="cantidad" autoFocus={r.bultos === null} onChangeText={(cuanto) => onCambio({ cuanto })} />
             </View>
           </View>
           <View accessibilityRole="radiogroup" accessibilityLabel={ES.compras.enQueDe(r.nombre)} style={fila}>

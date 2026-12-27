@@ -46,6 +46,8 @@ when and why. Card 154 of the board, on `0125`.
 - **The screen** (`/quien-hizo-que`; pure in `@/lib/historial`, `test/historial.test.ts`): *Hoy*, *Ayer*, *7 días*, *30 días*, and whose,
   once there is more than one person. The latest first, a hundred at a time. An order's line opens the order. ⚠️ It says what happened
   and judges nobody, and nothing in it erases or hides a line.
+- In a wide window *Tu equipo* shows, under its list, the last five things the person she opened did in seven days (`@/ui/LoQueHizo`), only to who has this
+  door, and from there this screen opens with that person chosen (`?persona=`).
 - ⚠️ **It is never kept on the phone**: it names people. With no signal it says so.
 - Who let her, whose account it was, and a PIN nobody has checked are said only when there is something to say. A `what` this build does
   not know is left out, and the next page still goes on from it.
@@ -71,6 +73,8 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
   always adds up: the float, the cash charged with its tips, each movement, what there should have been, what was counted. Under it, what was
   charged some other way at that place while it was open, ⚠️ never in the drawer, and who charged when it was more than one: the two come to the
   same (`restoDelCorte`). To who was not told what there should have been there is no sheet.
+- **In a wide window** (`@/ui/CortesDeCaja`) the tills are a table and the chosen one stands whole beside it, the latest until she chooses; what there should
+  have been is a dash to who may not see it, never a zero. Under it, the month's PDF. A narrower window drops two columns, not the table.
 - **What each delivery's app keeps** (card 159, `@/ui/ComisionDeApps`, `@/lib/comisiones`, on `0127`), only with an app's order in those days: a
   percentage she types once per app, copied on each order when it is taken, so it counts from the next one; and what it really was, on any
   order. ⚠️ It is an estimate and says *aprox.* until she corrects it, it is never taken off what was charged, and an order it is not known of says so.

@@ -58,6 +58,7 @@ const MOSTRADOR: readonly string[] = [
   '/mi-cocina',
   '/ubicacion',
   '/registro',
+  '/ventas',
 ];
 
 /** The code's box beside *Hoy* and *Apartados*, and the list of orders at the left of *Apartados*. */

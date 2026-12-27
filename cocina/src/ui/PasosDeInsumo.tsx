@@ -28,7 +28,7 @@ import { Enlace, type Marco } from '@/ui/Paso';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); its rules are `@/lib/insumos`'.
 // ============================================================================
 
-const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
+const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off', mide: 'cantidad' } as const;
 const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
 const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
 const fila = { flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap } as const;

@@ -36,6 +36,8 @@
 
 import { SCALE, formatDecimal, parseDecimal } from '@tienda/money';
 
+import { sinComas } from '@/format/escrita';
+
 // ----------------------------------------------------------------------------
 // The read
 // ----------------------------------------------------------------------------
@@ -199,13 +201,14 @@ export const DESECHABLE_TECHO_CENTAVOS = 10_000_000;
 export type DesechableIssue = 'vacio' | 'forma';
 
 /**
- * The price she typed as centavos, or why not — Wera's `parsePesos`' cleaning (`$`, spaces
- * and thousands commas go; three decimals, a sign or a word are refused, never repaired),
+ * The price she typed as centavos, or why not read as every price (`sinComas`: `$` and spaces go,
+ * *65,50* is 65.50; three decimals, a sign or a word are refused, never repaired),
  * above zero and below 100,000: what the database takes.
  */
 export function desechableDe(typed: string): { readonly centavos: number } | { readonly issue: DesechableIssue } {
-  const figure = typed.replace(/[\s,$]/g, '');
+  const figure = sinComas(typed, 2);
   if (figure === '') return { issue: 'vacio' };
+  if (figure === null) return { issue: 'forma' };
   try {
     const centavos = parseDecimal(figure, SCALE.money);
     if (centavos <= 0 || centavos >= DESECHABLE_TECHO_CENTAVOS) return { issue: 'forma' };

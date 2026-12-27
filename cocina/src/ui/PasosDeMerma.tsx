@@ -113,6 +113,7 @@ export function CuantoSeTiro({ que, lugar, lleva, onGuardar, onAtras, marco }: {
           label={'platillo' in que ? ES.tirado.cuantos : ES.tirado.cuanto}
           value={m.cuanto}
           keyboardType={'platillo' in que ? 'number-pad' : 'decimal-pad'}
+          mide="cantidad"
           inputMode={'platillo' in que ? 'numeric' : 'decimal'}
           autoComplete="off"
           selectTextOnFocus

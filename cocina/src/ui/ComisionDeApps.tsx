@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { useCambiarComision, useComisiones } from '@/api/hooks';
 import { parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
+import { cuantoDice } from '@/lib/insumos';
 import { comisionDe, porApp, type ComisionDeApp } from '@/lib/comisiones';
 import { canalTexto } from '@/lib/pedidos';
 import { ES } from '@/strings';
@@ -59,7 +60,11 @@ function DeUnaApp({ kitchenId, de }: { kitchenId: string; de: ComisionDeApp }) {
           ayuda={T.ponerAyuda}
           de={de.porciento === null ? '' : String(de.porciento)}
           mal={T.mal}
-          lee={(t) => (/^\d{1,3}(\.\d)?$/.test(t.trim()) && Number(t) <= 100 ? Number(t) : null)}
+          mide="cantidad"
+          lee={(t) => {
+            const dicho = cuantoDice(t);
+            return dicho === null || dicho > 100 || Math.round(dicho * 10) !== dicho * 10 ? null : dicho;
+          }}
           busy={busy}
           onListo={(porciento) => hacer({ app: de.app, porciento })}
           onCerrar={cierra}
@@ -103,6 +108,7 @@ function DeUnaApp({ kitchenId, de }: { kitchenId: string; de: ComisionDeApp }) {
 function Escribir({
   pregunta,
   ayuda,
+  mide = 'pesos',
   de,
   mal,
   lee,
@@ -114,6 +120,7 @@ function Escribir({
   ayuda: string | null;
   de: string;
   mal: string;
+  mide?: 'pesos' | 'cantidad';
   lee: (texto: string) => number | null;
   busy: boolean;
   onListo: (valor: number | null) => Promise<string | null>;
@@ -133,6 +140,7 @@ function Escribir({
         autoFocus
         value={texto}
         keyboardType="decimal-pad"
+        mide={mide}
         inputMode="decimal"
         autoComplete="off"
         maxLength={10}
