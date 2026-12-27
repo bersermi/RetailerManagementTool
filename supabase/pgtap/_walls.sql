@@ -151,6 +151,8 @@ signed_in (proname) as (values
   ('change_order'), ('cancel_order'),
   -- and charged, given back and discounted by them (`0117`)
   ('pay_order'), ('refund_payment'), ('discount_order'),
+  -- what is still owed of any day, and an order's name, note and hour (`0118`)
+  ('kitchen_orders_owed'), ('describe_order'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),
