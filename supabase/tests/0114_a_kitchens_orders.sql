@@ -114,8 +114,8 @@ select public.chk('1.1 no client role holds any right on the three tables',
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.2 the three functions execute for the signed-in alone, and no helper for a client',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.take_order(uuid, jsonb)', 'public.kitchen_orders(uuid, date)',
-                       'public.set_order_state(uuid, uuid, text, timestamptz)']::regprocedure[]) f)
+     from unnest(array['public.take_order(uuid, jsonb, uuid)', 'public.kitchen_orders(uuid, date)',
+                       'public.set_order_state(uuid, uuid, text, timestamptz, uuid)']::regprocedure[]) f)
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'servicio' and p.proname like 'order\_%') >= 6
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -140,9 +140,10 @@ select public.chk('2.3 a line with a name and a price, nothing of the menu: foli
         'day', to_char(now() at time zone 'America/Mexico_City', 'YYYY-MM-DD'))
   and public._body('uno') ->> 'taken_by' is not null
   and public._body('uno')::text not like '%0114aaaa%', coalesce(public._body('uno')::text, :'r1'));
-select public.chk('2.4 the row signs with her login, and leaves the person''s place empty',
-  (select o.by_user = :tere and o.by_person is null and l.by_user = :tere and l.by_person is null
-     from servicio.kitchen_order o join servicio.kitchen_order_line l on l.order_id = o.id where o.id = public._id('o', 1)));
+select public.chk('2.4 the row signs with her login and her person, in no turn',
+  (select o.by_user = :tere and p.user_id = :tere and o.by_turn is null and l.by_user = :tere and l.by_person = p.id and l.by_turn is null
+     from servicio.kitchen_order o join servicio.kitchen_order_line l on l.order_id = o.id
+     join servicio.person p on p.workspace_id = o.workspace_id and p.id = o.by_person where o.id = public._id('o', 1)));
 
 
 -- ---- 3. what is copied -------------------------------------------------------------------

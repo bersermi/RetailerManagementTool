@@ -240,7 +240,7 @@ select public.chk('1.4 the re-created doors keep their signatures and their gran
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
      from unnest(array['public.reserve_plate(uuid, uuid, integer, timestamptz, text, text)',
                        'public.set_kitchen_page(uuid, jsonb)', 'public.my_reservations()',
-                       'public.hand_over_reservation(uuid, timestamptz)', 'public.on_offer_now()',
+                       'public.hand_over_reservation(uuid, timestamptz, uuid)', 'public.on_offer_now()',
                        'public.delete_my_account(text, text[])']::regprocedure[]) f)
   and (select count(*) = 1 from pg_proc where proname = 'reservation_state'));
 -- ⚠️ `0081` (plan `10.9a-i`) adds a switch per feature, every one off: this check said *the one

@@ -73,8 +73,12 @@
   names the one in its place, and a trigger refuses a delete from any role while the kitchen exists. **A payment is a row never
   edited** (`wera-mx/pendientes#142`, `0117`): a mistake is a second row that gives the money back, the tip is apart from the
   amount, and money that changed hands is kept even when it is more than was owed. **An apartado's payment is written when it
-  is handed over** (`wera-mx/pendientes#138`, `0119`), only at a kitchen that turned Pedidos on. Evidence under §9:
-  `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
+  is handed over** (`wera-mx/pendientes#138`, `0119`), only at a kitchen that turned Pedidos on.
+  **A person is not a login** (`wera-mx/pendientes#148`, `0120`; switched off apart, with `equipo`): a business has people, some
+  with a login and some with only a PIN on its device, and who signs is written when it happens, so linking one to an account
+  later rewrites nobody else's past. The device's turn travels with each write and never refuses it: with no signal the order may
+  come first. A PIN opens a turn and no more; what a person may do stays with the login until her posts are checked. Evidence under §9:
+  `supabase/tests/0120_the_people_of_a_business.sql`, `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
   maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So

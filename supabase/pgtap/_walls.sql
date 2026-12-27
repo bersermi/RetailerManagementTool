@@ -155,6 +155,10 @@ signed_in (proname) as (values
   ('kitchen_orders_owed'), ('describe_order'),
   -- orders and apartados in one list (`0119`)
   ('kitchen_day'),
+  -- the people of a business (`0120`): read by every member, added and changed by its owner or a
+  -- manager (never a manager by a manager); a turn is opened by any member with that person's PIN
+  ('my_team'), ('save_person'), ('remove_person'), ('set_person_pin'), ('link_person'),
+  ('open_turn'), ('close_turn'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),
