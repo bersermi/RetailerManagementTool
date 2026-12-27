@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 
 import { abreComputadoras, type ComputadoraRow } from '@/api/computadoras';
@@ -23,7 +23,7 @@ export function useFilasDeComputadoras(
   kitchenId: string,
   rol: Rol | null | undefined,
 ): { readonly filas: readonly ReactNode[]; readonly hoja: ReactNode } {
-  const computadoras = useComputadoras(kitchenId, rol);
+  const computadoras = useComputadoras(kitchenId, rol, useIsFocused());
   const puerta = usePuertaDeComputadora();
   const { avisar } = useNota();
   const [porCerrar, setPorCerrar] = useState<ComputadoraRow | null>(null);

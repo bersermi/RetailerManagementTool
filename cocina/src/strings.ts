@@ -3153,7 +3153,7 @@ export const ES = {
     faltaNombre: 'Ponle un nombre distinto, para no confundirlas.',
     faltaFondo: 'Escribe con cuánto empieza, o toca «Empieza vacía».',
     sinLugar: 'No pudimos leer tu cocina. Revisa tu conexión a internet y vuelve a intentarlo.',
-    cual: '¿En cuál caja cobra este teléfono?',
+    cual: `¿En cuál caja cobra ${AQUI}?`,
     cualFalta: 'Elige una. Mientras tanto, lo que cobres en efectivo no entra a ninguna.',
     /** Open. */
     abrio: (quien: string) => `La abrió ${quien}`,
@@ -3163,7 +3163,7 @@ export const ES = {
     contar: 'Contar y cerrar',
     verDebe: 'Ver cuánto debe haber',
     debeHaber: 'Debe haber',
-    faltaEnviar: 'Todavía falta sumar lo que no se ha enviado desde este teléfono.',
+    faltaEnviar: `Todavía falta sumar lo que no se ha enviado desde ${AQUI}.`,
     sinMovimientos: 'Lo que metas y saques aparece aquí. Lo que cobras en efectivo se suma solo.',
     movimientos: 'Lo que ha pasado',
     entro: 'Entró',

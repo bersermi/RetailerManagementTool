@@ -2,7 +2,7 @@ import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -53,7 +53,7 @@ import { DIBUJOS } from '@/marca/dibujos';
 import { useBackStaysHere } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
-import { DENSITIES, DENSITY_MODES, ESQUINA } from '@/theme/density';
+import { DENSITIES, DENSITY_MODES, ESQUINA, LETRA_ENORME } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo, TITULO } from '@/theme/letra';
@@ -329,6 +329,8 @@ function Banda({
 }) {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
+  // Past this, the way out leaves the title one letter: it goes above it, and the title takes the whole line.
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
   return (
     <View
       style={{
@@ -336,16 +338,17 @@ function Banda({
         paddingTop: insets.top + scale.space,
         paddingBottom: scale.space,
         paddingHorizontal: scale.space,
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: letraEnorme ? 'column-reverse' : 'row',
+        alignItems: letraEnorme ? 'stretch' : 'center',
         justifyContent: 'space-between',
         gap: scale.space,
       }}
     >
       <Text
         onLongPress={onBack === null ? onLongPress : undefined}
-        numberOfLines={1}
-        style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
+        numberOfLines={2}
+        adjustsFontSizeToFit={letraEnorme}
+        style={{ flex: letraEnorme ? undefined : 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}
       </Text>
