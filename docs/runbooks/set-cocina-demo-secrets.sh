@@ -48,4 +48,4 @@ listed=$(gh secret list)
 for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY COCINA_DEMO_EMAIL COCINA_DEMO_PASSWORD; do
   grep -q "^$name[[:space:]]" <<< "$listed" || { echo "FAIL: $name is not listed after it was set"; exit 1; }
 done
-echo "The four secrets are set: the demo kitchen publishes from the next scheduled run (09:07 Mexico City)."
+echo "The four secrets are set: the demo kitchen publishes from the next scheduled run (01:17 Mexico City)."
