@@ -12,6 +12,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { CualCaja, useFaltaCualCaja } from '@/ui/AvisoDeCaja';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
@@ -26,7 +27,7 @@ import { Enlace, type Marco } from '@/ui/Paso';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); what it comes to is `@/lib/vender`'s `cobroDe`.
 // ============================================================================
 
-export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { debe: number; metodos?: readonly Metodo[]; onCobrar: (pago: PagoNuevo, cambio: number) => void; onAtras: () => void; marco: Marco }) {
+export function Cobro({ kitchenId, debe, metodos = METODOS, onCobrar, onAtras, marco }: { kitchenId: string; debe: number; metodos?: readonly Metodo[]; onCobrar: (pago: PagoNuevo, cambio: number) => void; onAtras: () => void; marco: Marco }) {
   const [c, setC] = useState<Cobrando>({ metodo: metodos[0] ?? 'efectivo', recibido: null, propina: 0, parte: null });
   const [otroBillete, setOtroBillete] = useState<string | null>(null);
   const [conPropina, setConPropina] = useState(false);
@@ -34,6 +35,8 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
   const [parte, setParte] = useState<string | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const grande = useLetraGrande();
+  // ⚠️ Asked where it is charged: a waiter's phone charges a table without ever opening *Vender*, and the cash was of no till.
+  const sinCaja = useFaltaCualCaja(kitchenId);
   const poner = (algo: Partial<Cobrando>) => {
     setProblema(null);
     setC((antes) => ({ ...antes, ...algo }));
@@ -60,7 +63,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
 
   function cobrar() {
     const montoMal = (c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null);
-    const porque = noSeCobra(debe, c, { parteMal: mal, montoMal });
+    const porque = noSeCobra(debe, c, { parteMal: mal, montoMal, sinCaja });
     if (porque !== null || cobro.cambio === null) return setProblema(porque);
     onCobrar({ id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null }, cobro.cambio);
   }
@@ -89,6 +92,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
         ES.cobrar.como,
         metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
       )}
+      {sinCaja && c.metodo === 'efectivo' && <CualCaja kitchenId={kitchenId} />}
       {parte !== null && (
         <Campo
           label={ES.cobrar.cuantoDeEsto}
@@ -220,7 +224,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
   );
   const pie = (
     <>
-      {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
+      {problema !== null && (sinCaja || problema !== ES.cobrar.faltaCualCaja) && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       <BotonLleno variante="principal" label={ES.cobrar.cobrar(formatMXN(cobro.total))} onPress={cobrar} />
     </>
   );

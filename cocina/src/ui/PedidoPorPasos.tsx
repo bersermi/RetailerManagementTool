@@ -69,6 +69,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
     return (
       <Cobro
         key={debe}
+        kitchenId={kitchenId}
         debe={debe}
         metodos={metodosDe(p)}
         onAtras={alPedido}

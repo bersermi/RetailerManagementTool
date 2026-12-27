@@ -182,6 +182,7 @@ export default function Mesas() {
   const paso = (cerrar: () => void) => (
     <Cobro
       key={aCobrar}
+      kitchenId={kitchenId ?? ''}
       debe={aCobrar}
       onAtras={dejarCobro}
       onCobrar={(pago, cambio) => {
