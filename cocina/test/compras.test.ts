@@ -9,7 +9,7 @@ import { insumosFrom, insumosKey, type Insumos } from '@/api/insumos';
 import { dibujarLlegada } from '@/api/llegada';
 import { shouldPersistKey } from '@/api/persist';
 import { porEnviarTexto } from '@/lib/apartados';
-import { EN_BLANCO, borradorDe, compraDe, compraTexto, comprasConCola, cuantoSeCompro, guardarBorrador, llevaTelefono, paraComprar, proveedoresPara, renglonNuevo, sumaDe, type Borrador, type ComprasLeidas, type RenglonEscrito } from '@/lib/compras';
+import { EN_BLANCO, borradorDe, compraDe, compraTexto, comprasConCola, cuantoSeCompro, guardarBorrador, llevaTelefono, medidasPara, paraComprar, proveedoresPara, renglonNuevo, sumaDe, type Borrador, type ComprasLeidas, type RenglonEscrito } from '@/lib/compras';
 import { aqui, insumosConCola } from '@/lib/insumos';
 import type { DeviceStore } from '@/lib/store';
 
@@ -118,6 +118,10 @@ describe('what there is to tap', () => {
   });
   it('⚠️ what she has tapped stays where it was', () => {
     expect(paraComprar(insumos, 'l1', [r('r1', 'i3'), r('r2', 'i2')], '')).toEqual(paraComprar(insumos, 'l1', [], ''));
+  });
+  it('in what she measures it, or by the piece', () => {
+    expect(medidasPara(r('r1', 'i2'))).toEqual(['kg', 'g', 'pza']);
+    expect(medidasPara(r('r1', null))).toHaveLength(5);
   });
   it('those she has bought from, like what she writes', () => {
     const suyos = [{ id: 'p1', nombre: 'La Paloma' }, { id: 'p2', nombre: 'Don Beto' }];

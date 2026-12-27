@@ -5,10 +5,9 @@ import { PROVEEDOR_MAXIMO, type CompraNueva, type Proveedor } from '@/api/compra
 import { NOMBRE_MAXIMO, type Insumo, type Insumos } from '@/api/insumos';
 import { parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
-import { compraDe, compraTexto, cuantoSeCompro, llevaTelefono, paraComprar, proveedoresPara, queSeCompro, renglonNuevo, sumaDe, type Borrador, type CompraVista, type RenglonEscrito } from '@/lib/compras';
+import { compraDe, compraTexto, cuantoSeCompro, llevaTelefono, medidasPara, paraComprar, proveedoresPara, queSeCompro, renglonNuevo, sumaDe, type Borrador, type CompraVista, type RenglonEscrito } from '@/lib/compras';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
-import { LAS_UNIDADES } from '@/lib/insumos';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -156,7 +155,7 @@ export function CompraNuevaPaso({
             )}
           </View>
           <View style={{ gap: SIZE.rowGap }}>
-            <Campo label={ES.compras.total} placeholder={suma > 0 ? formatMXN(suma) : undefined} value={b.total} {...numeros} onChangeText={(t) => poner({ total: t })} />
+            <Campo label={ES.compras.total} placeholder={completa && suma > 0 ? formatMXN(suma) : undefined} value={b.total} {...numeros} onChangeText={(t) => poner({ total: t })} />
             {b.iva === null ? <Enlace texto={ES.compras.ponerIva} onPress={() => poner({ iva: '' })} /> : <Campo label={ES.compras.iva} value={b.iva} {...numeros} onChangeText={(t) => poner({ iva: t })} />}
           </View>
         </>
@@ -192,7 +191,7 @@ function UnRenglon({ renglon: r, primero, abierto, onAbrir, onCambio, onQuitar }
           style={({ pressed }) => ({ flex: 1, minHeight: SIZE.tapTarget, justifyContent: 'center', paddingVertical: SIZE.rowGap / 2, opacity: pressed ? 0.6 : 1 })}
         >
           <Text style={{ ...texto, fontWeight: '600' }}>{r.nombre}</Text>
-          <Text style={{ ...quieto, ...(dicho.length === 0 && !abierto ? { fontWeight: '700', color: PALETTE.accion } : null) }}>{dicho.length > 0 ? dicho.join(' · ') : abierto ? ES.compras.listo : ES.compras.ponerCuanto}</Text>
+          <Text style={{ ...quieto, ...(dicho.length === 0 ? { fontWeight: '700', color: PALETTE.accion } : null) }}>{dicho.length > 0 ? dicho.join(' · ') : ES.compras.ponerCuanto}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={ES.compras.quitarla(r.nombre)} onPress={onQuitar} style={{ minWidth: SIZE.tapTarget, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center' }}>
           <Icono name="close" size={20} color={PALETTE.tintaApagada} />
@@ -211,7 +210,7 @@ function UnRenglon({ renglon: r, primero, abierto, onAbrir, onCambio, onQuitar }
             </View>
           </View>
           <View accessibilityRole="radiogroup" accessibilityLabel={ES.compras.enQueDe(r.nombre)} style={fila}>
-            {LAS_UNIDADES.map((u) => (
+            {medidasPara(r).map((u) => (
               <Ficha key={u} texto={ES.insumos.unidad[u]} on={u === r.unidad} disabled={false} onPress={() => onCambio({ unidad: u })} />
             ))}
           </View>

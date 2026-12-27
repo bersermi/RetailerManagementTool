@@ -4,7 +4,7 @@ import { NOMBRE_MAXIMO, UNIDADES, type Insumo, type Insumos, type Unidad } from 
 import { parseCount, parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
 import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
-import { cantidadTexto, cuantoDice, enSuLista, loQueFalta } from '@/lib/insumos';
+import { cantidadTexto, cuantoDice, enSuLista, enUnidad, loQueFalta } from '@/lib/insumos';
 import type { DeviceStore } from '@/lib/store';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -28,6 +28,8 @@ export interface RenglonEscrito {
   /** How much of it; with `bultos`, how much each of them brings. */
   readonly cuanto: string;
   readonly unidad: Unidad | null;
+  /** How her list measures it; `null`: it does not. */
+  readonly medida: Unidad | null;
   /** `null`: not in boxes or bags. */
   readonly bultos: string | null;
   readonly pagado: string;
@@ -42,7 +44,10 @@ export interface Borrador {
 export const EN_BLANCO: Borrador = { renglones: [], proveedor: '', total: '', iva: null };
 
 export const renglonNuevo = (id: string, i: Pick<Insumo, 'id' | 'nombre' | 'unidad'> | string): RenglonEscrito =>
-  typeof i === 'string' ? { id, insumo: null, nombre: i, cuanto: '', unidad: null, bultos: null, pagado: '' } : { id, insumo: i.id, nombre: i.nombre, cuanto: '', unidad: i.unidad, bultos: null, pagado: '' };
+  typeof i === 'string' ? { id, insumo: null, nombre: i, cuanto: '', unidad: null, medida: null, bultos: null, pagado: '' } : { id, insumo: i.id, nombre: i.nombre, cuanto: '', unidad: i.unidad, medida: i.unidad === 'pza' ? null : i.unidad, bultos: null, pagado: '' };
+
+/** What it may be bought in: as she measures it, or by the piece; of what she does not measure, any. */
+export const medidasPara = (r: Pick<RenglonEscrito, 'medida'>): readonly Unidad[] => UNIDADES.filter((u) => r.medida === null || u === 'pza' || enUnidad(1, u, r.medida) !== null);
 
 const llano = (x: string): string => x.trim().replace(/\s+/g, ' ').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 
@@ -145,6 +150,7 @@ function borradorOf(v: unknown): Borrador | null {
         nombre: r.nombre,
         cuanto: r.cuanto,
         unidad: UNIDADES.find((u) => u === r.unidad) ?? null,
+        medida: UNIDADES.find((u) => u === r.medida) ?? null,
         bultos: typeof r.bultos === 'string' ? r.bultos : null,
         pagado: r.pagado,
       },
