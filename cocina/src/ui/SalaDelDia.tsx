@@ -490,7 +490,7 @@ function Ocupada({
                 ))}
               <Fila icono="account-outline" titulo={t.cambiarPersonas} onPress={() => setCambiando(true)} />
             </Renglones>
-            <BotonLleno variante={0 < grupo.pedidos && grupo.debe === 0 && grupo.esperan === 0 ? 'principal' : 'suave'} label={t.liberar} onPress={onLiberar} />
+            <BotonLleno variante={0 < grupo.pedidos && grupo.debe === 0 ? 'principal' : 'suave'} label={t.liberar} onPress={onLiberar} />
           </>
         ))}
     </>
