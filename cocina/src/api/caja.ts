@@ -317,6 +317,8 @@ export interface DetalleDeVentas {
   readonly dias: readonly { readonly dia: string; readonly cobrado: number; readonly propinas: number; readonly ventas: number }[];
   /** The kitchen's hour, 0 to 23. */
   readonly horas: readonly { readonly hora: number; readonly cobrado: number; readonly ventas: number }[];
+  /** Those days' orders she charged for delivering, and how much. ⚠️ What was asked for, paid or not; `null`, none or not said. */
+  readonly envios?: { readonly pedidos: number; readonly monto: number } | null;
   /** The most sold first, in pieces; `id` is `null` for what is not in her menu. */
   readonly platillos: readonly { readonly id: string | null; readonly nombre: string; readonly cuantos: number }[];
 }
@@ -324,8 +326,11 @@ export interface DetalleDeVentas {
 export function detalleDeVentasFrom(v: unknown): DetalleDeVentas | undefined {
   return leido(() => {
     const o = objeto(v);
+    // ⚠️ `0138`'s: absent from an answer older than it.
+    const llevado = o.delivery === undefined || o.delivery === null ? null : objeto(o.delivery);
     return {
       ventas: entero(o.sales),
+      envios: llevado === null || entero(llevado.orders) === 0 ? null : { pedidos: entero(llevado.orders), monto: dinero(llevado.fees) },
       dias: lista(o.days).map(objeto).map((d) => {
         exige(typeof d.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.day));
         return { dia: d.day, cobrado: dinero(d.charged), propinas: dinero(d.tips), ventas: entero(d.sales) };

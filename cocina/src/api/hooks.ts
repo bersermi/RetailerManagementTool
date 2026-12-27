@@ -105,7 +105,7 @@ import {
 } from '@/api/promos';
 import { YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
-import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
+import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EnvioDePedido, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -736,11 +736,11 @@ export function useVender(kitchenId: string | null) {
     };
     return {
       /** `puesta`: the account she saw, with a promotion on it. ⚠️ Taken at the moment she saw it, or its hours could be over by now. */
-      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null, mesa: MesaDePedido | null = null): string {
+      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null, mesa: MesaDePedido | null = null, llevado: EnvioDePedido | null = null): string {
         const en = puesta?.en ?? new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
-        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa }) });
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa, envio: llevado === null ? null : { id: newId(), costo: llevado.costo, zona: llevado.zona } }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
         if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
         return id;
@@ -753,6 +753,11 @@ export function useVender(kitchenId: string | null) {
         encolarEnvio({ ...base, tipo: 'cambia', reserva: `${pedido}:cambia:${newId()}`, en: new Date(), pedido, cambio });
       },
       descontar,
+      /** Card 214: what it is charged for delivering it, said or said again. */
+      llevar(pedido: string, envio: EnvioDePedido): void {
+        const id = newId();
+        encolarEnvio({ ...base, tipo: 'domicilio', reserva: `${pedido}:domicilio:${id}`, en: new Date(), pedido, envio: { id, costo: envio.costo, zona: envio.zona } });
+      },
       devolver(pedido: string, devolucion: DevolucionNueva): void {
         const caja = devolucion.metodo === 'efectivo' ? cajaDeAqui() : undefined;
         encolarEnvio({ ...base, tipo: 'devuelve', reserva: `${pedido}:devuelve:${devolucion.id}`, en: new Date(), pedido, devolucion, ...(caja === undefined ? null : { caja }) });

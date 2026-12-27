@@ -33,6 +33,8 @@ export function ticketDe(cocina: string, p: Pedido): readonly Renglon[] {
   const propina = [...pagos.map((y) => y.propina), ...devueltos.map((y) => -y.propina)].reduce((a, b) => a + b, 0);
   const promo = p.promo != null && p.promo.quita > 0 ? p.promo : null;
   const descuento = p.descuentos.filter((d) => !d.quitado).reduce((suma, d) => suma + d.monto, 0);
+  // ⚠️ How much, never to where: the area is for her team alone.
+  const envio = p.envio ?? null;
   const cuando = p.tomadoEn;
   return [
     { k: 'titulo', texto: cocina },
@@ -46,12 +48,13 @@ export function ticketDe(cocina: string, p: Pedido): readonly Renglon[] {
         return [{ k: 'fila', texto: `${r.cantidad} × ${r.nombre}`, monto: formatMXN(r.total) }, ...(pide === null ? [] : [{ k: 'debajo' as const, texto: pide }])];
       }),
     { k: 'raya' },
-    ...(descuento === 0 && promo === null
+    ...(descuento === 0 && promo === null && envio === null
       ? []
       : [
           { k: 'chica' as const, texto: ES.pedidos.subtotal, monto: formatMXN(subtotalDe(p)) },
           ...(promo === null ? [] : [{ k: 'chica' as const, texto: promo.nombre, monto: `−${formatMXN(promo.quita)}` }]),
           ...(descuento === 0 ? [] : [{ k: 'chica' as const, texto: t.descuento, monto: `−${formatMXN(descuento)}` }]),
+          ...(envio === null ? [] : [{ k: 'chica' as const, texto: t.envio, monto: envio.costo === null ? t.porVer : formatMXN(envio.costo) }]),
         ]),
     { k: 'total', texto: ES.pedidos.total, monto: formatMXN(p.total) },
     ...(propina > 0 ? [{ k: 'chica' as const, texto: t.propina, monto: formatMXN(propina) }] : []),

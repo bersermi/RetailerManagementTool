@@ -3,6 +3,8 @@
 // distance costs, the least she delivers and from how much it is free, as she types them (`Borrador`) and as they are kept.
 //
 // ⚠️ EMPTY IS NOT ZERO: an area with no amount is one whose fee is said in each order; *0* is one she takes for nothing.
+// ⚠️ IN AN ORDER, WHAT SHE CHARGES IS PROPOSED AND SHE MAY CHANGE IT; what is not known is said later, and the order waits for
+// nothing. ⚠️ The same sum as `servicio.delivery_fee`: it is counted here too, for a sale with no signal.
 // ⚠️ CHANGING HOW SHE CHARGES LOSES NOTHING: her neighbourhoods and her distances are both kept, and the way in use picks.
 // `test/domicilio.test.ts` holds it.
 // ============================================================================
@@ -147,4 +149,74 @@ export function revisar(b: Borrador, antes: Pick<Domicilio, 'lugarId' | 'version
 /** *Free from* says something only where she charges an amount she knows. */
 export function ofreceGratis(como: Como | null): boolean {
   return como === 'fijo' || como === 'colonia' || como === 'distancia';
+}
+
+// ---- in an order (card 214) ----
+
+/** What she says of one order's delivery while she makes it. */
+export interface Llevar {
+  /** One of her neighbourhoods or distances, by its id; `OTRA`, one she does not have; `null`, not said yet. */
+  readonly zona: string | null;
+  /** The name of another neighbourhood. */
+  readonly otra: string;
+  /** The amount as she typed it; `null`, the one proposed. */
+  readonly costo: string | null;
+}
+export const SIN_DECIR: Llevar = { zona: null, otra: '', costo: null };
+export const OTRA = 'otra';
+
+export interface EnvioDicho {
+  /** Centavos; `null`, to be said later. */
+  readonly costo: number | null;
+  readonly zona: string | null;
+  readonly propuesto: number | null;
+  /** It is for nothing because of what it comes to. */
+  readonly gratis: boolean;
+  /** What she typed is not an amount. */
+  readonly raro: boolean;
+}
+
+type Tarifa = Pick<Domicilio, 'como' | 'costo' | 'minimo' | 'gratisDesde' | 'zonas'>;
+
+/** The neighbourhoods or the distances to choose from, only the way she uses. */
+export function zonasEnUso(d: Tarifa | undefined): readonly Zona[] {
+  return d?.como === 'colonia' ? d.zonas.filter((z) => 'colonia' in z) : d?.como === 'distancia' ? d.zonas.filter((z) => 'hasta' in z) : [];
+}
+export const nombreDeZona = (z: Zona): string => ('colonia' in z ? z.colonia : ES.domicilio.hasta(z.hasta));
+
+/** ⚠️ `platillos`: what the dishes come to, their discounts off and the delivery apart. Not read, or she never said how: she writes it. */
+export function envioDe(d: Tarifa | undefined, l: Llevar, platillos: number): EnvioDicho {
+  const suya = zonasEnUso(d).find((z) => z.id === l.zona);
+  const tarifa = d?.como === 'gratis' ? 0 : d?.como === 'fijo' ? d.costo : (suya?.costo ?? null);
+  const gratis = tarifa !== null && tarifa > 0 && d?.gratisDesde != null && platillos >= d.gratisDesde;
+  const propuesto = gratis ? 0 : tarifa;
+  const escrita = l.costo === null ? propuesto : monto(l.costo, 0);
+  const otra = d?.como === 'colonia' && l.zona === OTRA ? letras(l.otra).slice(0, COLONIA_HASTA) : '';
+  return { costo: escrita ?? null, zona: suya !== undefined ? nombreDeZona(suya) : otra === '' ? null : otra, propuesto, gratis: gratis && l.costo === null, raro: escrita === undefined };
+}
+
+/** How much is missing to the least she delivers; `0`, nothing. ⚠️ She is told, never stopped. */
+export function faltaAlMinimo(d: Tarifa | undefined, platillos: number): number {
+  return d?.minimo == null ? 0 : Math.max(0, d.minimo - platillos);
+}
+
+/** What was said of an order, to say it again. */
+export function llevarDe(d: Tarifa | undefined, envio: { readonly costo: number | null; readonly zona: string | null } | null): Llevar {
+  if (envio === null) return SIN_DECIR;
+  const suya = zonasEnUso(d).find((z) => nombreDeZona(z) === envio.zona);
+  const otra = suya === undefined && envio.zona !== null && d?.como === 'colonia';
+  return { zona: suya?.id ?? (otra ? OTRA : null), otra: otra ? (envio.zona ?? '') : '', costo: envio.costo === null ? null : escrito(envio.costo) };
+}
+
+/** Over so many, she looks for it by its name. */
+export const ZONAS_A_LA_VISTA = 8;
+const llanas = (t: string): string => igual(t.normalize('NFD').replace(/\p{M}/gu, ''));
+
+/** Those drawn: all while they are few, else those she looks for, and always the one chosen. */
+export function zonasQueSalen(zonas: readonly Zona[], elegida: string | null, busca: string): readonly Zona[] {
+  if (zonas.length <= ZONAS_A_LA_VISTA) return zonas;
+  const que = llanas(busca);
+  const salen = zonas.filter((z) => que === '' || llanas(nombreDeZona(z)).includes(que)).slice(0, ZONAS_A_LA_VISTA);
+  const suya = zonas.find((z) => z.id === elegida);
+  return suya === undefined || salen.includes(suya) ? salen : [suya, ...salen];
 }

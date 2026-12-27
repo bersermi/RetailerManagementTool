@@ -127,6 +127,7 @@ import {
   DISCOUNT_ORDER,
   PAY_ORDER,
   REFUND_PAYMENT,
+  SET_ORDER_DELIVERY,
   SET_ORDER_STATE,
   TAKE_ORDER,
   kitchenOrdersArgs,
@@ -140,6 +141,7 @@ import {
   type DiscountOrderArgs,
   type PayOrderArgs,
   type RefundPaymentArgs,
+  type SetOrderDeliveryArgs,
   type SetOrderStateArgs,
   type TakeOrderArgs,
 } from '@/api/pedidos';
@@ -788,6 +790,8 @@ export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(
 /** Cards 136 and 142: its lines changed, an amount off, money given back. */
 export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
 export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
+/** Card 214: what an order is charged for delivering it. */
+export const setOrderDelivery = (args: SetOrderDeliveryArgs): Promise<Pedido> => pedidoDe(SET_ORDER_DELIVERY, args);
 export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
 
 /** Card E3-12: an order's promotion taken off it (`0127`). */

@@ -1,9 +1,10 @@
 import { pesosText } from '@/api/listing';
-import { totalDeRenglon, type AppDeReparto, type MesaDePedido, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { totalDeRenglon, type AppDeReparto, type EnvioNuevo, type MesaDePedido, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
+import { SIN_DECIR, envioDe, type Domicilio, type EnvioDicho, type Llevar } from '@/lib/domicilio';
 import { cuenta, lasQueQuedan, type PromoPuesta } from '@/lib/promos';
 import { ES } from '@/strings';
 
@@ -135,9 +136,11 @@ export const cuantosDe = (carro: Carro, platillo: string): number => cuantosVan(
 
 // ---- how it goes ----
 
-/** *Para llevar*, *Comer aquí*, *Por teléfono*, *App de reparto* (card E2-12). */
-export const TIPOS_DE_VENTA = ['llevar', 'aqui', 'telefono', 'app'] as const;
+/** *Para llevar*, *Comer aquí*, *Por teléfono*, *A domicilio* (card 214: her own, only while she uses it), *App de reparto* (card E2-12). */
+export const TIPOS_DE_VENTA = ['llevar', 'aqui', 'telefono', 'domicilio', 'app'] as const;
 export type TipoDeVenta = (typeof TIPOS_DE_VENTA)[number];
+/** Whoever asked is not here: it has an hour, and it is paid when they get it. */
+export const esDeLejos = (t: TipoDeVenta): boolean => t === 'telefono' || t === 'domicilio';
 
 /** An amount off: a part of what it comes to, or centavos of her own. */
 export interface Descuento {
@@ -159,11 +162,13 @@ export interface ComoVa {
   /** Which one it came by, when it came by an app; `null`, not said yet. */
   readonly app: AppDeReparto | null;
   readonly nombre: string;
-  /** When it is for, by telephone; `null`, as soon as it is ready. */
+  /** When it is for, by telephone or delivered; `null`, as soon as it is ready. */
   readonly paraLas: Date | null;
   readonly descuento: Descuento | null;
   /** The promotion she chose, `null` none; not said, the one that takes the most off. */
   readonly promo?: string | null;
+  /** What she said of its delivery, when it is delivered. */
+  readonly llevar?: Llevar;
 }
 export const COMO_VA: ComoVa = { tipo: 'llevar', app: null, nombre: '', paraLas: null, descuento: null };
 
@@ -177,6 +182,10 @@ export interface Cuentas {
   readonly sinPromo: boolean;
   /** Hers by hand, counted over what the promotion leaves. */
   readonly descuento: number;
+  /** What the dishes come to with all that off: what a delivery is counted on. */
+  readonly platillos: number;
+  /** `null`: she is not delivering it. */
+  readonly envio: EnvioDicho | null;
   readonly total: number;
 }
 
@@ -184,14 +193,16 @@ export interface Cuentas {
  * ⚠️ ONE PROMOTION AT MOST, and none on an app's order: the app gives its own. One she chose and no longer takes
  * anything off gives way to the best there is.
  */
-export function cuentasDe(carro: Carro, como: Pick<ComoVa, 'descuento' | 'promo' | 'tipo'>, suyas: readonly Promo[], en: Date): Cuentas {
+export function cuentasDe(carro: Carro, como: Pick<ComoVa, 'descuento' | 'promo' | 'tipo' | 'llevar'>, suyas: readonly Promo[], en: Date, tarifa?: Domicilio): Cuentas {
   const subtotal = totalDe(carro);
   const irian = lasQueQuedan(suyas, carro.map((r) => ({ ...r, total: totalDeRenglon(r) })), en);
   const promos = como.tipo === 'app' ? [] : irian;
   const promo = como.promo === null ? null : (promos.find((x) => x.promo.id === como.promo) ?? promos[0] ?? null);
   const queda = subtotal - (promo?.quita ?? 0);
   const descuento = como.descuento === null ? 0 : descuentoDe(queda, como.descuento);
-  return { subtotal, promos, promo, descuento, total: queda - descuento, sinPromo: irian.length > promos.length };
+  const platillos = queda - descuento;
+  const envio = como.tipo === 'domicilio' ? envioDe(tarifa, como.llevar ?? SIN_DECIR, platillos) : null;
+  return { subtotal, promos, promo, descuento, platillos, envio, total: platillos + (envio?.costo ?? 0), sinPromo: irian.length > promos.length };
 }
 
 /** The lines, those that count for a promotion marked. */
@@ -199,18 +210,19 @@ export function enPromo(carro: Carro, promo: Promo, en: Date): Carro {
   return carro.map((r) => (cuenta(promo, r.platillo, en) ? { ...r, enPromo: true } : r));
 }
 
-export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null }): PedidoNuevo {
+export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null; readonly envio?: EnvioNuevo | null }): PedidoNuevo {
   const nombre = como.nombre.trim();
   return {
     id: con.id,
     folio: con.folio,
-    canal: con.mesa ? 'mesa' : como.tipo === 'telefono' ? 'telefono' : como.tipo === 'app' && como.app !== null ? como.app : 'mostrador',
-    comer: con.mesa || como.tipo === 'aqui' ? 'aqui' : como.tipo === 'app' ? 'domicilio' : 'llevar',
+    canal: con.mesa ? 'mesa' : esDeLejos(como.tipo) ? 'telefono' : como.tipo === 'app' && como.app !== null ? como.app : 'mostrador',
+    comer: con.mesa || como.tipo === 'aqui' ? 'aqui' : como.tipo === 'app' || como.tipo === 'domicilio' ? 'domicilio' : 'llevar',
     nombre: nombre === '' ? null : nombre,
     nota: null,
-    paraLas: como.tipo === 'telefono' && como.paraLas !== null ? como.paraLas.toISOString() : null,
+    paraLas: esDeLejos(como.tipo) && como.paraLas !== null ? como.paraLas.toISOString() : null,
     en: con.en.toISOString(),
     ...(con.mesa ? { mesa: con.mesa } : null),
+    ...(!con.mesa && como.tipo === 'domicilio' && con.envio ? { envio: con.envio } : null),
     ...(con.promo
       ? { renglones: enPromo(carro, con.promo, con.en), promo: { id: con.promo.id, nombre: con.promo.nombre, regla: { tipo: con.promo.tipo, valor: con.promo.valor } } }
       : { renglones: carro }),

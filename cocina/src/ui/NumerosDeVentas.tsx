@@ -23,10 +23,19 @@ import { Enlace } from '@/ui/Paso';
 
 export function NumerosDeVentas({ detalle, menu, desde, hasta }: { detalle: DetalleDeVentas; menu: readonly Platillo[] | undefined; desde: string; hasta: string }) {
   const [todos, setTodos] = useState(false);
-  const { platillos } = detalle;
+  const { platillos, envios } = detalle;
   const menos = loQueMenosSeVende(detalle, menu, diasEntre(desde, hasta));
   return (
     <>
+      {envios != null && (
+        <View style={{ gap: SIZE.rowGap }}>
+          <Encabezado texto={ES.ventas.envios} />
+          <View accessible style={{ ...TARJETA, gap: 2, padding: SIZE.space }}>
+            <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{formatMXN(envios.monto)}</Text>
+            <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.ventas.enviosDe(envios.pedidos)}</Text>
+          </View>
+        </View>
+      )}
       <Tramos titulo={ES.ventas.porDia} abrir={ES.ventas.verDias} nota={ES.ventas.diaDelCobro} tramos={porDias(detalle)} />
       <Tramos titulo={ES.ventas.porHora} abrir={ES.ventas.verHoras} nota={ES.ventas.horaDelCobro} tramos={porHoras(detalle)} />
       {platillos.length > 0 && (

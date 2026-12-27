@@ -209,6 +209,15 @@ select public._as(:mari, 'debe', format('select public.kitchen_orders_owed(%L)',
 select public.chk('7.2 what all of them owe is what each one owes',
   public._body('debe') ->> 'owed' = (select sum(greatest(servicio.order_total(o) - servicio.order_paid(o), 0))::numeric(14,2)::text from servicio.kitchen_order o where o.workspace_id = :'ws')
   and public._body('debe') ->> 'to_return' = '50.00' and public._body('debe') ->> 'owed' = '637.50', public._body('debe') ->> 'owed');
+-- ---- 8. in her numbers, apart ----
+-- Order 1 has none, 2 is cancelled, 3 said again, 4 at 45, 5 at 12.50: whatever each says now, and nothing of an app's.
+select public._as(:mari, 'num', format('select public.kitchen_sales_detail(%L, %L, %L)', :'ws', current_date - 2, current_date + 2));
+select public.chk('8.1 what was asked for delivering, one cancelled or for nothing apart',
+  public._body('num') #>> '{delivery,fees}' = (select sum(d.fee)::numeric(12,2)::text from servicio.kitchen_order o cross join lateral servicio.order_delivery_now(o) d where o.workspace_id = :'ws' and o.cancelled_at is null)
+  and (public._body('num') #>> '{delivery,orders}')::integer = (select count(*) from servicio.kitchen_order o cross join lateral servicio.order_delivery_now(o) d where o.workspace_id = :'ws' and o.cancelled_at is null and d.fee > 0)
+  and (public._body('num') #>> '{delivery,fees}')::numeric >= 57.50, public._body('num') ->> 'delivery');
+select public._as(:tere, 'nada', format('select public.kitchen_sales_detail(%L, %L, %L)', :'casa', current_date - 2, current_date + 2));
+select public.chk('8.2 with none, it says none', public._body('nada') -> 'delivery' = '{"orders": 0, "fees": "0.00"}');
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Fonda 0138')) as borrada \gset
 select public.chk('7.3 and goes with its kitchen', :'borrada' = 'ok' and not exists (select 1 from servicio.order_delivery) and not exists (select 1 from servicio.delivery_setting));
 
@@ -223,8 +232,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 34 then
-    raise exception 'expected 34 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 36 then
+    raise exception 'expected 36 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

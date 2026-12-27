@@ -58,6 +58,7 @@ export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string
 
 export function DetalleDePedido({ pedido: p, hoy, mesa = null }: { pedido: Pedido; hoy: string; mesa?: string | null }) {
   const promo = p.promo != null && p.promo.quita > 0 ? p.promo : null;
+  const envio = p.envio ?? null;
   const grande = useLetraGrande();
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const fila = grande ? { gap: 2 } : ({ flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space } as const);
@@ -89,7 +90,7 @@ export function DetalleDePedido({ pedido: p, hoy, mesa = null }: { pedido: Pedid
           </View>
         );
       })}
-      {(p.descuentos.length > 0 || promo !== null) && (
+      {(p.descuentos.length > 0 || promo !== null || envio !== null) && (
         <View style={{ gap: 6, paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
           {p.estado !== 'cancelado' && (
             <View accessible style={{ ...fila, justifyContent: 'space-between' }}>
@@ -109,6 +110,12 @@ export function DetalleDePedido({ pedido: p, hoy, mesa = null }: { pedido: Pedid
               <Text style={[quieto, { color: PALETTE.tinta }, d.quitado && tachado]}>{`−${formatMXN(d.monto)}`}</Text>
             </View>
           ))}
+          {envio !== null && (
+            <View accessible style={{ ...fila, justifyContent: 'space-between' }}>
+              <Text style={[quieto, { flex: grande ? undefined : 1, color: PALETTE.tinta }]}>{[ES.domicilio.enPedido.linea, envio.zona].filter((x) => x !== null).join(' · ')}</Text>
+              <Text style={[quieto, envio.costo === null ? { color: PALETTE.marca, fontWeight: '700' } : { color: PALETTE.tinta }, p.estado === 'cancelado' && tachado]}>{envio.costo === null ? ES.domicilio.enPedido.porVer : formatMXN(envio.costo)}</Text>
+            </View>
+          )}
         </View>
       )}
       <View

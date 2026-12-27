@@ -4,7 +4,8 @@ import { Pressable, Text, View } from 'react-native';
 import { APPS_DE_REPARTO, totalDeRenglon } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { pideTexto } from '@/lib/pedidos';
-import { TIPOS_DE_VENTA, aLas, type Carro, type ComoVa, type Cuentas } from '@/lib/vender';
+import { SIN_DECIR, type Domicilio } from '@/lib/domicilio';
+import { TIPOS_DE_VENTA, aLas, esDeLejos, type Carro, type ComoVa, type Cuentas } from '@/lib/vender';
 import { CUARTOS, HORAS, clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -14,6 +15,7 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Cuantos } from '@/ui/ElegirPlatillo';
+import { EnvioDelPedido } from '@/ui/EnvioDelPedido';
 import { Ficha } from '@/ui/Ficha';
 import { FilaDeRueda } from '@/ui/FilaDeRueda';
 import { HojaRueda } from '@/ui/HojaRueda';
@@ -48,6 +50,7 @@ export function Cuenta({
   onDescuento,
   alPedido,
   enMesa = false,
+  lleva = null,
   onAtras,
   marco,
 }: {
@@ -69,26 +72,30 @@ export function Cuenta({
   alPedido: { readonly texto: string; readonly onPress: () => void } | null;
   /** For a table: they pay when they leave, so noting it is the button that stands out, and how it goes is known. */
   enMesa?: boolean;
+  /** She delivers: how she charges for it, `undefined` while it is not read. `null`: she does not. */
+  lleva?: { readonly tarifa: Domicilio | undefined } | null;
   onAtras: (() => void) | null;
   marco: Marco;
 }) {
   const grande = useLetraGrande();
   const [faltaApp, setFaltaApp] = useState(false);
+  const [veRaro, setVeRaro] = useState(false);
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
-  const { promo, descuento, total: pagar } = cuentas;
-  const rebaja = promo !== null || como.descuento !== null;
+  const { promo, descuento, envio, total: pagar } = cuentas;
+  const rebaja = promo !== null || como.descuento !== null || envio !== null;
   const total = formatMXN(pagar);
   const comoVa = (
     <>
       {!enMesa && <View style={{ gap: SIZE.rowGap }}>
         <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.como}</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.como} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-          {TIPOS_DE_VENTA.map((t) => (
+          {TIPOS_DE_VENTA.filter((t) => t !== 'domicilio' || lleva !== null || como.tipo === t).map((t) => (
             <Ficha key={t} texto={ES.vender.tipo[t]} on={como.tipo === t} disabled={false} onPress={() => onComo({ ...como, tipo: t })} />
           ))}
         </View>
       </View>}
-      {como.tipo === 'telefono' && <FilaDeRueda titulo={ES.vender.paraCuando} valor={horaDe(como.paraLas, ahora)} onPress={onHora} />}
+      {envio !== null && <EnvioDelPedido tarifa={lleva?.tarifa} llevar={como.llevar ?? SIN_DECIR} envio={envio} platillos={cuentas.platillos} onLlevar={(llevar) => onComo({ ...como, llevar })} />}
+      {esDeLejos(como.tipo) && <FilaDeRueda titulo={ES.vender.paraCuando} valor={horaDe(como.paraLas, ahora)} onPress={onHora} />}
       {como.tipo === 'app' && (
         <View style={{ gap: SIZE.rowGap }}>
           <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.cualApp} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
@@ -131,6 +138,7 @@ export function Cuenta({
           <View style={{ gap: 4, paddingTop: SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
             {promo !== null && <Menos que={promo.promo.nombre} cuanto={promo.quita} />}
             {como.descuento !== null && <Menos que={ES.pedidos.descuentoLinea(como.descuento.porque)} cuanto={descuento} />}
+            {envio !== null && <Mas que={ES.domicilio.enPedido.linea} cuanto={envio.costo} />}
           </View>
         )}
         <View
@@ -169,9 +177,16 @@ export function Cuenta({
       </View>
     </View>
   );
-  const seAnota = enMesa || como.tipo === 'telefono';
-  const cobrar = <BotonLleno key="cobrar" variante={seAnota ? 'suave' : 'principal'} label={seAnota ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={onCobrar} />;
-  const anotar = <BotonLleno key="anotar" variante={seAnota ? 'principal' : 'suave'} label={seAnota ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
+  // ⚠️ An amount that is not one is never sent as *later*: she thinks she wrote it.
+  const conEnvioBien = (hacer: () => void) => () => (envio?.raro === true ? setVeRaro(true) : hacer());
+  const mal = veRaro && envio?.raro === true && (
+    <Text key="mal" accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>
+      {ES.domicilio.falta.costoRaro}
+    </Text>
+  );
+  const seAnota = enMesa || esDeLejos(como.tipo);
+  const cobrar = <BotonLleno key="cobrar" variante={seAnota ? 'suave' : 'principal'} label={seAnota ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={conEnvioBien(onCobrar)} />;
+  const anotar = <BotonLleno key="anotar" variante={seAnota ? 'principal' : 'suave'} label={seAnota ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={conEnvioBien(onAnotar)} />;
   if (alPedido !== null) {
     return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={alPedido.texto} onPress={alPedido.onPress} />, atras: onAtras });
   }
@@ -189,8 +204,8 @@ export function Cuenta({
     return marco({ titulo: ES.vender.cuenta, cuerpo, pie, atras: onAtras });
   }
   // A courtesy leaves nothing to charge.
-  if (pagar === 0) return marco({ titulo: ES.vender.cuenta, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.anotar} onPress={onAnotar} />, atras: onAtras });
-  return marco({ titulo: ES.vender.cuenta, cuerpo, pie: seAnota ? [anotar, cobrar] : [cobrar, anotar], atras: onAtras });
+  if (pagar === 0) return marco({ titulo: ES.vender.cuenta, cuerpo, pie: <>{mal}<BotonLleno variante="principal" label={ES.vender.anotar} onPress={conEnvioBien(onAnotar)} /></>, atras: onAtras });
+  return marco({ titulo: ES.vender.cuenta, cuerpo, pie: seAnota ? [mal, anotar, cobrar] : [cobrar, anotar], atras: onAtras });
 }
 
 function Menos({ que, cuanto }: { que: string; cuanto: number }) {
@@ -199,6 +214,16 @@ function Menos({ que, cuanto }: { que: string; cuanto: number }) {
     <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: SIZE.space }}>
       <Text style={{ ...letra, flexShrink: 1 }}>{que}</Text>
       <Text style={{ ...letra, fontVariant: ['tabular-nums'] }}>{`−${formatMXN(cuanto)}`}</Text>
+    </View>
+  );
+}
+
+function Mas({ que, cuanto }: { que: string; cuanto: number | null }) {
+  const letra = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tinta } as const;
+  return (
+    <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: SIZE.space }}>
+      <Text style={{ ...letra, flexShrink: 1 }}>{que}</Text>
+      <Text style={{ ...letra, fontVariant: ['tabular-nums'] }}>{cuanto === null ? ES.domicilio.enPedido.porVer : formatMXN(cuanto)}</Text>
     </View>
   );
 }
