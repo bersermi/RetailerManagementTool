@@ -12,6 +12,8 @@ Wera's switch `insumos` is off.
 - ⚠️ **Nobody is asked for a number she did not want to keep.** *Llevar la cantidad* is each supply's own, and off. On, it asks for a count,
   then *Entró* and *Salió* move it, in any unit of the same measure. While she counts, nothing says how much there should be; *Lo que se
   anotó* says it after, to whoever runs the kitchen, and only when it was not that.
+- ⚠️ **In kilos and litres *1,250* is 1.250, as a scale writes it; of anything else it is a thousand** (`mideDe`, `cuantoDice`, `@/format/escrita`; as
+  Wera Tienda reads it). The box says how it was read, and says it again when she changes the unit.
 - **What there is is the database's** (`servicio.supply_now`): the last count with what came in and went out after it, by when each was tapped.
   The phone draws what waits over it with the same rules (`insumosConCola`). ⚠️ Below nothing it reads 0 and asks for a count: something that came
   in was not written, and the next one starts from what it really came to. Said by eye after a count, how much there is is no longer

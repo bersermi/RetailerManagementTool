@@ -5,7 +5,7 @@ import { NOMBRE_MAXIMO, type CambiosDeInsumos, type Insumo, type Insumos } from 
 import { INSUMOS_POR_RECETA, type LoQueLleva, type RecetaNueva } from '@/api/recetas';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
-import { LAS_UNIDADES, enUnidad, paraAgregar } from '@/lib/insumos';
+import { LAS_UNIDADES, enUnidad, mideDe, paraAgregar } from '@/lib/insumos';
 import { escritoDe, paraElegir, recetaGuardada, renglonDe, sePideCuanto, type Parte, type Renglon } from '@/lib/recetas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -219,7 +219,7 @@ function UnRenglon({
                   accessibilityLabel={ES.recetas.cuantoDe(i.nombre)}
                   value={r.escrito}
                   keyboardType="decimal-pad"
-                  mide="cantidad"
+                  mide={mideDe(enQue)}
                   inputMode="decimal"
                   autoComplete="off"
                   editable={!busy}
