@@ -3,7 +3,7 @@
 --
 -- Section 1 off, and the wall. 2 each post: what it may and what it is denied. 3 her own
 -- account. 4 a turn nobody proved. 5 one permission. 6 what the owner lets her manager do. 7 a sale already
--- made: kept and marked.
+-- made: kept and marked. 8 a device with an account of its own.
 --
 -- Every call is made AS THE PERSON, under `set role authenticated`.
 -- ⚠️ ONE TRANSACTION THAT ROLLS BACK, so `now()` is one moment throughout.
@@ -340,6 +340,11 @@ select string_agg(r, ' ' order by i) as r5b from (values
 select public.chk('5.2 allowed, it is given back, once, signed by who asked; and who allowed it is kept', :'r5b' = 'ok ok ok' and public._body('d1') ->> 'paid' = '15.00' and public._body('d2') = public._body('d1')
   and (select by_person = public._id('p', 1) from servicio.kitchen_payment where id = public._id('y', 50))
   and (select person_id = public._id('p', 7) and by_user = :cook and amount = 5 from servicio.permit where target_id = public._id('y', 50)), :'r5b');
+select id as duena from servicio.person where workspace_id = :'ws' and user_id = :mari \gset
+select public._as(:mari, 'x', format('select public.set_person_pin(%L, %L, %L)', :'ws', :'duena', '2468')) || public._allow(:cook, 'p4b', :'ws',
+  jsonb_build_object('person_id', :'duena', 'pin', '2468', 'what', 'devolver', 'targets', jsonb_build_array(public._id('y', 50)), 'amount', '9')) as r5p \gset
+select public.chk('5.2b ⚠️ one already used keeps who gave it, whoever puts her PIN after', :'r5p' = 'okok' and public._body('p4b') ->> 'allowed' = 'true'
+  and (select person_id = public._id('p', 7) and amount = 5 and used_at is not null from servicio.permit where target_id = public._id('y', 50)), :'r5p' || public._body('p4b')::text);
 select public.chk('5.3 ⚠️ it was for that one: the next refund, a discount and a cancelling need their own', public._post(1) = :'t1', public._post(1));
 select public._allow(:mari, 'p5', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'devolver', 'targets', jsonb_build_array(public._id('y', 900), public._id('o', 2), public._id('l', 2)), 'amount', '5')) as r5c \gset
 select public.chk('5.4 ⚠️ given on another login it does nothing here', public._post(1) = :'t1', public._post(1));
@@ -454,6 +459,23 @@ update servicio.feature_switch set is_on = true where name = 'equipo';
 select public.chk('7.8 read by whoever runs the kitchen, and by nobody else', :'s8' = 'ok 42501 ok 42501 42501' and :'s9' = 'ok 42501', :'s8' || ' | ' || :'s9');
 
 
+-- ---- 8. a device with an account of its own ------------------------------------------------------
+-- As `wera-mx/pendientes#50` will make them: here, Tendera's account.
+create or replace function servicio.is_device(p_user uuid) returns boolean language sql stable security definer set search_path = '' as $$ select p_user = '0121aaaa-0000-4000-8000-000000000005'::uuid $$;
+select public._as(:mari, 'gente', format('select public.my_team(%L)', :'ws')) as z \gset
+insert into public.workspace_member (workspace_id, user_id, role, display_name) values (:'ws', :tendera, 'staff', 'Luis (computadora)');
+insert into public.member_location (workspace_id, member_id, location_id) select workspace_id, id, :'loc' from public.workspace_member where workspace_id = :'ws' and user_id = :tendera;
+select public._as(:mari, 'gente2', format('select public.my_team(%L)', :'ws')) as z2 \gset
+select public.chk('8.1 it is not one of the people', :'z' || :'z2' = 'okok' and public._body('gente') = public._body('gente2') and not exists (select 1 from servicio.person where workspace_id = :'ws' and user_id = :tendera));
+select public._todo(:tendera, null) as d1, public._todo(:tendera, public._id('t', 88)) as d2 \gset
+select public.chk('8.2 ⚠️ with nobody entered it sells, and does nothing that needs a PIN', :'d1' = :'t6' and :'d2' = 'ok ok ok ok ok ok ok TD039 TD039 TD039 TD039 ok ok ok', :'d1' || ' | ' || :'d2');
+select public._entra(:tendera, :'ws', 61, 1) || public._entra(:tendera, :'ws', 67, 7) as d3 \gset
+select public._todo(:tendera, public._id('t', 61)) as d4, public._todo(:tendera, public._id('t', 67)) as d5 \gset
+select public.chk('8.3 with somebody entered it does what she may', :'d3' = 'oktrueoktrue' and :'d4' = :'t1' and :'d5' = :'t7', :'d4' || ' | ' || :'d5');
+select public._take(:tendera, 'nadie', :'ws', public._order(90) || jsonb_build_object('location_id', :'loc')) as d6 \gset
+select public.chk('8.4 what it sells with nobody entered says which device it was', :'d6' = 'ok' and public._body('nadie') @> '{"taken_by": "Luis (computadora)", "taken_how": "cuenta"}', public._body('nadie') ->> 'taken_by');
+
+
 -- ---- the report ------------------------------------------------------------------------
 select n, case when passed then 'PASS' else 'FAIL' end as result, label, detail
   from public._verify order by n;
@@ -465,8 +487,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 38 then
-    raise exception 'expected 38 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 43 then
+    raise exception 'expected 43 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
