@@ -99,12 +99,12 @@ export function Cuadro({
 /** Its name, as large as the square lets it. */
 export function NombreEnCuadro({ nombre }: { nombre: string }) {
   const corto = nombre.trim().length <= 3;
-  // On a phone a square holds a word of eight letters: a longer one, or larger letters, give way
+  // On a phone a square holds a word of seven letters: a longer one, or larger letters, give way
   // before the word is cut in two.
   const { width } = useWindowDimensions();
   const letras = width < 600 ? Math.max(...nombre.trim().split(/\s+/).map((p) => p.length)) : 0;
-  const talla = letras > 8 ? Math.max(0.75, 8 / letras) : 1;
-  const hasta = corto || letras === 0 ? LETRA_HASTA : Math.min(LETRA_HASTA, Math.max(1, 8 / letras));
+  const talla = letras > 7 ? Math.max(0.7, 7 / letras) : 1;
+  const hasta = corto || letras === 0 ? LETRA_HASTA : Math.min(LETRA_HASTA, Math.max(1, 7 / letras));
   return (
     <Text
       numberOfLines={corto ? 1 : 2}
