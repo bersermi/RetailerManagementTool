@@ -105,7 +105,10 @@ What she needs while she types stands beside the box or over it, never under it:
 
 ## In a wide window (cards wera-mx/pendientes#54 to #59)
 
-- `useAncha()` decides it (a browser, 900 points or more), never the device; a phone's layout stays the file's other branch, word for word.
+- `useAncha()` decides it: a browser 900 points wide or more, and an Android tablet lying down (card wera-mx/pendientes#174). Standing, the tablet is the phone's; a phone and an iPad never are wide.
+- ⚠️ **A tablet turns in the middle of things.** A room with a list and something open from it is `@/ui/Cuarto`, one tree for both shapes: two
+  returns, one per width, lose what she typed. What takes the rest of a row uses `EL_RESTO`, never `flex: 1`. A sheet that only the narrow shape
+  has asks `useIsFocused()`: its room may be under another one when the tablet turns. Turn one to see it: no check does.
 - **Which rooms are wide is one list**, `theme/ventanaAncha.ts`'s `MOSTRADOR`: a route missing there is drawn in a reading column of 680.
 - Three shapes: `@/ui/DosLados` (what she does at the left, what it makes at the right), `@/ui/Rejilla` (cards in columns; `EnColumnas` is the
   same sections stacked on a phone), and `Banda`'s `accion`, the screen's button at the top right.

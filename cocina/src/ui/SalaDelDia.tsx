@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -97,6 +98,8 @@ export function SalaDelDia({
 }) {
   const t = ES.sala;
   const ancha = useAncha();
+  // ⚠️ A table stays chosen at the side while she takes its order in another room: turned there, its sheet must not rise over it.
+  const aLaVista = useIsFocused();
   const { avisar } = useNota();
   const [zonaId, setZonaId] = useState<string | null>(null);
   const [mesaId, setMesaId] = useState<string | null>(null);
@@ -356,7 +359,7 @@ export function SalaDelDia({
         </PantallaConPie>
       }
     >
-      {!ancha && paso === null && abierta && liberando === null && (
+      {!ancha && aLaVista && paso === null && abierta && liberando === null && (
         <Hoja titulo={titulo} onCerrar={cerrar}>
           {detalle}
         </Hoja>

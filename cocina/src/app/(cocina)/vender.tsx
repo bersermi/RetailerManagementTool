@@ -363,7 +363,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       )}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" suyos={pedidos.data?.pedidos} pide />}
       {para === null && kitchenId !== null && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
-      {laHecha}
+      {!ancha && laHecha}
       {menu === undefined ? (
         platillos.isError || platillos.fetchStatus === 'paused' ? (
           <>
@@ -450,7 +450,8 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       lista={lista}
       // Beside the list the bill is always in sight; on a phone it is a step of its own.
       paso={ancha ? paso(EnCaja) : donde.k === 'platillos' ? null : paso(enPantalla)}
-      sinPaso={hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>}
+      // ⚠️ The change she owes is said where she charged: over the list, scrolled down, it would be out of sight.
+      sinPaso={hecha === null ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text> : laHecha}
       angosto={angosto}
     >
       {hoja}
