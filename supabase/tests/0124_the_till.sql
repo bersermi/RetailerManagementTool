@@ -259,7 +259,9 @@ select public.chk('3.1 ⚠️ its float, what was charged in cash with its tip, 
   :'t3' = 'okok okok okok ok ok ok ok' and public._una('c1', 1) @> '{"expected": "367.50", "charged": "23.00", "refunded": "5.00", "after_closing": "0.00"}'
   and jsonb_array_length(public._una('c1', 1) -> 'movements') = 2, :'t3' || public._una('c1', 1)::text);
 select public.chk('3.2 a card, and cash of before it was opened, are in no till; that cash is said', (select count(*) = 2 from servicio.kitchen_payment where id in (public._id('y', 3), public._id('y', 4)) and till_id is null)
-  and public._body('c1') ->> 'outside' = '40.00', public._body('c1') ->> 'outside');
+  -- The one of six hours ago was yesterday's when it is not yet six there.
+  and public._body('c1') ->> 'outside' = (select (20 + 20 * count(*))::numeric(12,2)::text from servicio.kitchen_payment
+                                           where id = public._id('y', 4) and day = (now() at time zone servicio.kitchen_zone(:'ws'))::date), public._body('c1') ->> 'outside');
 select public.chk('3.3 ⚠️ what should be there is written nowhere', not exists (select 1 from information_schema.columns where table_schema = 'servicio' and table_name in ('till', 'till_movement', 'till_count')
   and column_name ~ 'expected|difference|total|balance'));
 select concat_ws(' ', public._mueve(:mari, 'x', :'ws', 1, 2, 'retiro', '25'), public._mueve(:mari, 'x', :'ws', 1, 9, 'retiro', '0'), public._mueve(:mari, 'x', :'ws', 1, 9, 'prestamo', '5'),
@@ -273,7 +275,7 @@ select concat_ws(' ', public._cuenta(:mari, 'k1', :'ws', 1, 1, '360', false, jso
   public._cuenta(:mari, 'k2', :'ws', 1, 2, '387.50', true, jsonb_build_object('at', now() - interval '30 minutes')), public._cuenta(:mari, 'k2b', :'ws', 1, 2, '387.50', true),
   public._cuenta(:mari, 'k3', :'ws', 1, 3, '1', true), public._cuenta(:mari, 'k4', :'ws', 1, 4, '1', false), public._mueve(:mari, 'm5', :'ws', 1, 5, 'retiro', '5'),
   public._cuenta(:mari, 'x', :'ws', 1, 2, '388', true), public._cuenta(:mari, 'x', :'ws', 1, 9, '3', null)) as t4 \gset
-select public._cajas(:mari, 'c2', :'ws', null, (now() at time zone 'America/Mexico_City')::date) as t4b \gset
+select public._cajas(:mari, 'c2', :'ws', null, (now() at time zone servicio.kitchen_zone(:'ws'))::date) as t4b \gset
 select servicio.till_answer(t, true, true) as una from servicio.till t where id = public._id('c', 1) \gset
 select public.chk('4.1 each count against what there was at its moment: 7.50 short, then exact', :'t4' = 'ok okok ok ok ok ok ok 22023 22023'
   and (:'una'::jsonb -> 'counts' -> 0) @> '{"closes": false, "counted": "360.00", "expected": "367.50", "difference": "-7.50", "late": "0.00"}'
