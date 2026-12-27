@@ -15,7 +15,6 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import { Enlace, type Marco } from '@/ui/Paso';
-import { TecladoListo } from '@/ui/TecladoListo';
 
 // ============================================================================
 // WHAT SHE DOES WITH HER TILL, a step each: opened, money put in or taken out, counted. Cards 156 and 157 of the board,
@@ -25,8 +24,7 @@ import { TecladoListo } from '@/ui/TecladoListo';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); its rules are `@/lib/caja`'s.
 // ============================================================================
 
-const PAD = 'cocina-caja';
-const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off', inputAccessoryViewID: PAD } as const;
+const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
 const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
 
 const Problema = ({ children }: { children: string }) => (
@@ -97,7 +95,6 @@ export function AbrirCaja({ otras, onAbrir, onAtras, marco }: { otras: readonly 
           />
         </View>
       </View>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </View>
   );
   const pie = (
@@ -148,7 +145,6 @@ export function MoverDinero({ que, onListo, onAtras, marco }: { que: QueMueve; o
           }}
         />
       </View>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </View>
   );
   const pie = (
@@ -204,7 +200,6 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
                     keyboardType="number-pad"
                     inputMode="numeric"
                     autoComplete="off"
-                    inputAccessoryViewID={PAD}
                     onChangeText={(t) => {
                       setPiezas((antes) => ({ ...antes, [valor]: t }));
                       setProblema(null);
@@ -237,7 +232,6 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
         />
       </View>
       <Campo label={ES.caja.nota} placeholder={ES.caja.notaEjemplo} value={nota} maxLength={200} onChangeText={setNota} />
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </View>
   );
   const pie = (
