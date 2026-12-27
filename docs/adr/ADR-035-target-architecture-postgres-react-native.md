@@ -81,7 +81,7 @@
   database** (`wera-mx/pendientes#152`, `0121`), asked in front of every write and read by the app: posts limit, and a turn gives
   more than its login only when the database itself checked the PIN. What needs a manager is allowed once, for one thing. Evidence under §9:
   `supabase/tests/0121_what_each_post_may_do.sql`,
-  `supabase/tests/0122_the_till.sql` (the till: what should be in it is never stored, and a blind count is blind in the database),
+  `supabase/tests/0124_the_till.sql` (the till: what should be in it is never stored, and a blind count is blind in the database),
   `supabase/tests/0120_the_people_of_a_business.sql`, `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
