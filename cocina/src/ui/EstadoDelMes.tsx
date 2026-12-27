@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useEstadoDelMes, useKitchen, useLogoDelCartel, usePage, usePlace } from '@/api/hooks';
 import { colorOf, kitchenInitials } from '@/api/pagina';
 import { compartirPdf } from '@/lib/compartirPdf';
-import { estadoHtml, mesDe, nombreDelMes } from '@/lib/estado';
+import { archivoDelMes, estadoHtml, mesDe, nombreDelMes } from '@/lib/estado';
 import { direccionCorta } from '@/lib/tarjeta';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
@@ -56,7 +56,7 @@ export function EstadoDelMes({ ahora }: { ahora: Date }) {
         mes,
         hecho: ahora,
       });
-      if (!(await compartirPdf(html, `${ES.estado.titulo}, ${nombreDelMes(mes)}`))) setProblema(ES.estado.fallo);
+      if (!(await compartirPdf(html, archivoDelMes(mes)))) setProblema(ES.estado.fallo);
     }
     setHaciendo(false);
   }

@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Text, View } from 'react-native';
 
 import { deLaCocina } from '@/api/cola';
 import type { Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { mandarAutorizados, soltarEnvios, useCola } from '@/lib/cola';
-import { PIDE_SOLO_MS, faltaPinTexto, porPedir, type PorPedir } from '@/lib/porAutorizar';
+import { faltaPinTexto, laQuePide, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -20,8 +20,18 @@ import { Enlace } from '@/ui/Paso';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); its rules are `@/lib/porAutorizar`'s and `@/api/cola`'s.
 // ============================================================================
 
-/** Asked for on their own since the app opened, by whichever screen saw them first. */
-const pedidos = new Set<string>();
+// ⚠️ The app's, not a screen's (`laQuePide`).
+let hoja: HojaDePin = { abierta: false, pedidas: new Set() };
+const oyentes = new Set<() => void>();
+const leerHoja = (): HojaDePin => hoja;
+function ponerHoja(queda: HojaDePin): void {
+  hoja = queda;
+  for (const oye of oyentes) oye();
+}
+function alCambiar(oye: () => void): () => void {
+  oyentes.add(oye);
+  return () => void oyentes.delete(oye);
+}
 
 export function PorAutorizar({
   kitchenId,
@@ -45,23 +55,24 @@ export function PorAutorizar({
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
   const permiso = usePermiso(kitchenId);
-  const abierta = useRef(false);
+  const suHoja = useSyncExternalStore(alCambiar, leerHoja, leerHoja);
   const lista = porPedir(deLaCocina(cola, userId, kitchenId)).filter(
     (p) => (de === undefined || p.de === de) && p.de !== menos && (que === undefined || (p.permiso.que === 'movimiento') === (que === 'caja')),
   );
 
   async function pedir(p: PorPedir) {
-    pedidos.add(p.clave);
-    abierta.current = true;
+    if (hoja.abierta) return;
+    ponerHoja({ abierta: true, pedidas: new Set([...hoja.pedidas, p.clave]) });
     const si = await permiso.pedir(p.permiso);
-    abierta.current = false;
+    // Sent first: closed, what is still waiting is looked at again.
     if (si) mandarAutorizados(p.envios);
+    ponerHoja({ ...hoja, abierta: false });
   }
 
-  const sola = pide ? lista.find((p) => !pedidos.has(p.clave) && Date.now() - p.en.getTime() < PIDE_SOLO_MS) : undefined;
+  const sola = pide ? laQuePide(lista, suHoja, new Date()) : undefined;
   useEffect(() => {
-    // ⚠️ Looked at again here: two screens may be up, one under the other, and only one sheet is opened.
-    if (sola !== undefined && !abierta.current && !pedidos.has(sola.clave)) void pedir(sola);
+    // ⚠️ `pedir` looks at it again: two screens may be up, one under the other, and only one sheet is opened.
+    if (sola !== undefined) void pedir(sola);
     // Once for each, by its key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sola?.clave]);

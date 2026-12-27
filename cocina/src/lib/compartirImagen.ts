@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 
+import { conNombre } from '@/lib/conNombre';
 import { base64De } from '@/lib/dibujo';
 
 // ============================================================================
@@ -16,7 +17,7 @@ export async function compartirImagen(png: Uint8Array, nombre: string): Promise<
   try {
     const imagen = await ImageManipulator.manipulate(`data:image/png;base64,${base64De(png)}`).renderAsync();
     const { uri } = await imagen.saveAsync({ format: SaveFormat.PNG });
-    await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: nombre });
+    await Sharing.shareAsync(conNombre(uri, nombre, 'png'), { mimeType: 'image/png', UTI: 'public.png', dialogTitle: nombre });
     return 'compartida';
   } catch {
     return 'fallo';

@@ -30,6 +30,9 @@ export function totalDeVentas(ventas: readonly Venta[]): { readonly monto: numbe
   return { monto: suma(ventas, montoDe), propina: suma(ventas, propinaDe), devuelto: suma(ventas, (v) => v.devuelto) };
 }
 
+/** Why the charges are not as many as the sales, or nothing when they are: one paid in parts, one cancelled and given back. */
+export const notaDeCobros = (ventas: readonly Venta[], hubo: number): string | undefined => (suma(ventas, (v) => v.cobros) === hubo ? undefined : ES.ventas.cobrosNota);
+
 /** Added up by one thing they have, the most first. */
 function por(ventas: readonly Venta[], nombre: (v: Venta) => string): readonly Parte[] {
   const partes = new Map<string, Venta[]>();

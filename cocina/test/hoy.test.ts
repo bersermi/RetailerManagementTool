@@ -426,7 +426,7 @@ describe('Hoy — a hub: a number and a door in each zone, nothing edited in pla
     expect(hoy).toMatch(/const seguidores = useSeguidores\(kitchen\.id\);/);
     expect(hoy).toMatch(/apartados\.data === undefined \|\| ordenes === null\s*\?\s*null/);
     // *Lo que sigue* is drawn only while something is still to hand over; *Entregar* opens the code.
-    expect(hoy).toMatch(/\{sigue !== null && \(/);
+    expect(hoy).toMatch(/\{sigue !== null && !ancha && \(/);
     expect(hoy).toMatch(/onEntregar=\{\(\) => router\.push\('\/entregar'\)\}/);
     expect(hoy).toMatch(/onPress=\{\(\) => void repetir\(listing\)\}/);
   });
@@ -448,7 +448,7 @@ describe('Tus ofertas — today’s, Publicar, then Anteriores', () => {
   const room = code('app/(cocina)/ofertas.tsx');
 
   it('in that order, with Ya se terminó on today’s and Repetir on the past', () => {
-    const order = ['ES.ofertas.hoy', '<OfertaDeHoy', 'ES.publicar.abrir', 'ES.ofertas.anteriores', '<Anterior'].map((s) => room.indexOf(s));
+    const order = ['ES.ofertas.hoy', '<OfertaDeHoy', 'ES.publicar.abrir', 'ES.ofertas.anteriores', '<Anterior'].map((s) => room.lastIndexOf(s));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(room).toMatch(/const answer = await withdraw\(listing\.id\);\s*if \(answer === null\) avisar\(ES\.nota\.quitaste\(nombreDe\(listing\)\)\);/);

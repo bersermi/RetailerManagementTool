@@ -373,7 +373,7 @@ describe('Sellar — its code and today’s lines (G16, G19)', () => {
   });
 
   it('the screen works its code out on the phone — the QR names this phone and side, the digits change every minute', () => {
-    const sellar = code('app/(cocina)/sellar.tsx');
+    const sellar = ['app/(cocina)/sellar.tsx', 'ui/CodigoParaSellar.tsx', 'ui/SellosDeHoy.tsx', 'lib/useSellosDeHoy.ts'].map(code).join('\n');
     expect(sellar).toContain("textoDelQR('c', estado.llave.key, codigo)");
     expect(sellar).toContain('codigoEn(secreto, ahora.getTime())');
     expect(sellar).toContain('useAhora(1_000)');
@@ -479,7 +479,7 @@ describe('a scan — her code, or six digits typed (G10, G16)', () => {
     // Whose code it is cannot be read with no signal: no queue for it.
     expect(hooks).toContain('buscar: (e: Escaneo) => llamar(() => cardOfCode(codeArgs(kitchenId as string, e.code, e.key)), null)');
     // Her *Cobras: …* code: that reward, at once.
-    const escanear = code('app/(cocina)/escanear.tsx');
+    const escanear = code('ui/ClienteDeTarjeta.tsx');
     expect(escanear).toContain('if (escaneo.premio !== null) return despues(t, escaneo, await darPremio(escaneo, escaneo.premio)');
     // One neighbour at a time: an answer that comes back after *Escanear a otro cliente* is dropped.
     expect(escanear).toContain("if (t !== turno.current || r.tipo === 'ocupado') return;");

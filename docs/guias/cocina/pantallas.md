@@ -102,3 +102,12 @@ follows it, as `itacate/CLAUDE.md`'s does:
 till (an iPhone, 2026-12-27). A box gives it one of three things: the next box, `Keyboard.dismiss()`, or `conEnter(…)`
 (`@/lib/conEnter`), which works only with a real keyboard. `test/teclaQueGuarda.test.ts` reads every screen for it.
 What she needs while she types stands beside the box or over it, never under it: the change in `@/ui/Cobro`.
+
+## In a wide window (cards wera-mx/pendientes#54 to #59)
+
+- `useAncha()` decides it (a browser, 900 points or more), never the device; a phone's layout stays the file's other branch, word for word.
+- **Which rooms are wide is one list**, `theme/ventanaAncha.ts`'s `MOSTRADOR`: a route missing there is drawn in a reading column of 680.
+- Three shapes: `@/ui/DosLados` (what she does at the left, what it makes at the right), `@/ui/Rejilla` (cards in columns; `EnColumnas` is the
+  same sections stacked on a phone), and `Banda`'s `accion`, the screen's button at the top right.
+- **One more card enters at the end and moves none.** The toast sits over the room, never over the menu.
+- What a file's web half reads from the environment is the page's, never the phones': `test/support.test.ts` keeps the two lists apart.

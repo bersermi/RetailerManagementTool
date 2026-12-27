@@ -27,20 +27,63 @@ export function aireBajoLaHoja(alto: number): number {
   return Math.round(alto / 5);
 }
 
-const COLUMNA = { pestana: 900, lectura: 680, mostrador: 1240, comandas: 1900 } as const;
-const PESTANAS: readonly string[] = ['/', '/apartados', '/mi-cocina'];
-/** The rooms drawn in columns in a wide window. */
-const MOSTRADOR: readonly string[] = ['/platillos', '/traer-menu', '/pedidos', '/vender', '/caja', '/equipo', '/insumos', '/plano', '/mesas'];
+/** The window that faces the customers: whole, with no menu (`(cocina)/para-tus-clientes`). */
+export const PARA_CLIENTES = '/para-tus-clientes';
 
-/** The widest a screen is drawn: her three tabs a little more than what is read or filled in. */
-export function columnaDe(ruta: string): number {
-  // The kitchen's screen is read from far, and each column more is an order more in sight.
-  if (ruta === '/comandas') return COLUMNA.comandas;
-  if (MOSTRADOR.includes(ruta)) return COLUMNA.mostrador;
-  return PESTANAS.includes(ruta) ? COLUMNA.pestana : COLUMNA.lectura;
+const COLUMNA = { mostrador: 1240, lectura: 680, comandas: 1900 } as const;
+/** The two that hold the code's box beside them (`@/ui/CajaDeEntrega`), and the rooms in columns (`@/ui/DosLados`, `@/ui/Rejilla`). */
+const MOSTRADOR: readonly string[] = [
+  '/',
+  '/apartados',
+  '/ofertas',
+  '/platillos',
+  '/traer-menu',
+  '/pedidos',
+  '/vender',
+  '/caja',
+  '/equipo',
+  '/insumos',
+  '/plano',
+  '/mesas',
+  '/publicar',
+  '/pagina',
+  '/numeros',
+  '/tarjeta',
+  '/preparar-tarjeta',
+  '/sellar',
+  '/cartel',
+  '/mi-cocina',
+  '/ubicacion',
+  '/registro',
+];
+
+/** The code's box beside *Hoy* and *Apartados*, and the list of orders at the left of *Apartados*. */
+export const CAJA_ANCHO = 330;
+export const LISTA_ANCHO = 304;
+/** From here the list, the order and the box stand side by side; narrower, the box is over the order. */
+const TRES_DESDE = MENU_ANCHO + LISTA_ANCHO + CAJA_ANCHO + 400;
+
+/** Half of a form's sheet: two photos, or a photo and its warnings, side by side only while each has this. */
+export const MEDIA_HOJA = 340;
+
+/** Her offers' table needs its seven columns; narrower, the phone's cards. */
+const TABLA_DESDE = MENU_ANCHO + 860;
+
+export function cabeLaTabla(ventana: number): boolean {
+  return ventana >= TABLA_DESDE;
 }
 
-export const CAJA_ANCHO = 330;
+export function cabenTres(ventana: number): boolean {
+  return ventana >= TRES_DESDE;
+}
+
+/** The widest a screen is drawn: what stands in columns more than one list or one form. */
+export function columnaDe(ruta: string): number | undefined {
+  if (ruta === PARA_CLIENTES) return undefined;
+  // The kitchen's screen is read from far, and each column more is an order more in sight.
+  if (ruta === '/comandas') return COLUMNA.comandas;
+  return MOSTRADOR.includes(ruta) ? COLUMNA.mostrador : COLUMNA.lectura;
+}
 
 /** How many columns of at least `minimo` fit in `ancho`, never fewer than one. */
 export function columnasDe(ancho: number, minimo: number, hueco: number, maximo: number): number {

@@ -6,7 +6,7 @@ import { escapar } from '@/lib/cartel';
 import { comisionDe, porApp } from '@/lib/comisiones';
 import { cifra } from '@/lib/numeros';
 import { canalTexto, fecha } from '@/lib/pedidos';
-import { conSigno, diaCorto, horaTexto, porCanal, porMetodo, promedio, totalDeVentas, type Parte } from '@/lib/ventas';
+import { conSigno, diaCorto, horaTexto, notaDeCobros, porCanal, porMetodo, promedio, totalDeVentas, type Parte } from '@/lib/ventas';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { PALETTE } from '@/theme/palette';
@@ -36,6 +36,8 @@ export function mesDe(atras: number, ahora: Date): MesDeCocina {
 }
 
 /** *diciembre de 2026*. */
+/** The file it is sent as: *Ventas diciembre 2026*. */
+export const archivoDelMes = ({ desde }: MesDeCocina): string => ES.estado.archivo(ES.fechas.meses[Number(desde.slice(5, 7)) - 1] ?? '', desde.slice(0, 4));
 export const nombreDelMes = ({ desde }: MesDeCocina): string => ES.fechas.delAnio(ES.fechas.meses[Number(desde.slice(5, 7)) - 1] ?? '', Number(desde.slice(0, 4)));
 
 export interface DatosDelEstado {
@@ -122,10 +124,11 @@ const suma = (n: readonly number[]): number => n.reduce((a, b) => a + b, 0);
 const oRaya = (n: number): string => (n === 0 ? ES.estado.nada : String(n));
 const pesosORaya = (n: number): string => (n === 0 ? ES.estado.nada : conSigno(n));
 
-function partes(titulo: string, queEs: string, de: readonly Parte[]): Tabla {
+function partes(titulo: string, queEs: string, de: readonly Parte[], nota?: string): Tabla {
   const c = ES.estado.columnas;
   return {
     titulo,
+    ...(nota === undefined ? null : { nota }),
     columnas: [{ titulo: queEs, ancho: 40 }, { titulo: c.cobros, ancho: 16, numero: true }, { titulo: c.cobrado, ancho: 24, numero: true }, { titulo: c.propinas, ancho: 20, numero: true }],
     filas: [
       ...de.map((p) => ({ celdas: [p.nombre, String(p.cobros), conSigno(p.monto), pesosORaya(p.propina)] })),
@@ -204,12 +207,12 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const DATA_URI = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 /** How it was paid and where it came from, each with its total. */
-function deLaPrimera(ventas: readonly Venta[]): readonly Tabla[] {
+function deLaPrimera(ventas: readonly Venta[], hubo: number): readonly Tabla[] {
   const canales = porCanal(ventas);
   const c = ES.estado.columnas;
-  return [partes(ES.ventas.como, c.forma, porMetodo(ventas)), ...(canales.length > 1 ? [partes(ES.ventas.deDonde, c.origen, canales)] : [])];
+  return [partes(ES.ventas.como, c.forma, porMetodo(ventas), notaDeCobros(ventas, hubo)), ...(canales.length > 1 ? [partes(ES.ventas.deDonde, c.origen, canales)] : [])];
 }
-const cuantosCaben = (tablas: readonly Tabla[]): number => Math.min(PRIMEROS, Math.max(3, FILAS_DE_LA_PRIMERA - suma(tablas.map((t) => t.filas.length))));
+const cuantosCaben = (tablas: readonly Tabla[]): number => Math.min(PRIMEROS, Math.max(3, FILAS_DE_LA_PRIMERA - suma(tablas.map((t) => t.filas.length + (t.nota === undefined ? 0 : 1)))));
 
 function primera(d: DatosDelEstado): string {
   const t = ES.estado;
@@ -223,7 +226,7 @@ function primera(d: DatosDelEstado): string {
     ...(mejor === null ? [] : [[t.mejorDia, `${ES.fechas.delMes(Number(mejor.dia.slice(8, 10)), mes)}, ${formatMXN(mejor.cobrado)}`] as const]),
   ];
   const tarjeta = (titulo: string, monto: number, dice: string): string => `<div class="tarjeta"><h3>${escapar(titulo)}</h3><strong>${escapar(conSigno(monto))}</strong><p>${escapar(dice)}</p></div>`;
-  const tablas = deLaPrimera(d.ventas);
+  const tablas = deLaPrimera(d.ventas, d.detalle.ventas);
   const circulo = d.logo !== null && DATA_URI.test(d.logo) ? `<img class="logo" src="${d.logo}" alt="">` : `<div class="logo">${escapar(d.iniciales)}</div>`;
   return (
     `<header class="cocina">${circulo}<div class="quien"><h1>${escapar(d.nombre)}</h1>${d.direccion === null ? '' : `<p>${escapar(d.direccion)}</p>`}</div></header>` +
@@ -245,7 +248,7 @@ export function estadoHtml(d: DatosDelEstado): string {
     dias(d),
     horas(d),
     // ⚠️ Whole only when the first sheet did not have it whole.
-    ...(d.detalle.platillos.length > cuantosCaben(deLaPrimera(d.ventas)) ? [vendido(t.todoLoVendido, d.detalle.platillos, t.enPiezas)] : []),
+    ...(d.detalle.platillos.length > cuantosCaben(deLaPrimera(d.ventas, d.detalle.ventas)) ? [vendido(t.todoLoVendido, d.detalle.platillos, t.enPiezas)] : []),
     cortes(d.cajas),
     comisiones(d.comisiones),
   ].filter((x) => x.filas.length > 0);

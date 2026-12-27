@@ -28,6 +28,10 @@ while Wera's switch `caja` is off.
 - **A sale says its till** (`p_till` on a charge, a refund and a handover), with one open too; with more and none chosen, *Vender* asks
   which. ⚠️ Selling never waits for a till: *Vender* says once a day on
   each phone that none is open (`@/ui/AvisoDeCaja`), and goes on.
+- **Two that share a name never read alike** (`nombreDeCaja`): whose and since when, then what it started with, then a number that is the same on every phone.
+- ⚠️ **Cash given back says its till**: with more than one open and none chosen, *Devolver dinero* asks which and waits (`useFaltaCualCaja`). Selling does not.
+- **A count half done is kept on the phone** (`@/lib/aMedias`), written as she types, until it is saved or she starts over; it says at what time she left it, and
+  half a day later it is gone.
 - ⚠️ A reason or a note with what looks like a card's or an account's number is refused (`pareceCuenta`, and by the database).
 - `docs/checks/156-till-contract.sh` runs `@/api/caja` as it is against the schema: that file imports nothing.
 
@@ -58,7 +62,8 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
 - **When and what** (cards 199 and 200, `@/ui/NumerosDeVentas`, on `0130`, a read of its own asked only once `sales` was answered): how many sales
   and what each came to on average, her strongest day and hour in one line with the rest behind *Ver día por día*, the five most sold, and in a week or
   more the five of her menu that sold least. ⚠️ A charge is of the day it was made and a refund of the day it was given back, but of the hour of its
-  sale: the days, the hours and `kitchen_sales` always come to the same, and the open list says it. A till open past midnight says its two days.
+  sale: the days, the hours and `kitchen_sales` always come to the same, and the open list says it. The charges
+  are more than the sales when one was paid in parts or cancelled and given back: the list says what they count (`notaDeCobros`), and the PDF too. A till open past midnight says its two days.
   ⚠️ Dishes are in pieces, never in pesos: a line's price is before its order's discount.
 - ⚠️ **What a delivery's app charged is a line of its own**, never cash.
 - **A closed till opens with *Ver el corte*** (`till_sheet`, one till at a time) and is sent as a picture (`corteDe`, drawn as the ticket is). It
@@ -71,5 +76,5 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
 - **The month as a PDF** (card 201, `@/ui/EstadoDelMes`; the page is `@/lib/estado`, pure, `test/estado.test.ts`), at the foot, for who may see the
   numbers: this month so far or any of the twelve before. A phone's share sheet, or a browser's print window (`compartirPdf.web`: `expo-print` in a
   browser prints the app's screen). ⚠️ It is made to be sent, so it names nobody of the team and carries no note. ⚠️ Its sheets are cut by counting rows of one
-  height, in `pt`: a size changed there is changed in `HOJA` too. On a phone the file keeps the random name `expo-print` gives it.
+  height, in `pt`: a size changed there is changed in `HOJA` too. On a phone it is sent as *Ventas diciembre 2026.pdf* (`@/lib/conNombre`: `expo-print` names it at random).
 - It is never kept on the phone, and `0126` stores no total: it adds up the payments each time.

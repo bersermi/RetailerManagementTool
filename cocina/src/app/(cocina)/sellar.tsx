@@ -1,28 +1,20 @@
-import { Icono } from '@/ui/Icono';
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { deLaCocina, escaneosEnCola, rechazosDeTarjeta } from '@/api/cola';
-import { useKitchen, useLlaveSellar, useServicios, useTarjeta } from '@/api/hooks';
-import type { CardRow } from '@/api/tarjeta';
-import { useAuth } from '@/auth/AuthProvider';
-import { useCola } from '@/lib/cola';
-import { codigoEn, comoSeLee, secretoDe, segundosQueQuedan, textoDelQR } from '@/lib/codigo';
-import { useNota } from '@/lib/NotaProvider';
-import { LINEA_NUEVA_MS, cambiaEn, deHoy, lineaDe, resultadoDe, seLee, tarjetaErrorMessage } from '@/lib/tarjeta';
+import { useKitchen, useLlaveSellar } from '@/api/hooks';
 import { useAhora } from '@/lib/useAhora';
-import { useFestejoDelSello } from '@/lib/useFestejos';
-import { useSenal } from '@/lib/useSenal';
-import { clockOf } from '@/lib/ventana';
+import { useSellosDeHoy } from '@/lib/useSellosDeHoy';
 import { ES } from '@/strings';
-import { TITULO, letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { CodigoQR } from '@/ui/CodigoQR';
+import { ClienteDeTarjeta } from '@/ui/ClienteDeTarjeta';
+import { CodigoParaSellar, PieDelCodigo } from '@/ui/CodigoParaSellar';
+import { DosLados } from '@/ui/DosLados';
 import { Llega } from '@/ui/Llega';
+import { PantallaDeClientes } from '@/ui/PantallaDeClientes';
+import { SellosDeHoy } from '@/ui/SellosDeHoy';
 
 // ============================================================================
 // *SELLAR* — THIS PHONE'S CODE, AND WHAT HAPPENS WITH IT (G10, G16, G19; the family-shell page's
@@ -40,182 +32,59 @@ import { Llega } from '@/ui/Llega';
 // ⚠️ A PHONE WHOSE CLOCK RUNS FAR OFF SHOWS A CODE THE DATABASE WILL NOT TAKE (the review of `10.9e-i`):
 // only this minute and the one before fit. Phones set their clocks from the network; nothing here
 // corrects one. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11): the phone is its instrument.
+// ⚠️ SINCE card wera-mx/pendientes#55, IN A WIDE WINDOW: the code large at the left, with the window
+// that faces the customers (`@/ui/PantallaDeClientes`); her customer's code (`@/ui/ClienteDeTarjeta`)
+// and today's lines at the right. Nothing on a phone changed.
 // ============================================================================
 
 export default function Sellar() {
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
-  const { session } = useAuth();
-  const userId = session?.user.id ?? null;
-  const servicios = useServicios(kitchenId);
-  // ⚠️ Read every five seconds only while it is the screen in front — not under *Escanear* (the review of `10.9e-ii`).
-  const enFrente = useIsFocused();
-  const tarjeta = useTarjeta(kitchenId, { activa: seLee(servicios.data), vivo: enFrente });
-  const { estado, reintentar, renovar, renovando } = useLlaveSellar(kitchenId);
-  const senal = useSenal();
-  const cola = useCola();
-  const ahora = useAhora(1_000);
-  const { avisar } = useNota();
-
-  const card = deHoy(tarjeta.data, tarjeta.data === undefined ? null : tarjeta.dataUpdatedAt, ahora);
-  // A new line while the screen is up is said in a toast too (the page's *Carmen escaneó tu código: un sello*) —
-  // only in front, and only a line of the last two minutes: one already there when it opened is not news.
-  const ultima = card?.today[0] ?? null;
-  const vista = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    if (card === undefined) return;
-    const clave = ultima === null ? null : lineaDe(ultima).clave;
-    const reciente = ultima !== null && Date.now() - new Date(ultima.at).getTime() < LINEA_NUEVA_MS;
-    if (enFrente && reciente && vista.current !== undefined && clave !== null && clave !== vista.current && ultima !== null) {
-      const linea = lineaDe(ultima);
-      avisar(`${linea.quien} · ${linea.que}`);
-    }
-    vista.current = clave;
-  }, [card, ultima, avisar, enFrente]);
-  // ⚠️ AFTER the line's toast: her first stamp's celebration takes its place (effects run in this order).
-  useFestejoDelSello(kitchenId, card);
-
+  const llave = useLlaveSellar(kitchenId);
+  const ancha = useAncha();
+  const ahora = useAhora(30_000);
+  const { card, leyendo } = useSellosDeHoy(kitchenId, useIsFocused(), ahora);
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const quiet = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
+  const banda = <Banda titulo={ES.sellar.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.sellar.volver, onPress: volver }} />;
+  const hoy = <SellosDeHoy kitchenId={kitchenId} card={card} leyendo={leyendo} ahora={ahora} />;
 
-  const secreto = estado.tipo === 'lista' ? secretoDe(estado.llave.secreto) : null;
-  const codigo = secreto === null ? null : codigoEn(secreto, ahora.getTime());
-  const queda = segundosQueQuedan(ahora.getTime());
-
-  const envios = deLaCocina(cola, userId, kitchenId);
-  const enCola = escaneosEnCola(envios);
-  const rechazos = rechazosDeTarjeta(cola, userId, kitchenId, ahora);
-  const lineas = (card?.today ?? []).map(lineaDe);
-
+  if (ancha) {
+    return (
+      <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+        {banda}
+        <DosLados
+          izquierda={
+            <>
+              <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.sellar.detalle}</Text>
+              <CodigoParaSellar llave={llave} lado={300} />
+              <PieDelCodigo llave={llave} />
+              <PantallaDeClientes />
+            </>
+          }
+          derecha={
+            <>
+              <ClienteDeTarjeta enCaja="/sellar" />
+              {hoy}
+            </>
+          }
+        />
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      <Banda titulo={ES.sellar.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.sellar.volver, onPress: volver }} />
+      {banda}
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 6, gap: SIZE.space * 1.5 }}>
         <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.sellar.detalle}</Text>
-        <Llega
-          i={0}
-          style={{ alignItems: 'center', gap: SIZE.rowGap, padding: SIZE.space * 1.5, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}
-        >
-          {estado.tipo === 'lista' && codigo !== null ? (
-            <>
-              <CodigoQR texto={textoDelQR('c', estado.llave.key, codigo)} lado={200} etiqueta={ES.sellar.etiquetaQR} />
-              <Text
-                accessibilityLabel={codigo.split('').join(' ')}
-                style={{ fontSize: SIZE.titleSize + 8, ...TITULO, letterSpacing: 3, color: PALETTE.tinta, fontVariant: ['tabular-nums'] }}
-              >
-                {comoSeLee(codigo)}
-              </Text>
-              <View style={{ width: 200, height: 6, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.accionSuave, overflow: 'hidden' }}>
-                <View style={{ width: `${(queda / 60) * 100}%`, height: 6, backgroundColor: PALETTE.accion }} />
-              </View>
-              <Text style={quiet}>{ES.sellar.cambiaEn(cambiaEn(ahora.getTime()))}</Text>
-            </>
-          ) : estado.tipo === 'preparando' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap, minHeight: 120 }}>
-              <ActivityIndicator color={PALETTE.accion} />
-              <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.sellar.preparando}</Text>
-            </View>
-          ) : estado.tipo === 'sinSenal' ? (
-            <View style={{ alignItems: 'center', gap: SIZE.rowGap, minHeight: 120, justifyContent: 'center' }}>
-              <Icono name="wifi-off" size={28} color={PALETTE.tintaApagada} />
-              <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta, textAlign: 'center' }}>{ES.sellar.sinLlave}</Text>
-            </View>
-          ) : (
-            <View style={{ gap: SIZE.rowGap, alignSelf: 'stretch' }}>
-              <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{ES.sellar.sinLlaveFallo}</Text>
-              {estado.tipo === 'fallo' && estado.problema !== '' && <Text style={quiet}>{estado.problema}</Text>}
-              <BotonLleno label={ES.sellar.otraVez} onPress={reintentar} />
-            </View>
-          )}
+        <Llega i={0}>
+          <CodigoParaSellar llave={llave} lado={200} />
         </Llega>
         <Llega i={1}>
           <BotonLleno variante="principal" icon="camera-outline" label={ES.sellar.escanear} onPress={() => router.push('/escanear')} />
         </Llega>
-        {estado.tipo === 'lista' && senal !== false && (
-          <Text accessibilityRole="button" onPress={renovando ? undefined : renovar} style={{ ...quiet, textAlign: 'center', textDecorationLine: 'underline' }}>
-            {renovando ? ES.sellar.renovando : ES.sellar.renovar}
-          </Text>
-        )}
-        {senal === false && estado.tipo === 'lista' && (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.rowGap }}>
-            <Icono name="wifi-off" size={18} color={PALETTE.tintaApagada} style={{ marginTop: 1 }} />
-            <Text style={{ ...quiet, flex: 1 }}>{ES.sellar.sinSenal}</Text>
-          </View>
-        )}
-        <Llega i={2} style={{ gap: SIZE.rowGap }}>
-          <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-            {ES.sellar.hoy}
-          </Text>
-          <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie, overflow: 'hidden' }}>
-            {enCola.map((e) => (
-              <Renglon
-                key={`cola:${e.reserva}`}
-                icono="cloud-upload-outline"
-                arriba={e.tipo === 'sello' ? ES.sellar.enCola.sello : ES.sellar.enCola.premio}
-                abajo={ES.sellar.enCola.detalle(clockOf(new Date(e.en)))}
-              />
-            ))}
-            {rechazos.map((r) => (
-              <Renglon
-                key={`no:${r.reserva}`}
-                icono="alert-circle-outline"
-                color={PALETTE.error}
-                arriba={
-                  r.tipo === 'premio'
-                    ? ES.sellar.noSeDio.premio(clockOf(new Date(r.escaneo ?? r.en)))
-                    : ES.sellar.noSeDio.sello(clockOf(new Date(r.escaneo ?? r.en)))
-                }
-                abajo={
-                  r.resultado !== undefined
-                    ? (resultadoDe({ result: r.resultado as CardRow['result'], name: r.nombre ?? null })?.texto ?? '')
-                    : tarjetaErrorMessage({ code: r.codigo, message: r.mensaje })
-                }
-              />
-            ))}
-            {lineas.map((l) => (
-              <Renglon key={l.clave} icono={l.entregar ? 'gift-outline' : 'stamper'} arriba={`${l.quien} · ${l.que}`} abajo={l.detalle} resaltar={l.entregar} />
-            ))}
-            {enCola.length === 0 && rechazos.length === 0 && lineas.length === 0 && (
-              <Text style={{ ...quiet, padding: SIZE.space }}>{tarjeta.data === undefined ? ES.tarjeta.leyendo : ES.sellar.nadieHoy}</Text>
-            )}
-          </View>
-        </Llega>
+        <PieDelCodigo llave={llave} />
+        <Llega i={2}>{hoy}</Llega>
       </ScrollView>
-    </View>
-  );
-}
-
-function Renglon({
-  icono,
-  arriba,
-  abajo,
-  color = PALETTE.accion,
-  resaltar = false,
-}: {
-  icono: 'cloud-upload-outline' | 'alert-circle-outline' | 'gift-outline' | 'stamper';
-  arriba: string;
-  abajo: string;
-  color?: string;
-  resaltar?: boolean;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: SIZE.space,
-        padding: SIZE.space,
-        borderTopWidth: 1,
-        borderTopColor: PALETTE.linea,
-        marginTop: -1,
-        backgroundColor: resaltar ? PALETTE.marcaSuave : PALETTE.superficie,
-      }}
-    >
-      <Icono name={icono} size={SIZE.iconSize} color={resaltar ? PALETTE.marca : color} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', color: PALETTE.tinta }}>{arriba}</Text>
-        {abajo !== '' && <Text style={{ fontSize: SIZE.smallSize - 0.5, lineHeight: 18, color: PALETTE.tintaApagada }}>{abajo}</Text>}
-      </View>
     </View>
   );
 }

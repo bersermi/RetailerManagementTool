@@ -470,6 +470,9 @@ function renglonNuevo(x: unknown): RenglonNuevo {
   };
 }
 
+/** The lines of an order still being made, read back. */
+export const renglonesNuevosOf = (v: unknown): readonly RenglonNuevo[] | null => leido(() => lista(v).map(renglonNuevo)) ?? null;
+
 function promoNueva(x: unknown): NonNullable<PedidoNuevo['promo']> {
   const p = objeto(x);
   const r = objeto(p.regla);

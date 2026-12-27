@@ -115,3 +115,14 @@ The owner's questions 7–10 of 2026-11-05: *"it works without signal (today's r
 - **To see it on the emulator**: the debug build against the local shop (above); **offline = airplane mode AND `adb reverse --remove
   tcp:54443`** (the local shop is reached through adb, not the emulator's network); read the queue and the cache with `run-as
   mx.wera.cocina cat files/SQLite/ExpoSQLiteStorage` (table `storage`, keys `cocina.cola` and `cocina.query-cache`).
+
+## En una ventana ancha (tarjeta wera-mx/pendientes#54)
+
+- **The code's box is one component, `ui/CajaDeEntrega`**: the screen `entregar.tsx` on the phone, and beside *Hoy* and
+  *Apartados* in a wide window, where the keyboard writes in it with nothing focused. It listens only on the route it is
+  drawn for (`enCaja`), because a tab stays mounted behind another screen.
+- **A QR reader is a keyboard** (`lib/lector.ts`): the seal is known by its first letter and its fields, never by an Enter, and
+  the separator is put back when a Spanish keyboard changed it. Not yet tried with a real reader.
+- **A list never hands over.** A row of *Lo que sigue* opens *Apartados*; a row there picks the order drawn beside it
+  (`ui/ApartadoDetalle`, the phone's own screen's body); its *Entregar* asks for the code, as every door does.
+- Which columns fit is decided in `theme/ventanaAncha.ts` (`cabenTres`).

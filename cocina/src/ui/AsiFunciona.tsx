@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { asiFuncionaVisible, asiFuncionaVisto, useMemoria } from '@/lib/empujones';
@@ -23,8 +23,20 @@ import { ESQUINA } from '@/theme/density';
 /** Whether the strip shows on this phone, and the two ways it goes for good. */
 export function useAsiFunciona(kitchenId: string, servicio: Elegible) {
   const [memoria, cambiar] = useMemoria(kitchenId);
+  const [sigue, setSigue] = useState(false);
   const usado = useCallback(() => cambiar((m) => asiFuncionaVisto(m, servicio)), [cambiar, servicio]);
-  return { visible: asiFuncionaVisible(memoria, servicio), usado, cerrar: usado } as const;
+  const visible = asiFuncionaVisible(memoria, servicio);
+  // ⚠️ Where she taps down a list, the strip over it stays until she leaves: gone at the first tap, the second
+  // lands on another row (the walk of 2026-12-27, on *Insumos*).
+  const usadoAqui = () => {
+    if (visible) setSigue(true);
+    usado();
+  };
+  const cerrar = () => {
+    setSigue(false);
+    usado();
+  };
+  return { visible: visible || sigue, usado, usadoAqui, cerrar } as const;
 }
 
 export function AsiFunciona({ servicio, onCerrar }: { servicio: Elegible; onCerrar: () => void }) {

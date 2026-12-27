@@ -8,18 +8,22 @@ import { useKitchen, useKitchenGiros, useMenu, usePage, usePlatillos, useSavePag
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { SENTENCE_MAX, checkPage, defaultsFor, draftOf, pageWith, type Page, type PageDraft } from '@/api/pagina';
 import { masCercano, type Fondo, type Lugar } from '@/api/logo';
-import { abrirLogo, colocarLogo, elegirFoto, tomarFoto, type LogoAbierto } from '@/lib/foto';
+import { abrirLogo, colocarLogo, elegirFoto, fotoSoltada, logoSoltado, tomarFoto, type LogoAbierto } from '@/lib/foto';
 import { newId } from '@/lib/ids';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
+import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { MEDIA_HOJA } from '@/theme/ventanaAncha';
 import { actualizadoTexto } from '@/vecinos/menu';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Colores } from '@/ui/Colores';
+import { DosLados } from '@/ui/DosLados';
 import { Dibujo } from '@/ui/Dibujo';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
@@ -81,6 +85,7 @@ export default function TuPagina() {
 type Slot = 'cover' | 'logo';
 
 function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; giroNombre: string | null }) {
+  const ancha = useAncha();
   const insets = useSafeAreaInsets();
   const { save, busy } = useSavePage(kitchen.id);
   const { menu, ofrecido } = useMenu(kitchen.id);
@@ -118,6 +123,23 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
     } finally {
       setAbierta(false);
     }
+  }
+
+  async function soltar(slot: Slot, uri: string) {
+    if (still) return;
+    setAbierta(true);
+    let fallo = false;
+    if (slot === 'logo') {
+      const outcome = await logoSoltado(uri);
+      if (outcome.kind === 'abierto') setAcomodando(outcome.logo);
+      else fallo = true;
+    } else {
+      const outcome = await fotoSoltada(uri, 'portada');
+      if (outcome.kind === 'tomada') set({ cover: { kind: 'nueva', path: newPicturePath(kitchen.id, newId()), archivos: outcome.archivos } });
+      else fallo = true;
+    }
+    setNotas((now) => ({ ...now, [slot]: fallo ? ES.foto.fallo : null }));
+    setAbierta(false);
   }
 
   async function elegirLogo(tomar: boolean) {
@@ -178,125 +200,182 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
   const label = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
   const quiet = { fontSize: SIZE.smallSize, color: PALETTE.tintaApagada } as const;
 
+  const vista = (
+    <>
+      <Text style={label}>{ES.pagina.asiTeVen}</Text>
+      <Portada
+        nombre={kitchen.displayName}
+        giro={kitchen.giroPrincipal}
+        giroNombre={giroNombre}
+        color={color}
+        frase={preview.sentence}
+        enlace={preview.mapsLink}
+        cover={draft.cover}
+        logo={draft.logo}
+      />
+    </>
+  );
+  const suMenu =
+    platillos?.seOfrecen === true ? (
+      <Grupo>
+        <Fila
+          icono="book-open-variant"
+          titulo={ES.tuMenu.titulo}
+          detalle={platillos.platillos.length === 0 ? ES.platillos.sinPlatillos : ES.platillos.cuantos(platillos.platillos.length)}
+          onPress={() => router.push('/platillos')}
+        />
+      </Grupo>
+    ) : ofrecido && (
+      <Grupo>
+        <Fila
+          icono="book-open-variant"
+          titulo={ES.tuMenu.titulo}
+          detalle={menu.data == null ? ES.tuMenu.sinMenu : actualizadoTexto(menu.data.dia, ahora)}
+          onPress={() => router.push('/menu')}
+        />
+      </Grupo>
+    );
+  const portada = (
+    <CampoFoto
+      label={ES.pagina.portada}
+      forma="portada"
+      foto={draft.cover}
+      defecto={<Dibujo dibujo={defaults.dibujo} color={color} modo="portada" />}
+      nota={notas.cover}
+      busy={still}
+      onTomar={() => void foto('cover', 'portada', true)}
+      onElegir={() => void foto('cover', 'portada', false)}
+      onQuitar={() => set({ cover: NINGUNA })}
+      onSoltar={(uri) => void soltar('cover', uri)}
+    />
+  );
+  const colores = (
+    <>
+      <Text style={label}>{ES.pagina.color}</Text>
+      <Colores chosen={color} onChoose={(chosen) => void ponerColor(chosen)} disabled={still} />
+    </>
+  );
+  const frase = (
+    <>
+      {/* ⚠️ It wraps, so the whole sentence is in sight (one line scrolled sideways on
+          the emulator); Return only closes the keyboard — the sentence is one line. */}
+      <Campo
+        label={ES.pagina.frase}
+        value={draft.sentence}
+        onChangeText={(sentence) => set({ sentence })}
+        placeholder={ES.pagina.fraseEjemplo}
+        maxLength={SENTENCE_MAX}
+        autoCapitalize="sentences"
+        multiline
+        submitBehavior="blurAndSubmit"
+        editable={!busy}
+      />
+      <Text style={[quiet, { textAlign: 'right', marginTop: -SIZE.rowGap }]}>
+        {ES.pagina.cuenta(draft.sentence.length, SENTENCE_MAX)}
+      </Text>
+    </>
+  );
+  const suLogo = (
+    <>
+      <CampoFoto
+        label={ES.pagina.logo}
+        forma="logo"
+        foto={draft.logo}
+        defecto={<Iniciales nombre={kitchen.displayName} color={color} size={64} />}
+        nota={notas.logo ?? (draft.logo.kind === 'ninguna' ? ES.pagina.sinLogo : null)}
+        busy={still}
+        onTomar={() => void elegirLogo(true)}
+        onElegir={() => void elegirLogo(false)}
+        onQuitar={() => {
+          set({ logo: NINGUNA });
+          setLogo(null);
+        }}
+        onSoltar={(uri) => void soltar('logo', uri)}
+        onAcomodar={draft.logo.kind === 'nueva' && logo !== null ? () => setAcomodando(logo.abierto) : undefined}
+      />
+      {sugerido !== null && sugerido !== color && (
+        <View style={{ gap: SIZE.rowGap / 2 }}>
+          <Text style={quiet}>{ES.pagina.acomodar.vaCon(ES.pagina.colores[sugerido])}</Text>
+          <BotonLleno label={ES.pagina.acomodar.usarColor} busy={still} onPress={() => void ponerColor(sugerido)} />
+        </View>
+      )}
+    </>
+  );
+  const enlace = (
+    <>
+      <Campo
+        label={ES.pagina.enlace}
+        value={draft.mapsLink}
+        onChangeText={(mapsLink) => set({ mapsLink })}
+        placeholder={ES.pagina.enlaceEjemplo}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        editable={!busy}
+      />
+      <Text style={[quiet, { marginTop: -SIZE.rowGap / 2 }]}>{ES.pagina.enlaceComo}</Text>
+    </>
+  );
+  const aviso = <Text style={[quiet, { marginTop: SIZE.rowGap }]}>{ES.pagina.aviso}</Text>;
+  const fallo = problem !== null && (
+    <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problem}</Text>
+  );
+  const guardarla = <BotonLleno variante="principal" label={ES.pagina.guardar} busy={busy} onPress={() => void guardar()} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda
         titulo={ES.pagina.titulo}
         antetitulo={kitchen.displayName}
         volver={{ label: ES.pagina.volver, onPress: () => !busy && volverAMiCocina() }}
+        accion={guardarla}
       />
-      <Formulario
-        contentContainerStyle={{
-          paddingHorizontal: SIZE.space * 2,
-          paddingTop: SIZE.space * 2,
-          paddingBottom: SIZE.space * 2 + insets.bottom,
-          gap: SIZE.space,
-        }}
-      >
-        <Text style={label}>{ES.pagina.asiTeVen}</Text>
-        <Portada
-          nombre={kitchen.displayName}
-          giro={kitchen.giroPrincipal}
-          giroNombre={giroNombre}
-          color={color}
-          frase={preview.sentence}
-          enlace={preview.mapsLink}
-          cover={draft.cover}
-          logo={draft.logo}
+      {ancha ? (
+        <DosLados
+          izquierda={
+            <>
+              {fallo}
+              <View style={{ gap: SIZE.space, padding: SIZE.space * 1.5, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+                {frase}
+                {colores}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.space * 1.5 }}>
+                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA + SIZE.space * 3 }}>{portada}</View>
+                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA + SIZE.space * 3, gap: SIZE.rowGap }}>{suLogo}</View>
+                </View>
+                {enlace}
+              </View>
+              {suMenu}
+            </>
+          }
+          derecha={
+            <>
+              {vista}
+              <BotonLleno variante="discreto" icon="eye-outline" label={ES.vista.verComoLaVen} onPress={() => router.push('/como-la-ven')} />
+              {aviso}
+            </>
+          }
         />
-
-        {platillos?.seOfrecen === true ? (
-          <Grupo>
-            <Fila
-              icono="book-open-variant"
-              titulo={ES.tuMenu.titulo}
-              detalle={platillos.platillos.length === 0 ? ES.platillos.sinPlatillos : ES.platillos.cuantos(platillos.platillos.length)}
-              onPress={() => router.push('/platillos')}
-            />
-          </Grupo>
-        ) : ofrecido && (
-          <Grupo>
-            <Fila
-              icono="book-open-variant"
-              titulo={ES.tuMenu.titulo}
-              detalle={menu.data == null ? ES.tuMenu.sinMenu : actualizadoTexto(menu.data.dia, ahora)}
-              onPress={() => router.push('/menu')}
-            />
-          </Grupo>
-        )}
-
-        <CampoFoto
-          label={ES.pagina.portada}
-          forma="portada"
-          foto={draft.cover}
-          defecto={<Dibujo dibujo={defaults.dibujo} color={color} modo="portada" />}
-          nota={notas.cover}
-          busy={still}
-          onTomar={() => void foto('cover', 'portada', true)}
-          onElegir={() => void foto('cover', 'portada', false)}
-          onQuitar={() => set({ cover: NINGUNA })}
-        />
-
-        <Text style={label}>{ES.pagina.color}</Text>
-        <Colores chosen={color} onChoose={(chosen) => void ponerColor(chosen)} disabled={still} />
-
-        {/* ⚠️ It wraps, so the whole sentence is in sight (one line scrolled sideways on
-            the emulator); Return only closes the keyboard — the sentence is one line. */}
-        <Campo
-          label={ES.pagina.frase}
-          value={draft.sentence}
-          onChangeText={(sentence) => set({ sentence })}
-          placeholder={ES.pagina.fraseEjemplo}
-          maxLength={SENTENCE_MAX}
-          autoCapitalize="sentences"
-          multiline
-          submitBehavior="blurAndSubmit"
-          editable={!busy}
-        />
-        <Text style={[quiet, { textAlign: 'right', marginTop: -SIZE.rowGap }]}>
-          {ES.pagina.cuenta(draft.sentence.length, SENTENCE_MAX)}
-        </Text>
-
-        <CampoFoto
-          label={ES.pagina.logo}
-          forma="logo"
-          foto={draft.logo}
-          defecto={<Iniciales nombre={kitchen.displayName} color={color} size={64} />}
-          nota={notas.logo ?? (draft.logo.kind === 'ninguna' ? ES.pagina.sinLogo : null)}
-          busy={still}
-          onTomar={() => void elegirLogo(true)}
-          onElegir={() => void elegirLogo(false)}
-          onQuitar={() => {
-            set({ logo: NINGUNA });
-            setLogo(null);
+      ) : (
+        <Formulario
+          contentContainerStyle={{
+            paddingHorizontal: SIZE.space * 2,
+            paddingTop: SIZE.space * 2,
+            paddingBottom: SIZE.space * 2 + insets.bottom,
+            gap: SIZE.space,
           }}
-          onAcomodar={draft.logo.kind === 'nueva' && logo !== null ? () => setAcomodando(logo.abierto) : undefined}
-        />
-        {sugerido !== null && sugerido !== color && (
-          <View style={{ gap: SIZE.rowGap / 2 }}>
-            <Text style={quiet}>{ES.pagina.acomodar.vaCon(ES.pagina.colores[sugerido])}</Text>
-            <BotonLleno label={ES.pagina.acomodar.usarColor} busy={still} onPress={() => void ponerColor(sugerido)} />
-          </View>
-        )}
-
-        <Campo
-          label={ES.pagina.enlace}
-          value={draft.mapsLink}
-          onChangeText={(mapsLink) => set({ mapsLink })}
-          placeholder={ES.pagina.enlaceEjemplo}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          editable={!busy}
-        />
-        <Text style={[quiet, { marginTop: -SIZE.rowGap / 2 }]}>{ES.pagina.enlaceComo}</Text>
-
-        <Text style={[quiet, { marginTop: SIZE.rowGap }]}>{ES.pagina.aviso}</Text>
-        {problem !== null && (
-          <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problem}</Text>
-        )}
-        <BotonLleno variante="principal" label={ES.pagina.guardar} busy={busy} onPress={() => void guardar()} />
-      </Formulario>
+        >
+          {vista}
+          {suMenu}
+          {portada}
+          {colores}
+          {frase}
+          {suLogo}
+          {enlace}
+          {aviso}
+          {fallo}
+          {guardarla}
+        </Formulario>
+      )}
       {acomodando !== null && (
         <HojaLogo
           logo={acomodando}
