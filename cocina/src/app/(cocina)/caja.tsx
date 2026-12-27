@@ -89,6 +89,8 @@ export default function PantallaCaja() {
   }, [kitchenId, lugarLeido]);
 
   if (servicios !== undefined && !usa) return <Redirect href="/" />;
+  // Neither opened, moved nor charged into by her post.
+  if (!laLleva && !sePuede(poderes, 'movimiento') && !sePuede(poderes, 'cobrar')) return <Redirect href="/" />;
 
   const cajas = lectura.data;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;

@@ -35,6 +35,17 @@ the family-shell page's *Ayudante*. No migration: `my_role` (`0001`), the owner'
   the app (*Invitar a alguien* on the owner's phone, *Unirme a una cocina* on hers — the section *Joining*). ⚠️ **Tap *Deshacer* in the same
   command as *Quitar***: reading a screenshot between the two outlasts the toast's 8 seconds (the first walk's miss).
 
+## What each post sees and may do (`0121`, `0149`)
+
+The coordinator's list of 2026-12-27, to be shown to the owner: each post sees what it needs, and several add up.
+
+- **One list decides**: `servicio.post_powers` answers `my_powers`; the screens ask `leToca` (what is drawn on *Hoy* and in the menu) and `sePuede`, both in
+  `@/api/poderes`. ⚠️ With no posts, unread, or with the team not offered, everything is drawn as before there were posts.
+- `publicar` is the post *Ofertas*' and `insumos` the cook's and the buyer's (`0149`): publishing, taking off, changing how many, marking supplies and writing waste are
+  refused by the database too (`servicio.must`). The owner lets a cook publish by giving her *Ofertas* as well. Selling was refused already.
+- ⚠️ A repeated send of what was kept is answered before the post is asked, so taking a post away loses nothing that waits on a phone.
+- A room a post has no use for sends her to *Hoy*, however she reached it. A database that does not name the two new powers yet is read as a yes (`NUEVAS`).
+
 ## Joining — a helper's code (`10.9b-iii`)
 
 The owner's ruling of 2026-11-18 (*"Agree with your recommendation."*): **a code for one person, good for 24 hours, sixteen characters

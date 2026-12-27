@@ -107,6 +107,8 @@ by `test/empujones.test.ts` against a calendar in Mexico City's zone.
   ⚠️ **In a room that starts empty it is `AsiFuncionaVacia`** (card 190): the menu, the team, the tables, *Comandas* and *Ventas* draw it only while
   there is nothing in them, and never again once there was something or she closed it. `vacia` is `undefined` while the room is being read, and the
   strip is not drawn to who cannot do its first step (the menu's, to who only looks). The room's own line stays beside it: it says the first step.
+- ***Cómo se usa*** (`/como-se-usa`, under *Ayuda*, a helper's too): those pictures to read again, of what she uses and her post works with, by the menu's own
+  rows (`@/lib/comoSeUsa`, `test/comoSeUsa.test.ts`). *Pedidos*' strip goes with her first sale too, not only when she opens an order.
 - ⚠️ **The one nudge that leaves the phone is the database's** (`0094`'s `primera_oferta`, `10.9h-i`; the nudges' ruling of
   2026-11-17: *"don't discard the nudge notification"*): *¿Tienes alguna oferta? · Publícala y tus vecinos la verán.* at 12:00 on her kitchen's second day with nothing
   published, to every member; a tap opens *Publicar* (`RUTAS`, `10.9h-ii`). ⚠️ **It reaches only a phone that already shows

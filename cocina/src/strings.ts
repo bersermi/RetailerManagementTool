@@ -3819,6 +3819,8 @@ export const ES = {
     cuantos: (n: number) => (n === 1 ? '1 platillo' : `${n} platillos`),
     /** Its tile on *Hoy*. */
     enHoy: 'Cambia un precio o agrega otro',
+    /** The same, to who only says what there is no more of. */
+    enHoyDeAyudante: 'Marca lo que ya no hay',
     vacio: 'Escribe lo que vendes. Con el nombre y el precio basta.',
     agregar: 'Agregar platillo',
     sinLeer: 'No pudimos leer tu menú. Revisa tu conexión a internet.',

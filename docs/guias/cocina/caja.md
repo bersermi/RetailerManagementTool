@@ -11,7 +11,7 @@ while Wera's switch `caja` is off.
 - ⚠️ **What there should be is never drawn while she counts**, in a wide window either: a count made looking at the answer finds nothing.
   Before, it waits behind *Ver cuánto debe haber*. After, the difference is said. A helper is never told it: the database leaves `expected`
   and `difference` out of what she is answered, and the reader keeps what was left out as `null`. ⚠️ Never draw it as 0.
-- **Counting**: how many of each bill and coin, or the total. *Guardar sin cerrar* writes a count and leaves it open.
+- **Counting**: how many of each bill and coin, or the total; who works alone is asked the total first (`porTotal`), and the bills are a tap away. *Guardar sin cerrar* writes a count and leaves it open.
 - ⚠️ **Everything goes through the queue** (`abre`, `mueve`, `cuenta` in `@/api/cola`), with signal or without, in the order she did it and
   with its moment. The phone draws what waits over what it last read (`conCola`). Counted with no signal, it says it will know whether it
   squares once it is sent: the phone does not work out a difference of its own. Money the database refuses is said with its amount
@@ -38,6 +38,8 @@ while Wera's switch `caja` is off.
   The closing that no longer closes it stays in sight (`cerroLaOtra`). *Separar*, until somebody counts it, leaves every figure as it was: no till is written over.
 - **Two that share a name never read alike** (`nombreDeCaja`): whose and since when, then what it started with, then a number that is the same on every phone.
 - ⚠️ **Cash given back says its till**: with more than one open and none chosen, *Devolver dinero* asks which and waits (`useFaltaCualCaja`).
+- **Cash charged with no till** (`fueraDeCaja`) is said only while none is open, less what there was when this phone opened one: she counted it in. *Ventas* keeps saying all of it.
+- *Caja* sends back who neither opens it, moves money nor charges.
 - **A count half done is kept on the phone** (`@/lib/aMedias`), written as she types, until it is saved or she starts over; it says at what time she left it, and
   half a day later it is gone.
 - ⚠️ A reason or a note with what looks like a card's or an account's number is refused (`pareceCuenta`, and by the database).
@@ -48,8 +50,9 @@ while Wera's switch `caja` is off.
 What was cancelled, taken off, given back, discounted, moved in a till, counted with a difference or done by who it was not for; who,
 when and why. Card 154 of the board, on `0125`.
 
-- **Its door is one row in *Mi cocina*** (`tieneHistorial`), the owner's and her manager's, once she uses *Pedidos* or *Caja*. A helper has
-  none, and the database refuses her.
+- **Its door is one row in *Mi cocina*** (`tieneHistorial`), the owner's and her manager's, once she uses *Pedidos* or *Caja* ⚠️ **and somebody else works
+  there** (`trabajanVarios`, whether Wera offers the team or not). Alone, or after her only helper left, it is reached from the foot of *Ventas y cortes*,
+  which is always there: what was done is never out of reach. A helper has none, and the database refuses her.
 - **The screen** (`/quien-hizo-que`; pure in `@/lib/historial`, `test/historial.test.ts`): *Hoy*, *Ayer*, *7 días*, *30 días*, and whose,
   once there is more than one person. The latest first, a hundred at a time. An order's line opens the order. ⚠️ It says what happened
   and judges nobody, and nothing in it erases or hides a line.

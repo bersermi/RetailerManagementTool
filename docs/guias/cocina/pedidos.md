@@ -101,6 +101,7 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - ⚠️⚠️ **An order refused something is read again before the refusal is drawn** (`setAlRechazar` in `@/lib/ColaProvider`): two phones discount
   at once, the second is refused, and the total from before would be charged. A drain that only refused reads again as one that landed.
 - ⚠️ **What the database will never take as it is does not wait as if it were the signal** (`NUNCA` in `@/api/cola`: `22…`, `23502`, `23514`). An
-  order or a charge is kept and marked (`noEntra`), is not drawn as charged, is asked again only when the app opens or she says so, and
+  order or a charge is kept and marked (`noEntra`), is not drawn as charged (`noEntroDe`: *Vender* leaves it to the notice, and the order's screen shows only what it held), is asked again only when the app opens or she says so, and
   `@/ui/NoEntro` says it with a way to put it right. Anything else is refused for good.
 - **Each amount goes up to `LO_MAS`**, the tip and what she was handed too (`noSeCobra`); more is charged in parts. A new money box asks the same.
+- **On a phone, seating a table leaves its sheet open**, with *Tomar pedido* as its next tap; with no orders to take it closes as before (`@/ui/SalaDelDia`).

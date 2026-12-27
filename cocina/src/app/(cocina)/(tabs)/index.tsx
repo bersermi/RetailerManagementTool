@@ -326,7 +326,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
           {
             servicio: 'menu' as const,
             abre: '/platillos' as const,
-            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? ES.platillos.enHoy : ES.platillos.hoyNoHay(noHay), porHacer: false },
+            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? (rol === 'staff' ? ES.platillos.enHoyDeAyudante : ES.platillos.enHoy) : ES.platillos.hoyNoHay(noHay), porHacer: false },
           },
           ...mosaicos.filter((m) => TRAS_SUS_PLATILLOS.includes(m.servicio)),
         ]
