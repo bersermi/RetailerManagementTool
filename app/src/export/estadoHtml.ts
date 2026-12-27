@@ -12,10 +12,9 @@
 // number a page or repeat a heading, so every row has one height, never wraps, and
 // this file counts them. A name too long ends in an ellipsis; the spreadsheet has it whole.
 //
-// ⚠️⚠️ THE UNIT IS AN ARGUMENT BECAUSE THE TWO PHONES DISAGREE ABOUT A PIXEL. Android's
-// web view prints 96 to the inch and an iPhone's 72, so 612 `px` is the whole width of
-// a letter sheet on one and three quarters of it on the other. A sheet of a fixed
-// height cannot be nearly right: `pt` on Android and in a browser, `px` on an iPhone.
+// ⚠️⚠️ EVERY SIZE IS IN `pt`, NEVER `px`. A phone and a browser print 96 `px` to the inch,
+// so 612 `px` is three quarters of a letter sheet: until 2026-12-26 an iPhone was handed
+// `px`, and its statement left a quarter of every sheet blank (measured in the PDF it made).
 // ============================================================================
 
 import { emblemaDe } from '@/api/emblema';
@@ -34,8 +33,6 @@ import { safe } from '@/export/costsPdf';
 import { GIRO_SVG, LETRA_CIFRA, LETRA_TITULO, VACA } from '@/export/estadoMarca';
 import { ES } from '@/strings';
 import { PALETTE } from '@/theme/palette';
-
-export type PaperUnit = 'pt' | 'px';
 
 /** What the page says about the shop, beside its figures. */
 export interface StatementShop {
@@ -427,7 +424,7 @@ const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(
 // --------------------------------------------------------------- the page ----
 
 /** ⚠️ `madeOn` IS PASSED IN (`R3`), `costsHtml`'s reason: a suite has to hold it. */
-export function statementHtml(s: Statement, shop: StatementShop, madeOn: string, unit: PaperUnit): string {
+export function statementHtml(s: Statement, shop: StatementShop, madeOn: string): string {
   const t = ES.statement;
   const month = statementTitle(s.month);
   const inside = sheets([daysTable(s), productsTable(s), deliveriesTable(s), thrownTable(s)]);
@@ -443,11 +440,11 @@ export function statementHtml(s: Statement, shop: StatementShop, madeOn: string,
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(t.title)}, ${safe(month)} · ${safe(shop.name)}</title>
-<style>${styles(unit)}</style></head><body>${pages}</body></html>`;
+<style>${styles()}</style></head><body>${pages}</body></html>`;
 }
 
-function styles(unit: PaperUnit): string {
-  const u = (...sizes: readonly number[]): string => sizes.map((n) => (n === 0 ? '0' : `${n}${unit}`)).join(' ');
+function styles(): string {
+  const u = (...sizes: readonly number[]): string => sizes.map((n) => (n === 0 ? '0' : `${n}pt`)).join(' ');
   const P = PALETTE;
   const face = (family: string, data: string): string =>
     `@font-face { font-family: ${family}; src: url(data:font/woff2;base64,${data}) format('woff2'); }`;
