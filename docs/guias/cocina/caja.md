@@ -37,7 +37,7 @@ while Wera's switch `caja` is off.
   ⚠️ The figures are the database's (`preview`); the phone adds none up. It needs signal, and says what waits here for a PIN or to be sent; of another phone it cannot know, and says that.
   The closing that no longer closes it stays in sight (`cerroLaOtra`). *Separar*, until somebody counts it, leaves every figure as it was: no till is written over.
 - **Two that share a name never read alike** (`nombreDeCaja`): whose and since when, then what it started with, then a number that is the same on every phone.
-- ⚠️ **Cash given back says its till**: with more than one open and none chosen, *Devolver dinero* asks which and waits.
+- ⚠️ **Cash given back says its till**: with more than one open and none chosen, *Devolver dinero* asks which and waits (`useFaltaCualCaja`).
 - **A count half done is kept on the phone** (`@/lib/aMedias`), written as she types, until it is saved or she starts over; it says at what time she left it, and
   half a day later it is gone.
 - ⚠️ A reason or a note with what looks like a card's or an account's number is refused (`pareceCuenta`, and by the database).

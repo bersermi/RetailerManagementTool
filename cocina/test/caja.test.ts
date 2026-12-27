@@ -11,7 +11,7 @@ import { VACIA, cajaEnCola, crearDrenaje, desenlaceDe, encolar, escribirCola, le
 import { dibujarLlegada } from '@/api/llegada';
 import type { LoQueUsa } from '@/api/servicios';
 import {
-  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, conteosTexto, esSuya, esperanPin, parejas, resultadoTexto, seSepara, sucesosDe, sumaDe, usaCaja,
+  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, faltaCual, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, conteosTexto, esSuya, esperanPin, parejas, resultadoTexto, seSepara, sucesosDe, sumaDe, usaCaja,
 } from '@/lib/caja';
 import { porPedir } from '@/lib/porAutorizar';
 import type { DeviceStore } from '@/lib/store';
@@ -366,6 +366,15 @@ describe('the count, and what this phone keeps', () => {
     expect([paraCobrar(con(una('t1')), 't1'), paraCobrar(con(una('t1')), null), paraCobrar(con(), 't1')]).toEqual(['t1', 't1', undefined]);
     const dos = con(una('t1'), una('t2'));
     expect([paraCobrar(dos, 't2'), paraCobrar(dos, null), paraCobrar(dos, 'ya no'), paraCobrar(con(una('t1'), una('t2', { cerradaEn: las(18) })), 't2')]).toEqual(['t2', undefined, undefined, 't1']);
+  });
+
+  it('⚠️ and with two and none said, whoever charges in cash is asked, from a table and an order too', () => {
+    const dos = con(una('t1'), una('t2'));
+    expect([faltaCual(dos, null), faltaCual(dos, 'ya no'), faltaCual(dos, 't2'), faltaCual(con(una('t1')), null), faltaCual(con(), null)]).toEqual([true, true, false, false, false]);
+    const cobro = readFileSync(join(__dirname, '../src/ui/Cobro.tsx'), 'utf8');
+    expect(cobro).toMatch(/const sinCaja = useFaltaCualCaja\(kitchenId\);/);
+    expect(cobro).toMatch(/noSeCobra\(debe, .*\{ parteMal: mal, montoMal, sinCaja \}\)/);
+    expect(cobro).toMatch(/\{sinCaja && c\.metodo === 'efectivo' && <CualCaja kitchenId=\{kitchenId\} \/>\}/);
   });
 
   it('keeps each thing apart, per kitchen, and what it cannot read as nothing', () => {

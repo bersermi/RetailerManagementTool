@@ -78,8 +78,8 @@ function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS,
   const [elegidos, setElegidos] = useState<Elegidos>({});
   const [problema, setProblema] = useState<string | null>(null);
   const grande = useLetraGrande();
-  // ⚠️ With two open and none said, the cash would be of neither, and both counts would be off: asked here, once on this phone.
-  const sinCaja = useFaltaCualCaja(kitchenId) && c.metodo === 'efectivo';
+  // ⚠️ Asked where it is charged: a waiter's phone charges a table without ever opening *Vender*, and the cash was of no till.
+  const sinCaja = useFaltaCualCaja(kitchenId);
   const poner = (algo: Partial<Cobrando>) => {
     setProblema(null);
     setC((antes) => ({ ...antes, ...algo }));
@@ -110,10 +110,9 @@ function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS,
   const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
 
   function cobrar() {
-    if (sinCaja) return setProblema(ES.cobrar.faltaCualCaja);
     if (mal && division?.modo === 'platillo') return setProblema(ES.cobrar.tocaPlatillos);
     const montoMal = (c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null);
-    const porque = noSeCobra(debe, { ...c, parte: division === null ? null : parte }, { parteMal: mal, montoMal });
+    const porque = noSeCobra(debe, { ...c, parte: division === null ? null : parte }, { parteMal: mal, montoMal, sinCaja });
     if (porque !== null || cobro.cambio === null) return setProblema(porque);
     const pago = { id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null };
     onCobrar(de?.length === 1 ? { ...pago, lineas: de[0]?.lineas } : pago, cobro.cambio, de);
@@ -193,7 +192,7 @@ function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS,
         ES.cobrar.como,
         metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
       )}
-      {sinCaja && <CualCaja kitchenId={kitchenId} />}
+      {sinCaja && c.metodo === 'efectivo' && <CualCaja kitchenId={kitchenId} />}
       {c.metodo === 'efectivo' ? (
         <>
           {varias(

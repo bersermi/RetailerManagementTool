@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { useCajas, usePoderes, useServicios } from '@/api/hooks';
 import { sePuede } from '@/api/poderes';
-import { abiertas, cualesTexto, deAqui, guardarDeAqui, nombreDeCaja, paraCobrar, repetidas, usaCaja } from '@/lib/caja';
+import { abiertas, cualesTexto, deAqui, faltaCual, guardarDeAqui, nombreDeCaja, repetidas, usaCaja } from '@/lib/caja';
 import { fecha } from '@/lib/pedidos';
 import { deviceStore } from '@/lib/store';
 import { useAhora } from '@/lib/useAhora';
@@ -31,7 +31,7 @@ export function useFaltaCualCaja(kitchenId: string): boolean {
   const cajas = useCajas(kitchenId, { activa: usa }).data;
   const leer = () => deAqui(deviceStore(), kitchenId).elegida;
   const elegida = useSyncExternalStore(alElegir, leer, leer);
-  return usa && cajas !== undefined && abiertas(cajas).length > 1 && paraCobrar(cajas, elegida) === undefined;
+  return usa && cajas !== undefined && faltaCual(cajas, elegida);
 }
 
 /** *¿En cuál caja cobra este teléfono?*, each a tap. */

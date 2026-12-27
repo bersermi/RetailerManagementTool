@@ -381,7 +381,8 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       )}
       {kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={pedidos.data?.pedidos} />}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" suyos={pedidos.data?.pedidos} pide />}
-      {para === null && kitchenId !== null && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
+      {/* Not while she charges: the bill asks which till itself. */}
+      {para === null && kitchenId !== null && donde.k !== 'cobrar' && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
       {laHecha}
       {menu === undefined ? (
         platillos.isError || platillos.fetchStatus === 'paused' ? (
