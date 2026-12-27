@@ -91,18 +91,21 @@ export type ShareOutcome = 'shared' | 'unavailable' | 'failed';
  *
  * ⚠️ `name` IS THE SHARE SHEET'S TITLE. `expo-print` gives the file a random stem, so a
  * caller that wants a readable one passes `fileName`, which has to be a safe name already
- * (`statementFileName`); without it the file keeps the random one.
+ * (`statementFileName`, `costsFileName`); without it the file keeps the random one.
+ *
+ * ⚠️ `margin` IS THE PAPER'S, IN POINTS, for a document that flows over its sheets. A page
+ * that draws its own sheets leaves it at zero.
  */
-export async function shareHtmlAsPdf(html: string, name: string, fileName?: string): Promise<ShareOutcome> {
+export async function shareHtmlAsPdf(html: string, name: string, fileName?: string, margin = 0): Promise<ShareOutcome> {
   try {
     const can = await Sharing.isAvailableAsync();
     if (!can) return 'unavailable';
     // ⚠️ `textZoom` 100: an Android set to large letters would grow the page's words out of
-    // rows of a fixed height. ⚠️ No margins of the phone's own: the page brings its own.
+    // rows of a fixed height. ⚠️ `margins` is read by an iPhone only; Android reads `@page`.
     const { uri: made } = await Print.printToFileAsync({
       html,
       textZoom: 100,
-      margins: { top: 0, right: 0, bottom: 0, left: 0 },
+      margins: { top: margin, right: margin, bottom: margin, left: margin },
     });
     const uri = fileName === undefined ? made : named(made, fileName);
     await Sharing.shareAsync(uri, {

@@ -17,6 +17,7 @@ import {
   settledScale,
 } from '@/theme/apertura';
 import { useDensity } from '@/theme/DensityProvider';
+import { LETRA_MAX } from '@/theme/density';
 import { TITULO } from '@/theme/letra';
 import { OXIDO_DE_LA_VACA, PALETTE } from '@/theme/palette';
 import { Puertas } from '@/ui/Puertas';
@@ -223,6 +224,7 @@ export default function Hola() {
 
       <Animated.Text
         accessibilityRole="header"
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           position: 'absolute',
           left: 0,

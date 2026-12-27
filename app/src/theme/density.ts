@@ -204,3 +204,10 @@ export const ESQUINA = {
   /** A mark too small to be paper: a bar, a column, a square in a grid. */
   marca: 1,
 } as const;
+
+/**
+ * How far the letters grow with the phone's where the room does not: a screen that is
+ * one glass and does not scroll, and a figure that must stay on one line. ⚠️ Past it the
+ * first screen's doors rise over the app's name and an amount breaks as *$264,935.6 / 0*.
+ */
+export const LETRA_MAX = 1.5;
