@@ -72,6 +72,9 @@ const FINGER = {
   slideTo: { x: 0.9, y: 0.856 },
 };
 
+/** A card is one glass that nobody scrolls, so its letters grow this far with the phone's and no further. */
+const LETRA_MAX = 1.5;
+
 /** A card's picture: which, and which part of it — `descubre` is Números' lower half. */
 interface Picture {
   readonly source: ImageSourcePropType;
@@ -290,10 +293,15 @@ export default function Recorrido() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: scale.space,
               paddingHorizontal: scale.space,
             }}
           >
-            <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.superficie }}>
+            {/* ⚠️ It gives way: with very large letters it pushed *Saltar* off the glass. */}
+            <Text
+              maxFontSizeMultiplier={LETRA_MAX}
+              style={{ flexShrink: 1, fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.superficie }}
+            >
               {ES.recorrido.label(index + 1, cards.length)}
             </Text>
             <Pressable
@@ -301,7 +309,12 @@ export default function Recorrido() {
               onPress={() => router.back()}
               style={{ minHeight: scale.tapTarget, minWidth: scale.tapTarget, alignItems: 'flex-end', justifyContent: 'center' }}
             >
-              <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.superficie }}>{ES.recorrido.skip}</Text>
+              <Text
+                maxFontSizeMultiplier={LETRA_MAX}
+                style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.superficie }}
+              >
+                {ES.recorrido.skip}
+              </Text>
             </Pressable>
           </View>
           <Animated.View
@@ -391,7 +404,7 @@ function Contenido({
     <>
       <Titulo>{words.title}</Titulo>
       <Linea>{words.line}</Linea>
-      {picture === undefined ? null : <Pantalla picture={picture} />}
+      {picture === undefined ? null : <Pantalla card={card} picture={picture} />}
       {/* ⚠️ The Empleado's story ends on its Merma card: the way out is on whichever card is last. */}
       {last ? <IrAVender /> : null}
     </>
@@ -423,7 +436,7 @@ function IrAVender() {
  * The real screen, whole, in the room left under the words — or, for
  * *Descubre*, the part of it from `from` down. On the Vender card it moves (D1).
  */
-function Pantalla({ picture }: { picture: Picture }) {
+function Pantalla({ card, picture }: { card: Tarjeta; picture: Picture }) {
   const { scale } = useDensity();
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const shown = 1 - picture.from;
@@ -459,7 +472,9 @@ function Pantalla({ picture }: { picture: Picture }) {
           {picture.moving ? (
             <Movimiento width={frame.width} />
           ) : (
+            // ⚠️ Its own `key`: without it the last card's picture stays until this one is read.
             <Image
+              key={card}
               source={picture.source}
               style={{
                 position: 'absolute',
@@ -567,7 +582,10 @@ function Movimiento({ width }: { width: number }) {
 function Titulo({ children, center = false }: { children: string; center?: boolean }) {
   const { scale } = useDensity();
   return (
-    <Text style={{ fontSize: scale.titleSize * 1.3, ...TITULO, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}>
+    <Text
+      maxFontSizeMultiplier={LETRA_MAX}
+      style={{ fontSize: scale.titleSize * 1.3, ...TITULO, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}
+    >
       {children}
     </Text>
   );
@@ -576,7 +594,7 @@ function Titulo({ children, center = false }: { children: string; center?: boole
 function Linea({ children, center = false }: { children: string; center?: boolean }) {
   const { scale } = useDensity();
   return (
-    <Text style={{ fontSize: scale.bodySize, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}>
+    <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}>
       {children}
     </Text>
   );

@@ -58,11 +58,6 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
-import type { PaperUnit } from '@/export/estadoHtml';
-
-/** What a 72nd of an inch is called on this phone's printed page — `estadoHtml`'s header says why. */
-export const PAPER_UNIT: PaperUnit = Platform.OS === 'ios' ? 'px' : 'pt';
-
 /**
  * What happened, as a KEY of `ES.costs` and never as Spanish (`R4`, the shape
  * `src/auth/errors.ts` established and `costNote` repeated).

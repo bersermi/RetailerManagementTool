@@ -7,11 +7,6 @@
 // screen in view and ignores the page it is handed.
 // ============================================================================
 
-import type { PaperUnit } from '@/export/estadoHtml';
-
-/** A browser prints 96 pixels to the inch, so the statement is measured in points. */
-export const PAPER_UNIT: PaperUnit = 'pt';
-
 export type ShareOutcome = 'shared' | 'unavailable' | 'failed';
 
 /** Long enough for any browser to have read the page or the file it was handed. */
