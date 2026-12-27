@@ -1,3 +1,4 @@
+import { SCALE, parseDecimal } from '@tienda/money';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,6 +14,8 @@ import {
   magnitudeNote,
   outsized,
   typicalFrom,
+  usualFrom,
+  USUAL_FUNCTION,
   type MagnitudeRow,
 } from '@/api/magnitude';
 import { ES } from '@/strings';
@@ -249,6 +252,26 @@ describe('outsized — §2.8’s comparison', () => {
 
   it('says nothing about a product not in the basket', () => {
     expect(outsized(usual, 0, null)).toBe('none');
+  });
+});
+
+describe('usualFrom — the medians an Empleado is handed, because the deliveries are not hers (0122)', () => {
+  const row = { variant_id: 'v', qty_base: '2000.000', unit_price_net_per_base: '0.018000', deliveries: 4 };
+
+  it('reads the same figure `typicalFrom` takes off the same history', () => {
+    const taken = typicalFrom([...history('v', '2000.000', '0.018000'), line('v', '2000.000', '0.018000')]);
+    expect(usualFrom([row])).toEqual(taken);
+    expect(USUAL_FUNCTION).toBe('usual_purchases');
+  });
+
+  it('warns her on the mistyped figure the guard exists for', () => {
+    expect(outsized(usualFrom([row])['v'], parseDecimal('20000.000', SCALE.quantity), null)).toBe('quantity');
+  });
+
+  it('is silent on nothing, and drops a row it cannot read without losing the rest', () => {
+    expect(usualFrom(undefined)).toBe(NOTHING_TYPICAL);
+    const asNumber = { ...row, variant_id: 'w', qty_base: 2 as unknown as string };
+    expect(Object.keys(usualFrom([asNumber, row]))).toEqual(['v']);
   });
 });
 

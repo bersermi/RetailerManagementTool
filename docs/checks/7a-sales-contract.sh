@@ -355,19 +355,23 @@ else
   echo "      product's first STOCK day; if that stopped being true, re-derive claim 2."
 fi
 
-# --- 4. the cashier reads the same rows -------------------------------------
+# --- 4. the cashier reads the order, and none of the pesos ------------------
+# ⚠️⚠️ SINCE `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26). Every sale here is the owner's.
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_INVITE_TOKEN\"}" > /dev/null
 HER_READ="$(read_sales "$WORKSPACE_ID" "$SINCE")"
 note
-if [[ "$(status "$HER_READ")" == "200" && "$(body "$HER_READ")" == "$(cat "$OWNER_FILE")" ]]; then
-  ok "a cashier reads exactly the owner's rows for her store — the 2026-09-28 ruling holds"
+HER_VERDICT="$(body "$HER_READ" | python3 -c '
+import json, sys
+hers, theirs = json.load(sys.stdin), json.load(open(sys.argv[1]))
+que = lambda rows: [(r["day"], r["variant_id"], r["times_sold"]) for r in rows]
+if not hers or que(hers) != que(theirs): print("her order is not the shop\u0027s")
+elif {(r["qty_base_sold"], r["revenue_gross"]) for r in hers} != {("0.000", "0.00")}: print("she read a figure of somebody else\u0027s sale")
+else: print("ok")' "$OWNER_FILE" 2>&1 | tail -1)"
+if [[ "$(status "$HER_READ")" == "200" && "$HER_VERDICT" == "ok" ]]; then
+  ok "a cashier gets how many times each product sold, Vender's order, and no peso of a sale that is not hers (0122)"
 else
-  fail "THE CASHIER'S READ DIFFERS FROM THE OWNER'S: $(status "$HER_READ") $(body "$HER_READ")"
-  echo "      The owner ruled on 2026-09-28 that every role sees Números, and the"
-  echo "      Inicio door is drawn for her. If the read is fenced now, that door opens"
-  echo "      on a screen that says nothing was sold. Either the fence is wrong or the"
-  echo "      ruling needs asking again — not a quiet client-side hide."
+  fail "WHAT THE CASHIER READS: $HER_VERDICT — $(status "$HER_READ") $(body "$HER_READ" | head -c 400)"
 fi
 
 # --- 5. and another shop reads none of them ---------------------------------

@@ -307,9 +307,14 @@ export function unir(antes: readonly Reserva[], hoy: readonly Reserva[]): Reserv
 // The words and colours of an order — what every card, row and screen composes
 // ----------------------------------------------------------------------------
 
-/** What to prepare: *1 × Mole con arroz*, each dish of the order. */
+/** What to prepare: *1 × Mole con arroz*, each dish of the order — and since card 133 what she chose, *· Rajas*. */
 export function queTexto(orden: Reserva): string {
-  return orden.platos.map((p) => ES.apartados.platillo(p.cantidad, p.nombre)).join(', ');
+  return orden.platos
+    .map((p) => {
+      const plato = ES.apartados.platillo(p.cantidad, p.nombre);
+      return p.elegido === undefined ? plato : ES.guisados.conElegido(plato, p.elegido ?? ES.guisados.alRecoger);
+    })
+    .join(', ');
 }
 
 /** What to charge, short: *Cobra $65 en efectivo*. */

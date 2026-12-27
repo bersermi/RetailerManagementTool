@@ -74,6 +74,13 @@ const fila = {
 };
 
 describe('the reads kept — what a cold start with no signal needs at the counter, and nothing else', () => {
+  it('keeps what a neighbour chose, and that she chooses at pickup, for a counter with no signal (card 133)', () => {
+    const platos = [{ lineaDeOferta: 1, elegido: 'Mole' }, { lineaDeOferta: 2, elegido: null }, { lineaDeOferta: 3 }];
+    const back = deTexto<{ queries: { state: { data: unknown } }[] }>(aTexto({ queries: [{ state: { status: 'success', data: { platos } } }] }));
+    expect(back?.queries[0].state.data).toEqual({ platos });
+    expect(shouldPersistKey(apartadosKey('u', 'k', 'hoy'))).toBe(true);
+  });
+
   it('her kitchens, her offers, her reservations, her role at each, what she uses, her card and her kitchen’s sealing secrets; never her page, her place, the trades or her people', () => {
     expect(PERSISTED_KEYS).toEqual([
       ['cocina', 'mias'],
