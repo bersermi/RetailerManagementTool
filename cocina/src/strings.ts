@@ -1604,8 +1604,6 @@ export const ES = {
   sucursales: {
     titulo: 'Sucursales',
     volver: 'Volver',
-    /** One with no name of its own. */
-    una: 'Sucursal',
     filaUna: 'Abre otra cuando la tengas',
     fila: (aqui: string | null, n: number) => (aqui === null ? `${n} sucursales` : `Estás en ${aqui}`),
     estasEn: (nombre: string) => `Estás en ${nombre}`,

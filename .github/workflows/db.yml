@@ -195,6 +195,10 @@ on:
       - "docs/checks/185-costs-contract.sh"
       - "docs/checks/185-costs-contract-falsify.sh"
       - "docs/checks/lib/185-costs-contract.mjs"
+      # Cards 226 and 227, HER PLACES: `sucursales.ts` names `0144`'s two, and `platillos.ts` what `0145` says of each. In `kitchen-dishes`.
+      - "docs/checks/226-places-contract.sh"
+      - "docs/checks/226-places-contract-falsify.sh"
+      - "docs/checks/lib/226-places-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -2834,6 +2838,12 @@ jobs:
 
       - name: Contract — can the dishes check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/127-dishes-contract-falsify.sh
+
+      - name: Contract — do cocina/src/api/sucursales.ts and platillos.ts open, close, price and sell at her places by the names 0144 and 0145 answer (cards 226 and 227)
+        run: bash docs/checks/226-places-contract.sh
+
+      - name: Contract — can the places check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/226-places-contract-falsify.sh
 
       - name: Stop
         if: always()

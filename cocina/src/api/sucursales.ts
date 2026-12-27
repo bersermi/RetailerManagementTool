@@ -8,9 +8,6 @@
 // Everything with a right answer is in here, and nothing that talks (`@/api/calls` does).
 // ============================================================================
 
-import { apiErrorKey, apiErrorMessage } from '@/api/errors';
-import { ES } from '@/strings';
-
 export const KITCHEN_PLACES = 'kitchen_places';
 export const SAVE_PLACE = 'save_place';
 
@@ -65,7 +62,7 @@ function sucursalFrom(data: unknown): Sucursal | null {
   const calle = [dicho(s.street), dicho(s.street_number)].filter((x) => x !== '').join(' ');
   const direccion = [calle, dicho(s.colonia)].filter((x) => x !== '').join(', ');
   const cerrada = typeof s.closed_at === 'string' ? new Date(s.closed_at) : null;
-  return { id: s.id, nombre: dicho(s.name) || ES.sucursales.una, cerradaEn: cerrada, direccion: direccion === '' ? null : direccion };
+  return { id: s.id, nombre: dicho(s.name), cerradaEn: cerrada, direccion: direccion === '' ? null : direccion };
 }
 
 /** ⚠️ `undefined`, an answer not understood: never *one place*. */
@@ -87,10 +84,4 @@ export function sucursalGuardadaFrom(data: unknown): SucursalGuardada | undefine
 export function conSucursal(leidas: Sucursales, s: Sucursal): Sucursales {
   const esta = leidas.lugares.some((x) => x.id === s.id);
   return { ...leidas, lugares: esta ? leidas.lugares.map((x) => (x.id === s.id ? s : x)) : [...leidas.lugares, s] };
-}
-
-export function sucursalErrorMessage(thrown: unknown): string {
-  const { code } = (typeof thrown === 'object' && thrown !== null ? thrown : {}) as { code?: unknown };
-  if (code === 'TD024') return ES.sucursales.apagado;
-  return apiErrorKey(thrown) === 'revisar' ? ES.sucursales.revisa : apiErrorMessage(thrown);
 }

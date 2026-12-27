@@ -29,6 +29,7 @@ The rest is one page per subject. **Read the page before editing what it covers,
 | *Pedidos*: her orders at the counter, by telephone and from the apps | [`docs/guias/cocina/pedidos.md`](../docs/guias/cocina/pedidos.md) |
 | *Caja*: her cash, opened, moved and counted; *Quién hizo qué* | [`docs/guias/cocina/caja.md`](../docs/guias/cocina/caja.md) |
 | *Insumos*: what there is in the kitchen, counting it, and the list of what is missing | [`docs/guias/cocina/insumos.md`](../docs/guias/cocina/insumos.md) |
+| *Sucursales*: more than one place, which one the phone is at, each one's prices, and what was not kept | [`docs/guias/cocina/sucursales.md`](../docs/guias/cocina/sucursales.md) |
 | Her settings, her offers' − and +, her choices and the nudges | [`docs/guias/cocina/ajustes.md`](../docs/guias/cocina/ajustes.md) |
 | Helpers, their codes, and joining a kitchen | [`docs/guias/cocina/ayudantes.md`](../docs/guias/cocina/ayudantes.md) |
 | The camera that scans, and the QR | [`docs/guias/cocina/camara-y-qr.md`](../docs/guias/cocina/camara-y-qr.md) |

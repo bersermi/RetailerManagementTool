@@ -1,5 +1,7 @@
+import { apiErrorKey, apiErrorMessage } from '@/api/errors';
 import type { Sucursal, Sucursales } from '@/api/sucursales';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
+import { ES } from '@/strings';
 
 // ============================================================================
 // WHICH PLACE THIS PHONE IS AT. Card 226 of the board. ⚠️ THE PHONE'S, not the person's: the tablet of a counter stays at its
@@ -49,4 +51,12 @@ export const leerSucursal = (store: DeviceStore | undefined, kitchenId: string |
 export function guardarSucursal(store: DeviceStore | undefined, kitchenId: string, id: string): void {
   writeKey(store, LUGAR_DE_AQUI + kitchenId, id);
   for (const oyente of oyentes) oyente();
+}
+
+// ---- what went wrong ----
+
+export function sucursalErrorMessage(thrown: unknown): string {
+  const { code } = (typeof thrown === 'object' && thrown !== null ? thrown : {}) as { code?: unknown };
+  if (code === 'TD024') return ES.sucursales.apagado;
+  return apiErrorKey(thrown) === 'revisar' ? ES.sucursales.revisa : apiErrorMessage(thrown);
 }
