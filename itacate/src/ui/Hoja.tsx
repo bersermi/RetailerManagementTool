@@ -8,6 +8,7 @@ import { TITULO } from '@/theme/letra';
 import { HOJA } from '@/theme/movimiento';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 
 // ============================================================================
 // A SHEET FROM THE FOOT OF THE SCREEN — ITS NAME, AND ONE CHOICE UNDER IT. Plan task
@@ -22,6 +23,8 @@ import { ESQUINA } from '@/theme/density';
 // IT. NO CHECK CAN SEE IT MOVE (§2.11): the phone is the instrument.
 // ⚠️ ANOTHER SHEET OVER IT (`encima`, `10.9o-iii`: her hour's wheel over *Apartar*) is drawn in the SAME `Modal`, never a
 // second one; Android's back and the veil then close that one alone.
+// ⚠️ `cabe`: ONLY FOR A SHEET WHOSE CONTENT SCROLLS. It never grows past the top of the screen; its content gives way
+// instead. Without it a tall one runs off the top, and one that does not scroll would lose its buttons off the foot.
 // ============================================================================
 
 /** How far the sheet's ground runs below the screen's foot, in points. */
@@ -39,12 +42,15 @@ export function Hoja({
   titulo,
   onCerrar,
   encima = null,
+  cabe = false,
   children,
 }: {
   visible: boolean;
   titulo: string;
   onCerrar: () => void;
   encima?: HojaEncima | null;
+  /** Its content scrolls, so it can be held under the top of the screen. */
+  cabe?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -60,7 +66,7 @@ export function Hoja({
         <View style={styles.todo}>
           {/* While another is over it, a screen reader hears that one alone. */}
           <View style={styles.todo} accessibilityElementsHidden={encima !== null} importantForAccessibility={encima === null ? 'auto' : 'no-hide-descendants'}>
-            <Contenido titulo={titulo} onCerrar={onCerrar}>
+            <Contenido titulo={titulo} onCerrar={onCerrar} cabe={cabe}>
               {children}
             </Contenido>
           </View>
@@ -77,7 +83,7 @@ export function Hoja({
   );
 }
 
-function Contenido({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: ReactNode }) {
+function Contenido({ titulo, onCerrar, cabe = false, children }: { titulo: string; onCerrar: () => void; cabe?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const velo = useSharedValue(0);
   const subida = useSharedValue<number>(HOJA.desde);
@@ -93,7 +99,7 @@ function Contenido({ titulo, onCerrar, children }: { titulo: string; onCerrar: (
   const estiloHoja = useAnimatedStyle(() => ({ transform: [{ translateY: subida.value }] }));
 
   return (
-    <View style={styles.pantalla}>
+    <View style={[styles.pantalla, cabe && { paddingTop: insets.top + SIZE.space }]}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.velo, estiloVelo]}>
         <Pressable
           style={styles.pantalla}
@@ -104,10 +110,10 @@ function Contenido({ titulo, onCerrar, children }: { titulo: string; onCerrar: (
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.hoja, { paddingBottom: insets.bottom + SIZE.space * 2 + SOBRA }, estiloHoja]}
+        style={[styles.hoja, { paddingBottom: insets.bottom + SIZE.space * 2 + SOBRA }, cabe && styles.cabe, estiloHoja]}
       >
         <View style={styles.asa} />
-        <Text accessibilityRole="header" style={styles.titulo}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={TITULO_HASTA} style={styles.titulo}>
           {titulo}
         </Text>
         {children}
@@ -129,6 +135,7 @@ const styles = StyleSheet.create({
     paddingTop: SIZE.rowGap,
     gap: SIZE.space,
   },
+  cabe: { flexShrink: 1 },
   asa: { alignSelf: 'center', width: 40, height: 4, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.linea },
   titulo: { fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta },
 });

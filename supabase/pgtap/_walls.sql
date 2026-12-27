@@ -169,6 +169,9 @@ signed_in (proname) as (values
   -- supplier last charged, and what a product usually arrives as. `daily_sales` is security
   -- definer since then: its order is the shop's, its pesos her own
   ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
+  -- choosing when reserving (`0123`): any member publishes with choices and reads what was chosen at
+  -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
+  ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

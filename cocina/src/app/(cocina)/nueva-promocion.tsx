@@ -51,6 +51,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BandaPromocion, MarcaPromocion } from '@/ui/BandaPromocion';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -97,6 +98,7 @@ import { Propuesta } from '@/ui/Propuesta';
 export default function NuevaPromocion() {
   const { de } = useLocalSearchParams<{ de?: string }>();
   const insets = useSafeAreaInsets();
+  const grande = useLetraGrande();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
   const place = usePlace(kitchenId);
@@ -361,8 +363,8 @@ export default function NuevaPromocion() {
         )}
 
         <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
-            <Text style={{ flex: 1, fontSize: SIZE.smallSize - 1, fontWeight: '700', color: PALETTE.tintaApagada }}>{ES.nuevaPromocion.condiciones}</Text>
+          <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'flex-start' : 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
+            <Text style={{ flex: grande ? undefined : 1, fontSize: SIZE.smallSize - 1, fontWeight: '700', color: PALETTE.tintaApagada }}>{ES.nuevaPromocion.condiciones}</Text>
             {!editando && (
               <Pressable
                 accessibilityRole="button"

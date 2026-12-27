@@ -17,7 +17,7 @@
 // so two taps on two tags between renders both land — the form holds the lines
 // and applies each to the current one, by its key.
 //
-// ⚠️ THE NUMBER BOXES SHARE ONE *Listo* BAR (`padId`, `@/ui/TecladoListo`): an
+// ⚠️ EVERY NUMBER BOX HAS ITS *Listo* (`@/ui/Campo`): an
 // iPhone's number pad has no key to put it away. Hints are muted ink, never
 // values; nothing is chosen for her — a dish, no tag — until she chooses.
 //
@@ -37,6 +37,7 @@ import { Pressable, Text, View } from 'react-native';
 import { NINGUNA } from '@/api/fotos';
 import { DESCRIPTION_MAX, NAME_MAX, TAGS, ofreceLasDos, type ComoSeCome, type LineDraft, type Tag } from '@/api/listing';
 import type { Defaults } from '@/api/pagina';
+import type { Grupo } from '@/api/platillos';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
@@ -45,6 +46,7 @@ import { MEDIA_HOJA } from '@/theme/ventanaAncha';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Dibujo } from '@/ui/Dibujo';
+import { EligeGuisado } from '@/ui/EligeGuisado';
 
 type Change = (line: LineDraft) => Partial<Omit<LineDraft, 'key'>>;
 
@@ -54,19 +56,19 @@ export function Renglon({
   onChange,
   onRemove,
   editable,
-  padId,
   fondo,
   nota,
   onFoto,
   cocina = null,
   onSoltar,
+  listas = [],
+  hoy = '',
 }: {
   line: LineDraft;
   n: number;
   onChange: (change: Change) => void;
   onRemove: (() => void) | null;
   editable: boolean;
-  padId: string;
   /** Her kitchen's drawing and colour — what a dish with no photo wears. */
   fondo: Defaults;
   /** What a refused camera or a failed photo meant, in words; `null` for none. */
@@ -77,6 +79,9 @@ export function Renglon({
   cocina?: ComoSeCome | null;
   /** A photo dropped from a computer's files, for this line. */
   onSoltar?: (uri: string) => void;
+  /** Card 133: the lists of her menu a neighbour may choose from, and today at her kitchen. */
+  listas?: readonly Grupo[];
+  hoy?: string;
 }) {
   const ancha = useAncha();
   const kind = line.surprise ? 'bolsa' : 'platillo';
@@ -143,7 +148,6 @@ export function Renglon({
       onChangeText={(usual) => onChange(() => ({ usual }))}
       placeholder={ES.publicar.valeEjemplo}
       keyboardType="decimal-pad"
-      inputAccessoryViewID={padId}
       editable={editable}
     />
   );
@@ -224,7 +228,6 @@ export function Renglon({
           onChangeText={(price) => onChange(() => ({ price }))}
           placeholder={ES.publicar.precioEjemplo}
           keyboardType="decimal-pad"
-          inputAccessoryViewID={padId}
           editable={editable}
         />
         {ancha && vale}
@@ -234,7 +237,6 @@ export function Renglon({
           value={line.count}
           onChangeText={(count) => onChange(() => ({ count }))}
           keyboardType="number-pad"
-          inputAccessoryViewID={padId}
           maxLength={3}
           editable={editable}
         />
@@ -277,6 +279,8 @@ export function Renglon({
             </View>
           </>
         ))}
+
+      <EligeGuisado line={line} listas={listas} hoy={hoy} editable={editable} onChange={(elige) => onChange(() => ({ elige }))} />
     </View>
   );
 }
