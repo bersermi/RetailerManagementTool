@@ -53,7 +53,7 @@ describe('sizes', () => {
   });
 
   it('never picks one of two amounts it cannot name', () => {
-    for (const linea of ['Mole $80 $95', 'Mole pierna $80 pechuga $95', 'Mole chico $80 chico $95', 'Mole chico $80 grande $95 con todo', 'Mole chico $80 grande 95', 'Barbacoa 2 kilo $600 medio kilo $170', 'Pollo 1 1/2 kilo $200 kilo $150', 'Refresco de 1.5 litro $35 vaso $15', 'Carne 2 y medio kilo $300 kilo $150', 'Barbacoa dos kilo $600 medio kilo $170']) {
+    for (const linea of ['Mole $80 $95', 'Mole pierna $80 pechuga $95', 'Mole chico $80 chico $95', 'Mole chico $80 grande $95 con todo', 'Mole chico $80 grande 95', 'Barbacoa 2 kilo $600 medio kilo $170', 'Pollo 1 1/2 kilo $200 kilo $150', 'Refresco de 1.5 litro $35 vaso $15', 'Carne 2 y medio kilo $300 kilo $150', 'Barbacoa dos kilo $600 medio kilo $170', 'Barbacoa diez kilo $3000 kilo $320']) {
       expect(uno(linea)).toMatchObject({ nombre: linea, precio: null, tamanos: [], duda: 'precioNoClaro' });
     }
   });
@@ -129,7 +129,7 @@ describe('⚠️ asked, never guessed', () => {
   });
 
   it('a price alone, and a greeting with its marks', () => {
-    for (const linea of ['Precio: $85', '¡Gracias! 🙏', '📍 Ubicados en la Roma']) expect(uno(linea).duda).toBe('pareceAviso');
+    for (const linea of ['Precio: $85', 'Total $85', '¡Gracias! 🙏', '📍 Ubicados en la Roma']) expect(uno(linea).duda).toBe('pareceAviso');
   });
 
   it('an empty line ends her list of choices', () => {

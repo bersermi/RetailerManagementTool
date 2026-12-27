@@ -72,7 +72,7 @@ const DIA = '(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?
 
 /** A line that tells something and sells nothing. */
 const AVISO = new RegExp(
-  `^(?:incluye|horarios?|abrimos|abiert[oa]|cerrad[oa]|pedidos?|tel[eé]fono|tel|cel|whats(?:app)?|direcci[oó]n|ubicad[oa]s?|ubicaci[oó]n|sucursal(?:es)?|estamos|nota|servicio|env[ií]os?|entregas?|promoci[oó]n|precios?|costos?|pagos?|(?:m[eé]todos?|formas?) de pago|aceptamos|acepta|d[ií]as?|hola|buen[oa]s|gracias|${DIA})(?![\\p{L}])`,
+  `^(?:incluye|horarios?|abrimos|abiert[oa]|cerrad[oa]|pedidos?|tel[eé]fono|tel|cel|whats(?:app)?|direcci[oó]n|ubicad[oa]s?|ubicaci[oó]n|sucursal(?:es)?|estamos|nota|servicio|env[ií]os?|entregas?|promoci[oó]n|precios?|costos?|total|pagos?|(?:m[eé]todos?|formas?) de pago|aceptamos|acepta|d[ií]as?|hola|buen[oa]s|gracias|${DIA})(?![\\p{L}])`,
   'iu',
 );
 
@@ -111,7 +111,7 @@ function tamanosDe(linea: string): { nombre: string; tamanos: TamanoPropuesto[] 
 
   const nombre = linea.slice(0, inicio).replace(/[\s.…:,(=\-–—]+$/u, '').replace(/\s+de$/iu, '');
   // A number left at the end was part of the size: *Barbacoa 2 kilo $600*, *Carne 2 y medio kilo $300*.
-  if (nombre === '' || /(?:[\d½¼]|(?<!\p{L})(?:y|dos|tres|cuatro|cinco))$/iu.test(nombre) || tieneMonto(nombre)) return null;
+  if (nombre === '' || /(?:[\d½¼]|(?<!\p{L})(?:y|un|una|dos|tres|cuatro|cinco|seis|diez))$/iu.test(nombre) || tieneMonto(nombre)) return null;
   const tamanos = hallados.map((uno) => ({
     nombre: uno[1].charAt(0).toLocaleUpperCase('es-MX') + uno[1].slice(1),
     precio: Number(uno[2].replace(/,/g, '')) * 100 + Number(uno[3] ?? '0'),
