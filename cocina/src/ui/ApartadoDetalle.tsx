@@ -101,7 +101,7 @@ export function ApartadoDetalle({ orden, kitchen, ahora, onIrse }: { orden: Orde
   return (
     <>
       <Llega i={0} style={{ gap: SIZE.rowGap }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SIZE.rowGap }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: SIZE.rowGap }}>
           <Text style={{ ...TITULO, fontSize: 40, letterSpacing: 1, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{orden.codigo}</Text>
           <Marca texto={marcaTexto(orden, ahora)} fondo={colores.fondo} tinta={colores.tinta} punto={ESPERAN_PULGAR.includes(marca)} />
         </View>
@@ -128,7 +128,7 @@ export function ApartadoDetalle({ orden, kitchen, ahora, onIrse }: { orden: Orde
         {orden.vecino !== null && (
           <View style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
             <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ES.apartado.vecina}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
               <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{nombreTexto(orden.vecino)}</Text>
               <Calificacion texto={calificacionTexto(orden.vecino)} nueva={orden.vecino.calificacion === null} />
             </View>

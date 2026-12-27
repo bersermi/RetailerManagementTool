@@ -453,17 +453,33 @@ describe('the counter with no signal — Wera Cocina’s signal, words and queue
   const sinComentarios = (text: string) =>
     fold(text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
 
+  // ⚠️ WHAT ONLY WERA COCINA CARRIES, and why: its queue sells and charges, so in a browser, which keeps nothing once closed, a
+  // sale that did not reach the database stops the counter (`useDetenida`) while one it read and refused does not; `cortado`
+  // tells them apart. A neighbour's *Ya lo tengo* stops nothing, so nothing here would read it. These words, each once, and no other.
+  const SOLO_DE_COCINA: Readonly<Record<string, readonly string[]>> = {
+    'lib/connectivityMonitor.ts': [' readonly cortado: boolean;', ', cortado: report.cortado', ', cortado: true'],
+    'api/cola.ts': [' readonly cortado?: true;'],
+  };
+  const comoAqui = (file: string, codigo: string): string =>
+    (SOLO_DE_COCINA[file] ?? []).reduce((queda, suya) => {
+      expect(queda.split(suya).length - 1, `${file}: ${suya}`).toBe(1);
+      return queda.replace(suya, '');
+    }, codigo);
+
   for (const file of ['lib/connectivityMonitor.ts', 'lib/useSenal.ts']) {
     it(`${file} is cocina/src/${file}`, () => {
-      expect(sinComentarios(itacate(file))).toBe(sinComentarios(cocina(file)));
+      expect(sinComentarios(itacate(file))).toBe(comoAqui(file, sinComentarios(cocina(file))));
+      expect(itacate(file)).not.toContain('cortado');
       expect(itacate(file)).toContain(`cocina/src/${file}`);
     });
   }
 
   it('her queue’s word for why a drain stopped and the codes of an unrenewed sign-in are Wera Cocina’s', () => {
-    for (const inicio of ['export type FlushStop =', 'export const CODIGOS_DE_SESION:', 'export interface Drenado {']) {
+    for (const inicio of ['export type FlushStop =', 'export const CODIGOS_DE_SESION:']) {
       expect(bloque(itacate('api/cola.ts'), inicio), inicio).toBe(bloque(cocina('api/cola.ts'), inicio));
     }
+    const drenado = (text: string) => sinComentarios(bloque(text, 'export interface Drenado {').replace(/\/\*\*.*?\*\//g, ''));
+    expect(drenado(itacate('api/cola.ts'))).toBe(comoAqui('api/cola.ts', drenado(cocina('api/cola.ts'))));
     expect(itacate('api/cola.ts')).toContain('cocina/src/api/cola.ts');
   });
 

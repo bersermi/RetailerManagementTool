@@ -13,8 +13,8 @@
 //   2. ANY SHAPE, NOT ONLY A SQUARE: her cover is 16:9 (`@/api/fotos`'s `FORMAS`),
 //      its middle cut without asking (`cropFor`), as Wera cuts a product's square.
 //   3. ⚠️ THE BYTES COME BACK AS BASE64, from the manipulator itself: Wera reads
-//      them with `expo-file-system`, which this app has only as `expo`'s own
-//      dependency and never declared — so it is not imported here.
+//      them with `expo-file-system`, which here only names the files sent
+//      (`@/lib/conNombre`).
 //
 // ⚠️ ONE MODULE HOLDS THE NATIVE IMPORTS AND EVERY SCREEN ASKS IT
 // (`test/fotos.test.ts` holds that): the permission prompt, the camera, the picker

@@ -20,14 +20,15 @@ const CADA_MEDIO_MINUTO = 30_000;
 
 export default function ApartadoAbierto() {
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `desde`: *Pedidos* opened it (card 138), and goes back there.
+  const { id, desde } = useLocalSearchParams<{ id: string; desde?: string }>();
   const kitchen = useKitchen();
   const apartados = useApartados(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
 
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/apartados'));
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
-  const banda = <Banda titulo={ES.apartados.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.apartado.volver, onPress: volver }} />;
+  const banda = <Banda titulo={ES.apartados.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: desde === 'pedidos' ? ES.pedidos.titulo : ES.apartado.volver, onPress: volver }} />;
 
   if (kitchen === null || apartados.data === undefined) {
     return (

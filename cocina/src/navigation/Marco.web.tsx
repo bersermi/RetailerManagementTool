@@ -12,8 +12,8 @@ import { router, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { esDuena } from '@/api/equipo';
-import { useApartados, useKitchen, useMembership, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
+import { useApartados, useKitchen, useMembership, usePlatillos, usePoderes, useLleva, useServicios } from '@/api/hooks';
+import { NADA_LLEVA } from '@/api/poderes';
 import type { Kitchen } from '@/api/kitchen';
 import { useAuth } from '@/auth/AuthProvider';
 import { groupOf } from '@/auth/guard';
@@ -78,7 +78,8 @@ function usePreguntarAlCerrar() {
 }
 
 function Menu({ kitchen, ruta }: { kitchen: Kitchen; ruta: string }) {
-  const duena = esDuena(useSuRol(kitchen.id).data);
+  const lleva = useLleva(kitchen.id) ?? NADA_LLEVA;
+  const poderes = usePoderes(kitchen.id);
   const servicios = useServicios(kitchen.id).data;
   const conPlatillos = usaPlatillos(usePlatillos(kitchen.id).data);
   // ⚠️ THE TAB'S OWN COUNT, from the query the tabs' layout keeps on time: nothing more is asked.
@@ -102,7 +103,7 @@ function Menu({ kitchen, ruta }: { kitchen: Kitchen; ruta: string }) {
         </View>
       </View>
       <ScrollView style={{ flex: 1 }}>
-        {menuDe(duena, servicios, conPlatillos).map((fila) => (
+        {menuDe(lleva, servicios, conPlatillos, poderes).map((fila) => (
           <Renglon key={fila.clave} fila={fila} ruta={ruta} cuenta={fila.clave === 'apartados' ? espera : 0} />
         ))}
       </ScrollView>

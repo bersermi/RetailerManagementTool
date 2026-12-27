@@ -200,7 +200,7 @@ export default function TusOfertas() {
                 <Text style={{ ...quiet, textAlign: 'center' }}>{ES.ofertas.ninguna}</Text>
               </View>
             ) : (
-              <Text style={quiet}>{ES.ofertas.ninguna}</Text>
+              <Text style={quiet}>{ES.ofertas.ningunaAntes}</Text>
             )
           ) : (
             <>

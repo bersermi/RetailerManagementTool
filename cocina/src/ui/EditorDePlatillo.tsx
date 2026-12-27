@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, Pressable, Text, View, type TextInput } from 'react-native';
+import { Keyboard, Pressable, Text, View, type TextInput } from 'react-native';
 
 import { NINGUNA, newPicturePath, pathOf, porSubir } from '@/api/fotos';
 import { useGuardarPlatillos } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
 import type { Grupo as ListaGuardada, Platillo, Platillos } from '@/api/platillos';
+import { conEnter } from '@/lib/conEnter';
 import { elegirFoto, tomarFoto } from '@/lib/foto';
 import { newId } from '@/lib/ids';
 import type { Clase } from '@/lib/opciones';
@@ -202,7 +203,7 @@ export function EditorDePlatillo({
           autoComplete="off"
           editable={!busy}
           // On a phone the key only closes the keyboard: she may still want *Más*. *Guardar* saves; on a computer, Enter too.
-          onSubmitEditing={Platform.OS === 'web' ? () => void enviar(false) : undefined}
+          onSubmitEditing={conEnter(() => void enviar(false))}
           onChangeText={(precio) => poner({ precio })}
         />
       )}
@@ -384,7 +385,7 @@ export function EditorDePlatillo({
   }
   return (
     <>
-      <PantallaConPie banda={banda} pie={pie} gap={SIZE.space * 1.25}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={pie} gap={SIZE.space * 1.25}>
         {campos}
       </PantallaConPie>
       {hoja}

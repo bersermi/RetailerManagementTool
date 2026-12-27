@@ -3,6 +3,7 @@ import { Keyboard, Text, View } from 'react-native';
 
 import { desechableDe, desechablePatch, desechableTexto } from '@/api/ajustes';
 import { formatMXN } from '@/format/mxn';
+import { conEnter } from '@/lib/conEnter';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -55,8 +56,7 @@ function Precio({ ajuste, setProblema }: { ajuste: Ajuste; setProblema: (problem
         keyboardType="decimal-pad"
         editable={!busy}
         returnKeyType="done"
-        // *Listo* on an empty box only closes the keyboard.
-        onSubmitEditing={() => (texto.trim() === '' ? Keyboard.dismiss() : enviar())}
+        onSubmitEditing={conEnter(() => (texto.trim() === '' ? Keyboard.dismiss() : enviar()))}
       />
       <View style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
         {ajustes.desechableCentavos !== null && (

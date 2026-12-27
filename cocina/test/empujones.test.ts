@@ -372,6 +372,9 @@ describe('a feature she did not pick — off Hoy two weeks, then one line each, 
       tarjeta: '¿Quieres que regresen? Prueba la tarjeta de lealtad',
       promociones: '¿Algo nuevo que contar? Prueba las promociones',
       numeros: '¿Quieres saber cómo te va? Mira tus números',
+      pedidos: '¿Te piden varias cosas a la vez? Llévalas en Pedidos',
+      caja: '¿Te cuadra el dinero al final del día? Prueba Caja',
+      insumos: '¿Se te acaban las cosas sin darte cuenta? Prueba Insumos',
     });
     const x = entrada({ ahora: nov(30, 18), listings: [oferta('a', 30)], loQueUsa: ofrece(), hechos });
     expect(verHoy({ ...MEMORIA_VACIA, desde: '2026-11-01' }, x).linea).toEqual({ kind: 'servicio', servicio: 'tarjeta', abre: '/activar/tarjeta' });
@@ -472,7 +475,7 @@ describe('the wiring', () => {
   it('her first reservation and handover are watched once, from the tabs’ layout, on the read it already makes', () => {
     const layout = code('app/(cocina)/(tabs)/_layout.tsx');
     // ⚠️ `10.9f`: with whether she sees her numbers — the first handover's words say they start today.
-    expect(layout).toMatch(/useFestejos\(kitchen\?\.id \?\? null, apartados\.data\?\.reservas, veSusNumeros\(servicios\.data, duena\)\);/);
+    expect(layout).toMatch(/useFestejos\(kitchen\?\.id \?\? null, apartados\.data\?\.reservas, veSusNumeros\(servicios\.data, lleva\?\.numeros === true\)\);/);
     const hook = code('lib/useFestejos.ts');
     expect(hook).toMatch(/\}, \[kitchenId, apartado, entrega, festejar, conNumeros\]\);/);
     expect(hook).toMatch(/if \(festejo !== null\) festejar\(palabrasDelFestejo\(festejo, conNumeros\)\);/);

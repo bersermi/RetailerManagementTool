@@ -110,6 +110,8 @@ describe('*Repetir*', () => {
     const plan = planDeRepetir(ayer, 'p', ahora, () => 'k', null, { elecciones: ANTES, menu: MENU });
     expect(plan).toMatchObject({ kind: 'publicar', body: { p_choices: [{ line_no: 1, options: [{ name: 'Mole', quantity: 3 }, { name: 'Chicharrón' }] }] } });
     expect(planDeRepetir(ayer, 'p', ahora, () => 'k', null, { elecciones: undefined, menu: MENU })).toEqual({ kind: 'formulario' });
+    // The app just opened: her menu not read yet is not that she has none.
+    expect(planDeRepetir(ayer, 'p', ahora, () => 'k', null, { elecciones: undefined, menu: undefined })).toEqual({ kind: 'formulario' });
     const soloRajas = { ...ANTES, ofertas: [{ ...ANTES.ofertas[0], opciones: [ANTES.ofertas[0].opciones[1]] }] };
     expect(planDeRepetir(ayer, 'p', ahora, () => 'k', null, { elecciones: soloRajas, menu: MENU })).toEqual({ kind: 'formulario' });
     // A kitchen with no menu: as always.

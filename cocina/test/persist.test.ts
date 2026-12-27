@@ -13,6 +13,7 @@ import { pageKey } from '@/api/pagina';
 import { seguidoresKey } from '@/api/seguidores';
 import { serviciosKey } from '@/api/servicios';
 import { tarjetaKey } from '@/api/tarjeta';
+import { pedidosKey } from '@/api/pedidos';
 import { selloKey } from '@/api/sello';
 import {
   CACHE_GC_TIME,
@@ -92,7 +93,18 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'sello'],
       // Card 131: her dishes, so *Hoy ya no hay* is tapped with no signal after a restart.
       ['cocina', 'platillos'],
+      // Card 137: today's orders. Another day's is never kept.
+      ['cocina', 'pedidos'],
+      // Card 156: her tills, so one is moved and counted with no signal.
+      ['cocina', 'caja'],
+      ['cocina', 'insumos'],
+      ['cocina', 'promos'],
+      // Card 153: what her post may do, and what the owner lets her manager do.
+      ['cocina', 'reglas'],
+      ['cocina', 'poderes'],
     ]);
+    expect(shouldPersistKey(pedidosKey('u1', 'k1'))).toBe(true);
+    expect(shouldPersistKey(pedidosKey('u1', 'k1', '2026-12-26'))).toBe(false);
     // `10.9j-ii-b`: her kitchen's sealing secrets — her ticket checked at the counter with no signal (J2).
     expect(shouldPersistKey(selloKey('u1', 'k1'))).toBe(true);
     // `10.9b-ii`: her role, so a helper's Hoy with no signal never draws the owner's parts.

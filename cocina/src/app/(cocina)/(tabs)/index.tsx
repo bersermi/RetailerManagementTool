@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { esDuena } from '@/api/equipo';
+import { NADA_LLEVA, sePuede } from '@/api/poderes';
 import {
   useApartados,
+  useCajas,
+  useInsumos,
   useContarMenu,
   useKitchen,
   useKitchenGiros,
@@ -13,14 +16,20 @@ import {
   useNumeros,
   usePage,
   usePlace,
+  usePedidos,
   usePlatillos,
+  usePoderes,
   usePromociones,
   useSeguidores,
   useServicios,
+  useLleva,
   useSuRol,
   useTarjeta,
 } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
+import type { Cajas } from '@/api/caja';
+import type { Insumos } from '@/api/insumos';
+import type { Pedidos } from '@/api/pedidos';
 import type { Numeros } from '@/api/numeros';
 import type { PromotionsRow } from '@/api/promociones';
 import { addressComplete } from '@/api/place';
@@ -28,8 +37,11 @@ import { entregadosHoy, loQueSigue, ordenesDe, pendientesDe, tomadosDe } from '@
 import { mosaicosPara } from '@/lib/ayudante';
 import { cerrarServicio, useMemoria, verHoy, type Linea } from '@/lib/empujones';
 import { chipDe, diaDe, estadoDe, ICONO_DE_PENDIENTE, nombreDe, repetibles } from '@/lib/hoy';
-import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, type Elegible, type EnVivo } from '@/lib/loQueUsas';
+import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, TRAS_SUS_PLATILLOS, type Elegible, type EnVivo } from '@/lib/loQueUsas';
 import { cuantosNoHay, hoyDe } from '@/lib/agotados';
+import { cajaEnVivo, usaCaja } from '@/lib/caja';
+import { insumosEnVivo, usaInsumos } from '@/lib/insumos';
+import { pedidosEnVivo, usaPedidos } from '@/lib/pedidos';
 import { useNota } from '@/lib/NotaProvider';
 import { usaPlatillos } from '@/lib/platillos';
 import { enVivoDe as numerosEnVivo, leidoHoy, veSusNumeros } from '@/lib/numeros';
@@ -60,6 +72,7 @@ import { ListaQueSigue } from '@/ui/ListaQueSigue';
 import { LoQueSigue } from '@/ui/LoQueSigue';
 import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
+import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -132,6 +145,9 @@ function vivosDe(
   card: Parameters<typeof enVivoDe>[0],
   numeros: Numeros | null | undefined,
   promociones: PromotionsRow | null | undefined,
+  pedidos: Pedidos | undefined,
+  cajas: Cajas | undefined,
+  insumos: { readonly leidos: Insumos | undefined; readonly lugar: string | null },
   ahora: Date,
 ): Partial<Record<Elegible, EnVivo>> {
   const vivos: Partial<Record<Elegible, EnVivo>> = {};
@@ -141,6 +157,10 @@ function vivosDe(
   if (cuentas !== null) vivos.numeros = cuentas;
   const corren = promociones === undefined ? null : promocionesEnVivo(promociones);
   if (corren !== null) vivos.promociones = corren;
+  if (pedidos !== undefined) vivos.pedidos = pedidosEnVivo(pedidos, ahora);
+  if (cajas !== undefined) vivos.caja = cajaEnVivo(cajas, ahora);
+  const falta = insumos.leidos === undefined ? null : insumosEnVivo(insumos.leidos, insumos.lugar);
+  if (falta !== null) vivos.insumos = falta;
   return vivos;
 }
 
@@ -167,7 +187,10 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const ahora = useAhora(CADA_MEDIO_MINUTO);
   // `10.9b-ii`: what is the owner's is drawn for the owner alone — not while her role is unread.
   const rol = useSuRol(kitchen.id).data;
+  const poderes = usePoderes(kitchen.id);
   const duena = esDuena(rol);
+  // Card 153: and what the owner lets her manager do.
+  const lleva = useLleva(kitchen.id) ?? NADA_LLEVA;
   const ayudante = rol !== undefined && rol !== null && !duena;
   // `10.9a-iii`: her page's line ended with its ✕ — the key her page's door kept since `10.5-v-c-i`.
   const [cerrada, setCerrada] = usePuertaCerrada(kitchen.id);
@@ -187,7 +210,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const tarjetaDeHoy = deHoy(tarjetaLeida.data, tarjetaLeida.data === undefined ? null : tarjetaLeida.dataUpdatedAt, ahora);
   useFestejoDelSello(kitchen.id, tarjetaDeHoy);
   // ⚠️ `10.9f`: her numbers' tile — asked only on the owner's phone, while she uses them and this build carries them.
-  const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, duena) });
+  const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, lleva.numeros) });
   const numerosDeHoy =
     numerosLeidos.data !== undefined && leidoHoy(numerosLeidos.dataUpdatedAt, ahora) ? numerosLeidos.data : undefined;
   // A read from another day is read again (`leidoHoy`) — not while one failed, which the tile says.
@@ -199,10 +222,19 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
     if (numerosOtraVez) void releerNumeros();
   }, [numerosOtraVez, releerNumeros]);
   // ⚠️ `10.9g-ii`: promotions' tile — the owner's, asked only while she uses them and this build carries them.
-  const promocionesLeidas = usePromociones(kitchen.id, { activa: duena && seLeenPromociones(servicios.data) });
+  const promocionesLeidas = usePromociones(kitchen.id, { activa: lleva.promociones && seLeenPromociones(servicios.data) });
   const promocionesSinLeer = promocionesLeidas.isError || promocionesLeidas.fetchStatus === 'paused';
   // Read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const promocionesVivas = promocionesLeidas.data ?? (promocionesSinLeer ? null : undefined);
+  // Card 137: her orders' tile, asked only while she uses them.
+  const pedidosLeidos = usePedidos(kitchen.id, { activa: usaPedidos(servicios.data) });
+  const pedidosSinLeer = pedidosLeidos.isError || pedidosLeidos.fetchStatus === 'paused';
+  // Card 156: her till's, the same way.
+  const cajasLeidas = useCajas(kitchen.id, { activa: usaCaja(servicios.data) });
+  const cajasSinLeer = cajasLeidas.isError || cajasLeidas.fetchStatus === 'paused';
+  // Card 203: her supplies', the same way.
+  const insumosLeidos = useInsumos(kitchen.id, { activa: usaInsumos(servicios.data) });
+  const insumosSinLeer = insumosLeidos.isError || insumosLeidos.fetchStatus === 'paused';
   const [hojaMenu, setHojaMenu] = useState(false);
 
   const trade = giroLabel(giros.data, kitchen.giroPrincipal);
@@ -241,26 +273,31 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   }, [marca, cambiar]);
   // Today's read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const numerosVivos = numerosDeHoy ?? (numerosSinLeer ? null : undefined);
-  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)
+  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, { leidos: insumosLeidos.data, lugar: place.data?.id ?? null }, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)
     // ⚠️ The card's tile waits for its read: never *Prepara tu tarjeta* drawn and then taken away.
     .filter((m) => m.servicio !== 'tarjeta' || tarjetaDeHoy !== undefined || tarjetaLeida.isError)
     // ⚠️ `10.9f`: and so does her numbers' — never *Empiezan con tu primera entrega* over a kitchen that has some.
     .filter((m) => m.servicio !== 'numeros' || numerosVivos !== undefined)
+    .filter((m) => m.servicio !== 'pedidos' || pedidosLeidos.data !== undefined || pedidosSinLeer)
+    .filter((m) => m.servicio !== 'caja' || (sePuede(poderes, 'caja') && (cajasLeidas.data !== undefined || cajasSinLeer)))
+    .filter((m) => m.servicio !== 'insumos' || (insumosLeidos.data !== undefined && place.data !== undefined) || insumosSinLeer)
     // ⚠️ `10.9g-ii`: and promotions' — never *Crea tu primera promoción* over a kitchen that has one running.
     .filter((m) => m.servicio !== 'promociones' || promocionesVivas !== undefined);
 
-  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'.
+  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'. And what came
+  // later after it (`TRAS_SUS_PLATILLOS`).
   const platillos = usePlatillos(kitchen.id).data;
   const noHay = platillos === undefined ? 0 : cuantosNoHay(platillos, hoyDe(platillos, ahora));
   const conMenu =
     platillos !== undefined && usaPlatillos(platillos)
       ? [
-          ...mosaicos,
+          ...mosaicos.filter((m) => !TRAS_SUS_PLATILLOS.includes(m.servicio)),
           {
             servicio: 'menu' as const,
             abre: '/platillos' as const,
             vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? ES.platillos.enHoy : ES.platillos.hoyNoHay(noHay), porHacer: false },
           },
+          ...mosaicos.filter((m) => TRAS_SUS_PLATILLOS.includes(m.servicio)),
         ]
       : mosaicos;
 
@@ -283,6 +320,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
       <Banda titulo={kitchen.displayName} antetitulo={ayudante ? ES.ayudante.antetitulo : (trade ?? ES.cocina.antetitulo)} />
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 8, gap: SIZE.space * 1.5 }}>
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
+        <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
         <View style={ancha ? { flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space * 1.5 } : null}>
         <View style={ancha ? { flex: 1, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
         <Llega i={0}>

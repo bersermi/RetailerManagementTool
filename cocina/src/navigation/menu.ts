@@ -10,11 +10,12 @@
 
 import type { Href } from 'expo-router';
 
+import { sePuede, type Lleva, type Poderes } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
-import { DEL_AYUDANTE } from '@/lib/ayudante';
-import { ICONO_DE, PANTALLA_DE, elegibles, type Elegible } from '@/lib/loQueUsas';
+import { DEL_AYUDANTE, loLleva } from '@/lib/ayudante';
+import { ICONO_DE, PANTALLA_DE, TRAS_SUS_PLATILLOS, elegibles, type Elegible } from '@/lib/loQueUsas';
 import type { NombreIcono } from '@/marca/glifos';
-import { PESTANAS } from '@/navigation/pestanas';
+import { PESTANAS, pestanasPara } from '@/navigation/pestanas';
 import { ES } from '@/strings';
 import { PARA_CLIENTES } from '@/theme/ventanaAncha';
 
@@ -29,6 +30,9 @@ const PALABRA: Readonly<Record<Elegible, string>> = {
   tarjeta: ES.tarjeta.titulo,
   promociones: ES.promociones.titulo,
   numeros: ES.numeros.titulo,
+  pedidos: ES.pedidos.titulo,
+  caja: ES.caja.titulo,
+  insumos: ES.insumos.titulo,
 };
 
 function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
@@ -40,26 +44,31 @@ function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
 /** The menu's foot. */
 export const AL_PIE: FilaDeMenu = dePestana('mi-cocina');
 
-/** A helper's rooms: her page is the owner's to change (`10.9b-ii`), and so are two of the services. */
-export function menuDe(duena: boolean, loQueUsa: LoQueUsa | undefined, platillos = false): readonly FilaDeMenu[] {
+/** A helper's rooms: her page is the owner's to change (`10.9b-ii`), and so are two of the services, unless she lets her manager. */
+export function menuDe(lleva: Lleva, loQueUsa: LoQueUsa | undefined, platillos = false, poderes?: Poderes): readonly FilaDeMenu[] {
+  const suyas = pestanasPara(poderes).filter((una) => una.ruta !== 'mi-cocina');
   const fijas: FilaDeMenu[] = [
-    dePestana('index'),
-    dePestana('apartados'),
+    ...suyas.map((una) => dePestana(una.ruta)),
     { clave: 'ofertas', label: ES.ofertas.titulo, icono: 'bullhorn-outline', ruta: '/ofertas' },
   ];
-  if (duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
-  return [...fijas, ...serviciosDe(duena, loQueUsa), ...(platillos ? [MENU] : [])];
+  if (lleva.duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
+  // Her till, to whose post opens and counts it.
+  const servicios = serviciosDe(lleva, loQueUsa).filter((s) => s.clave !== 'caja' || sePuede(poderes, 'caja'));
+  // What came after her dishes stands under them, and so does what she turned on since.
+  const pedidos = servicios.findIndex((s) => TRAS_SUS_PLATILLOS.some((t) => t === s.clave));
+  const corte = pedidos === -1 ? servicios.length : pedidos;
+  return [...fijas, ...servicios.slice(0, corte), ...(platillos ? [MENU] : []), ...servicios.slice(corte)];
 }
 
-/** Card 129: her dishes, once she has one — the newest room, so the last. */
+/** Card 129: her dishes, once she has one. */
 const MENU: FilaDeMenu = { clave: 'platillos', label: ES.platillos.titulo, icono: ICONO_DE.menu, ruta: '/platillos' };
 
-function serviciosDe(duena: boolean, loQueUsa: LoQueUsa | undefined): FilaDeMenu[] {
+function serviciosDe(lleva: Lleva, loQueUsa: LoQueUsa | undefined): FilaDeMenu[] {
   if (loQueUsa === undefined) return [];
   const desde = (servicio: Elegible) => loQueUsa.elecciones[servicio]?.desde.getTime() ?? 0;
   return elegibles(loQueUsa)
     .filter((servicio) => loQueUsa.elecciones[servicio]?.estado === 'on')
-    .filter((servicio) => duena || DEL_AYUDANTE.includes(servicio))
+    .filter((servicio) => loLleva(lleva, servicio) || DEL_AYUDANTE.includes(servicio))
     .sort((a, b) => desde(a) - desde(b))
     .map((servicio) => ({
       clave: servicio,
@@ -75,9 +84,10 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/ofertas': ['/publicar', '/asi-la-ven'],
   '/pagina': ['/menu'],
   '/platillos': ['/platillo', '/traer-menu'],
+  '/pedidos': ['/pedido', '/vender'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
-  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion'],
+  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/descuentos', '/desechable', '/direccion', '/giro', '/quien-hizo-que', '/ubicacion', '/ventas', '/equipo', '/persona'],
 };
 
 /** A room the menu opens itself: it needs no *Volver* beside the menu. */

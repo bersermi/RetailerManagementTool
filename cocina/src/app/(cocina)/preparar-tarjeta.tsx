@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { esDuena } from '@/api/equipo';
-import { useGuardarTerminos, useKitchen, usePage, usePlace, useSuRol, useTarjeta } from '@/api/hooks';
+import { useGuardarTerminos, useKitchen, usePage, usePlace, useLleva, useTarjeta } from '@/api/hooks';
 import { colorOf } from '@/api/pagina';
 import { useNota } from '@/lib/NotaProvider';
 import { tarjetaPropuesta } from '@/lib/propuestas';
@@ -74,7 +73,7 @@ export default function PrepararTarjeta() {
   const page = usePage(kitchenId);
   const place = usePlace(kitchenId);
   const tarjeta = useTarjeta(kitchenId);
-  const rol = useSuRol(kitchenId).data;
+  const lleva = useLleva(kitchenId)?.promociones;
   const { guardar, busy } = useGuardarTerminos(kitchenId);
   const { avisar } = useNota();
   const [borrador, setBorrador] = useState<Borrador | null>(null);
@@ -126,7 +125,7 @@ export default function PrepararTarjeta() {
   }
 
   // ⚠️ Nothing of the owner's is drawn until her role is read (the review of `10.9e-ii`).
-  if (kitchen === null || borrador === null || page.data === undefined || rol === undefined) {
+  if (kitchen === null || borrador === null || page.data === undefined || lleva === undefined) {
     const fallo = tarjeta.isError || page.isError;
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
@@ -155,7 +154,7 @@ export default function PrepararTarjeta() {
     );
   }
 
-  if (!esDuena(rol)) {
+  if (!lleva) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {banda}

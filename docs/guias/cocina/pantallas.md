@@ -96,6 +96,13 @@ follows it, as `itacate/CLAUDE.md`'s does:
   empty draw theirs above the sentence, 96 points in `accion` (`DibujoVacio`) — never while reading, without signal or on a failure.
 - **Money:** no screen stores or shows a bank account, a card or an amount paid — only how she will pay.
 
+## The key that puts the keyboard away
+
+⚠️ On a phone it never saves. The number pad has no other key, and it fires `onSubmitEditing`: closing it charged a sale and opened a
+till (an iPhone, 2026-12-27). A box gives it one of three things: the next box, `Keyboard.dismiss()`, or `conEnter(…)`
+(`@/lib/conEnter`), which works only with a real keyboard. `test/teclaQueGuarda.test.ts` reads every screen for it.
+What she needs while she types stands beside the box or over it, never under it: the change in `@/ui/Cobro`.
+
 ## In a wide window (cards wera-mx/pendientes#54 to #59)
 
 - `useAncha()` decides it (a browser, 900 points or more), never the device; a phone's layout stays the file's other branch, word for word.
@@ -104,3 +111,7 @@ follows it, as `itacate/CLAUDE.md`'s does:
   same sections stacked on a phone), and `Banda`'s `accion`, the screen's button at the top right.
 - **One more card enters at the end and moves none.** The toast sits over the room, never over the menu.
 - What a file's web half reads from the environment is the page's, never the phones': `test/support.test.ts` keeps the two lists apart.
+- ⚠️ **A button right under a number box** (the walk of 2026-12-27): over an iPhone's number pad stands *Listo* on a strip as wide as the screen
+  and clear as glass, and what is seen through it cannot be tapped. A form with a box of numbers passes
+  `bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}` (`@/ui/Formulario`, `@/ui/PantallaConPie`): the button's height stays above the strip too.
+  A sheet that rises with the keyboard needs nothing. No check sees it.

@@ -122,6 +122,7 @@ export default function Publicar() {
   // Card 133: ⚠️ and for what each dish asked, or it would publish without asking.
   const guisados = useElecciones(kitchen?.id ?? null);
   const waiting =
+    (repetir !== undefined && guisados.porLeer && !guisados.noSeLeyo) ||
     (repetir !== undefined && guisados.activa && guisados.elecciones === undefined && !guisados.isError) ||
     (repetir !== undefined && listings.data === undefined && !listings.isError) ||
     (repetir !== undefined && ajustes.data === undefined && !ajustes.isError);
@@ -367,6 +368,7 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
         />
       ) : (
         <Formulario
+          bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
           contentContainerStyle={{
             paddingHorizontal: SIZE.space * 2,
             paddingTop: SIZE.space,

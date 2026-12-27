@@ -3,8 +3,7 @@ import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { esDuena } from '@/api/equipo';
-import { useCerrarTarjeta, useKitchen, usePage, useServicios, useSuRol, useTarjeta } from '@/api/hooks';
+import { useCerrarTarjeta, useKitchen, usePage, useServicios, useLleva, useTarjeta } from '@/api/hooks';
 import { colorOf } from '@/api/pagina';
 import { useNota } from '@/lib/NotaProvider';
 import { deviceStore } from '@/lib/store';
@@ -51,8 +50,7 @@ export default function Tarjeta() {
   const servicios = useServicios(kitchenId);
   const tarjeta = useTarjeta(kitchenId, { activa: seLee(servicios.data) });
   const page = usePage(kitchenId);
-  const rol = useSuRol(kitchenId).data;
-  const duena = esDuena(rol);
+  const lleva = useLleva(kitchenId)?.promociones === true;
   const { cerrar, busy: cerrando } = useCerrarTarjeta(kitchenId);
   const { avisar } = useNota();
   const ahora = useAhora(60_000);
@@ -102,7 +100,7 @@ export default function Tarjeta() {
   const card = tarjeta.data;
   if (card.terms === null || (!card.open && !tarjetaGuardada(card, ahora))) {
     // Never set up — or closed and its 30 days over: the owner prepares it; a helper reads it is not.
-    if (duena) return <Redirect href="/preparar-tarjeta" />;
+    if (lleva) return <Redirect href="/preparar-tarjeta" />;
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {banda}
@@ -139,7 +137,7 @@ export default function Tarjeta() {
       </Llega>
       {!card.open && (
         <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>
-          {(duena ? ES.tarjeta.cerradaHasta : ES.tarjeta.cerradaHastaAyudante)(diaDeTexto(card.kept_until) ?? '')}
+          {(lleva ? ES.tarjeta.cerradaHasta : ES.tarjeta.cerradaHastaAyudante)(diaDeTexto(card.kept_until) ?? '')}
         </Text>
       )}
       <Llega i={2} style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
@@ -156,7 +154,7 @@ export default function Tarjeta() {
     </>
   );
   const loDeLaDuena = (
-    duena && (
+    lleva && (
       <Llega i={4}>
         {card.open ? (
           <Grupo>
