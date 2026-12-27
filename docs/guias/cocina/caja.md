@@ -26,8 +26,9 @@ while Wera's switch `caja` is off.
   cash: both stay until somebody says they are one, at their real hours, and *Vender* and *Caja* say on every phone that two share a name, whose and since when (`repetidas`).
 - **More than one** (card 157): the second asks for a name. With two open, the phone says which one it charges into (*¿En cuál caja cobra
   este teléfono?*, kept on that phone); until it is said, what it charges in cash is of no till, and the screen says how much that is.
-- **A sale says its till** (`p_till` on a charge, a refund and a handover), with one open too; with more and none chosen, *Vender* asks
-  which. ⚠️ Selling never waits for a till: *Vender* says once a day on
+- **A sale says its till** (`p_till` on a charge, a refund and a handover), with one open too; with more and none chosen, whoever charges
+  or hands over in cash is asked which, there and once on that phone (`useFaltaCualCaja`; a table's bill was not, and a dinner's cash was left over in the
+  count). ⚠️ With NO till open selling never waits: *Vender* says once a day on
   each phone that none is open (`@/ui/AvisoDeCaja`), and goes on.
 - **Two that were one drawer are joined** (card 211, `/juntar-cajas`, on `0147`; asked on *Caja* and *Ventas y cortes* by `@/ui/CajasJuntas`, only of two of
   one place and one name that were open at once, `parejas`): she says what the drawer started with, sees what is missing or left over in each as it is and in the one
@@ -36,7 +37,7 @@ while Wera's switch `caja` is off.
   ⚠️ The figures are the database's (`preview`); the phone adds none up. It needs signal, and says what waits here for a PIN or to be sent; of another phone it cannot know, and says that.
   The closing that no longer closes it stays in sight (`cerroLaOtra`). *Separar*, until somebody counts it, leaves every figure as it was: no till is written over.
 - **Two that share a name never read alike** (`nombreDeCaja`): whose and since when, then what it started with, then a number that is the same on every phone.
-- ⚠️ **Cash given back says its till**: with more than one open and none chosen, *Devolver dinero* asks which and waits (`useFaltaCualCaja`). Selling does not.
+- ⚠️ **Cash given back says its till**: with more than one open and none chosen, *Devolver dinero* asks which and waits.
 - **A count half done is kept on the phone** (`@/lib/aMedias`), written as she types, until it is saved or she starts over; it says at what time she left it, and
   half a day later it is gone.
 - ⚠️ A reason or a note with what looks like a card's or an account's number is refused (`pareceCuenta`, and by the database).

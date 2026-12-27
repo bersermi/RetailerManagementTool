@@ -283,7 +283,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       );
     }
     if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
-    if (donde.k === 'cobrar') return <Cobro debe={porCobrar} pedidos={elCobrado(donde)} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
+    if (donde.k === 'cobrar') return <Cobro kitchenId={kitchenId ?? ''} debe={porCobrar} pedidos={elCobrado(donde)} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
     if (carro.length === 0) return null;
     if (donde.k === 'descuento') {
       return (

@@ -9,7 +9,7 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   *Terminados*, the latest first. An order never handed over stays in *Hoy* on the days after, with its day. ⚠️ *Hoy · Ayer* and the
   channels are drawn only when there is something to sort (more than five orders; the day also when today has none), and only the
   channels the day has, the delivery apps together. One order opens `/pedido` on a phone and beside the list in a wide window
-  (`@/ui/DetalleDePedido`), with one button: its next step.
+  (`@/ui/DetalleDePedido`), with one button: its next step (with no *Comandas*, *Ya lo entregué* at once: preparing and ready are the kitchen screen's).
 - ⚠️ **A step always goes through the queue** (`@/api/cola`'s `pedido`): on the phone at once, never asked twice, *Deshacer* takes it
   back. Its identity is the order AND the state, so two steps tapped with no signal are both sent, each with its moment; the database
   keeps the later tap. `usePedidos` lays what waits over every read (`conEstado`, the twin of `set_order_state`: change both or

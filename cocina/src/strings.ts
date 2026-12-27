@@ -1958,7 +1958,7 @@ export const ES = {
       tarjeta: 'Tus clientes juntan sellos y, al completarla, obtienen su premio.',
       promociones: 'Un platillo nuevo, de temporada o tu día especial, en tu página de Wera.',
       numeros: '¿Cuándo te visitan? ¿Son clientes nuevos o ya habían venido? Atrae a más gente.',
-      pedidos: 'Lo que te piden en el mostrador, por teléfono o en una app, en una sola lista.',
+      pedidos: 'Lo que te piden en el mostrador, por WhatsApp o en una app, en una sola lista.',
       caja: 'Con cuánto empiezas, lo que metes y lo que sacas. Al cerrar, cuentas y ves si cuadra.',
       insumos: 'Marca lo que ya no hay o queda poco, y manda la lista a quien va por las compras.',
       mesas: 'Cuáles están libres, desde cuándo están las otras y cuánto deben.',
@@ -3441,7 +3441,7 @@ export const ES = {
     total: 'Total',
     eligeUno: 'Toca un platillo para empezar la cuenta.',
     como: '¿Cómo va?',
-    tipo: { llevar: 'Para llevar', aqui: 'Comer aquí', telefono: 'Por teléfono', app: 'App de reparto' },
+    tipo: { llevar: 'Para llevar', aqui: 'Comer aquí', telefono: 'Teléfono o WhatsApp', app: 'App de reparto' },
     cualApp: '¿De cuál app?',
     appCobra: 'La app ya lo cobró. No se suma a tu efectivo.',
     faltaApp: 'Elige de cuál app viene.',
@@ -3478,6 +3478,8 @@ export const ES = {
   },
   cobrar: {
     titulo: 'Cobrar',
+    /** Two open, and this phone has not said into which it charges. */
+    faltaCualCaja: 'Elige en cuál caja entra el efectivo.',
     metodo: { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', plataforma: 'App de reparto' },
     otroMetodo: 'Otra forma',
     como: '¿Cómo paga?',
