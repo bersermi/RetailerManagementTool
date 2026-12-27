@@ -169,6 +169,8 @@ signed_in (proname) as (values
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- who did what with the money (`0123`): whoever runs the kitchen
   ('kitchen_history'),
+  -- what was charged, by whom and how (`0125`): whoever may see what should be in a till
+  ('kitchen_sales'),
   -- choosing when reserving (`0124`): any member publishes with choices and reads what was chosen at
   -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
   ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
