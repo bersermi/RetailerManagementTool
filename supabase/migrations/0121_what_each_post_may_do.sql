@@ -9,7 +9,7 @@
 --   1. `servicio.post_powers()`: the table itself, one row per post and thing done. ⚠️ THE ONE
 --      PLACE IT IS WRITTEN: the functions below ask it, and the app reads it with `my_powers`.
 --   2. `servicio.power(…)`: what the person who signs may do, and `servicio.must(…)`, which
---      refuses it.
+--      refuses it; a sale already made is kept and marked.
 --   3. `allow_once`: whoever runs the kitchen puts her PIN on the same device, for one thing.
 --   4. What the owner lets her manager do: promotions and card, numbers, team. None, until she
 --      says so: today they are the owner's alone.
@@ -24,8 +24,12 @@
 -- ⚠️ A PERMISSION IS FOR ONE THING: the refund, the discount or the line it names, up to the
 -- amount she saw, by the login she gave it to. Sent again after a lost reply, it still holds.
 --
--- ⚠️ WHAT ALREADY HAPPENED IS NOT REFUSED: an order, a line or a payment sent again answers as
--- always, and an apartado handed over is never refused by a post.
+-- ⚠️ A SALE ALREADY MADE IS NEVER REFUSED by a post, a PIN or a turn. One sent again answers as
+-- always. An order, a line added or a payment that says WHEN it happened (`taken_at`, `at`,
+-- `p_at`) happened, perhaps with no signal and before her post was changed: it is kept, and
+-- marked for whoever runs the kitchen (`servicio.against_post`, read with
+-- `done_against_post`). With no moment it is asked now, and is refused. Money given back and
+-- discounts are not sales: those wait for a PIN, and `TD038` loses nothing.
 --
 -- THE REFUSALS (custom SQLSTATEs reach PostgREST as a 400):
 --   42501  her post does not do that
@@ -236,6 +240,95 @@ revoke all on function servicio.manager_may(uuid, text)                    from 
 revoke all on function servicio.runs(uuid, text)                           from public, anon, authenticated;
 revoke all on function servicio.power(uuid, uuid, text)                    from public, anon, authenticated;
 revoke all on function servicio.must(uuid, uuid, text, uuid, numeric)      from public, anon, authenticated;
+
+-- What was already done by who may not: kept, and marked.
+create table servicio.against_post (
+  workspace_id uuid not null references public.workspace (id) on delete cascade,
+  what         text not null,
+  target_id    uuid not null,
+  order_id     uuid not null,
+  by_user      uuid not null,
+  by_turn      uuid,
+  happened_at  timestamptz not null,
+  created_at   timestamptz not null default now(),
+
+  primary key (workspace_id, what, target_id),
+  constraint against_post_what check (what in ('pedido', 'renglon', 'pago'))
+);
+create index against_post_when on servicio.against_post (workspace_id, happened_at);
+comment on table servicio.against_post is
+  'An order, a line or a payment already made by who may not make it: kept as it came, and marked here for '
+  'whoever runs the kitchen. Never deleted. 0121.';
+revoke all on servicio.against_post from public, anon, authenticated;
+
+-- For a sale: true when it is let in but has to be marked. p_happened: it says when it was.
+create function servicio.sale_to_mark(p_workspace_id uuid, p_turn uuid, p_what text, p_happened boolean, p_home boolean default false)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_may text;
+begin
+  if auth.uid() is null or p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
+    return false;
+  end if;
+  v_may := servicio.power(p_workspace_id, p_turn, p_what);
+  if v_may = 'si' or (v_may = 'domicilio' and p_home) then
+    return false;
+  elsif p_happened then
+    return true;
+  end if;
+  raise exception 'her post does not do that: %', p_what using errcode = '42501';
+end;
+$$;
+comment on function servicio.sale_to_mark(uuid, uuid, text, boolean, boolean) is
+  'Whether a sale is by who may not make it: refused if it is asked now, true if it already happened. Granted to nobody. 0121.';
+revoke all on function servicio.sale_to_mark(uuid, uuid, text, boolean, boolean) from public, anon, authenticated;
+
+-- Whether who signs may read what only some may. Off, whoever runs the kitchen, as always.
+create function servicio.may_read(p_workspace_id uuid, p_turn uuid, p_what text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(case when (select s.is_on from servicio.feature_switch s where s.name = 'equipo')
+                       then p_workspace_id in (select public.my_workspaces()) and servicio.power(p_workspace_id, p_turn, p_what) = 'si'
+                       else public.has_role(p_workspace_id, 'manager') end, false)
+$$;
+comment on function servicio.may_read(uuid, uuid, text) is
+  'Whether who signs may read what only some may; with the team off, the owner and her manager. Granted to nobody. 0121.';
+revoke all on function servicio.may_read(uuid, uuid, text) from public, anon, authenticated;
+
+create function public.done_against_post(p_workspace_id uuid, p_from timestamptz, p_to timestamptz, p_turn uuid default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not servicio.may_read(p_workspace_id, p_turn, 'historial') then
+    raise exception 'done_against_post: whoever runs the kitchen' using errcode = '42501';
+  end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('what', a.what, 'id', a.target_id, 'order_id', a.order_id, 'folio', o.folio, 'day', o.day,
+                            'at', a.happened_at, 'arrived_at', a.created_at,
+                            'by', servicio.signed(a.workspace_id, a.by_user, (select t.person_id from servicio.person_turn t
+                                    where t.workspace_id = a.workspace_id and t.id = a.by_turn and t.by_user = a.by_user)))
+                          order by a.happened_at, a.target_id), '[]'::jsonb)
+            from servicio.against_post a
+            join servicio.kitchen_order o on o.workspace_id = a.workspace_id and o.id = a.order_id
+           where a.workspace_id = p_workspace_id and a.happened_at >= p_from and a.happened_at < p_to);
+end;
+$$;
+comment on function public.done_against_post(uuid, timestamptz, timestamptz, uuid) is
+  'Whoever runs the kitchen: the orders, lines and payments that arrived already made by who may not make them, '
+  '[{what: pedido, renglon or pago, id, order_id, folio, day, at, arrived_at, by}]. 42501. 0121.';
+revoke all on function public.done_against_post(uuid, timestamptz, timestamptz, uuid) from public, anon;
+grant execute on function public.done_against_post(uuid, timestamptz, timestamptz, uuid) to authenticated;
 
 create function public.my_powers(p_workspace_id uuid, p_turn uuid default null)
 returns jsonb
@@ -842,10 +935,22 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_mark   boolean := false;
+  v_answer jsonb;
 begin
   perform servicio.sign_as(p_turn);
-  perform servicio.must(p_workspace_id, p_turn, 'pedir');
-  return servicio.take_order(p_workspace_id, p_order);
+  if not exists (select 1 from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id::text = lower(p_order ->> 'id')) then
+    v_mark := servicio.sale_to_mark(p_workspace_id, p_turn, 'pedir', p_order ->> 'taken_at' is not null);
+  end if;
+  v_answer := servicio.take_order(p_workspace_id, p_order);
+  if v_mark then
+    insert into servicio.against_post (workspace_id, what, target_id, order_id, by_user, by_turn, happened_at)
+    select o.workspace_id, 'pedido', o.id, o.id, auth.uid(), p_turn, o.taken_at
+      from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = (v_answer ->> 'id')::uuid
+    on conflict do nothing;
+  end if;
+  return v_answer;
 end;
 $$;
 
@@ -856,21 +961,41 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_line text;
+  v_paid   numeric;
+  v_line   text;
+  v_new    text[];
+  v_mark   boolean := false;
+  v_answer jsonb;
 begin
   perform servicio.sign_as(p_turn);
+  v_paid := servicio.paid_now(p_workspace_id, p_order_id);
   -- A line of an order with money in it is given back; one with none is only changed.
-  if servicio.paid_now(p_workspace_id, p_order_id) > 0 and jsonb_typeof(p_change -> 'cancel') = 'array' then
+  if v_paid > 0 and jsonb_typeof(p_change -> 'cancel') = 'array' then
     for v_line in select e ->> 'id' from jsonb_array_elements(p_change -> 'cancel') e where jsonb_typeof(e) = 'object' loop
       if exists (select 1 from servicio.kitchen_order_line l where l.workspace_id = p_workspace_id and l.id::text = lower(v_line) and l.cancelled_at is null) then
         perform servicio.must(p_workspace_id, p_turn, 'devolver', v_line::uuid);
       end if;
     end loop;
   end if;
-  if not (p_change ? 'cancel') or p_change ? 'add' or servicio.paid_now(p_workspace_id, p_order_id) = 0 then
+  if jsonb_typeof(p_change -> 'add') = 'array' then
+    select array_agg(lower(e ->> 'id')) into v_new from jsonb_array_elements(p_change -> 'add') e
+     where jsonb_typeof(e) = 'object' and not exists (select 1 from servicio.kitchen_order_line l where l.workspace_id = p_workspace_id and l.id::text = lower(e ->> 'id'));
+  end if;
+  if v_new is not null then
+    v_mark := servicio.sale_to_mark(p_workspace_id, p_turn, 'pedir', p_change ->> 'at' is not null);
+  elsif v_paid = 0 and exists (select 1 from servicio.kitchen_order_line l
+                                where l.workspace_id = p_workspace_id and l.order_id = p_order_id and l.cancelled_at is null
+                                  and p_change -> 'cancel' @> jsonb_build_array(jsonb_build_object('id', l.id))) then
     perform servicio.must(p_workspace_id, p_turn, 'pedir');
   end if;
-  return servicio.change_order(p_workspace_id, p_order_id, p_change);
+  v_answer := servicio.change_order(p_workspace_id, p_order_id, p_change);
+  if v_mark then
+    insert into servicio.against_post (workspace_id, what, target_id, order_id, by_user, by_turn, happened_at)
+    select l.workspace_id, 'renglon', l.id, l.order_id, auth.uid(), p_turn, l.added_at
+      from servicio.kitchen_order_line l where l.workspace_id = p_workspace_id and l.id::text = any (v_new)
+    on conflict do nothing;
+  end if;
+  return v_answer;
 end;
 $$;
 
@@ -897,14 +1022,29 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_new    text[];
+  v_mark   boolean := false;
+  v_answer jsonb;
 begin
   perform servicio.sign_as(p_turn);
-  -- Who delivers charges what is delivered.
-  if not (servicio.power(p_workspace_id, p_turn, 'cobrar') = 'domicilio'
-          and exists (select 1 from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = p_order_id and o.eat = 'domicilio')) then
-    perform servicio.must(p_workspace_id, p_turn, 'cobrar');
+  if jsonb_typeof(p_payments) = 'array' then
+    select array_agg(lower(e ->> 'id')) into v_new from jsonb_array_elements(p_payments) e
+     where jsonb_typeof(e) = 'object' and not exists (select 1 from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.id::text = lower(e ->> 'id'));
   end if;
-  return servicio.pay_order(p_workspace_id, p_order_id, p_payments, p_at);
+  if v_new is not null then
+    -- Who delivers charges what is delivered.
+    v_mark := servicio.sale_to_mark(p_workspace_id, p_turn, 'cobrar', p_at is not null,
+      exists (select 1 from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = p_order_id and o.eat = 'domicilio'));
+  end if;
+  v_answer := servicio.pay_order(p_workspace_id, p_order_id, p_payments, p_at);
+  if v_mark then
+    insert into servicio.against_post (workspace_id, what, target_id, order_id, by_user, by_turn, happened_at)
+    select y.workspace_id, 'pago', y.id, y.order_id, auth.uid(), p_turn, y.taken_at
+      from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.id::text = any (v_new)
+    on conflict do nothing;
+  end if;
+  return v_answer;
 end;
 $$;
 

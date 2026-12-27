@@ -2,7 +2,8 @@
 -- 0121 — what each post may do, held by the database.
 --
 -- Section 1 off, and the wall. 2 each post: what it may and what it is denied. 3 her own
--- account. 4 a turn nobody proved. 5 one permission. 6 what the owner lets her manager do.
+-- account. 4 a turn nobody proved. 5 one permission. 6 what the owner lets her manager do. 7 a sale already
+-- made: kept and marked.
 --
 -- Every call is made AS THE PERSON, under `set role authenticated`.
 -- ⚠️ ONE TRANSACTION THAT ROLLS BACK, so `now()` is one moment throughout.
@@ -244,13 +245,13 @@ returns text language sql as $$ select public._as(p_who, p_as, format('select pu
 update servicio.person set posts = '{compras}' where workspace_id = :'ws' and user_id = :cook;
 select public._todo(:cook, null) as t0 \gset
 select public.chk('1.1 ⚠️ off, a post refuses nothing: all fourteen as before', :'t0' = 'ok ok ok ok ok ok ok ok ok ok ok ok ok ok', :'t0');
-select public.chk('1.2 no client role reads the two tables nor runs what decides; who has not signed in runs none of the three',
-  not exists (select 1 from (values ('anon'), ('authenticated')) r (r), (values ('permit'), ('manager_rule')) t (t)
+select public.chk('1.2 no client role reads the three tables nor runs what decides; who has not signed in runs none of the four',
+  not exists (select 1 from (values ('anon'), ('authenticated')) r (r), (values ('permit'), ('manager_rule'), ('against_post')) t (t)
     where has_table_privilege(r, 'servicio.' || t, 'select, insert, update, delete'))
   and not exists (select 1 from pg_proc p where p.pronamespace = 'servicio'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proname in ('post_powers', 'level_powers', 'manager_may', 'runs', 'power', 'must', 'paid_now', 'describe_order', 'set_dish_out'))
+    and p.proname in ('post_powers', 'level_powers', 'manager_may', 'runs', 'power', 'must', 'paid_now', 'sale_to_mark', 'may_read', 'describe_order', 'set_dish_out'))
   and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname in ('my_powers', 'set_manager_rules', 'allow_once', 'describe_order', 'set_dish_out')));
+    and p.proname in ('my_powers', 'set_manager_rules', 'allow_once', 'done_against_post', 'describe_order', 'set_dish_out')));
 update servicio.person set posts = '{}' where workspace_id = :'ws';
 update servicio.feature_switch set is_on = true where name = 'equipo';
 
@@ -402,6 +403,57 @@ select public.chk('6.5 the app reads the same table: Caja''s, in her turn; anoth
     "ver_esperado": "no", "menu": "no", "historial": "no", "sucursales": "no", "promociones": "no", "numeros": "no", "equipo": "no"}', public._body('pc')::text);
 
 
+-- ---- 7. a sale already made ----------------------------------------------------------------------
+-- Cook's own account now has only the post of cocina: she sells nothing. What was sold before that, with no signal, arrives now.
+create function public._vende(p_ws uuid, p_as text, p_what text, p_n integer, p_at timestamptz, p_turn uuid default null)
+returns text language sql as $$
+  select public._as('0121aaaa-0000-4000-8000-000000000002', p_as, case p_what
+    when 'pedido'  then format('select public.take_order(%L, %L::jsonb, %L)', p_ws, public._order(p_n) || case when p_at is null then '{}'::jsonb else jsonb_build_object('taken_at', p_at) end
+                          || jsonb_build_object('location_id', (select location_id from public.member_location where workspace_id = p_ws order by created_at limit 1)), p_turn)
+    when 'renglon' then format('select public.change_order(%L, %L, %L::jsonb, %L)', p_ws, public._id('o', 70), jsonb_strip_nulls(jsonb_build_object('add', jsonb_build_array(public._line(p_n)), 'at', p_at)), p_turn)
+    when 'cambio'  then format('select public.change_order(%L, %L, %L::jsonb, %L)', p_ws, public._id('o', 70), jsonb_strip_nulls(jsonb_build_object('add', jsonb_build_array(public._line(p_n)), 'cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 71), 'reason', 'x')), 'at', p_at)), p_turn)
+    when 'pago'    then format('select public.pay_order(%L, %L, %L::jsonb, %L, %L)', p_ws, public._id('o', 70), jsonb_build_array(public._cash(p_n, '20')), p_at, p_turn) end)
+$$;
+create function public._marcas(p_who uuid, p_ws uuid, p_turn uuid default null) returns text language sql as $$
+  select public._as(p_who, 'marcas', format('select public.done_against_post(%L, %L, %L, %L)', p_ws, now() - interval '9 days', now() + interval '1 day', p_turn))
+$$;
+update servicio.person set posts = '{cocina}' where workspace_id = :'ws' and user_id = :cook;
+select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 70, null), public._vende(:'ws', 'v1', 'pedido', 70, now() - interval '3 hours'),
+  public._vende(:'ws', 'x', 'renglon', 71, null), public._vende(:'ws', 'x', 'renglon', 71, now() - interval '2 hours'),
+  public._vende(:'ws', 'x', 'cambio', 72, now() - interval '110 minutes'),
+  public._vende(:'ws', 'x', 'pago', 70, null), public._vende(:'ws', 'v2', 'pago', 70, now() - interval '100 minutes')) as s1 \gset
+select public.chk('7.1 ⚠️ asked now, refused; already made, kept whole: the order, a line, one changed for another, and the payment',
+  :'s1' = '42501 ok 42501 ok ok 42501 ok' and public._body('v2') ->> 'paid' = '20.00' and public._body('v2') ->> 'due' = '20.00', :'s1' || public._body('v2')::text);
+select public._marcas(:mari, :'ws') as s2 \gset
+select public.chk('7.2 ⚠️ each is marked for the owner: what, whose and when', :'s2' = 'ok' and
+  (select string_agg(e ->> 'what', ' ') from jsonb_array_elements(public._body('marcas')) e) = 'pedido renglon renglon pago'
+  and (select bool_and(e ->> 'by' = public._body('v1') ->> 'taken_by' and (e ->> 'order_id')::uuid = public._id('o', 70) and (e ->> 'arrived_at')::timestamptz > (e ->> 'at')::timestamptz) from jsonb_array_elements(public._body('marcas')) e),
+  public._body('marcas')::text);
+select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 70, null), public._vende(:'ws', 'x', 'renglon', 71, null), public._vende(:'ws', 'x', 'pago', 70, null)) as s3 \gset
+select public.chk('7.3 sent again they answer, and are marked once', :'s3' = 'ok ok ok' and (select count(*) = 4 from servicio.against_post where workspace_id = :'ws'), :'s3');
+update servicio.person set posts = '{}' where workspace_id = :'ws' and user_id = :cook;
+select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 75, now() - interval '1 hour'), public._vende(:'ws', 'x', 'pago', 75, now() - interval '1 hour')) as s4a \gset
+update servicio.person set posts = '{cocina}' where workspace_id = :'ws' and user_id = :cook;
+select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 75, now() - interval '1 hour'), public._vende(:'ws', 'x', 'pago', 75, now() - interval '1 hour')) as s4 \gset
+select public.chk('7.4 what was within her post is not marked, nor when it is sent again after losing it', :'s4a' = 'ok ok' and :'s4' = 'ok ok'
+  and (select count(*) = 4 from servicio.against_post where workspace_id = :'ws'), :'s4a' || ' ' || :'s4');
+select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 76, now() - interval '1 hour', public._id('t', 78)), public._vende(:'ws', 'x', 'pago', 76, now() - interval '1 hour', public._id('t', 78))) as s5 \gset
+update servicio.person set removed_at = now() where id = public._id('p', 2);
+select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 77, now() - interval '1 hour', public._id('t', 2)), public._vende(:'ws', 'x', 'pago', 77, now() - interval '1 hour', public._id('t', 2))) as s6 \gset
+update servicio.person set removed_at = null where id = public._id('p', 2);
+select public.chk('7.5 ⚠️ never refused for a turn that has not arrived, nor for a person removed meanwhile', :'s5' = 'ok ok' and :'s6' = 'ok ok', :'s5' || ' ' || :'s6');
+select concat_ws(' ', public._as(:cook, 'x', format('select public.refund_payment(%L, %L, %L::jsonb, %L)', :'ws', public._id('y', 77), jsonb_build_object('id', public._id('y', 95), 'amount', '5', 'reason', 'x', 'at', now() - interval '1 hour'), public._id('t', 1))),
+  public._as(:cook, 'x', format('select public.discount_order(%L, %L, %L::jsonb, %L)', :'ws', public._id('o', 77), jsonb_build_object('id', public._id('d', 95), 'amount', '5', 'reason', 'x', 'at', now() - interval '1 hour'), public._id('t', 1)))) as s7 \gset
+select public.chk('7.6 ⚠️ saying it already happened gives back no money and makes no discount', :'s7' = 'TD038 TD038', :'s7');
+select public._as(:cook, 'x', format('select public.change_order(%L, %L, %L::jsonb)', :'ws', public._id('o', 1), jsonb_build_object('cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 1), 'reason', 'x')), 'at', now() - interval '1 hour'))) as s7b \gset
+select public.chk('7.7 taking a line off, with none in its place, is no sale: her post refuses it', :'s7b' = '42501' and exists (select 1 from servicio.kitchen_order_line where id = public._id('l', 1) and cancelled_at is null), :'s7b');
+select concat_ws(' ', public._marcas(:otro, :'ws'), public._marcas(:cook, :'ws'), public._marcas(:cook, :'ws', public._id('t', 7)), public._marcas(:mari, :'ws', public._id('t', 23)), public._marcas(:tendera, :'ws')) as s8 \gset
+update servicio.feature_switch set is_on = false where name = 'equipo';
+select concat_ws(' ', public._marcas(:mari, :'ws'), public._marcas(:cook, :'ws')) as s9 \gset
+update servicio.feature_switch set is_on = true where name = 'equipo';
+select public.chk('7.8 read by whoever runs the kitchen, and by nobody else', :'s8' = 'ok 42501 ok 42501 42501' and :'s9' = 'ok 42501', :'s8' || ' | ' || :'s9');
+
+
 -- ---- the report ------------------------------------------------------------------------
 select n, case when passed then 'PASS' else 'FAIL' end as result, label, detail
   from public._verify order by n;
@@ -413,8 +465,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 30 then
-    raise exception 'expected 30 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 38 then
+    raise exception 'expected 38 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
