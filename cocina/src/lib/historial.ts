@@ -4,7 +4,7 @@ import type { LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
 import { diferenciaTexto, usaCaja } from '@/lib/caja';
 import { fecha, usaPedidos } from '@/lib/pedidos';
-import { clockOf, dayOf } from '@/lib/ventana';
+import { clockOf, dayOf, momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -69,9 +69,10 @@ export function montoTexto(h: Hecho): string | null {
   return h.que === 'corte' ? diferenciaTexto({ diferencia: h.monto }) : formatMXN(h.monto);
 }
 
-/** When, who and why; then who let her, and on whose account when it is not her own. ⚠️ Nobody named is said when she is not alone. */
-export function detallesDe(h: Hecho, varias: boolean): readonly string[] {
-  const que = [clockOf(h.en), h.quien ?? (varias ? ES.historial.sinNombre : null), h.porque].filter((x) => x !== null).join(' · ');
+/** When, who and why; then who let her, and on whose account when it is not her own. ⚠️ Nobody named is said when she is not alone.
+ * `deUna`, now: under one person's name, where her name is not repeated and no heading says the day. */
+export function detallesDe(h: Hecho, varias: boolean, deUna?: Date): readonly string[] {
+  const que = [...(deUna === undefined ? [clockOf(h.en), h.quien ?? (varias ? ES.historial.sinNombre : null)] : [momentOf(h.en, deUna)]), h.porque].filter((x) => x !== null).join(' · ');
   return [
     que,
     ...(h.que === 'descuento' && h.detalle === 'retirado' ? [ES.historial.seQuito] : []),
