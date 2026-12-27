@@ -288,6 +288,16 @@ select public.chk('2.2 who, how it was known, on whose account, why, how much, o
   and public._fila('todo', 'entrada', public._id('m', 2)) @> '{"how": "cuenta", "amount": "7.00", "allowed_by": null}'
   and public._fila('todo', 'corte', public._id('k', 1)) @> '{"by": "Caja", "amount": "-2.00"}'
   and public._fila('todo', 'fuera_de_puesto', public._id('y', 8)) @> '{"by": "Cocinero", "detail": "pago", "amount": null}', public._body('todo')::text);
+select public._take(:mari, 'x', :'ws', jsonb_set(public._order(30), '{lines}', jsonb_build_array(public._line(30, '{"name": "Cerveza", "price": "40", "quantity": 5}'), public._line(31), public._line(32)))
+  || jsonb_build_object('location_id', :'loc')) as t23a \gset
+select concat_ws(' ', public._change(:mari, 'x', :'ws', 30, jsonb_build_object('add', jsonb_build_array(public._line(33, '{"name": "Cerveza", "price": "40", "quantity": 4}'), public._line(34, '{"price": "25"}'), public._line(35, '{"name": "Atole"}')),
+    'cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 30), 'replaced_by', public._id('l', 33)), jsonb_build_object('id', public._id('l', 31), 'replaced_by', public._id('l', 34)),
+                                jsonb_build_object('id', public._id('l', 32), 'replaced_by', public._id('l', 35))))),
+  public._change(:mari, 'x', :'ws', 30, jsonb_build_object('cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 33), 'reason', 'Ya no'))))) as t23 \gset
+select public._historia(:mari, 'menos', :'ws') as t23b \gset
+select public.chk('2.3 ⚠️ one beer less of five is one, not five; the four taken off after are four; what costs the same or more took nothing off', :'t23a' || :'t23' || :'t23b' = 'okok okok'
+  and public._fila('menos', 'quitado', public._id('l', 30)) @> '{"amount": "40.00", "detail": "Cerveza"}' and public._fila('menos', 'quitado', public._id('l', 33)) @> '{"amount": "160.00", "reason": "Ya no"}'
+  and public._fila('menos', 'quitado', public._id('l', 31)) is null and public._fila('menos', 'quitado', public._id('l', 32)) is null, :'t23a' || :'t23' || coalesce(public._fila('menos', 'quitado', public._id('l', 30))::text, 'none'));
 
 
 -- ---- 3. by person, by day, by page -------------------------------------------------------------
@@ -324,8 +334,21 @@ insert into servicio.till (workspace_id, id, location_id, name, float, opened_at
 insert into servicio.till_movement (workspace_id, id, till_id, kind, amount, reason, moved_at, by_user) values (:'ws', public._id('m', 20), public._id('c', 20), 'entrada', 1, 'x', now(), :mari);
 select public._historia(:cook, 'suya', :'ws', 0, 0, null, null, public._id('t', 7)) as t43 \gset
 select public.chk('4.3 only of the places where that account works', :'t43' = 'ok' and public._fila('suya', 'entrada', public._id('m', 20)) is null and public._fila('suya', 'entrada', public._id('m', 2)) is not null, :'t43');
+-- She worked with a PIN and later had an account her own, which had allowed something too.
+insert into servicio.person (workspace_id, id, name, level, posts) values (:'ws', public._id('p', 9), 'La misma', 'manager', '{}');
+select public._team(:mari, 'x', :'ws') as z \g /dev/null
+insert into servicio.person_pin (workspace_id, person_id, hash, set_by)
+select :'ws', public._p(:'ws', :otro), extensions.crypt(servicio.person_pin_mixed('5566'), extensions.gen_salt('bf', 4)), :mari;
+select public._as(:cook, 'permiso', format('select public.allow_once(%L, %L::jsonb)', :'ws', jsonb_build_object('person_id', public._p(:'ws', :otro), 'pin', '5566', 'what', 'devolver',
+  'targets', jsonb_build_array(public._id('o', 4)), 'amount', '20'))) as t45a \gset
+select public._as(:cook, 'x', format('select public.cancel_order(%L, %L, %L, null, %L)', :'ws', public._id('o', 4), 'Se fue', public._id('t', 1))) as t45b \gset
+select public._link(:mari, 'x', :'ws', public._id('p', 9), public._p(:'ws', :otro)) as t45c \gset
+select public._historia(:mari, 'juntas', :'ws') as t45d \gset
+select public.chk('4.4 ⚠️ two that were one person are joined though she had allowed something, and it says it was her', :'t45a' || :'t45b' || :'t45c' || :'t45d' = 'okokokok'
+  and (select m.person_id = public._id('p', 9) and m.used_at is not null from servicio.permit m where m.workspace_id = :'ws' and m.target_id = public._id('o', 4))
+  and public._fila('juntas', 'cancelado', public._id('o', 4)) ->> 'allowed_by' is not null, concat_ws(' ', :'t45a', :'t45b', :'t45c', public._body('permiso')::text));
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0125')) as t44 \gset
-select public.chk('4.4 with the business deleted, all of it goes', :'t44' = 'ok' and not exists (select 1 from servicio.permit where workspace_id = :'ws') and not exists (select 1 from servicio.against_post where workspace_id = :'ws'), :'t44');
+select public.chk('4.5 with the business deleted, all of it goes', :'t44' = 'ok' and not exists (select 1 from servicio.permit where workspace_id = :'ws') and not exists (select 1 from servicio.against_post where workspace_id = :'ws'), :'t44');
 
 
 -- ---- the report ------------------------------------------------------------------------
@@ -339,8 +362,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 12 then
-    raise exception 'expected 12 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 14 then
+    raise exception 'expected 14 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
