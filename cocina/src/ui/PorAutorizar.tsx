@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Text, View } from 'react-native';
 
 import { deLaCocina } from '@/api/cola';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY, type Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { mandarAutorizados, soltarEnvios, useCola } from '@/lib/cola';
-import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
+import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuento, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -70,13 +70,19 @@ export function PorAutorizar({
     return p === undefined ? null : avisoDeLaHoja(p, suyos);
   });
 
+  // Her orders as this draws them last, which is what the sheet says: `pedir` began before they were read again.
+  const dibujados = useRef(suyos);
+  useEffect(() => {
+    dibujados.current = suyos;
+  });
+
   async function pedir(p: PorPedir) {
     if (hoja.abierta) return;
     for (const queryKey of [PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY]) void client.invalidateQueries({ queryKey });
     ponerHoja({ abierta: true, pedidas: new Set([...hoja.pedidas, p.clave]) });
     const si = await permiso.pedir(p.permiso, () => soltarEnvios(p.envios));
     // Sent first: closed, what is still waiting is looked at again.
-    if (si) mandarAutorizados(p.envios);
+    if (si) mandarAutorizados(p.envios, otroDescuento(p, dibujados.current));
     ponerHoja({ ...hoja, abierta: false });
   }
 

@@ -8,6 +8,7 @@
 --   2. What an order's line was when it was sold, kept though the dish leaves the menu.
 --   3. What the orders took of a supply between two moments, and `0131`'s answers with it taken off.
 --   4. `kitchen_recipes`, `save_recipes`.
+--   5. A discount given from two phones at once is one, and a charge sent twice at once is no error. Nothing to do with recipes: it was found after `0121` closed.
 --
 -- ⚠️ SELLING WRITES NOTHING ABOUT SUPPLIES, so no recipe can stop, slow or undo a sale: what went out is worked out when somebody
 -- asks what there is, from the orders and from the recipe there was at the moment of each. So a recipe changed counts from then
@@ -545,3 +546,134 @@ revoke all on function public.kitchen_recipes(uuid, uuid)        from public, an
 revoke all on function public.save_recipes(uuid, jsonb, uuid)    from public, anon;
 grant execute on function public.kitchen_recipes(uuid, uuid)     to authenticated;
 grant execute on function public.save_recipes(uuid, jsonb, uuid) to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- 5. Two phones that take money off the same order in the same second
+-- ----------------------------------------------------------------------------
+-- `0117`'s, with `seen`: what she saw already taken off by hand when she gave this one. With more than that there now, another phone
+-- got there first and nothing is taken off: she is told, sees the order again, and may still give it. A build that does not say it is
+-- not asked. ⚠️ Less than she saw is no reason to refuse. Money given back needs nothing: `refund_payment` holds the order too, and
+-- never gives back more than is left of that payment. Two charges are money that is in two hands, and both are written.
+create or replace function servicio.discount_order(p_workspace_id uuid, p_order_id uuid, p_discount jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_o      servicio.kitchen_order%rowtype := servicio.order_mine(p_workspace_id, p_order_id);
+  v_old    servicio.kitchen_order_discount%rowtype;
+  v_id     uuid;
+  v_amount numeric;
+  v_at     timestamptz;
+  v_seen   numeric;
+  v_off    numeric;
+begin
+  perform servicio.menu_keys(p_discount, 'a discount', array['id', 'amount', 'reason', 'cancel', 'at', 'seen']);
+  v_id := servicio.menu_id(p_discount -> 'id', 'a discount');
+  v_at := greatest(least(coalesce(servicio.order_moment(p_discount, 'at'), now()), now()), v_o.taken_at);
+  if coalesce(jsonb_typeof(p_discount -> 'cancel'), 'null') not in ('boolean', 'null') then
+    raise exception 'discount_order: cancel is yes or no' using errcode = '22023';
+  end if;
+  select d.* into v_old from servicio.kitchen_order_discount d where d.workspace_id = v_o.workspace_id and d.id = v_id;
+  if found and v_old.order_id <> v_o.id then
+    raise exception 'discount_order: another order has that discount' using errcode = '22023';
+  end if;
+
+  if coalesce((p_discount ->> 'cancel')::boolean, false) then
+    if v_old.id is null then
+      raise exception 'discount_order: that discount is not in the order' using errcode = '22023';
+    end if;
+    update servicio.kitchen_order_discount d set cancelled_at = greatest(v_at, d.given_at), cancelled_by = auth.uid()
+     where d.workspace_id = v_o.workspace_id and d.id = v_id and d.cancelled_at is null;
+    return servicio.order_answer(v_o);
+  end if;
+
+  v_amount := servicio.menu_money(p_discount, 'amount', 0.01);
+  if v_amount is null then
+    raise exception 'discount_order: a discount needs its amount' using errcode = '22023';
+  end if;
+  if v_old.id is not null then
+    -- ⚠️ A send repeated neither discounts twice nor revives one taken back.
+    if v_old.amount <> v_amount then
+      raise exception 'discount_order: another discount has that id' using errcode = '22023';
+    end if;
+    return servicio.order_answer(v_o);
+  end if;
+  if v_o.cancelled_at is not null then
+    raise exception 'discount_order: that order is cancelled' using errcode = 'TD036';
+  end if;
+  -- ⚠️ `order_mine` holds the order, so what another phone gave a moment ago is already here to be read.
+  v_seen := servicio.menu_money(p_discount, 'seen', 0);
+  select coalesce(sum(x.amount), 0) into v_off
+    from servicio.kitchen_order_discount x where x.workspace_id = v_o.workspace_id and x.order_id = v_o.id and x.cancelled_at is null;
+  if v_off > v_seen then
+    raise exception 'discount_order: another phone took something off meanwhile' using errcode = 'TD044', detail = v_off::text;
+  end if;
+  insert into servicio.kitchen_order_discount (workspace_id, id, order_id, amount, reason, given_at, by_user)
+  values (v_o.workspace_id, v_id, v_o.id, v_amount, servicio.order_reason(p_discount), v_at, auth.uid());
+  return servicio.order_answer(v_o);
+end;
+$$;
+comment on function public.discount_order(uuid, uuid, jsonb, uuid) is
+  'Takes an amount off an order, or takes it back: {id, amount, reason, at, seen: what was already off by hand when she gave it} or {id, cancel, at}. '
+  '42501, TD036 (cancelled), TD038, TD040, TD044 (more is off than she saw; how much in the detail), 22023. 0117, 0121, 0137.';
+
+-- `0134`'s, one clause more: ONE charge sent twice at once, its first reply lost, was answered `23505` over the lines it covers.
+create or replace function public.pay_order(p_workspace_id uuid, p_order_id uuid, p_payments jsonb, p_at timestamptz default null, p_turn uuid default null, p_till uuid default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_new    text[];
+  v_mark   boolean := false;
+  v_answer jsonb;
+  v_plain  jsonb := p_payments;
+begin
+  perform servicio.sign_as(p_turn);
+  perform set_config('wera.till', coalesce(p_till::text, ''), true);
+  if jsonb_typeof(p_payments) = 'array' then
+    -- What each covers is read here: `servicio.pay_order` is told only of money.
+    if exists (select 1 from jsonb_array_elements(p_payments) e where jsonb_typeof(e) = 'object' and coalesce(jsonb_typeof(e -> 'lines'), 'null') <> 'null'
+                and case when jsonb_typeof(e -> 'lines') <> 'array' or jsonb_array_length(e -> 'lines') > 100 then true
+                         else exists (select 1 from jsonb_array_elements(e -> 'lines') l
+                                       where jsonb_typeof(l) <> 'object' or servicio.menu_id(l -> 'id', 'a line') is null
+                                          or jsonb_typeof(l -> 'quantity') is distinct from 'number' or (l ->> 'quantity') !~ '^[1-9][0-9]{0,2}$') end) then
+      raise exception 'pay_order: the lines it covers, each with how many' using errcode = '22023';
+    end if;
+    select jsonb_agg(case when jsonb_typeof(e) = 'object' then e - 'lines' else e end order by n) into v_plain
+      from jsonb_array_elements(p_payments) with ordinality u (e, n);
+    select array_agg(lower(e ->> 'id')) into v_new from jsonb_array_elements(p_payments) e
+     where jsonb_typeof(e) = 'object' and not exists (select 1 from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.id::text = lower(e ->> 'id'));
+  end if;
+  if v_new is not null then
+    -- Who delivers charges what is delivered.
+    v_mark := servicio.sale_to_mark(p_workspace_id, p_turn, 'cobrar', p_at is not null,
+      exists (select 1 from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = p_order_id and o.eat = 'domicilio'));
+  end if;
+  v_answer := servicio.pay_order(p_workspace_id, p_order_id, coalesce(v_plain, p_payments), p_at);
+  -- Of the ones written now, and of this order: another's is no reason to lose the payment.
+  insert into servicio.kitchen_payment_line (workspace_id, payment_id, line_id, quantity)
+  select l.workspace_id, (e ->> 'id')::uuid, l.id, sum((c ->> 'quantity')::integer)
+    from jsonb_array_elements(p_payments) e
+   cross join lateral jsonb_array_elements(case when jsonb_typeof(e -> 'lines') = 'array' then e -> 'lines' else '[]'::jsonb end) c
+    join servicio.kitchen_order_line l on l.workspace_id = p_workspace_id and l.order_id = p_order_id and l.id = (c ->> 'id')::uuid
+   where lower(e ->> 'id') = any (v_new)
+   group by 1, 2, 3
+  -- ⚠️ `v_new` was read before the order was held: sent twice at once, the other already wrote them.
+  on conflict do nothing;
+  if found then
+    select servicio.order_answer(o) into v_answer from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = p_order_id;
+  end if;
+  if v_mark then
+    insert into servicio.against_post (workspace_id, what, target_id, order_id, by_user, by_turn, happened_at)
+    select y.workspace_id, 'pago', y.id, y.order_id, auth.uid(), p_turn, y.taken_at
+      from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.id::text = any (v_new)
+    on conflict do nothing;
+  end if;
+  return v_answer;
+end;
+$$;

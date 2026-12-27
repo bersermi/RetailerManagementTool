@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 0137 — what each dish takes of the kitchen's supplies.
 --
--- 1 writing them. 2 what a sale takes. 3 what comes back. 4 recipes change. 5 counting.
+-- 1 writing them. 2 what a sale takes. 3 what comes back. 4 recipes change. 5 counting. 6 a discount beside another.
 --
 -- Every call is made AS THE PERSON, under `set role authenticated`.
 -- ⚠️ ONE TRANSACTION THAT ROLLS BACK, so `now()` is one moment throughout.
@@ -241,6 +241,14 @@ select public._mark(:mari, 'x', :'ws', :'loc', 52, 4, public._son('1.5', 'l'), '
 select public.chk('5.4 ⚠️ what is said of a supply is announced to her other devices, by its kind alone', :'t54' = 'ok' and current_setting('wera.announced', true) = ' ' || :'ws' || ':insumos', current_setting('wera.announced', true));
 update servicio.feature_switch set is_on = false where name = 'insumos';
 select public.chk('5.2 switched off, nothing is written and selling goes on', concat_ws(' ', public._recetas(:mari, 'x', :'ws', '[]'), public._pide(:cook, :'ws', :'loc', 12, '1 minute', '[[3,1,null,null]]')) = 'TD024 ok');
+-- ---- 6. what she had seen taken off (two at once: `supabase/vitest/test/order-money-race.test.ts`) ----
+create function public._baja(p_who uuid, p_ws uuid, p_n integer, p_d integer, p_more jsonb)
+returns text language sql as $$ select public._as(p_who, 'baja', format('select public.discount_order(%L, %L, %L::jsonb)', p_ws, public._id('p', p_n), jsonb_build_object('id', public._id('r', p_d)) || p_more)) $$;
+select concat_ws(' ', public._baja(:mari, :'ws', 12, 1, '{"amount": "1.00", "reason": "a", "seen": "0.00"}'), public._baja(:mari, :'ws', 12, 1, '{"amount": "1.00", "reason": "a", "seen": "0.00"}'),
+  public._baja(:mari, :'ws', 12, 2, '{"amount": "1.00", "reason": "b", "seen": "0.00"}'), public._baja(:mari, :'ws', 12, 2, '{"amount": "1.00", "reason": "b", "seen": "1.00"}'),
+  public._baja(:mari, :'ws', 12, 1, '{"cancel": true}'), public._baja(:mari, :'ws', 12, 3, '{"amount": "1.00", "reason": "c", "seen": "2.00"}'), public._baja(:mari, :'ws', 12, 4, '{"amount": "1.00", "reason": "d"}')) as t61 \gset
+select public.chk('6.1 ⚠️ with more off than she saw, nothing is taken off; the same one again is no other; less than she saw, or not said, and it is', :'t61' = 'ok ok TD044 ok ok ok ok'
+  and (select sum(amount) from servicio.kitchen_order_discount where order_id = public._id('p', 12) and cancelled_at is null) = 3, :'t61');
 delete from vault.secrets where name = 'discord_avisos_webhook';
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0137')) as t53 \gset
 select public.chk('5.3 a business deleted takes them with it', :'t53' = 'ok' and not exists (select 1 from servicio.recipe_line));
@@ -257,8 +265,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 18 then
-    raise exception 'expected 18 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 19 then
+    raise exception 'expected 19 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

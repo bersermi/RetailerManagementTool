@@ -741,7 +741,7 @@ export function useVender(kitchenId: string | null) {
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
         encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
-        if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
+        if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false, visto: 0 });
         return id;
       },
       cobrar(pedido: string, pago: PagoNuevo): void {

@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { Reserva, SobreElVecino } from '@/api/apartados';
-import type { DevolucionNueva, EstadoDePedido, Pedido } from '@/api/pedidos';
+import { descuentoNuevoOf, type DevolucionNueva, type EstadoDePedido, type Pedido } from '@/api/pedidos';
 import { devolucionesDe, loYaPedido, porDevolver } from '@/lib/pedidos';
-import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
+import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuento, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import {
   COLA_FORMA,
   COLA_KEY,
@@ -769,6 +769,12 @@ describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
     expect(otroDescuentoTexto(pide!, con('d1', false))).toBe('Este pedido ya tiene $9 de descuento. Este se suma.');
     expect(otroDescuentoTexto(pide!, con('d1', true))).toBeNull();
     expect(otroDescuentoTexto(pide!, con('d2', false))).toBeNull();
+    // ⚠️ And what the sheet said is what goes: the database refuses it only if there is still more by then.
+    expect([otroDescuento(pide!, con('d1', false)), otroDescuento(pide!, con('d1', true)), otroDescuento(pide!, [])]).toEqual([900, 0, undefined]);
+    const suelto = autorizado({ envios, rechazos: [] }, envios[0]!, 900).envios[0]!;
+    expect(llamadaDe(suelto).args).toMatchObject({ p_discount: { amount: '17.00', seen: '9.00' } });
+    expect(desenlaceDe({ code: 'TD044' }, 'descuenta')).toEqual({ tipo: 'final', falla: 'cambio' });
+    expect(descuentoNuevoOf({ id: 'd', monto: 1, porque: 'x', quita: false, visto: 900 })?.visto).toBe(900);
   });
 
   it('⚠️ a cancelling or a line taken off that waits is not offered again', () => {
