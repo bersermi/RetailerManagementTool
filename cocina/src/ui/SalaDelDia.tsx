@@ -35,10 +35,11 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cuantos } from '@/ui/Cuantos';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { Ficha } from '@/ui/Ficha';
 import { Fila } from '@/ui/Fila';
 import { Grupo as Renglones } from '@/ui/Grupo';
+import { Formulario } from '@/ui/Formulario';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -330,44 +331,38 @@ export function SalaDelDia({
     />
   );
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          izquierda={cuerpo}
-          derecha={
-            paso !== null ? (
-              paso(() => undefined)
-            ) : abierta ? (
-              <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-                <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-                  {titulo}
-                </Text>
-                {detalle}
-              </View>
-            ) : (
-              eligiendo === null && <Text style={{ ...nota, fontSize: SIZE.bodySize, lineHeight: 22 }}>{t.eligeUna}</Text>
-            )
-          }
-        />
-        {pregunta}
-      </View>
-    );
-  }
-  if (paso !== null) return <>{paso(cerrar)}</>;
   return (
-    <>
-      <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.25}>
-        {cuerpo}
-      </PantallaConPie>
-      {abierta && liberando === null && (
+    <Cuarto
+      banda={banda}
+      lista={cuerpo}
+      paso={
+        paso !== null ? (
+          paso(ancha ? () => undefined : cerrar)
+        ) : ancha && abierta ? (
+          <Formulario>
+            <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+              <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+                {titulo}
+              </Text>
+              {detalle}
+            </View>
+          </Formulario>
+        ) : null
+      }
+      sinPaso={eligiendo === null && <Text style={{ ...nota, fontSize: SIZE.bodySize, lineHeight: 22 }}>{t.eligeUna}</Text>}
+      angosto={
+        <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.25}>
+          {cuerpo}
+        </PantallaConPie>
+      }
+    >
+      {!ancha && paso === null && abierta && liberando === null && (
         <Hoja titulo={titulo} onCerrar={cerrar}>
           {detalle}
         </Hoja>
       )}
       {pregunta}
-    </>
+    </Cuarto>
   );
 }
 

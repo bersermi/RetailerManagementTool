@@ -49,7 +49,8 @@ export function Casillas({ codigo, mal, enTurno = false, n = DIGITOS }: { codigo
   );
 }
 
-export function Teclado({ onTecla }: { onTecla: (tecla: string) => void }) {
+/** `ancho`: a key's, less in the box beside the list. */
+export function Teclado({ onTecla, ancho = 92 }: { onTecla: (tecla: string) => void; ancho?: number }) {
   // A computer's own keyboard, or a scanner that types.
   useTeclas((key) => {
     if (!/^\d$/.test(key) && key !== 'Backspace') return false;
@@ -57,10 +58,10 @@ export function Teclado({ onTecla }: { onTecla: (tecla: string) => void }) {
     return true;
   });
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SIZE.rowGap, maxWidth: 3 * 92 + 2 * SIZE.rowGap, alignSelf: 'center' }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SIZE.rowGap, maxWidth: 3 * ancho + 2 * SIZE.rowGap, alignSelf: 'center' }}>
       {TECLAS.map((tecla, i) =>
         tecla === '' ? (
-          <View key={`hueco-${i}`} style={{ width: 92, height: 56 }} />
+          <View key={`hueco-${i}`} style={{ width: ancho, height: 56 }} />
         ) : (
           <Pressable
             key={tecla}
@@ -68,7 +69,7 @@ export function Teclado({ onTecla }: { onTecla: (tecla: string) => void }) {
             accessibilityLabel={tecla === 'borrar' ? ES.entregar.borrar : tecla}
             onPress={() => onTecla(tecla)}
             style={({ pressed }) => ({
-              width: 92,
+              width: ancho,
               height: 56,
               borderRadius: ESQUINA.boton,
               alignItems: 'center',

@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
@@ -46,11 +46,11 @@ import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { MarcaDePedido } from '@/ui/DetalleDePedido';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { Ficha } from '@/ui/Ficha';
 import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
-import { EnCaja } from '@/ui/Paso';
+import { EnCaja, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
 import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
 import { PorAutorizar } from '@/ui/PorAutorizar';
 import { Segmento } from '@/ui/Segmento';
@@ -98,6 +98,9 @@ export default function Pedidos() {
   const { avisar } = useNota();
   const [problema, setProblema] = useState<string | null>(null);
 
+  const cerrarlo = useCallback(() => setAbierto(null), []);
+  useAtras(!ancha && abierto !== null ? cerrarlo : null);
+
   // Not one of the things she uses: no such room.
   if (servicios !== undefined && !usa) return <Redirect href="/" />;
 
@@ -118,7 +121,7 @@ export default function Pedidos() {
   const elegido = canales.includes(canal) ? canal : 'todos';
   const cobrando = elegido === 'porCobrar';
   const partes = delDia === null ? null : partesDePedidos(delCanal(delDia, elegido));
-  const enLaCaja = ancha ? [...(leidos?.pedidos ?? []), ...deben].find((p) => p.id === abierto) : undefined;
+  const enLaCaja = [...(leidos?.pedidos ?? []), ...deben].find((p) => p.id === abierto);
 
   function abrir({ de }: Fila) {
     asi.usado();
@@ -218,31 +221,34 @@ export default function Pedidos() {
     </>
   );
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          conPie
-          izquierda={lista}
-          derecha={
-            <>
-              {vender}
-              {enLaCaja !== undefined && kitchenId !== null && hoy !== null ? (
-                <PedidoPorPasos key={enLaCaja.id} kitchenId={kitchenId} pedido={enLaCaja} hoy={hoy} marco={EnCaja} />
-              ) : (
-                delDia !== null && delDia.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.eligeUno}</Text>
-              )}
-            </>
-          }
-        />
-      </View>
-    );
-  }
-  return (
-    <PantallaConPie banda={banda} pie={vender} gap={SIZE.space * 1.5}>
-      {lista}
+  // Turned upright with one open, it stays open, as the whole screen.
+  const enPantalla: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
+    <PantallaConPie
+      bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
+      banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: atras === null ? ES.pedidos.titulo : ES.vender.volver, onPress: atras ?? cerrarlo }} />}
+      pie={pie}
+      gap={SIZE.space * 1.5}
+    >
+      {cuerpo}
     </PantallaConPie>
+  );
+  return (
+    <Cuarto
+      banda={banda}
+      lista={lista}
+      sobre={vender}
+      paso={
+        enLaCaja !== undefined && kitchenId !== null && hoy !== null ? (
+          <PedidoPorPasos key={enLaCaja.id} kitchenId={kitchenId} pedido={enLaCaja} hoy={hoy} marco={ancha ? EnCaja : enPantalla} />
+        ) : null
+      }
+      sinPaso={delDia !== null && delDia.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.eligeUno}</Text>}
+      angosto={
+        <PantallaConPie banda={banda} pie={vender} gap={SIZE.space * 1.5}>
+          {lista}
+        </PantallaConPie>
+      }
+    />
   );
 }
 

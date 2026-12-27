@@ -68,10 +68,10 @@ function Menu({ kitchen, ruta, alPie }: { kitchen: Kitchen; ruta: string; alPie:
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space, padding: SIZE.space }}>
         <Image source={VACA} tintColor={PALETTE.marca} resizeMode="contain" style={{ width: SIZE.iconSize * 1.4, height: SIZE.iconSize * 1.4 }} />
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: SIZE.bodySize + 1, ...TITULO, color: PALETTE.tinta }}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: SIZE.bodySize + 1, ...TITULO, color: PALETTE.tinta }}>
             {ES.nombre}
           </Text>
-          <Text numberOfLines={1} style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.marca }}>
+          <Text numberOfLines={2} style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.marca }}>
             {kitchen.displayName}
           </Text>
         </View>
@@ -115,7 +115,7 @@ function Renglon({ fila, ruta, cuenta }: { fila: FilaDeMenu; ruta: string; cuent
     >
       <Icono name={fila.icono} size={SIZE.iconSize - 2} color={en ? PALETTE.accion : PALETTE.tintaApagada} />
       <View style={{ flex: 1, alignItems: 'flex-start' }}>
-        <Text numberOfLines={1} style={{ fontSize: SIZE.bodySize, fontWeight: en ? '700' : '500', color: en ? PALETTE.accion : PALETTE.tinta }}>
+        <Text numberOfLines={2} style={{ fontSize: SIZE.bodySize, fontWeight: en ? '700' : '500', color: en ? PALETTE.accion : PALETTE.tinta }}>
           {fila.label}
         </Text>
         {en ? <Trazo on color={PALETTE.accion} /> : null}

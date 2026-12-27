@@ -89,6 +89,13 @@ export const LISTA_ANCHO = 304;
 /** From here the list, the order and the box stand side by side; narrower, the box is over the order. */
 const TRES_DESDE = MENU_ANCHO + LISTA_ANCHO + CAJA_ANCHO + 400;
 
+/**
+ * The side of a row that takes what the others leave. ⚠️ NEVER `flex: 1` THERE: when a tablet is turned
+ * React Native's layout can keep what the content measured as that side's basis, and the other side ends
+ * off the screen. A width of its own is read again every time.
+ */
+export const EL_RESTO = { width: 0, flexGrow: 1, flexShrink: 1 } as const;
+
 /** Half of a form's sheet: two photos, or a photo and its warnings, side by side only while each has this. */
 export const MEDIA_HOJA = 340;
 

@@ -67,7 +67,7 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useAncha } from '@/theme/useAncha';
-import { CAJA_ANCHO } from '@/theme/ventanaAncha';
+import { CAJA_ANCHO, EL_RESTO } from '@/theme/ventanaAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Brillo } from '@/ui/Brillo';
@@ -347,7 +347,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
         <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
         <View style={ancha ? { flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space * 1.5 } : null}>
-        <View style={ancha ? { flex: 1, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
+        <View style={ancha ? { ...EL_RESTO, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
         <Llega i={0}>
           {vista?.invitacion ? (
             <Invitacion onPress={() => router.push('/publicar')} />
