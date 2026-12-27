@@ -48,6 +48,7 @@ import { CampoFoto } from '@/ui/CampoFoto';
 import { Dibujo } from '@/ui/Dibujo';
 import { EligeGuisado } from '@/ui/EligeGuisado';
 import { EsDelMenu } from '@/ui/EsDelMenu';
+import { Text } from '@/ui/Texto';
 
 type Change = (line: LineDraft) => Partial<Omit<LineDraft, 'key'>>;
 
