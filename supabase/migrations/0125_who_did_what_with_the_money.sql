@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0123 — who cancelled, gave back, took out, discounted or counted short
+-- 0125 — who cancelled, gave back, took out, discounted or counted short
 -- ============================================================================
 -- `E3-7` of delivery 3 (team and till) of Wera Cocina: the history whoever runs the kitchen
 -- reads, by person and by day.
@@ -38,7 +38,7 @@ begin
 end;
 $$;
 comment on function servicio.history_is_kept() is
-  'A permission once used, and what came against a post, are not edited nor deleted. Granted to nobody. 0123.';
+  'A permission once used, and what came against a post, are not edited nor deleted. Granted to nobody. 0125.';
 revoke all on function servicio.history_is_kept() from public, anon, authenticated;
 create trigger permit_kept before update or delete on servicio.permit for each row execute function servicio.history_is_kept();
 create trigger against_post_kept before update or delete on servicio.against_post for each row execute function servicio.history_is_kept();
@@ -102,7 +102,7 @@ as $$
 $$;
 comment on function servicio.history_of(uuid, timestamptz, timestamptz) is
   'What was cancelled, taken off, given back, discounted, moved in or out of a till, counted with a difference or '
-  'done against a post, read from the rows themselves. Granted to nobody. 0123.';
+  'done against a post, read from the rows themselves. Granted to nobody. 0125.';
 revoke all on function servicio.history_of(uuid, timestamptz, timestamptz) from public, anon, authenticated;
 
 create function public.kitchen_history(p_workspace_id uuid, p_from date, p_to date, p_person uuid default null, p_after jsonb default null, p_turn uuid default null)
@@ -164,6 +164,6 @@ comment on function public.kitchen_history(uuid, date, date, uuid, jsonb, uuid) 
   'entrada, retiro, corte or fuera_de_puesto, id, at, location_id, amount (of a corte, the difference), reason, detail, '
   'person_id, by, how, account, allowed_by, order_id, folio, day, reservation_id, till_id}], more, people: [{id, name, '
   'works}]}, between two days of the kitchen, of one person if p_person; p_after is {at, id, what} of the last row seen. '
-  '42501, 22023. 0123.';
+  '42501, 22023. 0125.';
 revoke all on function public.kitchen_history(uuid, date, date, uuid, jsonb, uuid) from public, anon;
 grant execute on function public.kitchen_history(uuid, date, date, uuid, jsonb, uuid) to authenticated;
