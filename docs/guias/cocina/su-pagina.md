@@ -38,12 +38,20 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   The same text read into dishes, sizes and choices she can correct is `@/lib/propuestaDeMenu` (`test/propuestaDeMenu.test.ts`): no
   line lost, no price guessed — *Pastor 18* comes back as a `pregunta`, never as a price — and ⚠️ no screen uses it yet.
   Whole menus as kitchens write them are in `test/menus/`; a new way of writing one goes there first.
-- **Her dishes** (card 127, `0113`; ⚠️ off while Wera's switch `platillos` is off, and no screen uses them yet): `@/api/platillos`
+- **Her dishes** (card 127, `0113`; ⚠️ off while Wera's switch `platillos` is off): `@/api/platillos`
   is her menu as rows — a name and a price are a dish; category, sizes, options, days and hours may be missing. ⚠️ **A dish, a
   group or a category is always sent whole, with the `version` this phone saw**: one changed since on another phone is
   `CAMBIO_EN_OTRO` and nothing of that save is kept, so read again and show her both, never send it over. Sending the same
   again is safe. ⚠️ *Hoy ya no hay* (`setDishOut`) is a date, never a switch: compare it with her kitchen's day. That file
   imports nothing on purpose: `docs/checks/127-dishes-contract.sh` runs it as it is. Her written menu stays apart.
+- **Where she writes them** (card 129): *Menú* (`/platillos`) and one dish (`/platillo`), one editor for both (`@/ui/EditorDePlatillo`,
+  pure in `@/lib/platillos`, `test/platillosEnPantalla.test.ts`). A new dish asks its name and its price; the rest waits under *Más*,
+  which opens by itself on a dish that has something there, and one part of the menu alone draws no heading. In a wide window the editor
+  sits beside the list (`DosLados`). ⚠️ **What this editor does not draw goes back as it came** (`resto`: options, days, hours): a new
+  field of a dish goes there or it is wiped by the next *Guardar*. ⚠️ Changed on another phone, her words stay in the boxes and she is
+  told how it stands (`trasOtroTelefono`); leaving with something unsaved asks first. The owner or a manager writes; a helper reads.
+  Its tile on *Hoy* and its row in the computer's menu appear with her first dish; until then the way in is *Tu página*, whose *Tu menú*
+  opens the dishes while they are offered, with her written menu one row below them.
 - **She places her logo in its circle** (cards `wera-mx/pendientes#20` and `#21`; the owner's yes of 2026-12-25, no AI). *Tomar foto* or
   *Elegir* opens `@/ui/HojaLogo`: one finger moves it, two or *Más chico* · *Más grande* size it, *Color de atrás* fills what is behind,
   *Listo* saves the same `720.jpg` and `160.jpg`, so the neighbours' app changes nothing. It opens on a guess (`lugarInicial`): a sign on a

@@ -40,15 +40,18 @@ function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
 export const AL_PIE: FilaDeMenu = dePestana('mi-cocina');
 
 /** A helper's rooms: her page is the owner's to change (`10.9b-ii`), and so are two of the services. */
-export function menuDe(duena: boolean, loQueUsa: LoQueUsa | undefined): readonly FilaDeMenu[] {
+export function menuDe(duena: boolean, loQueUsa: LoQueUsa | undefined, platillos = false): readonly FilaDeMenu[] {
   const fijas: FilaDeMenu[] = [
     dePestana('index'),
     dePestana('apartados'),
     { clave: 'ofertas', label: ES.ofertas.titulo, icono: 'bullhorn-outline', ruta: '/ofertas' },
   ];
   if (duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
-  return [...fijas, ...serviciosDe(duena, loQueUsa)];
+  return [...fijas, ...serviciosDe(duena, loQueUsa), ...(platillos ? [MENU] : [])];
 }
+
+/** Card 129: her dishes, once she has one — the newest room, so the last. */
+const MENU: FilaDeMenu = { clave: 'platillos', label: ES.platillos.titulo, icono: ICONO_DE.menu, ruta: '/platillos' };
 
 function serviciosDe(duena: boolean, loQueUsa: LoQueUsa | undefined): FilaDeMenu[] {
   if (loQueUsa === undefined) return [];
@@ -70,6 +73,7 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/apartados': ['/apartado', '/entregar'],
   '/ofertas': ['/publicar', '/asi-la-ven'],
   '/pagina': ['/menu'],
+  '/platillos': ['/platillo'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
   '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion'],

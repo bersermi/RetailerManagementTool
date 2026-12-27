@@ -66,7 +66,7 @@ describe('the screen', () => {
   });
 
   it('its row in *Tu página*, and her preview, only while it is offered', () => {
-    expect(lee('cocina/src/app/(cocina)/pagina.tsx')).toMatch(/\{ofrecido && \(\s*<Grupo>/);
+    expect(lee('cocina/src/app/(cocina)/pagina.tsx')).toMatch(/platillos\?\.seOfrecen === true \? \([\s\S]*?router\.push\('\/platillos'\)[\s\S]*?\) : ofrecido && \(\s*<Grupo>/);
     expect(lee('cocina/src/app/(cocina)/como-la-ven.tsx')).toContain('ofrecido && menu.data != null ? menuDe(menu.data.texto) : []');
   });
 });
