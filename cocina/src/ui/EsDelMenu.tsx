@@ -47,15 +47,18 @@ export function EsDelMenu({ line, menu, editable, onChange }: { line: LineDraft;
       </View>
     );
   }
-  if (platillo === undefined || suyo === null) return <Enlace texto={T.pregunta} onPress={() => editable && setEligiendo(true)} />;
+  if (platillo === undefined || suyo === null) return line.name.trim() === '' ? null : <Enlace texto={T.pregunta} onPress={() => editable && setEligiendo(true)} />;
   return (
     <View>
       <Text style={quieto}>{T.bajan(platillo.nombre)}</Text>
       {platillo.tamanos.length > 0 && (
-        <View accessibilityRole="radiogroup" accessibilityLabel={T.tamano} style={{ ...fila, paddingTop: SIZE.rowGap }}>
-          {platillo.tamanos.map((z) => (
-            <Ficha key={z.id} texto={z.nombre} on={z.id === suyo.tamano} disabled={!editable} onPress={() => onChange({ platillo: platillo.id, tamano: z.id === suyo.tamano ? null : z.id })} />
-          ))}
+        <View style={{ gap: SIZE.rowGap, paddingTop: SIZE.rowGap }}>
+          <Text style={quieto}>{T.tamano}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={T.tamano} style={fila}>
+            {platillo.tamanos.map((z) => (
+              <Ficha key={z.id} texto={z.nombre} on={z.id === suyo.tamano} disabled={!editable} onPress={() => onChange({ platillo: platillo.id, tamano: z.id === suyo.tamano ? null : z.id })} />
+            ))}
+          </View>
         </View>
       )}
       <Enlace texto={T.cambiar} ayuda={`${T.cambiar}: ${platillo.nombre}`} onPress={() => editable && setEligiendo(true)} />
