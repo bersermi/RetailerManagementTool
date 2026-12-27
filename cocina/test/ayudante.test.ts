@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NADA, type LoQueUsa } from '@/api/servicios';
 import { cuentaDe } from '@/auth/quien';
+import { NADA_LLEVA } from '@/api/poderes';
 import { DEL_AYUDANTE, ayudasAqui, conTarjeta, mosaicosPara, quitarTexto } from '@/lib/ayudante';
 import type { Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
@@ -15,6 +16,8 @@ import { ES } from '@/strings';
 // read from the screens' source — no check can render them (ADR-035 §2.11), the phone is their
 // instrument.
 // ============================================================================
+
+const DUENA = { duena: true, promociones: true, numeros: true };
 
 const code = (path: string) =>
   readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
@@ -32,12 +35,13 @@ describe('a helper’s Hoy', () => {
   it('every tile is the owner’s but the card’s, which a helper stamps with — and only once set up (`10.9e-ii`)', () => {
     const vivo = { valor: '6 sellos hoy', detalle: '23 tarjetas activas', porHacer: false };
     const todos = [{ ...tile('tarjeta'), vivo }, tile('promociones'), tile('numeros')];
-    expect(mosaicosPara(todos, true)).toEqual(todos);
-    expect(mosaicosPara(todos, false)).toEqual([{ ...tile('tarjeta'), vivo }]);
+    expect(mosaicosPara(todos, DUENA)).toEqual(todos);
+    expect(mosaicosPara(todos, NADA_LLEVA)).toEqual([{ ...tile('tarjeta'), vivo }]);
     // Its first-time state opens the setup, which is the owner's: a helper never sees it.
-    expect(mosaicosPara([tile('tarjeta')], false)).toEqual([]);
-    expect(mosaicosPara([tile('tarjeta')], true)).toEqual([tile('tarjeta')]);
-    expect(DEL_AYUDANTE).toEqual(['tarjeta']);
+    expect(mosaicosPara([tile('tarjeta')], NADA_LLEVA)).toEqual([]);
+    expect(mosaicosPara([tile('tarjeta')], DUENA)).toEqual([tile('tarjeta')]);
+    // Cards 137 and 156: and the orders, which she takes and hands over, and the till she charges to.
+    expect(DEL_AYUDANTE).toEqual(['tarjeta', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas']);
   });
 
   it('the screen asks her role, and draws the owner’s line, tiles, reminder and Cuéntanos for the owner alone', () => {
@@ -45,11 +49,11 @@ describe('a helper’s Hoy', () => {
     expect(hoy).toContain('const rol = useSuRol(kitchen.id).data;');
     expect(hoy).toContain('const duena = esDuena(rol);');
     expect(hoy).toContain('paginaCerrada: cerrada, ahora, duena }');
-    expect(hoy).toContain('const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)');
-    // `10.9g-ii`: promotions are read on the owner's phone alone for her tile — a helper's *Hoy* never asks.
-    expect(hoy).toContain('const promocionesLeidas = usePromociones(kitchen.id, { activa: duena && seLeenPromociones(servicios.data) });');
-    // `10.9f`: her numbers are read on the owner's phone alone — a helper's never asks.
-    expect(hoy).toContain('const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, duena) });');
+    expect(hoy).toContain('const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, { leidos: insumosLeidos.data, lugar: place.data?.id ?? null }, salaLeida.data, comandasLeidas.data, sinEnviar, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)');
+    // `10.9g-ii`: promotions are read on the phone of whoever runs them, for the tile — a helper's *Hoy* never asks.
+    expect(hoy).toContain('const promocionesLeidas = usePromociones(kitchen.id, { activa: lleva.promociones && seLeenPromociones(servicios.data) });');
+    // `10.9f`: her numbers are read by the owner, and by her manager if she lets her — a helper's never asks.
+    expect(hoy).toContain('const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, lleva.numeros) });');
     expect(hoy).toContain('{duena && recordatorio.propuesta !== null && preguntar(');
     expect(hoy).toContain('{duena && cuentanosEnHoy(servicios.data, menuCerrado) && (');
     expect(hoy).toContain('antetitulo={ayudante ? ES.ayudante.antetitulo : (trade ?? ES.cocina.antetitulo)}');
@@ -67,7 +71,7 @@ describe('her Mi cocina', () => {
   it('the owner’s, a helper’s, or a wheel with her way out — by her role at this kitchen', () => {
     const mi = code('app/(cocina)/(tabs)/mi-cocina.tsx');
     expect(mi).toContain("case 'duena': return <MiCocinaDe kitchen={kitchen} rol={rol.data} />;");
-    expect(mi).toContain("case 'ayudante': return <MiCocinaDeAyudante key={kitchen.id} kitchen={kitchen} />;");
+    expect(mi).toContain("case 'ayudante': return <MiCocinaDeAyudante key={kitchen.id} kitchen={kitchen} rol={rol.data} />;");
     // Quién trabaja aquí is the owner's screen's alone.
     expect(mi.match(/<QuienTrabajaAqui /g)).toHaveLength(1);
     // The helper's screen is the file's last function.

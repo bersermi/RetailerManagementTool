@@ -3,7 +3,7 @@
 # `public.transaction_export` (`0033`), and does the read the month download makes
 # come back the way the two files are built from it?
 #
-# ⚠️⚠️ SIX CLAIMS LIVE HERE AND NOWHERE ELSE IN THIS REPOSITORY.
+# ⚠️⚠️ SEVEN CLAIMS LIVE HERE AND NOWHERE ELSE IN THIS REPOSITORY.
 #
 #   1. **EVERY COLUMN THE APP ASKS FOR EXISTS, AND EVERY FIGURE IS A STRING.** A
 #      renamed column is a 400 on every phone; a lost `::text` is a JSON number
@@ -32,8 +32,15 @@
 #   6. **THE PAGING IS SOUND** — `EXPORT_PAGE` below `max_rows`, and one row at a
 #      time over the app's order reassembles the whole read and then stops.
 #
+#   7. ⚠️⚠️ **THE SAME MONTH ADDED UP, FOR THE PDF** (`month_statement`, `0112`,
+#      card wera-mx/pendientes#90), asked by the names `app/src/api/estado.ts`
+#      gives it: every key its types read comes back, figures as text; the sale
+#      undone counts in nothing; the write-off carries no money. The cashier and
+#      another shop's owner read `null`, claim 5's fence. That the sums are right
+#      on every edge is `supabase/tests/0112_a_month_added_up.sql`'s.
+#
 # WHAT IS DELIBERATELY NOT ASSERTED HERE: the CSV and the PDF. They are pure
-# TypeScript and `app/test/api-month-export.test.ts` owns them
+# TypeScript and `app/test/api-month-export.test.ts` and `estado.test.ts` own them
 # ([[a-shell-check-cannot-see-a-pure-function]]). Whether a phone opens and
 # shares them is the owner's reading (`R9`).
 #
@@ -43,7 +50,9 @@
 set -uo pipefail
 
 CONTRACT="${1:-app/src/api/monthExport.ts}"
+STATEMENT="${2:-app/src/api/estado.ts}"
 [[ -r "$CONTRACT" ]] || { echo "FAIL: cannot read $CONTRACT"; exit 1; }
+[[ -r "$STATEMENT" ]] || { echo "FAIL: cannot read $STATEMENT"; exit 1; }
 
 fails=0
 ran=0
@@ -68,9 +77,27 @@ EXPORT_DAY_COLUMN="$(str EXPORT_DAY_COLUMN "$CONTRACT")"
 EXPORT_PAGE="$(num EXPORT_PAGE "$CONTRACT")"
 EXPORT_TIEBREAK="$(sed -n "s/^export const EXPORT_TIEBREAK: readonly string\[\] = \[\(.*\)\];.*/\1/p" "$CONTRACT" \
   | tr -d " '" | head -1)"
+# The statement's: the function, its two argument names, and the keys its answer's types
+# read — `days.sold_net` for one inside a list.
+STATEMENT_FUNCTION="$(str STATEMENT_FUNCTION "$STATEMENT")"
+STATEMENT_ARGS="$(sed -n 's/^  return { \([a-z_]*\): shopId, \([a-z_]*\): month };.*/\1 \2/p' "$STATEMENT" | head -1)"
+STATEMENT_KEYS="$(python3 - "$STATEMENT" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding='utf-8').read()
+def names(body): return re.findall(r'^\s*readonly (\w+):', body, re.M)
+measured = names(re.search(r'\ninterface Measured \{(.*?)\n\}', text, re.S).group(1))
+answer = re.search(r'\nexport interface StatementAnswer \{(.*?)\n\}', text, re.S).group(1)
+out = []
+for name, body in re.findall(r'^  readonly (\w+): readonly (.*?)\[\];(?=\n  readonly|\Z)', answer, re.S | re.M):
+    keys = re.findall(r'readonly (\w+):', body) + (measured if 'Measured' in body else [])
+    out += ['%s.%s' % (name, key) for key in keys]
+print(' '.join(out))
+PY
+)"
 
 note
-for name in EXPORT_VIEW EXPORT_COLUMNS EXPORT_DAY_COLUMN EXPORT_PAGE EXPORT_TIEBREAK; do
+for name in EXPORT_VIEW EXPORT_COLUMNS EXPORT_DAY_COLUMN EXPORT_PAGE EXPORT_TIEBREAK \
+            STATEMENT_FUNCTION STATEMENT_ARGS STATEMENT_KEYS; do
   if [[ -z "${!name}" ]]; then
     fail "could not read $name out of the app"
     echo "      This check asserts the app's own constants against a real database."
@@ -374,21 +401,76 @@ else
   echo "      planner may break a tie differently per page — one line twice, one never."
 fi
 
+# --- 7. the same month added up, for the PDF --------------------------------
+# ⚠️ SPELLED AS supabase-js's `rpc` SPELLS IT: a POST of the arguments, by name.
+read -r ARG_SHOP ARG_MONTH <<< "$STATEMENT_ARGS"
+read_statement() { api POST "/rest/v1/rpc/$STATEMENT_FUNCTION" "{\"$ARG_SHOP\":\"$WORKSPACE_ID\",\"$ARG_MONTH\":\"$FROM\"}"; }
+ADDED_UP="$(read_statement)"
+note
+if [[ "$(status "$ADDED_UP")" == "200" ]]; then
+  ok "$STATEMENT_FUNCTION answers 200 to the names the app gives it"
+else
+  fail "THE STATEMENT ANSWERED $(status "$ADDED_UP"): $(body "$ADDED_UP")"
+  exit 1
+fi
+cat > "$SCRATCH/statement.py" <<'PY'
+import json, sys
+path, keys, today = sys.argv[1], sys.argv[2].split(), sys.argv[3]
+said = json.load(open(path))
+if not isinstance(said, dict):
+    print('the owner was answered %r' % (said,)); raise SystemExit
+want = {}
+for key in keys:
+    part, name = key.split('.')
+    want.setdefault(part, set()).add(name)
+for part, names in want.items():
+    rows = said.get(part)
+    if not rows:
+        print('THE STATEMENT HAS NO %s: %r' % (part, rows)); raise SystemExit
+    for row in rows:
+        if set(row) != names:
+            print('A KEY MOVED: %s carries %s and the app reads %s' % (part, sorted(row), sorted(names))); raise SystemExit
+day = said['days'][-1]
+got = (day['day'], day['sales'], day['sold_net'], day['sold_tax'], day['deliveries'], day['bought_net'])
+if got != (today, 1, '155.17', '24.83', 1, '520.00'):
+    print('the day reads %r — one standing sale of $180.00 and one delivery of $520.00 net, '
+          'the undone sale in neither' % (got,)); raise SystemExit
+if [(p['name'], p['gross'], p['sales']) for p in said['products']] != [('Queso fresco', '180.00', 1)]:
+    print('the products read %r' % (said['products'],)); raise SystemExit
+if [(w['name'], w['reason'], w['qty_base']) for w in said['waste']] != [('Huevo blanco', 'caducado', '4.000')]:
+    print('the write-off reads %r' % (said['waste'],)); raise SystemExit
+if said['first_sale_day'] != today:
+    print('first_sale_day is %r' % (said['first_sale_day'],)); raise SystemExit
+print('ok — every key the app reads, the undone sale out, the write-off with no money')
+PY
+verdict "the month added up is the same month" \
+  "$SCRATCH/statement.py" "$(stash statement "$ADDED_UP")" "$STATEMENT_KEYS" "$TODAY"
+
 # --- 5. the cashier reads zero rows -----------------------------------------
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_INVITE_TOKEN\"}" > /dev/null
-HER_SALES="$(api GET "/rest/v1/sale?select=id&location_id=eq.$LOCATION_ID")"
+# ⚠️ HER STORE IS WHAT PROVES SHE JOINED: since `0122` (card wera-mx/pendientes#51) the owner's sales are
+# not hers to read, so zero sales would no longer say she never did.
+HER_STORE="$(api GET "/rest/v1/location?select=id&id=eq.$LOCATION_ID")"
 HER_READ="$(read_month "$FROM" "$TO" 0 "$EXPORT_PAGE")"
 note
-if [[ "$(body "$HER_SALES")" == "[]" ]]; then
-  fail "the cashier cannot read her own store's sales at all — she never joined, so the zero below measures nothing"
+if [[ "$(body "$HER_STORE")" == "[]" ]]; then
+  fail "the cashier cannot read her own store at all — she never joined, so the zero below measures nothing"
 elif [[ "$(status "$HER_READ")" == "200" && "$(body "$HER_READ")" == "[]" ]]; then
-  ok "a cashier who reads her store's sales reads ZERO export rows — 0033's fence, and why canExport hides the download"
+  ok "a cashier who reads her store reads ZERO export rows — 0033's fence, and why canExport hides the download"
 else
   fail "THE CASHIER READ THE EXPORT: $(status "$HER_READ") $(body "$HER_READ")"
   echo "      The owner ruled on 2026-09-28 that she is not shown the download BECAUSE"
   echo "      0033 gives her nothing. If the view now answers her, the ruling is the"
   echo "      thing to ask again — and whether the cost column reaches her with it."
+fi
+
+HER_STATEMENT="$(read_statement)"
+note
+if [[ "$(status "$HER_STATEMENT")" == "200" && "$(body "$HER_STATEMENT")" == "null" ]]; then
+  ok "and the month added up is null to her"
+else
+  fail "THE CASHIER READ THE STATEMENT: $(status "$HER_STATEMENT") $(body "$HER_STATEMENT")"
 fi
 
 # --- 5b. and another shop reads none of them --------------------------------
@@ -402,11 +484,18 @@ if [[ "$(status "$THEIR_READ")" == "200" && "$(body "$THEIR_READ")" == "[]" ]]; 
 else
   fail "ANOTHER SHOP READ THIS SHOP'S MONTH: $(status "$THEIR_READ") $(body "$THEIR_READ")"
 fi
+THEIR_STATEMENT="$(read_statement)"
+note
+if [[ "$(status "$THEIR_STATEMENT")" == "200" && "$(body "$THEIR_STATEMENT")" == "null" ]]; then
+  ok "nor the month added up — null"
+else
+  fail "ANOTHER SHOP READ THIS SHOP'S STATEMENT: $(status "$THEIR_STATEMENT") $(body "$THEIR_STATEMENT")"
+fi
 
 echo
 if (( fails > 0 )); then
-  echo "$ran assertion group(s) ran, $fails failed — transaction_export does not answer"
-  echo "the way app/src/api/monthExport.ts says it does."
+  echo "$ran assertion group(s) ran, $fails failed — the month download does not"
+  echo "answer the way the app says it does."
   exit 1
 fi
 echo "all $ran assertion groups passed — the month download reads every kind of line,"

@@ -30,6 +30,7 @@ import {
   type SobreElVecino,
   type Vecino,
 } from '@/api/apartados';
+import { deQuePedido, esDeCaja, type Envio } from '@/api/cola';
 import { formatMXN } from '@/format/mxn';
 import { clockOf, dayOf, momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -193,10 +194,14 @@ export function porEntregar(ordenes: readonly Orden[], now: Date): number {
   return ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).length;
 }
 
+/** Every order still to hand over, the next one first: what a wide window lists beside *Hoy*. */
+export function pendientesDe(ordenes: readonly Orden[], now: Date): Orden[] {
+  return ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).sort(porHora);
+}
+
 /** *Lo que sigue* on *Hoy*: the next order to hand over, and how many more after it. `null` when none. */
 export function loQueSigue(ordenes: readonly Orden[], now: Date): { readonly siguiente: Orden; readonly mas: number } | null {
-  const pendientes = ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).sort(porHora);
-  const [siguiente, ...resto] = pendientes;
+  const [siguiente, ...resto] = pendientesDe(ordenes, now);
   return siguiente === undefined ? null : { siguiente, mas: resto.length };
 }
 
@@ -307,9 +312,14 @@ export function unir(antes: readonly Reserva[], hoy: readonly Reserva[]): Reserv
 // The words and colours of an order — what every card, row and screen composes
 // ----------------------------------------------------------------------------
 
-/** What to prepare: *1 × Mole con arroz*, each dish of the order. */
+/** What to prepare: *1 × Mole con arroz*, each dish of the order — and since card 133 what she chose, *· Rajas*. */
 export function queTexto(orden: Reserva): string {
-  return orden.platos.map((p) => ES.apartados.platillo(p.cantidad, p.nombre)).join(', ');
+  return orden.platos
+    .map((p) => {
+      const plato = ES.apartados.platillo(p.cantidad, p.nombre);
+      return p.elegido === undefined ? plato : ES.guisados.conElegido(plato, p.elegido ?? ES.guisados.alRecoger);
+    })
+    .join(', ');
 }
 
 /** What to charge, short: *Cobra $65 en efectivo*. */
@@ -356,11 +366,14 @@ export function sinSenalTexto(leidoEn: Date, now: Date): string {
 }
 
 /** `10.5b-iv-b`: *2 entregas y 1 calificación por enviar*, or `null` when nothing waits. */
-export function porEnviarTexto(envios: readonly { readonly tipo: 'entrega' | 'pulgar' | 'sello' | 'premio' }[]): string | null {
+export function porEnviarTexto(envios: readonly Envio[]): string | null {
   const cuantas = (tipo: string) => envios.filter((e) => e.tipo === tipo).length;
   // ⚠️ `10.9e-ii`: and the card's scans that waited for signal — *1 sello*, *1 premio*.
-  return envios.length === 0 ? null : ES.cola.porEnviar(cuantas('entrega'), cuantas('pulgar'), cuantas('sello'), cuantas('premio'));
+  return envios.length === 0 ? null : ES.cola.porEnviar(cuantas('entrega'), cuantas('pulgar'), cuantas('sello'), cuantas('premio'), cuantas('agotado'), new Set(envios.map(deQuePedido).filter((x) => x !== null)).size, envios.filter(esDeCaja).length, cuantas('insumo'), cuantas('mesa'), cuantas('comanda'));
 }
+
+/** How many of them `porEnviarTexto` says: an order taken and charged is one, though two things wait. */
+export const cuantosPorEnviar = (envios: readonly Envio[]): number => new Set(envios.map((e, i) => deQuePedido(e) ?? i)).size;
 
 /** Whether *sola* agrees with everything waiting — only handovers and thumbs are feminine (`ES.cola.seEnvian`). */
 export function todasFemeninas(envios: readonly { readonly tipo: string }[]): boolean {

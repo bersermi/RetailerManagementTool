@@ -12,6 +12,8 @@ import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
+import { Fila } from '@/ui/Fila';
+import { Grupo } from '@/ui/Grupo';
 
 // ============================================================================
 // *INVITAR A ALGUIEN* — THE OWNER'S SHEET. Plan task `10.9b-iii`, the owner's ruling of 2026-11-18 (a
@@ -34,6 +36,7 @@ export function HojaInvitar({
   kitchenId,
   cocina,
   podra,
+  onSinTelefono,
   onCerrar,
 }: {
   visible: boolean;
@@ -42,6 +45,8 @@ export function HojaInvitar({
   cocina: string;
   /** What she will do there, true today (`@/lib/ayudante`' `podraTexto`). */
   podra: string;
+  /** Card 150: the door to adding who has no phone of her own, once Wera offers the team. */
+  onSinTelefono?: () => void;
   onCerrar: () => void;
 }) {
   const ancha = useHojaAncha();
@@ -117,6 +122,11 @@ export function HojaInvitar({
               <ActivityIndicator color={PALETTE.accion} />
               <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.invitar.haciendo}</Text>
             </View>
+          )}
+          {onSinTelefono !== undefined && (
+            <Grupo>
+              <Fila icono="dialpad" titulo={ES.personas.sinTelefono} detalle={ES.personas.sinTelefonoDetalle} onPress={onSinTelefono} />
+            </Grupo>
           )}
           <BotonLleno variante="discreto" label={ES.invitar.listo} onPress={onCerrar} />
         </View>

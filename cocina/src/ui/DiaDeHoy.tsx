@@ -101,7 +101,7 @@ export function DiaDeHoy({
         raya={PALETTE.barraSobreAccion}
         cuerpo={
           <View style={{ gap: SIZE.rowGap + 2 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: SIZE.rowGap }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
               <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.sobreAccionApagada }}>
                 {ES.hoy.enItacate}
               </Text>

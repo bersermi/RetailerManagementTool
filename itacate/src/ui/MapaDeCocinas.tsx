@@ -336,7 +336,10 @@ function Grupo({ marca, onPress }: { marca: Extract<Marca, { kind: 'grupo' }>; o
       accessibilityLabel={ES.mapa.grupo(marca.pines.length)}
     >
       <Circulo d={d} color={PALETTE.tintaApagada} desvanecido={!marca.enOferta}>
-        <Text style={{ color: PALETTE.superficie, fontSize: SIZE.bodySize, fontWeight: '800' }}>{marca.pines.length}</Text>
+        {/* Its circle is the map's size, so the number grows only as far as it: *3* was cut at the largest letters. */}
+        <Text maxFontSizeMultiplier={1.3} style={{ color: PALETTE.superficie, fontSize: SIZE.bodySize, fontWeight: '800' }}>
+          {marca.pines.length}
+        </Text>
       </Circulo>
     </Marker>
   );
@@ -383,6 +386,8 @@ function SuPunto({ punto, cp }: { punto: Punto; cp: string | null }) {
 function Circulo({ d, color, desvanecido, children }: { d: number; color: string; desvanecido: boolean; children: ReactNode }) {
   return (
     <View
+      // ⚠️ Never flattened: fading and coming back, Android can lose its children (`@/ui/FilaInterruptor`).
+      collapsable={false}
       style={{
         width: d,
         height: d,

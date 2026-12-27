@@ -13,6 +13,7 @@ import { Icono } from '@/ui/Icono';
 import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
@@ -30,7 +31,7 @@ export function Campo({
   ref?: Ref<TextInput>;
   grows?: boolean;
   mostrable?: boolean;
-  accion?: { readonly etiqueta: string; readonly onPress: () => void } | null;
+  accion?: { readonly etiqueta: string; readonly dice?: string; readonly onPress: () => void } | null;
   /** Card 75: how tall the box starts — a box for a whole menu; it still grows with what she writes. */
   alto?: number;
 }) {
@@ -43,7 +44,7 @@ export function Campo({
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.space }}>
           <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={accion.etiqueta} onPress={accion.onPress} hitSlop={SIZE.rowGap}>
+          <Pressable accessibilityRole="button" accessibilityLabel={accion.dice ?? accion.etiqueta} onPress={accion.onPress} hitSlop={SIZE.rowGap}>
             <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.accion }}>{accion.etiqueta}</Text>
           </Pressable>
         </View>
@@ -54,15 +55,22 @@ export function Campo({
           accessibilityLabel={label}
           placeholderTextColor={PALETTE.tintaApagada}
           returnKeyType="done"
+          // ⚠️ An iPhone's number pad has no key to put it away: React Native draws one over it, *Done* unless named.
+          // Never `inputAccessoryViewID`: it reaches only the first box that carries it, and is lost when a box is reused.
+          inputAccessoryViewButtonLabel={ES.publicar.listo}
           {...input}
           secureTextEntry={secret}
           style={{
             fontSize: SIZE.bodySize,
             minHeight: alto,
+            // A browser writes several lines from the box's very edge.
+            ...(EN_NAVEGADOR && input.multiline === true ? { paddingVertical: SIZE.rowGap } : null),
             borderWidth: 1,
             borderColor: PALETTE.linea,
             borderRadius: ESQUINA.campo,
             paddingHorizontal: SIZE.space,
+            // Without it a browser draws the first line of a tall box against its edge.
+            paddingVertical: input.multiline === true ? SIZE.rowGap : undefined,
             paddingRight: mostrable ? SIZE.tapTarget + SIZE.space / 2 : SIZE.space,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,

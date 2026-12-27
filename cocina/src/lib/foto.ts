@@ -13,8 +13,8 @@
 //   2. ANY SHAPE, NOT ONLY A SQUARE: her cover is 16:9 (`@/api/fotos`'s `FORMAS`),
 //      its middle cut without asking (`cropFor`), as Wera cuts a product's square.
 //   3. ⚠️ THE BYTES COME BACK AS BASE64, from the manipulator itself: Wera reads
-//      them with `expo-file-system`, which this app has only as `expo`'s own
-//      dependency and never declared — so it is not imported here.
+//      them with `expo-file-system`, which here only names the files sent
+//      (`@/lib/conNombre`).
 //
 // ⚠️ ONE MODULE HOLDS THE NATIVE IMPORTS AND EVERY SCREEN ASKS IT
 // (`test/fotos.test.ts` holds that): the permission prompt, the camera, the picker
@@ -88,8 +88,20 @@ export async function elegirFoto(forma: Forma): Promise<FotoOutcome> {
 async function prepare(result: ImagePicker.ImagePickerResult, forma: Forma): Promise<FotoOutcome> {
   if (result.canceled) return { kind: 'cancelada' };
   const asset = result.assets[0];
-  if (asset === undefined) return { kind: 'cancelada' };
-  const upright = await ImageManipulator.manipulate(asset.uri).renderAsync();
+  return asset === undefined ? { kind: 'cancelada' } : encuadrada(asset.uri, forma);
+}
+
+/** A picture dropped on its place, on a computer (`@/ui/ZonaDeFoto`). */
+export async function fotoSoltada(uri: string, forma: Forma): Promise<FotoOutcome> {
+  try {
+    return await encuadrada(uri, forma);
+  } catch {
+    return { kind: 'fallo' };
+  }
+}
+
+async function encuadrada(uri: string, forma: Forma): Promise<FotoOutcome> {
+  const upright = await ImageManipulator.manipulate(uri).renderAsync();
   const framed = await ImageManipulator.manipulate(upright).crop(cropFor(upright.width, upright.height, forma)).renderAsync();
   return guardarTamanos(framed, forma);
 }
@@ -137,6 +149,15 @@ export async function abrirLogo(tomar: boolean): Promise<LogoOutcome> {
     const asset = result.canceled ? undefined : result.assets[0];
     if (asset === undefined) return { kind: 'cancelada' };
     return { kind: 'abierto', logo: await abrirImagen(asset.uri) };
+  } catch {
+    return { kind: 'fallo' };
+  }
+}
+
+/** The picture for her logo dropped on its place, on a computer. */
+export async function logoSoltado(uri: string): Promise<LogoOutcome> {
+  try {
+    return { kind: 'abierto', logo: await abrirImagen(uri) };
   } catch {
     return { kind: 'fallo' };
   }

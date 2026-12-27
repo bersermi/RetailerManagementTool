@@ -11,22 +11,33 @@
 // a person can see. Without it the band is exactly what `10.4b-iii-a` drew.
 // ============================================================================
 
+import { usePathname } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { esDelMenu } from '@/navigation/menu';
 import { letraEncabezado, letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 
 export function Banda({
   titulo,
   antetitulo = null,
   volver = null,
+  accion = null,
 }: {
   titulo: string;
   antetitulo?: string | null;
   volver?: { readonly label: string; readonly onPress: () => void } | null;
+  /** At the right of the title in a wide window: what saves the screen. ⚠️ Handed over only there. */
+  accion?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const ancha = useAncha();
+  const ruta = usePathname();
+  if (ancha) return <BandaAncha titulo={titulo} antetitulo={antetitulo} volver={esDelMenu(ruta) ? null : volver} accion={accion} />;
   return (
     <View
       style={{
@@ -51,13 +62,45 @@ export function Banda({
       {antetitulo !== null && (
         <Text
           style={{ ...letraEncabezado(SIZE), color: PALETTE.marca }}
+          // As the title under it: growing past it, the kitchen's name would read as the title.
+          maxFontSizeMultiplier={TITULO_HASTA}
         >
           {antetitulo}
         </Text>
       )}
-      <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
+      <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }} maxFontSizeMultiplier={TITULO_HASTA}>
         {titulo}
       </Text>
+    </View>
+  );
+}
+
+/** Beside the menu: the same words in less height, and no *Volver* where the menu is the way back (card wera-mx/pendientes#55). */
+function BandaAncha({
+  titulo,
+  antetitulo,
+  volver,
+  accion,
+}: {
+  titulo: string;
+  antetitulo: string | null;
+  volver: { readonly label: string; readonly onPress: () => void } | null;
+  accion: ReactNode;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.space, paddingHorizontal: SIZE.space * 1.5, paddingTop: SIZE.space * 1.5, paddingBottom: SIZE.space }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        {volver !== null && (
+          <Pressable accessibilityRole="button" accessibilityLabel={volver.label} onPress={volver.onPress} hitSlop={SIZE.rowGap} style={{ alignSelf: 'flex-start', paddingBottom: SIZE.rowGap / 2 }}>
+            <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.accion }}>{`‹ ${volver.label}`}</Text>
+          </Pressable>
+        )}
+        {antetitulo !== null && <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.marca }}>{antetitulo}</Text>}
+        <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
+          {titulo}
+        </Text>
+      </View>
+      {accion}
     </View>
   );
 }

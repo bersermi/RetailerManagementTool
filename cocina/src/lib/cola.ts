@@ -16,12 +16,14 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { giveReward, giveStamp, handOverReservation, rateNeighbour } from '@/api/calls';
+import { cancelOrder, changeOrder, changeSitting, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markLines, markSupply, moveTill, openSitting, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
+  autorizado,
   crearDrenaje,
   encolar,
   escribirCola,
   leerCola,
+  soltado,
   type Drenado,
   type Envio,
   type EstadoDeCola,
@@ -57,6 +59,9 @@ function suscribir(lector: () => void): () => void {
   };
 }
 
+/** The queue at this moment, for what is asked when she taps and draws nothing. */
+export const colaAhora = actual;
+
 /** What every screen draws from: the queue now, re-drawn on every change. */
 export function useCola(): EstadoDeCola {
   return useSyncExternalStore(suscribir, actual, actual);
@@ -66,6 +71,17 @@ export function useCola(): EstadoDeCola {
 export function encolarEnvio(nuevo: Nuevo): void {
   escribir(encolar(actual(), nuevo));
   queued();
+}
+
+/** Card 153: whoever runs the kitchen allowed these: they go again, the same. */
+export function mandarAutorizados(envios: readonly Envio[]): void {
+  escribir(envios.reduce(autorizado, actual()));
+  queued();
+}
+
+/** Card 153: she would rather not do these after all. */
+export function soltarEnvios(envios: readonly Envio[]): void {
+  escribir(envios.reduce(soltado, actual()));
 }
 
 let usuario: string | null = null;
@@ -84,7 +100,7 @@ export function setAlLlegar(fn: ((envio: Envio, respuesta: unknown) => Promise<v
 let drenaje: { drenar(): Promise<Drenado> } | null = null;
 
 /** The app's one drain, as the signal calls it. */
-export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: number }> {
+export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: number; cortado: boolean }> {
   if (drenaje === null) {
     drenaje = crearDrenaje({
       leer: actual,
@@ -101,6 +117,44 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
             return giveStamp(llamada.args);
           case 'premio':
             return giveReward(llamada.args);
+          // Card 131: *Hoy ya no hay*, at the moment she tapped.
+          case 'agotado':
+            return setDishOut(llamada.args);
+          // Card 197: her tables, each tap at its moment.
+          case 'abreMesa':
+            return openSitting(llamada.args);
+          case 'cambiaMesa':
+            return changeSitting(llamada.args);
+          // Card 210: what the kitchen marked.
+          case 'comanda':
+            return markLines(llamada.args);
+          // Card 137: how far along an order is, at the moment she tapped.
+          case 'pedido':
+            return setOrderState(llamada.args);
+          case 'toma':
+            return takeOrder(llamada.args);
+          case 'cobro':
+            return payOrder(llamada.args);
+          case 'cancela':
+            return cancelOrder(llamada.args);
+          case 'cambia':
+            return changeOrder(llamada.args);
+          case 'descuenta':
+            return discountOrder(llamada.args);
+          case 'sinPromo':
+            return promoOnOrder(llamada.args);
+          case 'devuelve':
+            return refundPayment(llamada.args);
+          // Cards 156 and 157: her till, each at the moment she tapped.
+          case 'abre':
+            return openTill(llamada.args);
+          case 'mueve':
+            return moveTill(llamada.args);
+          case 'cuenta':
+            return countTill(llamada.args);
+          // Card 203: what there is of a supply.
+          case 'insumo':
+            return markSupply(llamada.args);
         }
       },
       llego: (envio, respuesta) => alLlegar?.(envio, respuesta),
@@ -108,5 +162,5 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
     });
   }
   const drenado = await drenaje.drenar();
-  return { stop: drenado.stop, landed: drenado.llegaron };
+  return { stop: drenado.stop, landed: drenado.llegaron, cortado: drenado.cortado === true };
 }

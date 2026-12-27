@@ -91,10 +91,13 @@ const code = (path: string) => readFileSync(join(SRC, path), 'utf8');
 const migraciones = () => readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
 const texto = (file: string) => readFileSync(join(MIGRATIONS, file), 'utf8');
 
-/** The body of the last migration that defines `fn`, whitespace folded — the one the database runs. */
-function ultimaQueDefine(fn: string): { readonly file: string; readonly body: string } {
-  const pattern = new RegExp(`create (or replace )?function public\\.${fn}\\(`, 'i');
-  const hits = migraciones().filter((f) => pattern.test(texto(f)));
+/**
+ * The body of the last migration that defines `fn`, whitespace folded — the one the database runs.
+ * `laRegla`: a migration that moved it to `servicio` wrote only a caller, so the rule is the one before it.
+ */
+function ultimaQueDefine(fn: string, laRegla = false): { readonly file: string; readonly body: string } {
+  const pattern = new RegExp(`create (or replace )?function ${laRegla ? '(public|servicio)' : 'public'}\\.${fn}\\(`, 'i');
+  const hits = migraciones().filter((f) => pattern.test(texto(f)) && !(laRegla && new RegExp(`(alter|drop) function public\\.${fn}\\(`).test(texto(f))));
   if (hits.length === 0) throw new Error(`no migration defines ${fn}`);
   const file = hits[hits.length - 1];
   const t = texto(file);
@@ -326,7 +329,9 @@ describe('what is sent', () => {
 
 describe('Sí pasó, on the phone as in the database', () => {
   it('a handover clears a No se presentó thumb, and only that one (found on the emulator: the panel opened on 👎)', () => {
-    const { body } = ultimaQueDefine('hand_over_reservation');
+    // Since `0120` the public one only says the turn and calls the rule, which lives in `servicio`.
+    expect(ultimaQueDefine('hand_over_reservation').body).toContain('v_answer := servicio.hand_over_reservation(p_id, p_at);');
+    const { body } = ultimaQueDefine('hand_over_reservation', true);
     expect(body).toContain("delete from servicio.reservation_thumb t where t.reservation_id = v_r.id and 'no_se_presento' = any (t.labels);");
     const noShow = { arriba: false, etiquetas: ['no_se_presento' as const], dadoEn: nov(10, 13), cambiarHasta: nov(11, 13), reloj: false };
     const tarde = { arriba: false, etiquetas: ['tarde' as const], dadoEn: nov(10, 13), cambiarHasta: nov(11, 13), reloj: false };
@@ -494,7 +499,7 @@ describe('Entregar un apartado — the code typed', () => {
   });
 
   it('the code is the check from every door: only Entregar un apartado hands an order over, but for Sí pasó', () => {
-    for (const path of ['app/(cocina)/(tabs)/apartados.tsx', 'app/(cocina)/(tabs)/index.tsx', 'app/(cocina)/apartado/[id].tsx']) {
+    for (const path of ['app/(cocina)/(tabs)/apartados.tsx', 'app/(cocina)/(tabs)/index.tsx', 'ui/ApartadoDetalle.tsx', 'ui/ApartadosAnchos.tsx']) {
       const screen = code(path);
       // Every *Entregar* opens the code; the only handover sent from these screens is *Sí pasó*.
       expect(screen, path).not.toMatch(/onEntregar=\{\(\) => (void )?entregar/);
@@ -505,8 +510,8 @@ describe('Entregar un apartado — the code typed', () => {
     }
     // Not vacuous: the list and the order each send *Sí pasó*.
     expect(code('app/(cocina)/(tabs)/apartados.tsx')).toMatch(/onSiPaso=\{\(\) => entregar\(orden\.id\)\}/);
-    expect(code('app/(cocina)/apartado/[id].tsx')).toMatch(/function siPaso\(\) \{\s*if \(orden !== null\) entregar\(orden\.id\);/);
-    expect(code('app/(cocina)/entregar.tsx')).toMatch(/buscarCodigo\(ordenes, codigo, ahora\)/);
+    expect(code('ui/ApartadoDetalle.tsx')).toMatch(/function siPaso\(\) \{\s*entregar\(orden\.id\);/);
+    expect(code('ui/CajaDeEntrega.tsx')).toMatch(/buscarCodigo\(ordenes, codigo, ahora\)/);
   });
 });
 
@@ -520,11 +525,11 @@ describe('her thumb, and the terms before her first', () => {
   });
 
   it('⚠️ the panel stays open on the order it opened on, with the name it opened with — once rated the name is no longer sent (found on the emulator)', () => {
-    const screen = code('app/(cocina)/entregar.tsx');
+    const screen = code('ui/CajaDeEntrega.tsx');
     expect(screen).toMatch(/const calificando = orden !== null && panelPara === orden\.id && vecino !== null;/);
     expect(screen).toMatch(/orden\.vecino \?\? nombres\.current\.get\(orden\.id\)/);
     expect(screen).toMatch(/setEntregadaAqui\(o\.id\);\s*setPanelPara\(o\.id\);/);
-    expect(code('app/(cocina)/apartado/[id].tsx')).toMatch(/nombre=\{orden\.vecino\?\.nombre \?\? nombreVisto\.current\}/);
+    expect(code('ui/ApartadoDetalle.tsx')).toMatch(/nombre=\{orden\.vecino\?\.nombre \?\? nombreVisto\.current\}/);
   });
 
   it('the terms are kept on this phone per login, so the next person on it is asked', () => {
@@ -545,7 +550,7 @@ describe('her thumb, and the terms before her first', () => {
 
   it('a no-show is a thumb too: from the list, the terms first, on the order', () => {
     expect(code('app/(cocina)/(tabs)/apartados.tsx')).toMatch(/if \(!terminos\.aceptados\) return abrir\(orden\);/);
-    expect(code('app/(cocina)/apartado/[id].tsx')).toMatch(/terminos\.aceptados \? noSePresento\(\) : setPidiendoTerminos\(true\)/);
+    expect(code('ui/ApartadoDetalle.tsx')).toMatch(/terminos\.aceptados \? noSePresento\(\) : setPidiendoTerminos\(true\)/);
   });
 });
 
@@ -658,7 +663,7 @@ describe('the review of 10.5b-iv-a — each defect it found, held', () => {
     expect(marcaDe(suya, nov(10, 14, 35))).toBe('pronto');
     expect(montoTexto(suya, ahora())).toBe('Cobra $65 en efectivo');
     expect(marcaDe(suya, nov(10, 16, 1))).toBe('entregado');
-    const pantalla = code('app/(cocina)/entregar.tsx');
+    const pantalla = code('ui/CajaDeEntrega.tsx');
     expect(pantalla).toMatch(/const recogida = orden\.entregadaEn !== null;/);
     expect(pantalla).toMatch(/: orden\.recogidaEn !== null\s*\? ES\.entregar\.yaLoMarco/);
   });

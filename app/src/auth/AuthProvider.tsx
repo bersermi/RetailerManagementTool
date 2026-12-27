@@ -22,6 +22,7 @@ import { ES } from '@/strings';
 import { newNoncePair } from '@/lib/ids';
 import { deviceStore, readKey, removeKey } from '@/lib/store';
 import { REGRESO_WEB } from '@/lib/navegador';
+import { forgetPhotos } from '@/lib/photoStore';
 import { SUPABASE_URL, supabase } from '@/lib/supabase';
 
 /** Where `supabase-js` keeps the session on this phone. See `@/auth/held`. */
@@ -388,6 +389,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // the live cache as well, and done while a session was still held, every
     // open screen would read its rows straight back in.
     forgetCache(cacheMemory());
+    forgetPhotos();
   }, []);
 
   const value = useMemo<Auth>(

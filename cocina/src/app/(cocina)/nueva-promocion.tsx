@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { esDuena } from '@/api/equipo';
 import { newPicturePath, NINGUNA, porSubir } from '@/api/fotos';
 import {
   useAnunciarPromocion,
@@ -15,7 +14,7 @@ import {
   usePlace,
   usePromociones,
   useSeguidores,
-  useSuRol,
+  useLleva,
 } from '@/api/hooks';
 import { CONDICIONES_MAX, DIAS, LO_QUE_MAX, MAS_MAX, createArgs, type Dia, type Tipo } from '@/api/promociones';
 import { avisarDespues, detalleDelAviso } from '@/lib/avisoDePromocion';
@@ -51,6 +50,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BandaPromocion, MarcaPromocion } from '@/ui/BandaPromocion';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -97,15 +97,16 @@ import { Propuesta } from '@/ui/Propuesta';
 export default function NuevaPromocion() {
   const { de } = useLocalSearchParams<{ de?: string }>();
   const insets = useSafeAreaInsets();
+  const grande = useLetraGrande();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
   const place = usePlace(kitchenId);
-  const rol = useSuRol(kitchenId).data;
+  const lleva = useLleva(kitchenId)?.promociones;
   const promociones = usePromociones(kitchenId);
   const { crear, busy } = useCrearPromocion(kitchenId);
   const deshacer = useDeshacerPromocion();
   const anunciar = useAnunciarPromocion();
-  const ofrecido = useAvisoOfrecido(kitchenId, { activa: rol !== undefined && esDuena(rol) });
+  const ofrecido = useAvisoOfrecido(kitchenId, { activa: lleva === true });
   const seguidores = useSeguidores(kitchenId, { activa: ofrecido.data === true });
   const { avisar } = useNota();
   const ahora = useAhora(60_000);
@@ -137,7 +138,7 @@ export default function NuevaPromocion() {
     />
   );
 
-  if (kitchen === null || borrador === null || row === undefined || place.data === undefined || rol === undefined) {
+  if (kitchen === null || borrador === null || row === undefined || place.data === undefined || lleva === undefined) {
     const fallo = promociones.isError || promociones.fetchStatus === 'paused';
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
@@ -156,7 +157,7 @@ export default function NuevaPromocion() {
     );
   }
 
-  if (!esDuena(rol)) {
+  if (!lleva) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {banda}
@@ -361,8 +362,8 @@ export default function NuevaPromocion() {
         )}
 
         <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
-            <Text style={{ flex: 1, fontSize: SIZE.smallSize - 1, fontWeight: '700', color: PALETTE.tintaApagada }}>{ES.nuevaPromocion.condiciones}</Text>
+          <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'flex-start' : 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
+            <Text style={{ flex: grande ? undefined : 1, fontSize: SIZE.smallSize - 1, fontWeight: '700', color: PALETTE.tintaApagada }}>{ES.nuevaPromocion.condiciones}</Text>
             {!editando && (
               <Pressable
                 accessibilityRole="button"

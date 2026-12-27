@@ -415,3 +415,10 @@ export function serieColour(hue: number): string {
 // shop name's ink, which is a darker rust chosen to be read as text.
 // ============================================================================
 export const OXIDO_DE_LA_VACA = '#B5561F';
+
+/** A sheet of price signs (`@/letreros/hoja`): the ink, the line to cut by, and the papers a stationer sells. */
+export const HOJA_LETRERO = {
+  tinta: '#111111',
+  corte: '#8A8A8A',
+  papeles: { blanco: '#FFFFFF', amarillo: '#FFF04A', naranja: '#FFB347', verde: '#A6F26B', rosa: '#FF9EC9' },
+} as const;

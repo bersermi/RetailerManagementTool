@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { costsFrom, matrixOf, type CostLineRow } from '@/api/costs';
-import { costsHtml } from '@/export/costsPdf';
+import { costsFileName, costsHtml } from '@/export/costsPdf';
 import type { Provider } from '@/api/providers';
 import { ES } from '@/strings';
 import { PALETTE, SERIE } from '@/theme/palette';
@@ -150,7 +150,7 @@ describe('every colour is a named role and every word is centralised', () => {
   it('names the product it is about, in the title and on the page', () => {
     expect(HTML).toContain('<title>');
     expect(HTML).toContain('Jitomate saladet');
-    expect(HTML).toContain('2026-09-25');
+    expect(HTML).toContain(`25 de ${ES.dates.months[8]} de 2026`);
   });
 });
 
@@ -347,11 +347,20 @@ describe('the table stays on the page, which is the reason it is not one table',
     expect((html.match(/<th class="who">Bodega del Centro/g) ?? []).length).toBe(3);
   });
 
+  it('names its file and says its day in words', () => {
+    expect(costsFileName('Limón c/semilla (1 kg)')).toBe('costos-limon-c-semilla-1-kg.pdf');
+    expect(costsFileName('¡!')).toBe('costos.pdf');
+    expect(HTML).toContain(`25 de ${ES.dates.months[8]} de 2026`);
+  });
+
   // ⚠️ THE CONTENT IS BOUNDED BY THE PAGE AND NOT BY THE VIEWPORT, which is a
   // no-op inside `printToFileAsync` and is what keeps the file laying out the
   // same way in a browser — which is how the owner read the first version.
   it('bounds itself to the printable width', () => {
-    expect(HTML).toContain('max-width: 564px');
+    expect(HTML).toContain('max-width: 564pt');
+    // In `px` it filled three quarters of the sheet.
+    expect(HTML.slice(HTML.indexOf('<style>'), HTML.indexOf('</style>'))).not.toMatch(/\dpx/);
+    expect(HTML).toContain('@page { margin: 24pt; }');
     expect(HTML).toContain('table-layout: fixed');
   });
 

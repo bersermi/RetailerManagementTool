@@ -123,6 +123,8 @@ export interface Eleccion {
   readonly hora: Date;
   readonly pago: Pago;
   readonly comer: Comer;
+  /** Card 133: what she chose of the dish; none, and it is reserved as always. */
+  readonly guisado?: string | null;
 }
 
 export function reserveArgs(eleccion: Eleccion): ReserveArgs {
@@ -373,6 +375,8 @@ export interface Apartado {
   readonly totalCentavos: number;
   /** `0088`: the QR on her ticket, while it is still to collect — else `null`. */
   readonly sello: string | null;
+  /** Card 133: what she chose; `null` when she chooses at pickup; absent when the dish asked nothing. */
+  readonly elegido?: string | null;
 }
 
 export interface Posicion {
@@ -477,6 +481,7 @@ export function apartadoOf(value: unknown): Apartado {
     platos: platos.sort((a, b) => a.lineNo - b.lineNo),
     totalCentavos,
     sello: selloOf(r.seal),
+    ...(object(r.choice) === null ? {} : { elegido: orNull(object(r.choice)?.name) }),
   };
 }
 
@@ -561,6 +566,7 @@ export function posicionFrom(data: unknown): Posicion {
  */
 export type Falla =
   | 'yaNoHay'
+  | 'yaNoEse'
   | 'limite'
   | 'tuCocina'
   | 'calificacion'
@@ -576,6 +582,8 @@ export type Falla =
 export const POR_CODIGO: Readonly<Record<string, Falla>> = {
   // The offer is withdrawn, its window over, or nothing is left of that dish.
   TD015: 'yaNoHay',
+  // Card 133: the dish is there, the one she chose is not.
+  TD035: 'yaNoEse',
   // She holds as many as she may now — one, or three.
   TD016: 'limite',
   // She is one of that kitchen's own people.

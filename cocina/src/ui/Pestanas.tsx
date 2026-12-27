@@ -3,7 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { pestanaDe, type Pestana } from '@/navigation/pestanas';
+import { EN_USO, type Pestana } from '@/navigation/pestanas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
@@ -30,7 +30,7 @@ import { Cuenta } from '@/ui/Segmento';
 /** A count beside a tab's glyph, by its route — `10.5b-iv-a`: what waits for her thumb on *Apartados*. */
 export type Cuentas = Partial<Record<Pestana['ruta'], number>>;
 
-export function Pestanas({ state, navigation, cuentas = {} }: BottomTabBarProps & { cuentas?: Cuentas }) {
+export function Pestanas({ state, navigation, cuentas = {}, visibles = EN_USO }: BottomTabBarProps & { cuentas?: Cuentas; visibles?: readonly Pestana[] }) {
   const insets = useSafeAreaInsets();
   // On a computer the menu stands at the left (`@/navigation/Marco`), and this would be a second one.
   if (useAncha()) return null;
@@ -48,8 +48,8 @@ export function Pestanas({ state, navigation, cuentas = {} }: BottomTabBarProps 
       }}
     >
       {state.routes.map((route, index) => {
-        const pestana = pestanaDe(route.name);
-        if (pestana === null) return null;
+        const pestana = visibles.find((una) => una.ruta === route.name);
+        if (pestana === undefined) return null;
         const enUso = state.index === index;
         const color = enUso ? PALETTE.accion : PALETTE.tintaApagada;
         const cuenta = cuentas[pestana.ruta] ?? 0;

@@ -51,6 +51,8 @@ const watchers = new Set<(online: Online) => void>();
 export interface Drained {
   readonly stop: FlushStop;
   readonly landed: number;
+  /** Something did not reach the database, or her sign-in did not. ⚠️ Not a send the database read and refused. */
+  readonly cortado: boolean;
 }
 
 /** The one drain this monitor triggers — handed in by `start`, so the queue and this file never import each other. */
@@ -204,13 +206,13 @@ async function drain(): Promise<void> {
     if (drainer === null) return;
     const report = await drainer();
     take({ kind: 'flushed', stop: report.stop });
-    drained = { stop: report.stop, landed: report.landed };
+    drained = { stop: report.stop, landed: report.landed, cortado: report.cortado };
   } catch {
     // ⚠️ `flush()` IS NOT SUPPOSED TO REJECT — every failure inside it is a
     // state change on a row. If it ever does, the queue still has to be tried
     // again, so it is treated as the transient failure it almost certainly is.
     take({ kind: 'flushed', stop: 'failed' });
-    drained = { stop: 'failed', landed: 0 };
+    drained = { stop: 'failed', landed: 0, cortado: true };
   }
   if (running) for (const watcher of drainWatchers) watcher(drained);
 }

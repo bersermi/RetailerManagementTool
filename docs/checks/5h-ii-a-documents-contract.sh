@@ -763,7 +763,9 @@ PY
 verdict "the parent limit counts DOCUMENTS and never truncates their lines" \
   "$SCRATCH/limit.py" "$SLICED_FILE" "$PURCHASE_LINE_TABLE"
 
-# --- 10. an Empleada reads both kinds --------------------------------------
+# --- 10. an Empleada reads neither, because the owner recorded them ---------
+# ⚠️⚠️ REVERSED BY `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26). That she reads
+# her OWN, lines and all, is `supabase/tests/0122_…` and the corrections contract (`5h-ii-b`).
 # ⚠️⚠️ THIS IS THE ASSERTION THAT KEEPS THE LIST REACHABLE BY THE PERSON WHO MAKES
 # THE MISTAKE. `sale_select` / `sale_line_select` admit any member at their own
 # location with no role gate (`0003`), and `0040` made the purchase pair match on
@@ -799,53 +801,15 @@ STAFF_SALES_FILE="$(stash staff-sales "$(api GET "$SALE_PATH")")"
 
 cat > "$SCRATCH/staff.py" <<'PY'
 import json, sys
-purchases, sales, line_key_p, line_key_s, owner_p, owner_s = sys.argv[1:7]
-
-def rows(path, label):
-    data = json.load(open(path))
-    if not isinstance(data, list):
-        print('the Empleada %s read came back as an error: %r — note that an RLS SELECT '
-              'refusal is 200 and an EMPTY ARRAY, never a 403' % (label, data))
-        raise SystemExit
-    return data
-
-hers_p = rows(purchases, 'purchase')
-hers_s = rows(sales, 'sale')
-theirs_p = json.load(open(owner_p))
-theirs_s = json.load(open(owner_s))
-
-if len(hers_p) != len(theirs_p):
-    print('the Empleada read %d of the %d deliveries her shop recorded. `0040` dropped '
-          'the role gate from purchase_select and purchase_line_select and kept '
-          'my_locations(); if it has been narrowed again, this screen is BLANK for the '
-          'one person who keys the deliveries — 200 and an empty array, with nothing '
-          'going red' % (len(hers_p), len(theirs_p)))
-    raise SystemExit
-if len(hers_s) != len(theirs_s):
-    print('the Empleada read %d of the %d sales her shop recorded; sale_select admits '
-          'any member at their own location (0003)' % (len(hers_s), len(theirs_s)))
-    raise SystemExit
-
-# ⚠️ AND SHE READS THE LINES TOO, not merely the headers. A widened header policy
-# over a narrowed LINE policy answers 200 with empty arrays — every document
-# present and every one of them apparently empty, which reads as a data-loss bug.
-for row in hers_p:
-    if not row[line_key_p]:
-        print('the Empleada read a delivery with no lines. purchase_line_select is the '
-              'other half of 0040, and a widened header over a narrowed line policy '
-              'renders every document empty rather than refused')
-        raise SystemExit
-for row in hers_s:
-    if not row[line_key_s]:
-        print('the Empleada read a sale with no lines (sale_line_select, 0003)')
-        raise SystemExit
-
-print('ok — every document and every line of both kinds, which is what makes this '
-      'screen reachable by the person who keys the deliveries')
+for label, path in (('deliveries', sys.argv[1]), ('sales', sys.argv[2])):
+    rows = json.load(open(path))
+    if rows != []:
+        print('the Empleada read %s somebody else recorded: %r. `0122` narrowed both policies to her own'
+              % (label, rows)); raise SystemExit
+print('ok — nothing the owner recorded, 200 and an empty list')
 PY
-verdict "an Empleada reads both kinds, headers and lines (0003, 0040)" \
-  "$SCRATCH/staff.py" "$STAFF_PURCHASES_FILE" "$STAFF_SALES_FILE" \
-  "$PURCHASE_LINE_TABLE" "$SALE_LINE_TABLE" "$PURCHASES_FILE" "$SALES_FILE"
+verdict "an Empleada reads no document somebody else recorded (0122)" \
+  "$SCRATCH/staff.py" "$STAFF_PURCHASES_FILE" "$STAFF_SALES_FILE"
 
 # --- 11. another shop reads none of it --------------------------------------
 signup "doc-stranger-$STAMP@example.com"

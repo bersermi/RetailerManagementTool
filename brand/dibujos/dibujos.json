@@ -88,6 +88,7 @@
       { "archivo": "cocina/src/ui/Portada.tsx", "modo": "portada", "que": "her page's cover in Mi cocina" },
       { "archivo": "cocina/src/app/(cocina)/pagina.tsx", "modo": "portada", "que": "her cover while she edits her page" },
       { "archivo": "cocina/src/ui/Renglon.tsx", "modo": "cuadro", "que": "a dish's row in her offers" },
+      { "archivo": "cocina/src/ui/OfertasAnchas.tsx", "modo": "cuadro", "que": "a dish's row in her offers on a computer" },
       { "archivo": "cocina/src/vecinos/ui/PaginaDeCocina.tsx", "modo": "portada", "que": "her page as neighbours see it (Así la ven)" },
       { "archivo": "cocina/src/vecinos/ui/TarjetaPlatillo.tsx", "modo": "portada", "que": "her dish's card as neighbours see it" },
       { "archivo": "cocina/src/vecinos/ui/PaginaDePlatillo.tsx", "modo": "portada", "que": "her dish's page as neighbours see it" },

@@ -89,7 +89,7 @@ run C6 red "set_kitchen_features answered 404" \
 
 echo "C7  a feature misspelt — her tap on it is refused, never kept"
 run C7 red "set_kitchen_features answered 400 for every feature" \
-  "s/^export const SERVICIOS = \['tarjeta', 'promociones', 'numeros', 'menu'\] as const;/export const SERVICIOS = ['tarjeta', 'promociones', 'numeros', 'menú'] as const;/"
+  "s/^export const SERVICIOS = \['tarjeta', 'promociones', 'numeros', 'menu'/export const SERVICIOS = ['tarjeta', 'promociones', 'numeros', 'menú'/"
 
 echo "C8  a state misspelt — Me interesa would be refused"
 run C8 red "set_kitchen_features answered 400 for every feature" \

@@ -12,7 +12,7 @@ export type ShareOutcome = 'shared' | 'unavailable' | 'failed';
 /** Long enough for any browser to have read the page or the file it was handed. */
 const SOLTAR_MS = 60_000;
 
-export async function shareHtmlAsPdf(html: string, _name: string): Promise<ShareOutcome> {
+export async function shareHtmlAsPdf(html: string, _name: string, _fileName?: string, _margin?: number): Promise<ShareOutcome> {
   try {
     const marco = document.createElement('iframe');
     marco.setAttribute('aria-hidden', 'true');

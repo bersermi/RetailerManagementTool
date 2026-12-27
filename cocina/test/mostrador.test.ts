@@ -167,7 +167,7 @@ describe('where Wera Cocina draws them — what `11.7-ii` left to `11.8` (`11.8-
   });
 
   it('the handover’s order is a ticket — *Ya cobré y lo entregué* on its stub, *Entregado* stamped once handed over', () => {
-    const entregar = code('app/(cocina)/entregar.tsx');
+    const entregar = code('ui/CajaDeEntrega.tsx');
     expect(entregar.match(/<Boleto\b/g)?.length).toBe(2);
     expect(entregar).toMatch(/const boton = <BotonLleno variante="principal" icon="check" label=\{orden\.comer === 'aqui' \? ES\.entregar\.yaLaServi : ES\.entregar\.yaCobre\} onPress=\{onEntregar\} \/>;/);
     expect(entregar).toMatch(/talon=\{recogida \? null : boton\}/);

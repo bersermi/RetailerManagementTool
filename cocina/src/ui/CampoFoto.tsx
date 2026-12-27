@@ -4,10 +4,13 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ratioOf, type Forma, type Foto as Slot } from '@/api/fotos';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Foto } from '@/ui/Foto';
+import { ZonaDeFoto } from '@/ui/ZonaDeFoto';
 
 // ============================================================================
 // ONE PICTURE'S SLOT: what it shows now, *Tomar foto*, *Elegir* and *Quitar*.
@@ -71,6 +74,7 @@ export function CampoFoto({
   onElegir,
   onQuitar,
   onAcomodar,
+  onSoltar,
 }: {
   label: string;
   forma: Forma;
@@ -85,50 +89,65 @@ export function CampoFoto({
   onQuitar: () => void;
   /** Her logo alone, while the picture she just chose is still open: back to where she places it. */
   onAcomodar?: () => void;
+  /** Card wera-mx/pendientes#56: a photo dropped from a computer's files. */
+  onSoltar?: (uri: string) => void;
 }) {
   const width = forma === 'portada' ? 112 : 64;
   const round = forma === 'logo';
+  // Very large letters: the buttons go under the picture, or *Tomar foto* leaves the screen.
+  const grande = useLetraGrande();
   return (
-    <View style={{ gap: SIZE.rowGap / 2 }}>
-      <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            width,
-            aspectRatio: ratioOf(forma),
-            borderRadius: round ? width / 2 : ESQUINA.hoja,
-            overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: PALETTE.linea,
-            backgroundColor: PALETTE.banda,
-          }}
-        >
-          {defecto}
-          <Foto foto={foto} />
-        </View>
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
-          <Boton icon="camera-outline" label={ES.pagina.tomar} onPress={onTomar} disabled={busy} />
-          <Boton icon="image-outline" label={ES.pagina.elegir} onPress={onElegir} disabled={busy} />
-          {onAcomodar !== undefined && (
-            <Boton icon="image-outline" label={ES.pagina.acomodar.boton} onPress={onAcomodar} disabled={busy} />
-          )}
-          {foto.kind !== 'ninguna' && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${ES.pagina.quitar}: ${label}`}
-              disabled={busy}
-              onPress={onQuitar}
-              hitSlop={SIZE.rowGap}
-              style={{ minHeight: SIZE.tapTarget, justifyContent: 'center', paddingHorizontal: SIZE.rowGap }}
+    <ZonaDeFoto onSoltar={onSoltar} disabled={busy}>
+      {(encima) => (
+        <View style={{ gap: SIZE.rowGap / 2 }}>
+          <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
+          <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: SIZE.space }}>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                width,
+                aspectRatio: ratioOf(forma),
+                borderRadius: round ? width / 2 : ESQUINA.hoja,
+                overflow: 'hidden',
+                borderWidth: 1,
+                borderColor: PALETTE.linea,
+                backgroundColor: PALETTE.banda,
+              }}
             >
-              <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{ES.pagina.quitar}</Text>
-            </Pressable>
-          )}
+              {defecto}
+              <Foto foto={foto} />
+            </View>
+            <View style={{ flex: grande ? undefined : 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
+              {/* A browser has one way in, its files: a phone's own offers the camera there. */}
+              {EN_NAVEGADOR ? (
+                <Boton icon="image-outline" label={encima ? ES.pagina.sueltala : ES.pagina.elegirOArrastrar} onPress={onElegir} disabled={busy} />
+              ) : (
+                <>
+                  <Boton icon="camera-outline" label={ES.pagina.tomar} onPress={onTomar} disabled={busy} />
+                  <Boton icon="image-outline" label={ES.pagina.elegir} onPress={onElegir} disabled={busy} />
+                </>
+              )}
+              {onAcomodar !== undefined && (
+                <Boton icon="image-outline" label={ES.pagina.acomodar.boton} onPress={onAcomodar} disabled={busy} />
+              )}
+              {foto.kind !== 'ninguna' && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${ES.pagina.quitar}: ${label}`}
+                  disabled={busy}
+                  onPress={onQuitar}
+                  hitSlop={SIZE.rowGap}
+                  style={{ minHeight: SIZE.tapTarget, justifyContent: 'center', paddingHorizontal: SIZE.rowGap }}
+                >
+                  <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{ES.pagina.quitar}</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+          {nota !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{nota}</Text>}
         </View>
-      </View>
-      {nota !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{nota}</Text>}
-    </View>
+      )}
+    </ZonaDeFoto>
   );
 }

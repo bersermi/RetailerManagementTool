@@ -43,6 +43,11 @@ export function menuDe(role: Role | null): readonly FilaDeMenu[] {
 /** *Ajustes* stands apart, at the menu's foot, where no new row can push it. */
 export const AL_PIE: FilaDeMenu = deInicio('ajustes');
 
+/** Is this door of Inicio a row of the menu too? */
+export function enElMenu(key: string): boolean {
+  return key === AL_PIE.key || (MAS_DEL_MENU as readonly string[]).includes(key);
+}
+
 /** What each row's inner screens are, so the menu still says where she is. */
 const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/productos': ['/producto', '/ficha', '/precios', '/costos', '/catalogo'],

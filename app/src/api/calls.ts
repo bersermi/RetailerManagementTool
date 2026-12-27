@@ -29,6 +29,7 @@
 
 import type { FunctionRegion } from '@supabase/supabase-js';
 
+import type { Altas, TakenNames } from '@/api/suLista';
 import {
   CANCEL_COLLECTION,
   COLLECTION_COLUMNS,
@@ -217,6 +218,7 @@ import {
   SUPPLIER_LINE_TIME,
   type SupplierLine,
 } from '@/api/providerPage';
+import { STATEMENT_FUNCTION, statementArgs, type StatementAnswer } from '@/api/estado';
 import { SALES_FUNCTION, salesArgs, type SalesRow } from '@/api/sales';
 import {
   EXPORT_COLUMNS,
@@ -257,10 +259,15 @@ import {
   MAGNITUDE_ORDER,
   MAGNITUDE_ORDER_ASCENDING,
   MAGNITUDE_TABLE,
+  USUAL_FUNCTION,
   type MagnitudeRow,
+  type UsualRow,
+  usualArgs,
 } from '@/api/magnitude';
 import {
   MEMORY_COLUMNS,
+  MEMORY_FUNCTION,
+  memoryArgs,
   MEMORY_PROVIDER_COLUMN,
   MEMORY_TABLE,
   PROVIDER_COLUMNS,
@@ -1090,6 +1097,47 @@ export async function createProduct(
   return { ok: true, familyId, variantId, priced: perBase !== null };
 }
 
+/** How many rows one request carries: a list of a thousand products goes in a few. */
+const FILAS_POR_ENVIO = 200;
+
+/**
+ * Many new products at once, from her own list (card wera-mx/pendientes#61, `@/api/suLista`).
+ *
+ * ⚠️ SENDING THE SAME `altas` AGAIN IS SAFE AND IS THE RETRY: a row whose id is already there is left as it
+ * is. A cut between the lists leaves aisles nobody sees or products without a price, and the second try, or
+ * the same list pasted another day, completes them.
+ */
+export async function createProducts(altas: Altas): Promise<void> {
+  const [FAMILY, VARIANT, PRICE] = WRITE_ORDER;
+  const envios: readonly (readonly [string, readonly { readonly id: string }[]])[] = [
+    [FAMILY, altas.familias],
+    [VARIANT, altas.productos],
+    [PRICE, altas.precios],
+  ];
+  for (const [tabla, filas] of envios) {
+    for (let at = 0; at < filas.length; at += FILAS_POR_ENVIO) {
+      const { error } = await supabase
+        .from(tabla)
+        .upsert(filas.slice(at, at + FILAS_POR_ENVIO), { onConflict: INSERT_RETURNING, ignoreDuplicates: true });
+      if (error) throw reported(error);
+    }
+  }
+}
+
+/** The names a new product cannot take or should join: every aisle, and the products put away. */
+export async function takenNames(shopId: string): Promise<TakenNames> {
+  const [familias, retirados] = await Promise.all([
+    shopRows('product_family', 'id,name', shopId),
+    shopRows('product_variant', 'name', shopId).eq('is_active', false),
+  ]);
+  if (familias.error) throw reported(familias.error);
+  if (retirados.error) throw reported(retirados.error);
+  return {
+    familias: (familias.data ?? []) as unknown as TakenNames['familias'],
+    retirados: ((retirados.data ?? []) as unknown as { name: string }[]).map((row) => row.name),
+  };
+}
+
 /**
  * One variant's two set-once figures, for the form that changes them. Plan task
  * `5e-iii-b`.
@@ -1186,11 +1234,8 @@ export async function shopProviders(shopId: string): Promise<ProviderRow[]> {
  * phone, one refactor away from prefilling with one of them. **The row that must
  * never reach this screen does not leave the database.**
  *
- * ⚠️ A CASHIER GETS 200 AND ZERO ROWS RATHER THAN A 403. The view is
- * `security_invoker` and `purchase_line_select` is manager-and-above, so an
- * empty array here means EITHER *never bought from them* or *you may not see
- * this* — measured on 2026-09-24, and the reason `memoryState` exists in
- * `@/api/providers` instead of a screen reading `length === 0`.
+ * ⚠️ THE ENCARGADO'S AND THE DUEÑO'S READ. The view is `security_invoker`, so since
+ * `0122` it answers an Empleado her own deliveries alone: she asks `rememberedCosts`.
  */
 export async function providerMemory(providerId: string): Promise<MemoryRow[]> {
   const { data, error } = await supabase
@@ -1199,6 +1244,18 @@ export async function providerMemory(providerId: string): Promise<MemoryRow[]> {
     .eq(MEMORY_PROVIDER_COLUMN, providerId);
   if (error) throw reported(error);
   return (data ?? []) as unknown as MemoryRow[];
+}
+
+/**
+ * The same memory for an EMPLEADO (`0122`, card wera-mx/pendientes#51): what the provider last
+ * charged per product, without the deliveries behind it, so Comprar still offers her a price
+ * the shop knows.
+ */
+export async function rememberedCosts(shopId: string, providerId: string): Promise<MemoryRow[]> {
+  const { data, error } = await supabase.rpc(MEMORY_FUNCTION, memoryArgs(shopId, providerId));
+  if (error) throw reported(error);
+  if (!Array.isArray(data)) throw new Error(`${MEMORY_FUNCTION} answered something that is not a list`);
+  return data as MemoryRow[];
 }
 
 /**
@@ -1276,10 +1333,9 @@ export async function variantCosts(variantId: string): Promise<CostLineRow[]> {
  * means): the function reads only `p_workspace_id`'s rows, and
  * `app/test/api-shop-scope.test.ts` holds this read to the open shop.
  *
- * ⚠️ NO LOCATION FILTER AND NO ROLE, `variantCosts`' reason: `sale_line_select`
- * keeps `my_locations()` and carries no `has_role` (`0003`), and the function is
- * `security invoker`, so a cashier reads her own stores' sales by policy — which
- * is what the owner ruled on 2026-09-28.
+ * ⚠️ NO LOCATION FILTER AND NO ROLE HERE: the function answers for who asks. Since `0122` an
+ * Empleado gets how many times each product sold, which is Vender's order, and only her own
+ * quantities and pesos.
  *
  * ⚠️ AN ANSWER THAT IS NOT A LIST IS A FAILURE, NOT *NO SALES*: the screen says
  * the read failed and can be tried again, rather than drawing an empty six months.
@@ -1416,10 +1472,10 @@ export async function supplierLines(providerId: string, since: string): Promise<
  * short page, `documentsBetween`'s reason; ⚠️ drops a day that only cancelled a
  * delivery, `priceSide`'s filter.
  */
-export async function purchasePricesSince(shopId: string, since: string): Promise<RiseRow[]> {
+export async function purchasePricesSince(shopId: string, since: string, columns: string = RISE_COLUMNS): Promise<RiseRow[]> {
   const rows: RiseRow[] = [];
   for (let at = 0; ; at += MONTH_PAGE) {
-    let query = shopRows(PURCHASE_PRICE_VIEW, RISE_COLUMNS, shopId)
+    let query = shopRows(PURCHASE_PRICE_VIEW, columns, shopId)
       .gt(PURCHASE_PRICE_TRADED_COLUMN, 0)
       .gte(PRICE_DAY_COLUMN, since);
     for (const column of RISE_ORDER.split(',')) query = query.order(column, { ascending: true });
@@ -1469,6 +1525,18 @@ export async function monthRows(shopId: string, month: string): Promise<ExportRo
 }
 
 /**
+ * One shop's month, added up by the database — what the PDF statement prints (`0112`).
+ *
+ * ⚠️ THE SHOP IS AN ARGUMENT, `shopSales`' arrangement. ⚠️ `null` IS THE FENCE: a cashier's
+ * answer, or another shop's. The control is not drawn for her (`canExport`).
+ */
+export async function monthStatement(shopId: string, month: string): Promise<StatementAnswer | null> {
+  const { data, error } = await supabase.rpc(STATEMENT_FUNCTION, statementArgs(shopId, month));
+  if (error) throw reported(error);
+  return data as StatementAnswer | null;
+}
+
+/**
  * The shop's most recent purchase lines, for §2.8's magnitude warning.
  *
  * ⚠️⚠️ NO FILTER AT ALL, WHICH IS THE ONE THING THAT LOOKS LIKE A MISSING
@@ -1486,9 +1554,9 @@ export async function monthRows(shopId: string, month: string): Promise<ExportRo
  * `docs/checks/5f.5-magnitude-contract.sh` for the round trip that proves the
  * two compose.
  *
- * ⚠️ NO LOCATION FILTER, for `variantCosts`' reason: `0040` kept
- * `my_locations()` on both purchase policies, so a cashier's typical figures are
- * her own store's by policy rather than by a setting anyone can get wrong.
+ * ⚠️ NO LOCATION FILTER, for `variantCosts`' reason: the policies keep
+ * `my_locations()`. The Encargado's and the Dueño's read; an Empleado asks
+ * `usualPurchases`.
  */
 export async function shopMagnitude(shopId: string): Promise<MagnitudeRow[]> {
   const { data, error } = await shopRows(MAGNITUDE_TABLE, MAGNITUDE_COLUMNS, shopId)
@@ -1498,6 +1566,14 @@ export async function shopMagnitude(shopId: string): Promise<MagnitudeRow[]> {
     .limit(MAGNITUDE_LIMIT);
   if (error) throw reported(error);
   return (data ?? []) as unknown as MagnitudeRow[];
+}
+
+/** The same guard for an EMPLEADO: the medians, and no delivery (`0122`; `@/api/magnitude`'s header). */
+export async function usualPurchases(shopId: string): Promise<UsualRow[]> {
+  const { data, error } = await supabase.rpc(USUAL_FUNCTION, usualArgs(shopId));
+  if (error) throw reported(error);
+  if (!Array.isArray(data)) throw new Error(`${USUAL_FUNCTION} answered something that is not a list`);
+  return data as UsualRow[];
 }
 
 /**

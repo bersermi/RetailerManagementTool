@@ -38,6 +38,8 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
+import { esSinSenal } from '@/lib/sinSenal';
+
 // ----------------------------------------------------------------------------
 // The read — her kitchen's reservations
 // ----------------------------------------------------------------------------
@@ -146,6 +148,8 @@ export interface NeighboursArgs {
 export interface HandOverArgs {
   readonly p_id: string;
   readonly p_at: string;
+  /** `0124`: the till the cash went to, said only where more than one is open. */
+  readonly p_till?: string;
 }
 
 /** `rate_neighbour`'s arguments. ⚠️ EACH CALL SETS THE THUMB AND ITS LABELS TOGETHER. */
@@ -160,8 +164,8 @@ export function neighboursArgs(kitchenId: string): NeighboursArgs {
   return { p_workspace_id: kitchenId };
 }
 
-export function handOverArgs(id: string, at: Date): HandOverArgs {
-  return { p_id: id, p_at: at.toISOString() };
+export function handOverArgs(id: string, at: Date, caja?: string): HandOverArgs {
+  return { p_id: id, p_at: at.toISOString(), ...(caja === undefined ? null : { p_till: caja }) };
 }
 
 /** Her thumb as she gave it — the labels of its side only, in the list's order. */
@@ -356,6 +360,8 @@ export interface Plato {
   readonly precioCentavos: number;
   /** The *desechable* charged with each — only when it is taken away and she charges for one. */
   readonly desechableCentavos: number | null;
+  /** Card 133: what she chose; `null` when the dish asks and she chooses at pickup; absent when it asks nothing. */
+  readonly elegido?: string | null;
 }
 
 /** One reservation at her kitchen. */
@@ -610,6 +616,6 @@ export function fallaDe(error: unknown): Falla {
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'sinSenal';
   const message = (error as { message?: unknown }).message;
-  if (typeof message === 'string' && /network request failed|fetch failed|aborted|timed out/i.test(message)) return 'sinSenal';
+  if (esSinSenal(message) || (typeof message === 'string' && /aborted|timed out/i.test(message))) return 'sinSenal';
   return 'otra';
 }

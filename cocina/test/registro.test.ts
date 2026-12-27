@@ -233,7 +233,7 @@ describe('the made kitchen joins her list at once — the guard takes her there 
 
   it('wired so: the list on success, a re-read either way, and no write waits on a re-read', () => {
     const hooks = code('api/hooks.ts');
-    expect(hooks).toMatch(/onSuccess: \(made, draft\) => \{\s*queries\.setQueryData<Kitchen\[\]>\(kitchensKey\(userId\), \(kitchens\) => withKitchen\(kitchens, made, draft\)\);/);
+    expect(hooks).toMatch(/onSuccess: \(made, \{ draft \}\) => \{\s*queries\.setQueryData<Kitchen\[\]>\(kitchensKey\(userId\), \(kitchens\) => withKitchen\(kitchens, made, draft\)\);/);
     expect(hooks).toMatch(/onSettled: \(\) => \{\s*void queries\.invalidateQueries\(\{ queryKey: PLACES_KEY \}\);\s*void queries\.invalidateQueries\(\{ queryKey: KITCHENS_KEY \}\);/);
     expect(hooks).not.toMatch(/await queries\.invalidateQueries/);
   });

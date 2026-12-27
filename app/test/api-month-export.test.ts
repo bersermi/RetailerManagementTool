@@ -4,7 +4,6 @@ import type { MemberRow } from '@/api/members';
 import {
   EXPORT_COLUMNS,
   EXPORT_DAY_COLUMN,
-  EXPORT_KINDS,
   EXPORT_PAGE,
   EXPORT_TIEBREAK,
   EXPORT_VIEW,
@@ -21,12 +20,14 @@ import {
   monthTitle,
   plainAmount,
   shortDocument,
+  supplierWord,
+  unitPriceOf,
   whoOf,
   type ExportLine,
   type ExportRow,
 } from '@/api/monthExport';
 import { shouldPersistKey } from '@/api/persist';
-import { CSV_BOM, CSV_EOL, csvColumnCount, csvText, monthCsv, monthHtml } from '@/export/monthFile';
+import { CSV_BOM, CSV_EOL, csvColumnCount, csvText, monthCsv } from '@/export/monthFile';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -34,7 +35,7 @@ import { ES } from '@/strings';
 //
 // ⚠️ §2.11 allows a suite that pins a VALUE a customer sees or the ledger
 // stores. Everything below is that: which days a month covers, who may ask,
-// what a row parses to, and what the two files SAY. Whether a phone opens and
+// what a row parses to, and what the file SAYS. Whether a phone opens and
 // shares them is `R9`'s and is the owner's to look at.
 //
 // ⚠️ THE CALENDAR IS ASSERTED AGAINST A CALENDAR — literal dates, never the
@@ -161,8 +162,7 @@ describe('the month', () => {
   });
 
   it('names the file so a folder of them sorts in time order', () => {
-    expect(exportFileName('2026-09-01', 'csv')).toBe('movimientos-2026-09.csv');
-    expect(exportFileName('2026-09-01', 'pdf')).toBe('movimientos-2026-09.pdf');
+    expect(exportFileName('2026-09-01')).toBe('movimientos-2026-09.csv');
   });
 });
 
@@ -240,6 +240,28 @@ describe('the small parts', () => {
     expect(whoOf(nameless, GONE)).toBe('Ex-miembro');
   });
 
+  it('names a member who never gave a name by what she is', () => {
+    const nameless: MemberRow[] = [{ user_id: ANA, role: 'owner', is_active: true, display_name: null }];
+    expect(whoOf(nameless, ANA)).toBe('Dueño');
+  });
+
+  it('works out the price of one unit, a cancellation included, and never divides by nothing', () => {
+    const [one, void_, none] = lines([
+      row({ qty_display: '0.470', line_gross: '18.80' }),
+      row({ qty_display: '-1.500', line_gross: '-180.00' }),
+      row({ qty_display: '0' }),
+    ]);
+    expect(unitPriceOf(one as ExportLine)).toBe(4000);
+    expect(unitPriceOf(void_ as ExportLine)).toBe(12000);
+    expect(unitPriceOf(none as ExportLine)).toBeNull();
+  });
+
+  it('says compra directa for the supplier row every shop is born with', () => {
+    expect(supplierWord('Genérico')).toBe('Compra directa');
+    expect(supplierWord('Pollos El Güero')).toBe('Pollos El Güero');
+    expect(supplierWord(null)).toBe('');
+  });
+
   it('never writes a uuid in place of a name', () => {
     expect(whoOf(MEMBERS, '99999999-9999-4999-8999-999999999999')).toBe('');
     expect(whoOf(null, ANA)).toBe('');
@@ -311,7 +333,7 @@ describe('the CSV', () => {
 
   it('writes a sale line the way a notebook would', () => {
     expect(rows[1]).toBe(
-      '2026-09-03,09:14,Centro,Venta,3FA85F64,Queso fresco,Lácteos,1.500,kg,155.17,24.83,180.00,,,,,Ana',
+      '2026-09-03,09:14,Venta,3FA85F64,Queso fresco,Lácteos,1.500,kg,120.00,155.17,24.83,180.00,,,,,Ana,Centro',
     );
   });
 
@@ -324,7 +346,7 @@ describe('the CSV', () => {
   it('marks a cancellation, keeps its negative figures as numbers, and names who has left', () => {
     expect(rows[3]).toContain(',-1.500,');
     expect(rows[3]).toContain(',-155.17,-24.83,-180.00,');
-    expect(rows[3]?.endsWith(',Sí,Beto (ex-miembro)')).toBe(true);
+    expect(rows[3]?.endsWith(',Sí,Beto (ex-miembro),Centro')).toBe(true);
   });
 
   it('writes a write-off\'s cause in words, not the wire value', () => {
@@ -338,56 +360,5 @@ describe('the CSV', () => {
 
   it('never carries a uuid', () => {
     expect(csv).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
-  });
-});
-
-describe('the PDF', () => {
-  const month = lines([
-    row({}),
-    row({ line_id: 'l2', is_reversal: true, line_gross: '-180.00', line_net: '-155.17', tax_amount: '-24.83' }),
-    row({ kind: 'waste', document_id: WASTE_DOC, line_id: 'w1', waste_reason: 'caducado', line_gross: '840.00', line_net: '840.00', tax_amount: '0.00', variant_name: 'Pan <dulce> & más' }),
-  ]);
-  const html = monthHtml(month, '2026-09-01', '2026-10-01');
-
-  it('is headed by the month', () => {
-    expect(html).toContain('<h2>septiembre 2026</h2>');
-  });
-
-  it('draws the kinds in order, a section each', () => {
-    const at = EXPORT_KINDS.map((kind) => html.indexOf(`<h3>${ES.monthExport.section[kind]}</h3>`));
-    expect(at.every((one) => one >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
-  });
-
-  it('says a kind was empty rather than leaving it out', () => {
-    expect(html).toContain(ES.monthExport.noneOfKind.purchase);
-  });
-
-  it('totals the sales net of the cancellation', () => {
-    expect(html).toContain(`${ES.monthExport.kindTotal} <b>$0</b>`);
-  });
-
-  it('carries no money at all in the write-off section — área 9', () => {
-    const waste = html.slice(html.indexOf(`<h3>${ES.monthExport.section.waste}</h3>`));
-    expect(waste).not.toContain('$840');
-    expect(waste).not.toContain(ES.monthExport.kindTotal);
-    expect(waste).toContain(ES.waste.reason.caducado);
-  });
-
-  it('marks the cancellation in words, not by colour alone', () => {
-    expect(html).toContain(ES.monthExport.reversalMark);
-  });
-
-  it('escapes a name a shopkeeper typed', () => {
-    expect(html).toContain('Pan &lt;dulce&gt; &amp; más');
-    expect(html).not.toContain('<dulce>');
-  });
-
-  it('fetches nothing — the shop is offline half the day', () => {
-    expect(html).not.toMatch(/<link|<img|<script|https?:/);
-  });
-
-  it('says when it was made', () => {
-    expect(html).toContain(`${ES.costs.fileMadeOn} 2026-10-01`);
   });
 });

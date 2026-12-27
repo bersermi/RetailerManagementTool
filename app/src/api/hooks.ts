@@ -19,8 +19,9 @@
 // in on this phone.
 // ============================================================================
 
+import { TAKEN_NAMES_KEY } from '@/api/suLista';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { apiErrorKey, apiErrorMessage, type ApiMessageKey } from '@/api/errors';
@@ -62,6 +63,7 @@ import {
   MAGNITUDE_KEY,
   NOTHING_TYPICAL,
   typicalFrom,
+  usualFrom,
   type Typicals,
 } from '@/api/magnitude';
 import {
@@ -97,6 +99,7 @@ import { salesFrom, salesKey, salesSince, type Sales } from '@/api/sales';
 import { thrownProducts, type ThrownProduct } from '@/api/semana';
 import { pricesFrom, pricesKey, type Prices } from '@/api/prices';
 import { canRead, pilotKey, pilotSince, type PilotRow } from '@/api/pilot';
+import { statementFrom, statementKey, type StatementRead } from '@/api/estado';
 import {
   canExport,
   exportFrom,
@@ -131,6 +134,7 @@ import {
   type SettingsPatch,
   type VariantSettingsRow,
 } from '@/api/catalogEdit';
+import { LAST_COST_COLUMNS, costsSince, lastCostsKey, ultimosCostos } from '@/api/priceTable';
 import { withWaitingPrices } from '@/api/shelfPrice';
 import {
   COLLECTION_KEY,
@@ -167,6 +171,8 @@ import {
   catalogVariants,
   createInvite,
   createProduct,
+  createProducts,
+  takenNames,
   createProvider,
   importCatalog,
   myAccessRequests,
@@ -178,6 +184,7 @@ import {
   pilotReadingsSince,
   providerDetail,
   providerMemory,
+  rememberedCosts,
   purchaseLinesSince,
   recentDocuments,
   redeemInvite,
@@ -185,11 +192,13 @@ import {
   setMyDisplayName,
   shopMagnitude,
   shopSales,
+  usualPurchases,
   documentsBetween,
   purchasePricesSince,
   supplierLines,
   reversalsSince,
   monthRows,
+  monthStatement,
   shopProviders,
   todaySales,
   variantCosts,
@@ -1751,6 +1760,9 @@ export function useProviders(providerId: string | null = null): {
   const shopId = useShopId();
   const enabled = ready && session !== null;
 
+  const role = useMyRole();
+  const empleado = role === 'staff';
+
   const list = useQuery({
     queryKey: shopKey(PROVIDERS_KEY, shopId),
     queryFn: () => shopProviders(shopId as string),
@@ -1758,9 +1770,15 @@ export function useProviders(providerId: string | null = null): {
     staleTime: 5 * 60_000,
   });
   const memory = useQuery({
-    queryKey: memoryKey(providerId),
-    queryFn: () => providerMemory(providerId as string),
-    enabled: enabled && providerId !== null && providerId !== '',
+    // ⚠️ AN EMPLEADO ASKS A FUNCTION AND NOT THE VIEW (`0122`): the deliveries are not hers to
+    // read. The role goes last in the key, so every sweep of `memoryKey(id)` still finds it, and
+    // the read waits for the role rather than caching her own few rows as the shop's memory.
+    queryKey: [...memoryKey(providerId), ...(empleado ? ['staff'] : [])],
+    queryFn: () =>
+      empleado
+        ? rememberedCosts(shopId as string, providerId as string)
+        : providerMemory(providerId as string),
+    enabled: enabled && role !== null && shopId !== null && providerId !== null && providerId !== '',
     staleTime: 60_000,
   });
 
@@ -2052,6 +2070,26 @@ export function useEditProduct(variantId: string | null) {
 // THE UNIT FACTORS, ON THEIR OWN. Plan task `5f-i`.
 // ============================================================================
 
+/** Her own list, on the computer (card wera-mx/pendientes#61): what it is checked against, and the send. */
+export function useSuLista() {
+  const queries = useQueryClient();
+  const shopId = useShopId();
+  const factors = useUnitFactors();
+  const bases = useUnitBases();
+  const taken = useQuery({
+    queryKey: shopKey(TAKEN_NAMES_KEY, shopId),
+    queryFn: () => takenNames(shopId as string),
+    enabled: shopId !== null,
+    staleTime: 0,
+  });
+  const crear = useMutation({ mutationFn: createProducts });
+  const refrescar = useCallback(
+    () => Promise.all([CATALOG_KEY, TAKEN_NAMES_KEY].map((queryKey) => queries.invalidateQueries({ queryKey }))),
+    [queries],
+  );
+  return { shopId, factors, bases, taken: taken.data ?? null, failed: taken.error, crear: crear.mutateAsync, busy: crear.isPending, refrescar };
+}
+
 /**
  * `unit.factor_to_base` keyed by code — the map `@/offline/deadLetters` has
  * taken as an ARGUMENT since 2026-09-22 with nothing to hand it.
@@ -2190,13 +2228,19 @@ export function useCosts(variantId: string | null): Costs & {
 export function useMagnitude(): Typicals {
   const { session, ready } = useAuth();
   const shopId = useShopId();
-  const rows = useQuery({
-    queryKey: shopKey(MAGNITUDE_KEY, shopId),
-    queryFn: () => shopMagnitude(shopId as string),
-    enabled: ready && session !== null && shopId !== null,
+  // An Empleado asks for the medians themselves, since the deliveries are not hers (`0122`).
+  const role = useMyRole();
+  const empleado = role === 'staff';
+  const typical = useQuery({
+    queryKey: shopKey(empleado ? [...MAGNITUDE_KEY, 'staff'] : MAGNITUDE_KEY, shopId),
+    queryFn: async () =>
+      empleado
+        ? usualFrom(await usualPurchases(shopId as string))
+        : typicalFrom(await shopMagnitude(shopId as string)),
+    enabled: ready && session !== null && shopId !== null && role !== null,
     staleTime: 5 * 60_000,
   });
-  return rows.data === undefined ? NOTHING_TYPICAL : typicalFrom(rows.data);
+  return typical.data ?? NOTHING_TYPICAL;
 }
 
 // ============================================================================
@@ -2390,6 +2434,22 @@ export function usePurchasePrices(): {
   return { rows: rows.data ?? null, failed: rows.error ? apiErrorKey(rows.error) : null };
 }
 
+/** What each product cost at its last delivery, for the computer's table of prices (`@/api/priceTable`). */
+export function useLastCosts(): ReadonlyMap<string, number> {
+  const { session, ready } = useAuth();
+  const shopId = useShopId();
+  const { entries } = useCatalog();
+  const factors = useUnitFactors();
+  const since = costsSince(isoDay(new Date()));
+  const rows = useQuery({
+    queryKey: shopKey(lastCostsKey(since), shopId),
+    queryFn: () => purchasePricesSince(shopId as string, since, LAST_COST_COLUMNS),
+    enabled: ready && session !== null && shopId !== null,
+    staleTime: 60_000,
+  });
+  return ultimosCostos(rows.data, entries, factors);
+}
+
 /**
  * Six months of daily sales, parsed, with everything the screen needs to say
  * each quantity in its own unit.
@@ -2502,6 +2562,8 @@ export function useMonthExport(): {
   readonly allowed: boolean;
   readonly members: readonly MemberRow[] | null;
   readonly fetch: (month: string) => Promise<MonthExport & { readonly failed: ApiMessageKey | null }>;
+  /** The same month added up, for the PDF: one answer in place of a page per 500 lines. */
+  readonly fetchStatement: (month: string, today: string) => Promise<StatementRead & { readonly failed: ApiMessageKey | null }>;
 } {
   const queries = useQueryClient();
   const shopId = useShopId();
@@ -2530,6 +2592,20 @@ export function useMonthExport(): {
         return { ...exportFrom(rows), failed: null };
       } catch (error) {
         return { ...exportFrom(null), failed: apiErrorKey(error) };
+      }
+    },
+    fetchStatement: async (month: string, today: string) => {
+      try {
+        const answer = await queries.fetchQuery({
+          queryKey: shopKey(statementKey(month), shopId),
+          queryFn: () => (shopId === null ? Promise.reject(new Error('no shop open')) : monthStatement(shopId, month)),
+          staleTime: 60_000,
+          // ⚠️ `always`, the rows' reason above: a tap fails now, it does not wait for signal.
+          networkMode: 'always',
+        });
+        return { ...statementFrom(answer, month, today), failed: null };
+      } catch (error) {
+        return { state: 'unreadable', failed: apiErrorKey(error) };
       }
     },
   };

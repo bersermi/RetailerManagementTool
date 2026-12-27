@@ -325,6 +325,25 @@ export const ES = {
     menuVerMenos: 'Ver menos',
     menuActualizado: (dia: number, mes: string) => `Actualizado el ${dia} de ${mes}`,
     menuActualizadoEn: (dia: number, mes: string, anio: number) => `Actualizado el ${dia} de ${mes} de ${anio}`,
+    /** Card 132: her menu as dishes (`@/ui/SeccionPlatillos`) — sizes, options, and what there is none of today. */
+    menuNoHay: 'Hoy ya no hay',
+    menuDesde: (precio: string) => `Desde ${precio}`,
+    menuExtra: (precio: string) => `+ ${precio}`,
+    menuTamanos: 'Tamaños',
+    menuElige: (n: number) => `Elige ${n}`,
+    menuHasta: (n: number) => (n === 1 ? 'Opcional, 1' : `Opcional, hasta ${n}`),
+    menuOpcional: 'Opcional, las que quieras',
+    menuOMas: (n: number) => `Elige ${n} o más`,
+    menuDeA: (de: number, a: number) => `Elige de ${de} a ${a}`,
+    menuDeDiaADia: (de: string, a: string) => `de ${de} a ${a}`,
+    menuHorario: (de: string, a: string) => `de ${de} a ${a}`,
+    menuVerTodos: (n: number) => `Ver todo el menú (${n})`,
+    menuBuscar: 'Buscar en el menú',
+    menuBorrar: 'Borrar lo que buscas',
+    menuTodo: 'Todo',
+    menuNada: (busca: string) => `No encontramos «${busca}» en este menú.`,
+    menuCargando: 'Abriendo el menú…',
+    menuSinNada: 'Esta cocina no tiene su menú aquí por ahora.',
   },
 
   /**
@@ -437,6 +456,8 @@ export const ES = {
     /** Why it did not go through — `@/api/apartados`' `Falla`, each with what she can do. */
     fallas: {
       yaNoHay: 'Ya no queda de este platillo, o la oferta terminó.',
+      /** Card 133, `TD035`: somebody else took the last one of what she chose. */
+      yaNoEse: 'Ese se acaba de terminar. Elige otro.',
       limite: 'Ya tienes los apartados que puedes tener por ahora.',
       tuCocina: 'Esta es tu propia cocina: aquí no puedes apartar.',
       calificacion: 'Esta cocina aparta solo a quien tiene cierto porcentaje de 👍.',
@@ -449,6 +470,22 @@ export const ES = {
       sinSenal: 'Sin conexión a internet. Intenta de nuevo en un momento.',
       otra: 'Algo salió mal. Intenta de nuevo.',
     },
+  },
+
+  /** Card 133: which guisado, on the sheet where she reserves and on her ticket. The question is the kitchen's own word. */
+  guisado: {
+    /** *Eliges: Mole, Tinga o Rajas* — on the dish's page, before she reserves. */
+    eligen: (nombres: readonly string[]) => {
+      const ultimo = nombres.at(-1) ?? '';
+      const antes = nombres.slice(0, -1).join(', ');
+      return `Eliges: ${antes === '' ? ultimo : `${antes} ${/^h?o|^h?ó/i.test(ultimo) ? 'u' : 'o'} ${ultimo}`}`;
+    },
+    quedan: (n: number) => (n === 1 ? 'Queda 1' : `Quedan ${n}`),
+    yaNoHay: 'Ya no hay',
+    falta: (pregunta: string) => `Elige: ${pregunta}`,
+    enLaCocina: 'Eliges en la cocina, al recoger.',
+    con: (platillo: string, elegido: string) => `${platillo} · ${elegido}`,
+    alRecoger: (platillo: string) => `${platillo} · eliges al recoger`,
   },
 
   /**

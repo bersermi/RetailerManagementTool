@@ -86,7 +86,7 @@ describe('the tab bar — Hoy · Apartados · Mi cocina, the same for every kitc
     expect(layout).not.toMatch(/native-tabs|NativeTabs/);
     expect(layout).toMatch(/EN_USO\.map\(/);
     // `10.5b-iv-a`: the bar is handed the counts — what waits for her thumb, on *Apartados*.
-    expect(layout).toMatch(/tabBar=\{\(props\) => <Pestanas \{\.\.\.props\} cuentas=\{cuentas\} \/>\}/);
+    expect(layout).toMatch(/tabBar=\{\(props\) => <Pestanas \{\.\.\.props\} cuentas=\{cuentas\} visibles=\{visibles\} \/>\}/);
     const bar = code('ui/Pestanas.tsx');
     // The press is told to the tab first, as react-navigation's own bar does.
     expect(bar).toMatch(/navigation\.emit\(\{ type: 'tabPress', target: route\.key, canPreventDefault: true \}\)/);

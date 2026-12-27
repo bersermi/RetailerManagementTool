@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { estrellasDe } from '@/api/calificaciones';
 import { newPicturePath } from '@/api/fotos';
-import { useAjustes, useCalificaciones, useKitchen, useListings, usePage, usePlace, usePromociones, usePublish, useServicios } from '@/api/hooks';
+import { useAjustes, useCalificaciones, useElecciones, useKitchen, useListings, usePage, usePlace, usePromociones, usePublish, useServicios } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
 import {
   MAX_LINES,
@@ -30,7 +30,8 @@ import type { Place } from '@/api/place';
 import { promocionVistaDe } from '@/lib/comoLaVen';
 import { eleccionDe, recordarEleccion } from '@/lib/eleccion';
 import { cambiarMemoria, leerMemoria, ofertaFestejada, ofertaDeEstreno } from '@/lib/empujones';
-import { elegirFoto, tomarFoto } from '@/lib/foto';
+import { elegirFoto, fotoSoltada, tomarFoto } from '@/lib/foto';
+import { choicesDe, conLoRepetido, listasParaElegir, revisarElige } from '@/lib/guisados';
 import { nombreDe } from '@/lib/hoy';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
@@ -41,12 +42,14 @@ import { previaDe, recienTomadas } from '@/lib/vistaPrevia';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { DosLados } from '@/ui/DosLados';
 import { Formulario } from '@/ui/Formulario';
 import { HojaHorario, Horario } from '@/ui/Horario';
+import { HorarioAncho } from '@/ui/HorarioAncho';
 import { Renglon } from '@/ui/Renglon';
-import { TecladoListo } from '@/ui/TecladoListo';
 import { RecienTomadas } from '@/vecinos/ui/Foto';
 import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 
@@ -108,8 +111,6 @@ import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 // ended meanwhile — is said in words, and her promotions are read again (`usePublish`).
 // ============================================================================
 
-const PAD = 'publicar-numeros';
-
 export default function Publicar() {
   const { repetir } = useLocalSearchParams<{ repetir?: string }>();
   const kitchen = useKitchen();
@@ -118,7 +119,11 @@ export default function Publicar() {
   const ajustes = useAjustes(kitchen?.id ?? null);
   const source = repetir === undefined ? null : (listings.data?.find((l) => l.id === repetir) ?? null);
   // ⚠️ `10.5b-iv-c`: *Repetir* narrows each dish to her kitchen's ways — wait for them, unless the read failed.
+  // Card 133: ⚠️ and for what each dish asked, or it would publish without asking.
+  const guisados = useElecciones(kitchen?.id ?? null);
   const waiting =
+    (repetir !== undefined && guisados.porLeer && !guisados.noSeLeyo) ||
+    (repetir !== undefined && guisados.activa && guisados.elecciones === undefined && !guisados.isError) ||
     (repetir !== undefined && listings.data === undefined && !listings.isError) ||
     (repetir !== undefined && ajustes.data === undefined && !ajustes.isError);
 
@@ -149,6 +154,7 @@ function salir() {
 
 function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; source: Listing | null }) {
   const placeId = place.id;
+  const ancha = useAncha();
   const insets = useSafeAreaInsets();
   const { publish, busy } = usePublish(kitchen.id);
   const { avisarPublicada } = useNota();
@@ -163,7 +169,12 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
   const [start] = useState(() => (source === null ? null : repeatDraft(source, new Date(), newId, ajustes)));
   // ⚠️ `10.5b-iv-c`: a new dish starts with how she last chose it, on this phone (`@/lib/eleccion`).
   const [eleccion] = useState(() => eleccionDe(kitchen.id));
-  const [lines, setLines] = useState<LineDraft[]>(() => start?.lines ?? [emptyLine(newId(), eleccion)]);
+  // Card 133: the lists of her menu a neighbour may choose from; none, and nothing of it is drawn.
+  const guisados = useElecciones(kitchen.id);
+  const listas = listasParaElegir(guisados.menu, guisados.elecciones);
+  const [lines, setLines] = useState<LineDraft[]>(() =>
+    source === null || start === null ? [emptyLine(newId(), eleccion)] : conLoRepetido(start.lines, source, guisados.elecciones, guisados.menu),
+  );
   const [ventana, setVentana] = useState<Ventana>(() => start?.ventana ?? firstVentana(new Date()));
   // `10.9o`: which hour's wheels are open over the screen.
   const [girando, setGirando] = useState<Extremo | null>(null);
@@ -198,14 +209,25 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
     }
   }
 
+  async function soltar(key: string, uri: string) {
+    if (busy || abierta) return;
+    setAbierta(true);
+    const outcome = await fotoSoltada(uri, 'platillo');
+    setAbierta(false);
+    if (outcome.kind === 'tomada') change(key, () => ({ foto: { kind: 'nueva', path: newPicturePath(kitchen.id, newId()), archivos: outcome.archivos } }));
+    setNotas((now) => ({ ...now, [key]: outcome.kind === 'tomada' ? null : ES.foto.fallo }));
+  }
+
   async function publicar() {
     if (busy || abierta) return;
     Keyboard.dismiss();
     const issue = checkLines(lines, ajustes);
     if (issue !== null) return setProblem(issueSentence(issue, lines));
+    const sinElegir = lines.findIndex((line) => revisarElige(line) !== null);
+    if (sinElegir >= 0) return setProblem(ES.publicar.errores.enRenglon(ES.publicar.renglon(false, sinElegir + 1), revisarElige(lines[sinElegir]) ?? ''));
     const late = checkVentana(ventana, new Date());
     if (late !== null) return setProblem(ES.publicar.errores.ventana[late]);
-    const body = publishBody(placeId, lines, ventana, ajustes, promoElegida);
+    const body = publishBody(placeId, lines, ventana, ajustes, promoElegida, choicesDe(lines));
     attempt.current = attemptFor(attempt.current, body, newId);
     const id = attempt.current.id;
     // ⚠️ `10.9a-iii`: HER FIRST OFFER, READ BEFORE IT IS SENT — never published, never celebrated on this phone.
@@ -238,6 +260,80 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
     promocion: elegida === undefined ? null : promocionVistaDe(elegida),
   });
 
+  const platillos = (
+    <>
+      <Text style={section}>{ES.publicar.que}</Text>
+      {lines.map((line, i) => (
+        <Renglon
+          key={line.key}
+          line={line}
+          n={i + 1}
+          onChange={(update) => change(line.key, update)}
+          onRemove={lines.length > 1 ? () => setLines((now) => now.filter((l) => l.key !== line.key)) : null}
+          editable={!busy && !abierta}
+          fondo={fondo}
+          nota={notas[line.key] ?? null}
+          onFoto={(tomar) => void foto(line.key, tomar)}
+          onSoltar={(uri) => void soltar(line.key, uri)}
+          cocina={ajustes}
+          listas={listas}
+          hoy={guisados.menu?.hoy}
+        />
+      ))}
+      {lines.length < MAX_LINES && (
+        <BotonLleno
+          icon="plus"
+          label={ES.publicar.otro}
+          onPress={() => setLines((now) => (now.length >= MAX_LINES ? now : [...now, emptyLine(newId(), eleccion)]))}
+        />
+      )}
+
+      {ofrecidas.length > 0 && (
+        <View style={{ gap: SIZE.rowGap }}>
+          <Text style={section}>{ES.promociones.parte}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={ES.promociones.parte} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+            {ofrecidas.map((p) => (
+              <Opcion key={p.id} icono={ICONO_DE_TIPO[p.kind]} texto={p.what} on={promoElegida === p.id} marca onPress={() => setPromo(p.id)} />
+            ))}
+            <Opcion texto={ES.promociones.no} on={promoElegida === null} onPress={() => setPromo(null)} />
+          </View>
+          <Text style={{ fontSize: SIZE.smallSize - 0.6, color: PALETTE.tintaApagada }}>{ES.promociones.parteNota}</Text>
+        </View>
+      )}
+    </>
+  );
+  const vista = (
+    <>
+      <Text style={section}>{ES.publicar.asiLaVeran}</Text>
+      <RecienTomadas.Provider value={recienTomadas(lines)}>
+        {/* A preview: nothing on it opens. */}
+        <View pointerEvents="none" style={{ gap: SIZE.space }}>
+          {previa.platillos.map((platillo, i) => (
+            <TarjetaPlatillo
+              key={lines[i].key}
+              cocina={previa.cocina}
+              oferta={previa.oferta}
+              platillo={platillo}
+              distancia={null}
+              ahora={ahora}
+              onPress={() => {}}
+            />
+          ))}
+        </View>
+      </RecienTomadas.Provider>
+    </>
+  );
+  const enviar = (
+    <>
+      {problem !== null && (
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problem}</Text>
+      )}
+      <View style={{ marginTop: SIZE.space }}>
+        <BotonLleno variante="principal" label={ES.publicar.publicar} busy={busy} onPress={() => void publicar()} />
+      </View>
+    </>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda
@@ -245,80 +341,50 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
         antetitulo={source === null ? kitchen.displayName : ES.publicar.repetida}
         volver={{ label: ES.publicar.volver, onPress: () => !busy && salir() }}
       />
-      <Formulario
-        contentContainerStyle={{
-          paddingHorizontal: SIZE.space * 2,
-          paddingTop: SIZE.space,
-          paddingBottom: SIZE.space * 2 + insets.bottom,
-          gap: SIZE.space,
-        }}
-      >
-        <Text style={section}>{ES.publicar.que}</Text>
-        {lines.map((line, i) => (
-          <Renglon
-            key={line.key}
-            line={line}
-            n={i + 1}
-            onChange={(update) => change(line.key, update)}
-            onRemove={lines.length > 1 ? () => setLines((now) => now.filter((l) => l.key !== line.key)) : null}
-            editable={!busy && !abierta}
-            padId={PAD}
-            fondo={fondo}
-            nota={notas[line.key] ?? null}
-            onFoto={(tomar) => void foto(line.key, tomar)}
-            cocina={ajustes}
-          />
-        ))}
-        {lines.length < MAX_LINES && (
-          <BotonLleno
-            icon="plus"
-            label={ES.publicar.otro}
-            onPress={() => setLines((now) => (now.length >= MAX_LINES ? now : [...now, emptyLine(newId(), eleccion)]))}
-          />
-        )}
+      {ancha ? (
+        <DosLados
+          izquierda={
+            <>
+              {platillos}
+              <View style={{ gap: SIZE.space, padding: SIZE.space * 1.5, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+                <Text style={{ ...section, marginTop: 0 }}>{ES.publicar.cuando}</Text>
+                <HorarioAncho
+                  ventana={ventana}
+                  onCambio={(nueva) => {
+                    setVentana(nueva);
+                    setProblem(null);
+                  }}
+                  disabled={busy}
+                />
+              </View>
+            </>
+          }
+          derecha={
+            <>
+              {vista}
+              {enviar}
+            </>
+          }
+        />
+      ) : (
+        <Formulario
+          bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
+          contentContainerStyle={{
+            paddingHorizontal: SIZE.space * 2,
+            paddingTop: SIZE.space,
+            paddingBottom: SIZE.space * 2 + insets.bottom,
+            gap: SIZE.space,
+          }}
+        >
+          {platillos}
 
-        {ofrecidas.length > 0 && (
-          <View style={{ gap: SIZE.rowGap }}>
-            <Text style={section}>{ES.promociones.parte}</Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel={ES.promociones.parte} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-              {ofrecidas.map((p) => (
-                <Opcion key={p.id} icono={ICONO_DE_TIPO[p.kind]} texto={p.what} on={promoElegida === p.id} marca onPress={() => setPromo(p.id)} />
-              ))}
-              <Opcion texto={ES.promociones.no} on={promoElegida === null} onPress={() => setPromo(null)} />
-            </View>
-            <Text style={{ fontSize: SIZE.smallSize - 0.6, color: PALETTE.tintaApagada }}>{ES.promociones.parteNota}</Text>
-          </View>
-        )}
+          <Text style={section}>{ES.publicar.cuando}</Text>
+          <Horario ventana={ventana} onAbrir={setGirando} disabled={busy} />
 
-        <Text style={section}>{ES.publicar.cuando}</Text>
-        <Horario ventana={ventana} onAbrir={setGirando} disabled={busy} />
-
-        <Text style={section}>{ES.publicar.asiLaVeran}</Text>
-        <RecienTomadas.Provider value={recienTomadas(lines)}>
-          {/* A preview: nothing on it opens. */}
-          <View pointerEvents="none" style={{ gap: SIZE.space }}>
-            {previa.platillos.map((platillo, i) => (
-              <TarjetaPlatillo
-                key={lines[i].key}
-                cocina={previa.cocina}
-                oferta={previa.oferta}
-                platillo={platillo}
-                distancia={null}
-                ahora={ahora}
-                onPress={() => {}}
-              />
-            ))}
-          </View>
-        </RecienTomadas.Provider>
-
-        {problem !== null && (
-          <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problem}</Text>
-        )}
-        <View style={{ marginTop: SIZE.space }}>
-          <BotonLleno variante="principal" label={ES.publicar.publicar} busy={busy} onPress={() => void publicar()} />
-        </View>
-      </Formulario>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
+          {vista}
+          {enviar}
+        </Formulario>
+      )}
       {girando !== null && (
         <HojaHorario
           cual={girando}

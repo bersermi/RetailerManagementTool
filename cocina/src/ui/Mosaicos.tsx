@@ -2,6 +2,7 @@ import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import type { Servicio } from '@/api/servicios';
 import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -22,8 +23,11 @@ import { ESQUINA } from '@/theme/density';
 // counter's most used door is one tap from *Hoy*.
 // ============================================================================
 
-export function Mosaicos({ mosaicos }: { mosaicos: readonly Mosaico[] }) {
-  const filas: Mosaico[][] = [];
+/** A service's, or since card 129 her menu's. */
+type UnMosaico = Mosaico<Servicio>;
+
+export function Mosaicos({ mosaicos }: { mosaicos: readonly UnMosaico[] }) {
+  const filas: UnMosaico[][] = [];
   for (let i = 0; i < mosaicos.length; i += 2) filas.push(mosaicos.slice(i, i + 2));
   return (
     <View style={{ gap: SIZE.rowGap + 2 }}>
@@ -38,7 +42,7 @@ export function Mosaicos({ mosaicos }: { mosaicos: readonly Mosaico[] }) {
   );
 }
 
-function Tesela({ mosaico }: { mosaico: Mosaico }) {
+function Tesela({ mosaico }: { mosaico: UnMosaico }) {
   const accion = mosaico.vivo?.accion ?? null;
   if (accion === null) return <Cara mosaico={mosaico} />;
   return (
@@ -58,14 +62,14 @@ function Tesela({ mosaico }: { mosaico: Mosaico }) {
           backgroundColor: pressed ? PALETTE.tinta : PALETTE.accion,
         })}
       >
-        <Icono name="qrcode" size={16} color={PALETTE.superficie} />
+        <Icono name={accion.icono ?? 'qrcode'} size={16} color={PALETTE.superficie} />
         <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{accion.etiqueta}</Text>
       </Pressable>
     </View>
   );
 }
 
-function Cara({ mosaico }: { mosaico: Mosaico }) {
+function Cara({ mosaico }: { mosaico: UnMosaico }) {
   const nombre = ES.loQueUsas.nombre[mosaico.servicio];
   const primera = mosaico.vivo === null;
   const [valor, detalle] = mosaico.vivo === null ? ES.mosaicos.primera[mosaico.servicio] : [mosaico.vivo.valor, mosaico.vivo.detalle];

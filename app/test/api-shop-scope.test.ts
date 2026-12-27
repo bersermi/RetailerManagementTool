@@ -79,6 +79,7 @@ const SCOPED = [
   'shopMagnitude',
   'shopProviders',
   'storeAddresses',
+  'takenNames',
   'todaySales',
   'workspaceInvites',
   'workspaceLocations',
@@ -96,6 +97,10 @@ const SCOPED = [
  */
 const SCOPED_BY_ARGUMENT: Readonly<Record<string, RegExp>> = {
   shopSales: /supabase\.rpc\(SALES_FUNCTION, salesArgs\(shopId, /,
+  // An Empleado's medians, since `0122`. Her `rememberedCosts` is one supplier's prices, by its id.
+  usualPurchases: /supabase\.rpc\(USUAL_FUNCTION, usualArgs\(shopId\)/,
+  // `0112`: a month added up, for the PDF statement; `supabase/tests/0112_a_month_added_up.sql`.
+  monthStatement: /supabase\.rpc\(STATEMENT_FUNCTION, statementArgs\(shopId, /,
 };
 
 /**
@@ -124,7 +129,7 @@ describe('every read in `@/api/calls` of a business’s rows starts at `shopRows
     expect(calls.get('shopRows')).toMatch(/\.eq\(SHOP_COLUMN, shopId\)/);
   });
 
-  it('scopes exactly the fifteen reads of a shop’s rows', () => {
+  it('scopes exactly the sixteen reads of a shop’s rows', () => {
     const scoped = [...calls].filter(([, body]) => /\bshopRows\(/.test(body)).map(([name]) => name);
     expect(scoped.filter((name) => name !== 'shopRows').sort()).toEqual(SCOPED);
   });
@@ -175,8 +180,8 @@ describe('every hook over those reads asks for the open shop, and keys on it', (
     }),
   );
 
-  it('finds every one of the sixteen called, so nothing below can pass vacuously', () => {
-    expect(READS).toHaveLength(16);
+  it('finds every one of the nineteen called, so nothing below can pass vacuously', () => {
+    expect(READS).toHaveLength(19);
     expect(new Set(sites.map((site) => site.name)).size).toBe(READS.length);
     expect(sites.length).toBeGreaterThanOrEqual(READS.length);
   });
