@@ -101,3 +101,5 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   order or a charge is kept and marked (`noEntra`), is not drawn as charged, is asked again only when the app opens or she says so, and
   `@/ui/NoEntro` says it with a way to put it right. Anything else is refused for good.
 - **Each amount goes up to `LO_MAS`**, the tip and what she was handed too (`noSeCobra`); more is charged in parts. A new money box asks the same.
+- **The sale just made says when it is still on the phone** (`sigueAqui`): at once with no signal, and with it once it takes longer than a send, as when the
+  database refuses it for something that clears by itself.

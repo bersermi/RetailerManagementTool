@@ -14,6 +14,7 @@ import { priceCentavos, type CatalogEntry, type Pack, type UnitFactors } from '@
 import type { ShopDocument } from '@/api/documents';
 import { enCaja, soloCifras } from '@/api/priceTable';
 import { parsePesos } from '@/api/catalogWrite';
+import { sinComas } from '@/format/escrita';
 import { DECIMALES_COSTO, MAX_ENTEROS, cantidadDe, costoDe, decimalesDe } from '@/cart/bascula';
 import type { Loaded } from '@/cart/cart';
 import {
@@ -127,9 +128,21 @@ export function renglonDe(de: DeDonde, tecleado: Borrador | undefined): Renglon 
 
 /** What a box keeps of what is typed: no more decimals or digits than it can hold. */
 export function cifraDe(texto: string, decimales: number, enteros: number): string {
-  const [entero = '', ...resto] = soloCifras(texto).split('.');
+  const cifras = soloCifras(texto);
+  // ⚠️ A cost keeps its comma while she types: *1,25* may still become *1,250*. `costoLeido`, once she leaves the box.
+  const leida = decimales === DECIMALES_COSTO ? sinComas(cifras, decimales) : null;
+  const muchas = leida !== null && leida.split('.')[0].length > enteros;
+  if (cifras.includes(',') && decimales === DECIMALES_COSTO && !muchas) return cifras.slice(0, enteros + decimales + 2);
+  const puntos = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.|$)/.test(cifras) && (decimales === 0 || muchas || cifras.includes('.')) ? cifras.replace(/,/g, '') : cifras.replace(/,/g, '.');
+  const [entero = '', ...resto] = puntos.split('.');
   const corto = entero.slice(0, enteros);
   return resto.length === 0 || decimales === 0 ? corto : `${corto === '' ? '0' : corto}.${resto.join('').slice(0, decimales)}`;
+}
+
+/** The cost as it was read, once she leaves its box: *65,50* becomes *65.5*. What is no price stays as she typed it. */
+export function costoLeido(borrador: Borrador): Borrador {
+  const centavos = borrador.costo?.includes(',') ? parsePesos(borrador.costo.replace(/,$/, '')) : null;
+  return centavos === null ? borrador : { ...borrador, costo: enCaja(centavos) };
 }
 
 export type CampoDeNota = 'cantidad' | 'trae' | 'costo';

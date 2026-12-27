@@ -31,7 +31,7 @@ import { magnitudeNote, outsized, type Typical, type Typicals } from '@/api/magn
 import { TECLAS, baseDe, fichasDe, teclear, tecladoDe, textoDe, type Tecla } from '@/cart/bascula';
 import { reviewOf, stepOf, type Basket, type Quotes, type Review, type ReviewRow } from '@/cart/cart';
 import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
-import { leerCaptura, primeroElQueEmpieza } from '@/cart/captura';
+import { leerCaptura, pasaDelTope, primeroElQueEmpieza } from '@/cart/captura';
 import { useAtajos } from '@/lib/atajos';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { sellGate } from '@/cart/gate';
@@ -292,6 +292,7 @@ export default function Vender() {
   const { cuanto, busca } = ancha ? leerCaptura(typed) : { cuanto: null, busca: typed };
   const found = vitrinaDe(ordered, busca, aisle);
   const shown = ancha ? primeroElQueEmpieza(found, busca) : found;
+  const demasiado = cuanto !== null && pasaDelTope(cuanto, busca.trim() === '' || shown.length === 0 ? '' : shownUnitOf(shown[0]));
   const columns = useColumnas(mode);
   // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
   const lugar = useLugarDelCarrito();
@@ -548,7 +549,7 @@ export default function Vender() {
     const unit = shownUnitOf(entry);
     const base = cuanto === null ? null : baseFromShown(cuanto, unit, factors);
     const gate = sellGate(entry.centavos, mayPrice, cart.some((line) => line.variantId === entry.id));
-    if (cuanto !== null && base === null) return;
+    if (demasiado || (cuanto !== null && base === null)) return;
     const toque = toqueDe(unit, gate);
     if (toque === 'precio') openPricing(entry, true);
     else if (toque === 'nota') setRefused(entry.name);
@@ -598,7 +599,7 @@ export default function Vender() {
           <Corrigiendo line={correctingLine('sale', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} />
+      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} aviso={demasiado ? ES.counter.tooMany : null} />
       <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.accion} />
 
       {/* ⚠️ A BOX AROUND THE GRID SO THE CASHIER'S NOTE SITS OVER ITS FOOT,
