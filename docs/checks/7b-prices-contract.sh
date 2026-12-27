@@ -32,11 +32,10 @@
 #      zero day (two lines). Both are asserted unfiltered too, so *filtered out*
 #      is not vacuous.
 #
-#   5. ⚠️⚠️ **EVERY ROLE READS BOTH SIDES — `0040` AND `0003` REST ON THIS.** A
-#      cashier reads exactly the owner's rows on both views. The purchase side
-#      was manager-only until `0040` (the owner's ruling of 2026-09-25); if a
-#      later migration fences it again, `Precios` opens for her on a sale line
-#      and a purchase side that says *sin compras todavía* — a lie. ⚠️ RLS is
+#   5. ⚠️⚠️ **A CASHIER READS NEITHER SIDE OF WHAT SOMEBODY ELSE RECORDED** (`0115`,
+#      card wera-mx/pendientes#51, the owner's yes of 2026-12-26; every role read both
+#      until then, by `0003` and `0040`). `Precios` is closed to her in the app
+#      (`CERRADAS_AL_EMPLEADO`), so nobody is told *sin compras todavía*. ⚠️ RLS is
 #      bypassed by `postgres`, so this is asserted over HTTP.
 #
 #   6. ⚠️ **NOBODY ELSE'S SHOP, AND PAGING THAT REASSEMBLES** — `7a`'s two claims
@@ -407,19 +406,18 @@ else
   fail "PAGING DID NOT REASSEMBLE THE READ: whole=$WHOLE paged=$PAGED"
 fi
 
-# --- 5. the cashier reads the same rows, on both sides ----------------------
+# --- 5. the cashier reads none of it ----------------------------------------
 signup "$STAFF_EMAIL"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_INVITE_TOKEN\"}" > /dev/null
+HER_SHOP="$(body "$(api GET "/rest/v1/location?select=id")")"
 HER_SALE="$(sale_read "$QUESO")"; HER_BUY="$(purchase_read "$QUESO")"; HER_EGGS="$(purchase_read "$HUEVO")"
 note
-if [[ "$(body "$HER_SALE")" == "$(cat "$Q_SALE_FILE")" && "$(body "$HER_BUY")" == "$(cat "$Q_BUY_FILE")" \
-      && "$(body "$HER_EGGS")" == "$(cat "$H_BUY_FILE")" ]]; then
-  ok "a cashier reads exactly the owner's rows on BOTH sides — 0003 for sales, 0040 for purchases"
+# ⚠️ Her store first: a cashier who never joined would read nothing too.
+if [[ "$HER_SHOP" == *"$LOCATION_ID"* && "$(status "$HER_SALE")$(status "$HER_BUY")$(status "$HER_EGGS")" == "200200200" \
+      && "$(body "$HER_SALE")$(body "$HER_BUY")$(body "$HER_EGGS")" == "[][][]" ]]; then
+  ok "a cashier of this shop reads no price of what somebody else sold or bought, on either side (0115)"
 else
-  fail "THE CASHIER'S READ DIFFERS FROM THE OWNER'S: sale $(body "$HER_SALE") / purchase $(body "$HER_BUY") / eggs $(body "$HER_EGGS")"
-  echo "      The owner ruled on 2026-09-25 that an Empleada sees what the shop paid (0040),"
-  echo "      and on 2026-09-28 that every role sees Números. If a view is fenced now,"
-  echo "      Precios opens for her on a side that says nothing was ever bought."
+  fail "THE CASHIER READS PRICES SHE DID NOT RECORD, or is not in the shop: shop $HER_SHOP / sale $(body "$HER_SALE") / purchase $(body "$HER_BUY") / eggs $(body "$HER_EGGS")"
 fi
 
 # --- 6. and another shop reads none of them ---------------------------------
