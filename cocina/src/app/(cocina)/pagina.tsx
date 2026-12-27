@@ -4,7 +4,7 @@ import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NINGUNA, newPicturePath, type Forma, type Foto } from '@/api/fotos';
-import { useKitchen, useKitchenGiros, useMenu, usePage, useSavePage } from '@/api/hooks';
+import { useKitchen, useKitchenGiros, useMenu, usePage, usePlatillos, useSavePage } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { SENTENCE_MAX, checkPage, defaultsFor, draftOf, pageWith, type Page, type PageDraft } from '@/api/pagina';
 import { masCercano, type Fondo, type Lugar } from '@/api/logo';
@@ -84,6 +84,7 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
   const insets = useSafeAreaInsets();
   const { save, busy } = useSavePage(kitchen.id);
   const { menu, ofrecido } = useMenu(kitchen.id);
+  const platillos = usePlatillos(kitchen.id).data;
   const ahora = useAhora(60_000);
   const [draft, setDraft] = useState<PageDraft>(() => draftOf(saved));
   const [problem, setProblem] = useState<string | null>(null);
@@ -204,7 +205,16 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
           logo={draft.logo}
         />
 
-        {ofrecido && (
+        {platillos?.seOfrecen === true ? (
+          <Grupo>
+            <Fila
+              icono="book-open-variant"
+              titulo={ES.tuMenu.titulo}
+              detalle={platillos.platillos.length === 0 ? ES.platillos.sinPlatillos : ES.platillos.cuantos(platillos.platillos.length)}
+              onPress={() => router.push('/platillos')}
+            />
+          </Grupo>
+        ) : ofrecido && (
           <Grupo>
             <Fila
               icono="book-open-variant"

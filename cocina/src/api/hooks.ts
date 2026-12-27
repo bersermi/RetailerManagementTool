@@ -67,6 +67,7 @@ import {
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
+import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
 import {
@@ -127,6 +128,8 @@ import {
   setPlacePin,
   uploadPictures,
   deletePictures,
+  kitchenDishes,
+  saveDishes,
   withdrawListing,
   kitchenFollowers,
   kitchenNumbers,
@@ -511,6 +514,67 @@ export function useMenu(kitchenId: string | null) {
     enabled: ready && userId !== null && kitchenId !== null && ofrecido,
   });
   return { menu, ofrecido };
+}
+
+/**
+ * Card 129: HER DISHES (`kitchen_dishes`, `0113`), any member's. ⚠️ ASKED EVEN WHILE WERA HAS THEM SWITCHED OFF, since
+ * the answer is what says so (`seOfrecen`). Unread or failed, nothing of it is drawn.
+ */
+export function usePlatillos(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Platillos>({
+    queryKey: platillosKey(userId, kitchenId),
+    queryFn: () => kitchenDishes(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/** What became of a save. ⚠️ `otro`: another phone changed it since, and this is her menu as it stands now. */
+export type MenuGuardado =
+  | { readonly kind: 'guardado'; readonly menu: Platillos }
+  | { readonly kind: 'otro'; readonly menu: Platillos }
+  | { readonly kind: 'fallo'; readonly problema: string };
+
+/**
+ * Card 129: what changed in her dishes (`save_dishes`): the photos up first, then ONE call. ⚠️ A photo no dish names any more
+ * is deleted after it, and only after it; the database refuses while anything still names it.
+ */
+export function useGuardarPlatillos(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const key = platillosKey(userId, kitchenId);
+  const mutation = useMutation({
+    mutationFn: async (input: { cambios: Guardado; fotos: readonly FotoNueva[]; fotosDeAntes: readonly string[] }) => {
+      await uploadPictures(input.fotos);
+      return saveDishes(kitchenId as string, input.cambios);
+    },
+    onSuccess: (menu, input) => {
+      queries.setQueryData<Platillos>(key, menu);
+      const sobran = input.fotosDeAntes.filter((foto) => !menu.platillos.some((p) => p.foto === foto));
+      if (sobran.length > 0) void deletePictures(sobran);
+      void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });
+    },
+  });
+
+  async function guardar(cambios: Guardado, fotos: readonly FotoNueva[] = [], fotosDeAntes: readonly string[] = []): Promise<MenuGuardado> {
+    if (kitchenId === null) return { kind: 'fallo', problema: apiErrorMessage(null) };
+    try {
+      return { kind: 'guardado', menu: await mutation.mutateAsync({ cambios, fotos, fotosDeAntes }) };
+    } catch (thrown) {
+      if ((thrown as { code?: unknown } | null)?.code !== CAMBIO_EN_OTRO) return { kind: 'fallo', problema: servicioErrorMessage(thrown) };
+      try {
+        const menu = await kitchenDishes(kitchenId);
+        queries.setQueryData<Platillos>(key, menu);
+        return { kind: 'otro', menu };
+      } catch (otra) {
+        return { kind: 'fallo', problema: apiErrorMessage(otra) };
+      }
+    }
+  }
+
+  return { guardar, busy: mutation.isPending };
 }
 
 /**
