@@ -41,12 +41,15 @@ export type Hecho<T> = { readonly si: true; readonly valor: T } | { readonly si:
 
 interface Pedido {
   readonly permiso: Permiso;
+  readonly mejorNo: (() => void) | null;
   readonly listo: (si: boolean) => void;
 }
 
-export function usePermiso(kitchenId: string | null): {
+/** `aviso`: what whoever puts the PIN is told before, read while the sheet is up. */
+export function usePermiso(kitchenId: string | null, aviso?: (permiso: Permiso) => string | null): {
   readonly con: <T>(permiso: Permiso, hacer: () => Promise<T>) => Promise<Hecho<T>>;
-  readonly pedir: (permiso: Permiso) => Promise<boolean>;
+  /** `mejorNo`: it keeps waiting when the sheet is closed, and this takes it back. */
+  readonly pedir: (permiso: Permiso, mejorNo?: () => void) => Promise<boolean>;
   readonly hoja: ReactNode;
 } {
   const [pedido, setPedido] = useState<Pedido | null>(null);
@@ -59,10 +62,10 @@ export function usePermiso(kitchenId: string | null): {
   // The screen left with the sheet open: whoever waits is told no.
   useEffect(() => () => abierto.current?.listo(false), []);
   const pedir = useCallback(
-    (permiso: Permiso) =>
+    (permiso: Permiso, mejorNo?: () => void) =>
       new Promise<boolean>((listo) => {
         abierto.current?.listo(false);
-        abierto.current = { permiso, listo };
+        abierto.current = { permiso, mejorNo: mejorNo ?? null, listo };
         setPedido(abierto.current);
       }),
     [],
@@ -79,12 +82,14 @@ export function usePermiso(kitchenId: string | null): {
     },
     [pedir],
   );
-  const hoja = pedido === null || kitchenId === null ? null : <HojaPermiso kitchenId={kitchenId} permiso={pedido.permiso} onListo={cerrar} />;
+  const hoja = pedido === null || kitchenId === null ? null : <HojaPermiso kitchenId={kitchenId} permiso={pedido.permiso} aviso={aviso?.(pedido.permiso) ?? null} mejorNo={pedido.mejorNo} onListo={cerrar} />;
   return useMemo(() => ({ con, pedir, hoja }), [con, pedir, hoja]);
 }
 
-function HojaPermiso({ kitchenId, permiso, onListo }: { kitchenId: string; permiso: Permiso; onListo: (si: boolean) => void }) {
+function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenId: string; permiso: Permiso; aviso: string | null; mejorNo: (() => void) | null; onListo: (si: boolean) => void }) {
   const t = ES.permiso;
+  // ⚠️ What waits is not taken back by closing the sheet, and *Cancelar* read as if it were (the walk of 2026-12-27).
+  const cerrar = mejorNo === null ? t.cancelar : t.despues;
   const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const equipo = usePersonas(kitchenId);
@@ -118,12 +123,17 @@ function HojaPermiso({ kitchenId, permiso, onListo }: { kitchenId: string; permi
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => onListo(false)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.cancelar} onPress={() => onListo(false)} style={{ flexGrow: 1, minHeight: insets.top + SIZE.space }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={cerrar} onPress={() => onListo(false)} style={{ flexGrow: 1, minHeight: insets.top + SIZE.space }} />
         <View style={[{ flexShrink: 1, backgroundColor: PALETTE.fondo, borderTopLeftRadius: ESQUINA.hoja, borderTopRightRadius: ESQUINA.hoja }, ancha]}>
           <ScrollView bounces={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: insets.bottom + SIZE.space * 1.5, gap: SIZE.space }}>
             <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }} maxFontSizeMultiplier={TITULO_HASTA}>
               {t.titulo[permiso.que](permiso.monto === undefined ? null : formatMXN(permiso.monto))}
             </Text>
+            {aviso !== null && (
+              <Text accessibilityLiveRegion="polite" style={{ ...texto, fontWeight: '700' }}>
+                {aviso}
+              </Text>
+            )}
             {equipo.data === undefined ? (
               sinLeer ? (
                 <>
@@ -166,7 +176,18 @@ function HojaPermiso({ kitchenId, permiso, onListo }: { kitchenId: string; permi
                 <BotonLleno variante="principal" label={busy ? t.autorizando : t.autorizar} busy={busy} onPress={() => void enviar()} />
               </>
             )}
-            <BotonLleno variante="discreto" label={t.cancelar} onPress={() => onListo(false)} />
+            <BotonLleno variante="discreto" label={cerrar} onPress={() => onListo(false)} />
+            {mejorNo !== null && (
+              <BotonLleno
+                variante="discreto"
+                label={t.mejorNo}
+                busy={busy}
+                onPress={() => {
+                  mejorNo();
+                  onListo(false);
+                }}
+              />
+            )}
           </ScrollView>
         </View>
       </View>
