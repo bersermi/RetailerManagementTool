@@ -199,25 +199,48 @@ export function metodosDe(p: Pick<Pedido, 'canal'>): readonly Metodo[] {
 }
 
 /** What there is to give back: what was charged over what it comes to; the tips too, only of one cancelled. */
-export function porDevolver(p: Pedido): { readonly monto: number; readonly propina: number; readonly metodo: Metodo } {
-  const queda = quedaDe(p);
-  return {
-    monto: Math.max(0, -(p.debe ?? 0)),
-    propina: p.estado === 'cancelado' ? suma(queda.map((y) => y.propina)) : 0,
-    metodo: metodosDe(p).find((m) => m === queda[0]?.metodo) ?? 'efectivo',
-  };
+export function porDevolver(p: Pedido): { readonly monto: number; readonly propina: number } {
+  return { monto: Math.max(0, -(p.debe ?? 0)), propina: p.estado === 'cancelado' ? suma(quedaDe(p).map((y) => y.propina)) : 0 };
 }
 
-/** The refunds that give it back, from the latest payment to the first. ⚠️ Never for more than is left of each: that is refused. */
-export function devolucionesDe(p: Pedido, metodo: Metodo, conPropina: boolean, nuevoId: () => string): readonly DevolucionNueva[] {
+/** How it goes back: all of it one way, or `null`, each payment the way it was paid. */
+export type ComoSeDevuelve = Metodo | null;
+
+/**
+ * The refunds that give it back, from the latest payment to the first; one way chosen, those paid that way first.
+ * ⚠️ Never for more than is left of each: that is refused.
+ */
+export function devolucionesDe(p: Pedido, como: ComoSeDevuelve, conPropina: boolean, nuevoId: () => string): readonly DevolucionNueva[] {
   let falta = porDevolver(p).monto;
   const porque = porqueSeDevuelve(p);
-  return quedaDe(p).flatMap((y) => {
+  const queda = quedaDe(p);
+  return [...queda.filter((y) => y.metodo === como), ...queda.filter((y) => y.metodo !== como)].flatMap((y) => {
     const monto = Math.min(falta, y.monto);
     const propina = conPropina && p.estado === 'cancelado' ? y.propina : 0;
     falta -= monto;
+    const metodo = como ?? metodosDe(p).find((m) => m === y.metodo) ?? 'efectivo';
     return monto + propina === 0 ? [] : [{ id: nuevoId(), pago: y.id, metodo, monto, propina, porque }];
   });
+}
+
+/**
+ * The ways she may give it back. `cadaUno`: how much each way when it was paid in more than one, else `null` and `de` is the way it
+ * was paid. ⚠️ A CARD OR AN APP GIVES BACK ONLY WHAT IT TOOK, or its sales come out short and the till long: it is offered for
+ * all of it only when all of it was paid so.
+ */
+export function comoSeDevuelve(p: Pedido, conPropina: boolean): { readonly cadaUno: readonly { readonly metodo: Metodo; readonly monto: number }[] | null; readonly de: ComoSeDevuelve; readonly metodos: readonly Metodo[] } {
+  const con = (como: ComoSeDevuelve) => devolucionesDe(p, como, conPropina, () => '');
+  const porPago = con(null);
+  const partes = metodosDe(p).flatMap((metodo) => {
+    const suyas = porPago.filter((d) => d.metodo === metodo);
+    return suyas.length === 0 ? [] : [{ metodo, monto: suma(suyas.map((d) => d.monto + d.propina)) }];
+  });
+  const loCobro = (m: Metodo) => con(m).every((d) => p.pagos.find((y) => y.id === d.pago)?.metodo === m);
+  return {
+    cadaUno: partes.length > 1 ? partes : null,
+    de: partes.length > 1 ? null : (partes[0]?.metodo ?? 'efectivo'),
+    metodos: metodosDe(p).filter((m) => m === 'efectivo' || m === 'transferencia' || loCobro(m)),
+  };
 }
 
 /** She said it when she cancelled, took off or discounted: she is not asked twice. */

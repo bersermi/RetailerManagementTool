@@ -1,4 +1,4 @@
-import { permisoDe, porAutorizar, temaDe, type Envio } from '@/api/cola';
+import { permisoDe, temaDe, type Envio } from '@/api/cola';
 import type { Permiso } from '@/api/poderes';
 import { formatMXN } from '@/format/mxn';
 import { ES } from '@/strings';
@@ -8,7 +8,8 @@ import { ES } from '@/strings';
 // (`@/api/cola`) and `@/ui/PorAutorizar` asks. `test/porAutorizar.test.ts` pins it.
 //
 // ⚠️ ONE PIN FOR WHAT GOES TOGETHER: an order cancelled and its money given back, or a refund of two payments, are asked at
-// once, with every id and the whole amount. Never what is of two orders, nor of two kinds.
+// once, with every id and the whole amount. Never what is of two orders, nor of two kinds. ⚠️ The database refuses them one by
+// one: with the first, those still on their way are asked for too, or she would put her PIN for half and be asked again.
 // ============================================================================
 
 /** Up to this long after her tap, the PIN is asked for on its own: whoever is to put it is there. Later, she asks for it. */
@@ -26,7 +27,7 @@ export interface PorPedir {
 
 export function porPedir(envios: readonly Envio[]): readonly PorPedir[] {
   const juntos = new Map<string, PorPedir>();
-  for (const e of porAutorizar(envios)) {
+  for (const e of envios) {
     const permiso = permisoDe(e);
     if (permiso === null) continue;
     const de = temaDe(e);
@@ -41,7 +42,21 @@ export function porPedir(envios: readonly Envio[]): readonly PorPedir[] {
       en: new Date(e.en),
     });
   }
-  return [...juntos.values()];
+  return [...juntos.values()].filter((p) => p.envios.some((e) => e.pidePin === true));
+}
+
+/** The one sheet of the whole app: whether it is open, and what has been asked for since the app opened. */
+export interface HojaDePin {
+  readonly abierta: boolean;
+  readonly pedidas: ReadonlySet<string>;
+}
+
+/**
+ * What the sheet opens for on its own. ⚠️ ONE AT A TIME IN THE WHOLE APP: a phone keeps the screen under this one alive, and it
+ * would ask again, behind, for what is being allowed here (the walk of 2026-12-27: money already given back, asked for once more).
+ */
+export function laQuePide(lista: readonly PorPedir[], hoja: HojaDePin, ahora: Date): PorPedir | undefined {
+  return hoja.abierta ? undefined : lista.find((p) => !hoja.pedidas.has(p.clave) && ahora.getTime() - p.en.getTime() < PIDE_SOLO_MS);
 }
 
 /** *Falta el PIN de quien lleva la cocina para descontar $10 del pedido 12.* `folio`: `null` on the order's own screen. */

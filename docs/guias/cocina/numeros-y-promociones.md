@@ -114,3 +114,7 @@ analyst rules** (the plan's decisions block, since `10.9g-iii`): nothing of this
   made through the apps' functions (`onboard_workspace`, `set_store_address`, `set_card_terms` for *Para tus clientes*); more than one running
   is quickest through `create_promotion` with her token. ⚠️ **Tap *Deshacer* in the same command as *Publicar promoción*** — reading a
   screenshot between them outlasts the toast. ⚠️ *Publicar*'s number boxes move when one takes focus: read the boxes back before publishing.
+
+## Her numbers in a wide window (card wera-mx/pendientes#57)
+
+- The same answers as cards in three columns with nothing folded; *Día · Semana · Mes* at the top right.

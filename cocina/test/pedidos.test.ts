@@ -8,12 +8,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { PedidoEnCola } from '@/api/cola';
 import { dibujarLlegada } from '@/api/llegada';
-import { ESTADOS_DE_PEDIDO, kitchenOrdersArgs, pedidoFrom, pedidosFrom, pedidosKey, setOrderStateArgs, type EstadoDePedido, type Pedido, type Pedidos } from '@/api/pedidos';
+import { ESTADOS_DE_PEDIDO, kitchenOrdersArgs, pedidoFrom, pedidosFrom, pedidosKey, setOrderStateArgs, type EstadoDePedido, type Pedido, type Pedidos, METODOS } from '@/api/pedidos';
 import type { LoQueUsa } from '@/api/servicios';
 import type { Orden } from '@/lib/apartados';
 import {
   ayerDe, canalTexto, canalesDe, conDias, conEstado, cuandoTexto, delCanal, historiaDe, hoyDePedidos, losDeHoy, partesDePedidos, pedidosConCola, pedidosEnVivo, pideTexto, resumenDePedido, sigueDe, tituloDe, usaPedidos,
-  conCambio, conCancelado, conDescuento, conDevolucion, devolucionesDe, losPorCobrar, porDevolver, quitarDe,
+  conCambio, conCancelado, conDescuento, comoSeDevuelve, conDevolucion, devolucionesDe, losPorCobrar, porDevolver, quitarDe,
   apartadosDelDia, deApartado, filaDePedido, quitadoTexto,
 } from '@/lib/pedidos';
 
@@ -249,15 +249,54 @@ describe('put right (cards 136 and 142), as the phone draws it before the databa
   it('⚠️ money is given back from the latest payment, never more than is left of each, and the tip only of one cancelled', () => {
     const p = pedido('1', { debe: 0, pagos: [{ ...PAGO, monto: 15000 }, { ...PAGO, id: 'y2', metodo: 'efectivo', monto: 5400, propina: 0 }] });
     const rebajado = conDescuento(p, { id: 'd1', monto: 6000, porque: 'Se tardó', quita: false });
-    expect(porDevolver(rebajado)).toEqual({ monto: 6000, propina: 0, metodo: 'efectivo' });
+    expect(porDevolver(rebajado)).toEqual({ monto: 6000, propina: 0 });
     const suyas = devolucionesDe(rebajado, 'efectivo', true, ids());
     expect(suyas.map((d) => [d.pago, d.monto, d.propina, d.porque])).toEqual([['y2', 5400, 0, 'Se tardó'], ['y1', 600, 0, 'Se tardó']]);
     const listo = suyas.reduce(conDevolucion, rebajado);
     expect([listo.debe, porDevolver(listo).monto, devolucionesDe(listo, 'efectivo', true, ids())]).toEqual([0, 0, []]);
     const cancelado = conCancelado(listo, 'Se fue', las(15));
-    expect(porDevolver(cancelado)).toEqual({ monto: 14400, propina: 2000, metodo: 'tarjeta' });
+    expect(porDevolver(cancelado)).toEqual({ monto: 14400, propina: 2000 });
     expect(devolucionesDe(cancelado, 'tarjeta', true, ids()).map((d) => [d.pago, d.monto, d.propina, d.porque])).toEqual([['y1', 14400, 2000, 'Se fue']]);
     expect(devolucionesDe(cancelado, 'tarjeta', false, ids())[0]?.propina).toBe(0);
+  });
+
+  // The walk of 2026-12-27: $60 in cash and $25 by card, and $70 given back all on the card.
+  describe('⚠️ paid in two ways, each part goes back the way it came', () => {
+    const y = (id: string, metodo: string, monto: number, propina = 0) => ({ ...PAGO, id, metodo, monto, propina, recibido: null });
+    const p = (propina = 0) => pedido('1', { total: 8500, debe: 0, renglones: [{ ...pedido('1').renglones[0]!, precio: 8500, cantidad: 1, elecciones: [], total: 8500 }], pagos: [y('y1', 'efectivo', 6000, propina), y('y2', 'tarjeta', 2500)] });
+    const rebaja = (monto: number, propina = 0) => conDescuento(p(propina), { id: 'd', monto, porque: 'x', quita: false });
+    /** What each way comes to once it is given back, its tips in it: the till's cash, the card's sales, all. */
+    const queda = (de: Pedido, como: Parameters<typeof devolucionesDe>[1], propina = true) => {
+      const fin = devolucionesDe(de, como, propina, ids()).reduce(conDevolucion, de);
+      const en = (m: string) => fin.pagos.filter((x) => x.metodo === m).reduce((n, x) => n + (x.devuelve === null ? 1 : -1) * (x.monto + x.propina), 0);
+      expect(fin.debe).toBe(0);
+      return [en('efectivo'), en('tarjeta'), en('efectivo') + en('tarjeta')];
+    };
+
+    it('$70 off: $25 to the card and $45 in cash, or all of it in cash; never all on the card', () => {
+      const de = rebaja(7000);
+      expect(comoSeDevuelve(de, true)).toEqual({ cadaUno: [{ metodo: 'efectivo', monto: 4500 }, { metodo: 'tarjeta', monto: 2500 }], de: null, metodos: ['efectivo', 'transferencia'] });
+      expect(devolucionesDe(de, null, true, ids()).map((d) => [d.pago, d.metodo, d.monto])).toEqual([['y2', 'tarjeta', 2500], ['y1', 'efectivo', 4500]]);
+      expect([queda(de, null), queda(de, 'efectivo')]).toEqual([[1500, 0, 1500], [-1000, 2500, 1500]]);
+    });
+
+    it('cancelled with a tip: nothing is left either way, and the tip kept stays where it was left', () => {
+      const de = conCancelado(p(1000), 'Se fue', las(15));
+      expect(comoSeDevuelve(de, true)).toMatchObject({ cadaUno: [{ metodo: 'efectivo', monto: 7000 }, { metodo: 'tarjeta', monto: 2500 }], metodos: ['efectivo', 'transferencia'] });
+      expect([queda(de, null), queda(de, null, false), queda(de, 'efectivo')]).toEqual([[0, 0, 0], [1000, 0, 1000], [-2500, 2500, 0]]);
+    });
+
+    it('what fits in one payment: that one’s way, or the other’s against its own payment', () => {
+      const de = rebaja(2000);
+      expect(comoSeDevuelve(de, true)).toEqual({ cadaUno: null, de: 'tarjeta', metodos: METODOS });
+      expect(devolucionesDe(de, 'efectivo', true, ids()).map((d) => [d.pago, d.metodo, d.monto])).toEqual([['y1', 'efectivo', 2000]]);
+      expect([queda(de, 'tarjeta'), queda(de, 'efectivo')]).toEqual([[6000, 500, 6500], [4000, 2500, 6500]]);
+    });
+
+    it('paid one way, it goes back that way; a card never gives back what was cash', () => {
+      const de = conDescuento(pedido('1', { debe: 0, pagos: [y('y1', 'efectivo', 20400)] }), { id: 'd', monto: 1000, porque: 'x', quita: false });
+      expect(comoSeDevuelve(de, true)).toEqual({ cadaUno: null, de: 'efectivo', metodos: ['efectivo', 'transferencia'] });
+    });
   });
 
   it('one to give back is in what is not squared', () => {

@@ -65,8 +65,8 @@ export function Cuenta({
   onAnotar: () => void;
   /** To put one, or `null`: to take off the one there is. */
   onDescuento: (quita: boolean) => void;
-  /** These go to an order already taken: how it goes was said then, and there is one way out. */
-  alPedido: (() => void) | null;
+  /** These go to an order already taken: how it goes was said then, and there is one way out, with its words. */
+  alPedido: { readonly texto: string; readonly onPress: () => void } | null;
   /** For a table: they pay when they leave, so noting it is the button that stands out, and how it goes is known. */
   enMesa?: boolean;
   onAtras: (() => void) | null;
@@ -158,6 +158,11 @@ export function Cuenta({
         </View>
       )}
       {alPedido === null && comoVa}
+      {alPedido === null && cuentas.sinPromo && (
+        <Text accessibilityLiveRegion="polite" style={quieto}>
+          {ES.promos.noEnApps}
+        </Text>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
         {alPedido === null && <Enlace texto={como.descuento === null ? ES.pedidos.descuento : ES.pedidos.quitarDescuento} onPress={() => onDescuento(como.descuento !== null)} />}
         <Enlace apagado texto={ES.vender.vaciar} onPress={onVaciar} />
@@ -168,7 +173,7 @@ export function Cuenta({
   const cobrar = <BotonLleno key="cobrar" variante={seAnota ? 'suave' : 'principal'} label={seAnota ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={onCobrar} />;
   const anotar = <BotonLleno key="anotar" variante={seAnota ? 'principal' : 'suave'} label={seAnota ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
   if (alPedido !== null) {
-    return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(total)} onPress={alPedido} />, atras: onAtras });
+    return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={alPedido.texto} onPress={alPedido.onPress} />, atras: onAtras });
   }
   if (como.tipo === 'app') {
     const pie = (

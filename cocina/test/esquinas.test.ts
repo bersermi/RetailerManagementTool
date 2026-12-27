@@ -105,7 +105,6 @@ function objetoEn(text: string, at: number): string {
 const CON_BORDE: Readonly<Record<string, string>> = {
   // A map's frame: the grey placeholder or the map itself needs its edge on the counter.
   'ui/MapaFijo.tsx': 'the map’s frame',
-  'ui/MapaFijo.web.tsx': 'the map’s frame',
   // Over the map: a label and her search's suggestions float on Google's tiles, not on the counter.
   'ui/MapaPunto.tsx': 'over the map',
   'ui/Buscador.tsx': 'over the map',

@@ -92,3 +92,6 @@ export async function keepPhoto(key: string, localUri: string): Promise<void> {
     // ⚠️ Deliberately silent: the photo is already on the server.
   }
 }
+
+/** ⚠️ NOTHING, ON A PHONE: *Cerrar sesión* leaves them, as it always has. A computer's half empties its own. */
+export function forgetPhotos(): void {}

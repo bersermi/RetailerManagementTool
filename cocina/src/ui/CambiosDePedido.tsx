@@ -2,14 +2,15 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
-import { type Metodo, type Pedido, type RenglonDePedido } from '@/api/pedidos';
+import { type Pedido, type RenglonDePedido } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
-import { metodosDe, pideTexto, porDevolver } from '@/lib/pedidos';
+import { comoSeDevuelve, pideTexto, porDevolver, type ComoSeDevuelve } from '@/lib/pedidos';
 import { DESCUENTOS, descuentoDe, type Descuento } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { CualCaja, useFaltaCualCaja } from '@/ui/AvisoDeCaja';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Cuantos } from '@/ui/ElegirPlatillo';
@@ -55,11 +56,12 @@ const Problema = ({ children }: { children: string }) => (
 export function Cancelar({ pedido, onCancelar, onAtras, marco }: { pedido: Pedido; onCancelar: (porque: string) => void; onAtras: () => void; marco: Marco }) {
   const [porque, setPorque] = useState('');
   const [falta, setFalta] = useState(false);
-  const pagado = pedido.total - (pedido.debe ?? pedido.total);
+  // ⚠️ As it will be asked for once cancelled: with its tip.
+  const queda = porDevolver({ ...pedido, estado: 'cancelado', debe: (pedido.debe ?? pedido.total) - pedido.total });
   const cuerpo = (
     <View style={{ gap: SIZE.space }}>
       <Motivos etiqueta={ES.pedidos.cancelarTitulo} motivos={ES.pedidos.motivos} onDicho={setPorque} />
-      {pagado > 0 && <Text style={texto}>{ES.pedidos.cancelarPagado(formatMXN(pagado))}</Text>}
+      {queda.monto > 0 && <Text style={texto}>{ES.pedidos.cancelarPagado(formatMXN(queda.monto), queda.propina > 0 ? formatMXN(queda.propina) : null)}</Text>}
     </View>
   );
   const pie = (
@@ -221,11 +223,17 @@ export function PonerDescuento({ subtotal, onListo, onAtras, marco }: { subtotal
   return marco({ titulo: ES.pedidos.descuentoTitulo, cuerpo, pie, atras: onAtras });
 }
 
-export function Devolver({ pedido, onDevolver, onAtras, marco }: { pedido: Pedido; onDevolver: (metodo: Metodo, conPropina: boolean) => void; onAtras: () => void; marco: Marco }) {
+export function Devolver({ kitchenId, pedido, onDevolver, onAtras, marco }: { kitchenId: string; pedido: Pedido; onDevolver: (como: ComoSeDevuelve, conPropina: boolean) => void; onAtras: () => void; marco: Marco }) {
   const queda = porDevolver(pedido);
-  const [metodo, setMetodo] = useState<Metodo>(queda.metodo);
+  const [elegido, setElegido] = useState<ComoSeDevuelve | undefined>(undefined);
   const [conPropina, setConPropina] = useState(true);
+  const [falta, setFalta] = useState(false);
+  const { cadaUno, de, metodos } = comoSeDevuelve(pedido, conPropina);
+  // One no longer offered, with the tip or without it, gives way to how it was paid.
+  const como = elegido === undefined || (elegido === null ? cadaUno === null : !metodos.includes(elegido)) ? de : elegido;
   const total = queda.monto + (conPropina ? queda.propina : 0);
+  // ⚠️ Cash out of the drawer says which one: with more than one open and none chosen, it waits.
+  const sinCaja = useFaltaCualCaja(kitchenId) && (como === 'efectivo' || (como === null && cadaUno?.some((x) => x.metodo === 'efectivo') === true));
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
       <View accessible style={{ gap: 2 }}>
@@ -234,11 +242,13 @@ export function Devolver({ pedido, onDevolver, onAtras, marco }: { pedido: Pedid
       </View>
       <Parte titulo={ES.pedidos.devolverComo}>
         <Fichas etiqueta={ES.pedidos.devolverComo}>
-          {metodosDe(pedido).map((m) => (
-            <Ficha key={m} texto={ES.cobrar.metodo[m]} on={metodo === m} disabled={false} onPress={() => setMetodo(m)} />
+          {cadaUno !== null && <Ficha texto={ES.pedidos.comoSePago} on={como === null} disabled={false} onPress={() => setElegido(null)} />}
+          {metodos.map((m) => (
+            <Ficha key={m} texto={cadaUno === null ? ES.cobrar.metodo[m] : ES.pedidos.todoEn[m]} on={como === m} disabled={false} onPress={() => setElegido(m)} />
           ))}
         </Fichas>
-        <Text style={quieto}>{ES.pedidos.devolverAyuda[metodo]}</Text>
+        {como === null && cadaUno !== null && <Text style={{ ...texto, fontWeight: '700' }}>{cadaUno.map((x) => `${ES.cobrar.metodo[x.metodo]} ${formatMXN(x.monto)}`).join(' · ')}</Text>}
+        <Text style={quieto}>{como === null ? ES.pedidos.devolverCadaUno : ES.pedidos.devolverAyuda[como]}</Text>
       </Parte>
       {queda.propina > 0 && (
         <Parte titulo={ES.pedidos.devolverPropina}>
@@ -248,8 +258,14 @@ export function Devolver({ pedido, onDevolver, onAtras, marco }: { pedido: Pedid
           </Fichas>
         </Parte>
       )}
+      {sinCaja && <CualCaja kitchenId={kitchenId} />}
     </View>
   );
-  const pie = <BotonLleno variante="principal" label={ES.pedidos.yaLoDevolvi(formatMXN(total))} onPress={() => onDevolver(metodo, conPropina)} />;
+  const pie = (
+    <>
+      {falta && sinCaja && <Problema>{ES.pedidos.faltaCualCaja}</Problema>}
+      <BotonLleno variante="principal" label={ES.pedidos.yaLoDevolvi(formatMXN(total))} onPress={() => (sinCaja ? setFalta(true) : onDevolver(como, conPropina))} />
+    </>
+  );
   return marco({ titulo: ES.pedidos.devolverTitulo, cuerpo, pie, atras: onAtras });
 }
