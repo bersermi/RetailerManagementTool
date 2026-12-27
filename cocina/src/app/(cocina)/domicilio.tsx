@@ -179,6 +179,8 @@ function Editor({
   return (
     <PantallaConPie
       gap={SIZE.space * 2}
+      // *Agregar otra* whole, over the number pad.
+      bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
       banda={banda}
       pie={
         <>
