@@ -91,10 +91,13 @@ const code = (path: string) => readFileSync(join(SRC, path), 'utf8');
 const migraciones = () => readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
 const texto = (file: string) => readFileSync(join(MIGRATIONS, file), 'utf8');
 
-/** The body of the last migration that defines `fn`, whitespace folded — the one the database runs. */
-function ultimaQueDefine(fn: string): { readonly file: string; readonly body: string } {
-  const pattern = new RegExp(`create (or replace )?function public\\.${fn}\\(`, 'i');
-  const hits = migraciones().filter((f) => pattern.test(texto(f)));
+/**
+ * The body of the last migration that defines `fn`, whitespace folded — the one the database runs.
+ * `laRegla`: a migration that moved it to `servicio` wrote only a caller, so the rule is the one before it.
+ */
+function ultimaQueDefine(fn: string, laRegla = false): { readonly file: string; readonly body: string } {
+  const pattern = new RegExp(`create (or replace )?function ${laRegla ? '(public|servicio)' : 'public'}\\.${fn}\\(`, 'i');
+  const hits = migraciones().filter((f) => pattern.test(texto(f)) && !(laRegla && new RegExp(`(alter|drop) function public\\.${fn}\\(`).test(texto(f))));
   if (hits.length === 0) throw new Error(`no migration defines ${fn}`);
   const file = hits[hits.length - 1];
   const t = texto(file);
@@ -326,7 +329,9 @@ describe('what is sent', () => {
 
 describe('Sí pasó, on the phone as in the database', () => {
   it('a handover clears a No se presentó thumb, and only that one (found on the emulator: the panel opened on 👎)', () => {
-    const { body } = ultimaQueDefine('hand_over_reservation');
+    // Since `0120` the public one only says the turn and calls the rule, which lives in `servicio`.
+    expect(ultimaQueDefine('hand_over_reservation').body).toContain('v_answer := servicio.hand_over_reservation(p_id, p_at);');
+    const { body } = ultimaQueDefine('hand_over_reservation', true);
     expect(body).toContain("delete from servicio.reservation_thumb t where t.reservation_id = v_r.id and 'no_se_presento' = any (t.labels);");
     const noShow = { arriba: false, etiquetas: ['no_se_presento' as const], dadoEn: nov(10, 13), cambiarHasta: nov(11, 13), reloj: false };
     const tarde = { arriba: false, etiquetas: ['tarde' as const], dadoEn: nov(10, 13), cambiarHasta: nov(11, 13), reloj: false };

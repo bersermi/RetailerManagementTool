@@ -155,6 +155,18 @@ signed_in (proname) as (values
   ('kitchen_orders_owed'), ('describe_order'),
   -- orders and apartados in one list (`0119`)
   ('kitchen_day'),
+  -- the people of a business (`0120`): read by every member, added and changed by its owner or a
+  -- manager (never a manager by a manager); a turn is opened by any member with that person's PIN
+  ('my_team'), ('save_person'), ('remove_person'), ('set_person_pin'), ('link_person'),
+  ('open_turn'), ('close_turn'),
+  -- what each post may do (`0121`): read by every member; the owner alone lets her manager; a
+  -- permission is given by any member's device with the PIN of whoever runs the kitchen
+  ('my_powers'), ('set_manager_rules'), ('allow_once'),
+  -- the sales that arrived already made by who may not make them: whoever runs the kitchen
+  ('done_against_post'),
+  -- the till (`0122`): any member of the kitchen, and each asks what her post may; what should be
+  -- in it is answered only to whoever runs the kitchen
+  ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),
