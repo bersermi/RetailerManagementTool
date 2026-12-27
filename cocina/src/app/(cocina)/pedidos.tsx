@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
@@ -57,6 +57,7 @@ import { PorAutorizar } from '@/ui/PorAutorizar';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *PEDIDOS*: what is still to hand over on top, what was handed over under it. Card 137 of the

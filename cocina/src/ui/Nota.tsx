@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { useEffect } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { ESQUINA } from '@/theme/density';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { HOJA_ANCHO, MENU_ANCHO } from '@/theme/ventanaAncha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TOAST ITSELF — the family-shell page's `.toast`: a dark strip at the foot, a

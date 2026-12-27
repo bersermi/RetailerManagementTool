@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { newPicturePath, NINGUNA, porSubir } from '@/api/fotos';
@@ -62,6 +62,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
 import { HojaHoras, HorasDePromocion } from '@/ui/HorasDePromocion';
 import { Propuesta } from '@/ui/Propuesta';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *NUEVA PROMOCIÓN* — THE FORM, TOP TO BOTTOM (the family-shell page's `promoForm` and its section *Crear promoción*).

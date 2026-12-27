@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { alVolver } from '@/lib/atras';
@@ -9,6 +9,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE SHEET A WHEEL OPENS IN — its question, the wheel (`@/ui/Rueda`), what the choice does, said live, and *Listo*.

@@ -34,7 +34,7 @@
 // ============================================================================
 
 import { useRef, useState } from 'react';
-import { Keyboard, Text, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View } from 'react-native';
 
 import type { AddressForm } from '@/api/place';
 import type { Lugar, Sugerencia, Sugerencias } from '@/lib/google';
@@ -44,6 +44,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { CajaDeBusqueda, SugerenciasEnElFormulario } from '@/ui/Buscador';
 import { Campo } from '@/ui/Campo';
 import { useArriba } from '@/ui/Formulario';
+import { Text } from '@/ui/Texto';
 
 const ORDER: readonly (keyof AddressForm)[] = ['street', 'number', 'colonia', 'city', 'postalCode'];
 

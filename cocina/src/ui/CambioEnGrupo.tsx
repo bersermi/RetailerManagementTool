@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import type { Categoria, Platillo } from '@/api/platillos';
 import { conEnter } from '@/lib/conEnter';
@@ -9,6 +9,7 @@ import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
+import { Text } from '@/ui/Texto';
 
 // THE SAME CHANGE TO MANY DISHES (`@/ui/TablaDeMenu`): those she ticked, or all in view. ⚠️ It writes over the table and saves
 // nothing, so each new price is seen first. ⚠️ No *Quitar* here: a dish erased leaves its sales with no dish in her numbers.

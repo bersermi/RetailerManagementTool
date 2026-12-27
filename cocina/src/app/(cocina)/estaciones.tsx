@@ -1,6 +1,6 @@
 import { Stack, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import type { Comandas } from '@/api/comandas';
 import { useComandas, useGuardarEstaciones, useKitchen, usePlatillos, useSuRol } from '@/api/hooks';
@@ -18,6 +18,7 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ESTACIONES DE COCINA*, `/estaciones`: where each part of the menu is made. Card 210 of the board, on `0136`.

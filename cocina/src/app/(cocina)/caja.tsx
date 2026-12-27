@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import type { Caja, Conteo, QueMueve } from '@/api/caja';
 import { cajaEnCola, deLaCocina, rechazosDeCaja } from '@/api/cola';
@@ -34,6 +34,7 @@ import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { AbrirCaja, ContarCaja, MoverDinero } from '@/ui/PasosDeCaja';
 import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *CAJA*: opened with what is already in it, money put in and taken out and why, and counted at the end. Cards 156 and

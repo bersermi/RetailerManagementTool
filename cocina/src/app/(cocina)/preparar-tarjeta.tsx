@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardarTerminos, useKitchen, usePage, usePlace, useLleva, useTarjeta } from '@/api/hooks';
@@ -36,6 +36,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Llega } from '@/ui/Llega';
 import { Mosaicos } from '@/ui/Mosaicos';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE CARD'S SETUP — ON ONE SCREEN, NOTHING PRE-CHOSEN, WITH ITS PREVIEW (G7, G8, G15, G34; the

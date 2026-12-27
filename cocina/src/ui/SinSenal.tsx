@@ -1,11 +1,12 @@
 import { Icono } from '@/ui/Icono';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { porEnviarSolos, type Envio } from '@/api/cola';
 import { cuantosPorEnviar, porEnviarTexto, sinSenalTexto, todasFemeninas } from '@/lib/apartados';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT THE COUNTER SAYS WHEN THE PHONE IS ALL SHE HAS. Plan task `10.5b-iv-b`. On

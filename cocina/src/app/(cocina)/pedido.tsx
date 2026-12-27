@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { useKitchen, usePedidos } from '@/api/hooks';
 import { useEnVivo } from '@/lib/enVivo';
@@ -12,6 +12,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import type { Marco, UnPaso } from '@/ui/Paso';
 import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER ON A PHONE'S SCREEN OF ITS OWN (`/pedido?id=…`, and `&dia=` when it was opened from

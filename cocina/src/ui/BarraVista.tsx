@@ -1,11 +1,12 @@
 import { Icono } from '@/ui/Icono';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE BAR OVER *ASÍ LA VEN* AND *VER COMO LA VEN*. Plan task `10.5-v-c-ii`, the

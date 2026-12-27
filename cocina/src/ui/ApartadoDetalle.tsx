@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { entregaEsperando } from '@/api/cola';
 import { useApartados, useCalificarVecino, useEntregar } from '@/api/hooks';
@@ -36,6 +36,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { CalificarVecino } from '@/ui/CalificarVecino';
 import { Llega } from '@/ui/Llega';
 import { Accion, Calificacion, Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ⚠️ SINCE card wera-mx/pendientes#54 IT IS DRAWN IN TWO PLACES: the phone's screen

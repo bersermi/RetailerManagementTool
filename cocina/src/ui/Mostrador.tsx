@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Arranca } from '@/ui/Movimientos';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE COUNTER'S OBJECTS — plan task `11.8-i`, direction A · *Mostrador* (row `11.2`'s objects,

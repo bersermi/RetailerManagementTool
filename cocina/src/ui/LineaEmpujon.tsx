@@ -1,9 +1,10 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE ONE QUIET LINE UNDER THE DAY'S CARD (the family-shell page's `nline`). Plan task `10.9a-iii`,

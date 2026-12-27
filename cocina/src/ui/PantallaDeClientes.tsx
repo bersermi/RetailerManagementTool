@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { usePantallaDeClientes } from '@/lib/pantallaDeClientes';
 import { ES } from '@/strings';
@@ -6,6 +6,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A WINDOW FOR HER CUSTOMERS, from *Sellar* in a wide window (card wera-mx/pendientes#55): opened

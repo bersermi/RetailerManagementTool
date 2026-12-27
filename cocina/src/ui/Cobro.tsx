@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
 import { METODOS, type Metodo, type PagoNuevo, type Pedido } from '@/api/pedidos';
@@ -20,6 +20,7 @@ import { Cuantos } from '@/ui/Cuantos';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace, type Marco } from '@/ui/Paso';
 import { PlatillosPorPagar } from '@/ui/PlatillosPorPagar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // CHARGING: how they pay, with what bill, and the change. Card 143 of the board. ⚠️ EXACT CASH IS ONE TAP: it is what
