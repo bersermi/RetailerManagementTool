@@ -49,6 +49,9 @@ function Boton({
         flexDirection: 'row',
         alignItems: 'center',
         gap: SIZE.rowGap / 2,
+        // Very large letters: its words go down a line, and never off the screen.
+        maxWidth: '100%',
+        paddingVertical: SIZE.rowGap / 2,
         paddingHorizontal: SIZE.space,
         borderRadius: ESQUINA.boton,
         borderWidth: 1,
@@ -58,7 +61,7 @@ function Boton({
       }}
     >
       <Icono name={icon} size={SIZE.iconSize - 2} color={PALETTE.accion} />
-      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.accion }}>{label}</Text>
+      <Text style={{ flexShrink: 1, fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.accion }}>{label}</Text>
     </Pressable>
   );
 }
