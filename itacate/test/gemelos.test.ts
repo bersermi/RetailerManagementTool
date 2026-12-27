@@ -387,6 +387,15 @@ describe('the wheel — Wera Cocina’s, code for code (`10.9o-iii`)', () => {
   });
 });
 
+describe('the line that stays whole at large letters — Wera Cocina’s, code for code (card 198)', () => {
+  const sinComentarios = (text: string) => fold(text.replace(/^\s*\/\/.*$/gm, ''));
+  for (const archivo of ['ui/Texto.tsx', 'theme/renglon.ts']) {
+    it(archivo, () => {
+      expect(sinComentarios(itacate(archivo))).toBe(sinComentarios(cocina(archivo)));
+    });
+  }
+});
+
 describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was shown (`10.9g-iii`)', () => {
   // ⚠️ *Así la verán en tu página* (`10.9g-ii`) is what her neighbour sees: the band's component code for code, the
   // words and kinds block for block, every word value for value, and the band's tint.

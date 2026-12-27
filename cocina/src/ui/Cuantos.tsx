@@ -1,9 +1,10 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // HOW MANY, WITH ONE BUTTON AT EACH SIDE: her tables, and how many sit at one (card 196). No keyboard opens.
 export function Cuantos({

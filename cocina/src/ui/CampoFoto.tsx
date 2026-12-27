@@ -1,7 +1,7 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ratioOf, type Forma, type Foto as Slot } from '@/api/fotos';
 import { EN_NAVEGADOR } from '@/lib/navegador';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Foto } from '@/ui/Foto';
+import { Text } from '@/ui/Texto';
 import { ZonaDeFoto } from '@/ui/ZonaDeFoto';
 
 // ============================================================================

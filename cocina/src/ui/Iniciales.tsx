@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { kitchenInitials, type ColorCode } from '@/api/pagina';
 import { HUES } from '@/theme/colores';
 import { PALETTE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // HER INITIALS ON HER COLOUR — the circle a page wears until she gives a logo.

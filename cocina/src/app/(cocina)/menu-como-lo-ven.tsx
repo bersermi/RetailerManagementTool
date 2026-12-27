@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useKitchen, usePlatillosComoLosVen } from '@/api/hooks';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BarraVista } from '@/ui/BarraVista';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 import { MenuCompleto } from '@/vecinos/ui/MenuCompleto';
 
 // ============================================================================

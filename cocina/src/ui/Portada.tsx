@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ratioOf, type Foto as Slot } from '@/api/fotos';
 import { defaultsFor, type ColorCode } from '@/api/pagina';
@@ -11,6 +11,7 @@ import { ESQUINA } from '@/theme/density';
 import { Dibujo } from '@/ui/Dibujo';
 import { Foto } from '@/ui/Foto';
 import { Iniciales } from '@/ui/Iniciales';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ASÍ TE VEN TUS VECINOS* — her page's head as Itacate will draw it. Plan task

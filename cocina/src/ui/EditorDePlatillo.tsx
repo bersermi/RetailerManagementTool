@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, Text, View, type TextInput } from 'react-native';
+import { Keyboard, Pressable, View, type TextInput } from 'react-native';
 
 import { NINGUNA, newPicturePath, pathOf, porSubir } from '@/api/fotos';
 import { useGuardarPlatillos } from '@/api/hooks';
@@ -42,6 +42,7 @@ import { HojaDeOpciones, type QuePaso } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { SusOpciones } from '@/ui/SusOpciones';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE DISH, WRITTEN OR CHANGED. Card 129 of the board, on `0113`. Two boxes, its name and its price;

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { noEntroDe, rechazoDePedido } from '@/api/cola';
 import { usePoderes, useSala, useVender } from '@/api/hooks';
@@ -25,6 +25,7 @@ import { NoEntro } from '@/ui/NoEntro';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER AND WHAT IS DONE WITH IT: its next step, its charge, and what is put right on it (`@/ui/CambiosDePedido`).

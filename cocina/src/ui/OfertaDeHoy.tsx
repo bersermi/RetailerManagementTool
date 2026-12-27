@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { CANTIDAD_MAXIMA, lineDetail, listingState, type Listing } from '@/api/listing';
 import { claveDePlato } from '@/lib/apartados';
@@ -9,6 +9,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE OF TODAY'S OFFERS, IN *TUS OFERTAS* (the family-shell page's `offerCard`). Plan

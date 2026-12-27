@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   AL_DIA,
@@ -17,6 +17,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { HojaRueda } from '@/ui/HojaRueda';
 import { Rueda, Ruedas } from '@/ui/Rueda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE CARD'S THREE WHEELS — how many stamps, how many a day, and when they are erased (counted from her last stamp or

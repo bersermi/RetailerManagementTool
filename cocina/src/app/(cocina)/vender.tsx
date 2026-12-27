@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { deLaCocina, noEntroDe, pedidosEnCola, sigueAqui } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
@@ -62,6 +62,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *VENDER*: her dishes to touch, the account, and the charge. Cards 140, 141 and 143 of the board, on `0114` and `0117`.

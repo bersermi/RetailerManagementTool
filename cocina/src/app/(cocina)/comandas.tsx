@@ -1,7 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useComandas, useKitchen, usePoderes, useServicios, useSuRol } from '@/api/hooks';
@@ -24,6 +24,7 @@ import { Ficha } from '@/ui/Ficha';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TarjetaDeComanda } from '@/ui/TarjetaDeComanda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *COMANDAS*, `/comandas`: what the kitchen has to make, what is due first on top. Card 210 of the board, on `0136`;

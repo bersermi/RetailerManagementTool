@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 
 import type { Kitchen } from '@/api/kitchen';
 import { pesosText } from '@/api/listing';
@@ -45,6 +45,7 @@ import { Ficha } from '@/ui/Ficha';
 import { DibujoDeInterruptor } from '@/ui/FilaInterruptor';
 import { Icono } from '@/ui/Icono';
 import { RevisarExcel } from '@/ui/RevisarExcel';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // HER MENU IN A TABLE, in a wide window alone: a row a dish, or one of its sizes; prices typed one under another, or many

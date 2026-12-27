@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useEstadoDelMes, useKitchen, useLogoDelCartel, usePage, usePlace } from '@/api/hooks';
 import { colorOf, kitchenInitials } from '@/api/pagina';
@@ -14,6 +14,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ESTADO DE CUENTA DEL MES*, AS A PDF, at the foot of *Ventas y cortes*. Card wera-mx/pendientes#201; the page is `@/lib/estado`'s.

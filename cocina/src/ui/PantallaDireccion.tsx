@@ -35,7 +35,7 @@
 // ============================================================================
 
 import { useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { puntoVigente, type SuDireccion } from '@/api/direccion';
@@ -50,6 +50,7 @@ import { Campo } from '@/ui/Campo';
 import { Direccion } from '@/ui/Direccion';
 import { Formulario } from '@/ui/Formulario';
 import { MapaFijo } from '@/ui/MapaFijo';
+import { Text } from '@/ui/Texto';
 
 /** What the small map's box says when it has no point to draw. */
 export function sinPuntoPara(donde: DondeEsta, conToque: boolean): string | null {

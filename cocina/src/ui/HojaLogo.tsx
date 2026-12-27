@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Image, Modal, PanResponder, Pressable, ScrollView, Text, View, type NativeTouchEvent } from 'react-native';
+import { Image, Modal, PanResponder, Pressable, ScrollView, View, type NativeTouchEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { acercado, ajustado, fondosDe, lugarInicial, type Fondo, type Lugar } from '@/api/logo';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { HOJA_ANCHO } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // SHE PLACES HER LOGO IN ITS CIRCLE. Card wera-mx/pendientes#21 — *«el ajustador de

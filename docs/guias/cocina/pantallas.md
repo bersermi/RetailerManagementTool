@@ -71,6 +71,9 @@ follows it, as `itacate/CLAUDE.md`'s does:
   has no plain `linea` edge (five keep one — a map's frame, two things over the map, a box she fills, a photo slot — each named with its reason), the header (`@/ui/Banda`) no line under it, the tab bar a white sheet
   with a `linea` top edge; her phrase in Mansalva (`@/theme/frase`, its file `src/marca/frase/` = `brand/letras/`'s, loaded with Wera's two by
   `@/marca/fuenteDeFrase`) on her page's copy and in `@/ui/Portada`; all held by `test/esquinas.test.ts`. The counter poster's inks are the palette's.
+  ⚠️ **`Text` comes from `@/ui/Texto`, never from `react-native`** (card 198, 2026-12-27; `test/renglon.test.ts` holds it): an iPhone at its
+  largest letters cut a tile's last line, and a `lineHeight` that is a whole number of points once scaled draws it. Android and a computer
+  get the phone's own `Text`, untouched. Itacate has the same file for what both apps share (`test/gemelos.test.ts`), not yet for its other screens.
   ⚠️ **Since `11.8-i` the counter's objects** — `@/ui/Mostrador`, one file with Itacate's (`test/mostrador.test.ts`), its pictures
   `brand/mostrador/png/`'s byte for byte in `src/marca/mostrador/` and its measures `objetos.json`'s: a TICKET (`Boleto`: square, a notch
   picture at each end of its band, the perforation as views, a stub of its own that holds what she does) for her offer on *Hoy* (green),

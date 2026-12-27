@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/ui/Texto';
 import type { MenuDePlatillos } from '@/vecinos/dishes';
 import { gruposDe, primerosDe, seccionesDe } from '@/vecinos/platillos';
 import { VECINOS as ES } from '@/strings';

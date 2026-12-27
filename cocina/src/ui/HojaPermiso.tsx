@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAutorizar, usePersonas } from '@/api/hooks';
@@ -15,6 +15,7 @@ import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
 import { Teclado } from '@/ui/Teclado';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE PIN OF WHOEVER RUNS THE KITCHEN, ON THE DEVICE OF WHO ASKS. Card 153 of the board, on

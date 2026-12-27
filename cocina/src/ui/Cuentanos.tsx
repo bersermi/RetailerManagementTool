@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MENU_MAXIMO } from '@/api/servicios';
@@ -11,6 +11,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *CUÉNTANOS CÓMO NECESITAS TU MENÚ* — THE LINE AT THE FOOT OF *HOY*, AND ITS SHEET. Plan task

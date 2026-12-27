@@ -2,7 +2,7 @@ import * as Print from 'expo-print';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchen, useLogoDelCartel, usePage, usePlace, useLleva, useTarjeta } from '@/api/hooks';
@@ -23,6 +23,7 @@ import { CodigoQR } from '@/ui/CodigoQR';
 import { DosLados } from '@/ui/DosLados';
 import { Iniciales } from '@/ui/Iniciales';
 import { Segmento } from '@/ui/Segmento';
+import { Text } from '@/ui/Texto';
 import { Foto } from '@/vecinos/ui/Foto';
 
 // ============================================================================
