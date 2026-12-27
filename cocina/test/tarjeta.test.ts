@@ -64,8 +64,9 @@ function ultimaQueDefine(fn: string): { readonly file: string; readonly body: st
  * Where each function is defined last: `0085`, but `set_card_terms` — re-made by `0089` (`10.9k`) with its signature, by
  * `0099` (`10.9m`) with a fifth argument and by `0107` (`10.9o`) with two more, each defaulted — `kitchen_card`, re-made by
  * `0099` and `0107` with what its terms say, and `give_stamp`, by `0107` with how many and the give's own id.
+ * `0121` made `set_card_terms` and `close_card` again, with who the owner lets.
  */
-const DEFINIDA_EN: Readonly<Record<string, string>> = { [SET_CARD_TERMS]: '0107_', [KITCHEN_CARD]: '0107_', [GIVE_STAMP]: '0107_' };
+const DEFINIDA_EN: Readonly<Record<string, string>> = { [SET_CARD_TERMS]: '0121_', [CLOSE_CARD]: '0121_', [KITCHEN_CARD]: '0107_', [GIVE_STAMP]: '0107_' };
 
 /** The last `card_terms_expiry` check a migration sets, its whitespace folded. */
 function ultimoCheckDeDias(): string {
@@ -119,7 +120,8 @@ describe('the names and their arguments, held to `0085` (and `0089`, `0099`, `01
 describe('who may call each (G18), held to `0085`', () => {
   it('the terms and closing are the owner’s', () => {
     for (const fn of [SET_CARD_TERMS, CLOSE_CARD]) {
-      expect(ultimaQueDefine(fn).body).toContain("not public.has_role(p_workspace_id, 'owner')");
+      // The owner; since `0121` her manager too, once the owner lets her (`servicio.runs`, off with the team).
+      expect(ultimaQueDefine(fn).body).toContain("not servicio.runs(p_workspace_id, 'promociones')");
     }
   });
 
