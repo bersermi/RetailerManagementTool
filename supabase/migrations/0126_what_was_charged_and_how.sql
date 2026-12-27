@@ -117,8 +117,8 @@ as $$
     left join public.reservation r on r.workspace_id = y.workspace_id and r.id = y.reservation_id
    where t.workspace_id = p_workspace_id and t.id = p_till_id
      and (y.till_id = t.id
-          -- Not cash, or cash that went to no till: what was charged there while it was open.
-          or (y.till_id is null and y.taken_at >= t.opened_at and coalesce(o.location_id, r.location_id) = t.location_id))
+          -- Not cash, or cash that went to no till, or to one that never arrived: what was charged there while it was open.
+          or (not exists (select 1 from servicio.till x where x.workspace_id = y.workspace_id and x.id = y.till_id) and y.taken_at >= t.opened_at and coalesce(o.location_id, r.location_id) = t.location_id))
 $$;
 comment on function servicio.payments_of(uuid, uuid) is
   'The payments and refunds of a till until it was closed, with what was charged there meanwhile some other way. '

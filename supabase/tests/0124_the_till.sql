@@ -259,7 +259,9 @@ select public.chk('3.1 ⚠️ its float, what was charged in cash with its tip, 
   :'t3' = 'okok okok okok ok ok ok ok' and public._una('c1', 1) @> '{"expected": "367.50", "charged": "23.00", "refunded": "5.00", "after_closing": "0.00"}'
   and jsonb_array_length(public._una('c1', 1) -> 'movements') = 2, :'t3' || public._una('c1', 1)::text);
 select public.chk('3.2 a card, and cash of before it was opened, are in no till; that cash is said', (select count(*) = 2 from servicio.kitchen_payment where id in (public._id('y', 3), public._id('y', 4)) and till_id is null)
-  and public._body('c1') ->> 'outside' = '40.00', public._body('c1') ->> 'outside');
+  -- The one of six hours ago was yesterday's when it is not yet six there.
+  and public._body('c1') ->> 'outside' = (select (20 + 20 * count(*))::numeric(12,2)::text from servicio.kitchen_payment
+                                           where id = public._id('y', 4) and day = (now() at time zone servicio.kitchen_zone(:'ws'))::date), public._body('c1') ->> 'outside');
 select public.chk('3.3 ⚠️ what should be there is written nowhere', not exists (select 1 from information_schema.columns where table_schema = 'servicio' and table_name in ('till', 'till_movement', 'till_count')
   and column_name ~ 'expected|difference|total|balance'));
 select concat_ws(' ', public._mueve(:mari, 'x', :'ws', 1, 2, 'retiro', '25'), public._mueve(:mari, 'x', :'ws', 1, 9, 'retiro', '0'), public._mueve(:mari, 'x', :'ws', 1, 9, 'prestamo', '5'),
@@ -273,7 +275,7 @@ select concat_ws(' ', public._cuenta(:mari, 'k1', :'ws', 1, 1, '360', false, jso
   public._cuenta(:mari, 'k2', :'ws', 1, 2, '387.50', true, jsonb_build_object('at', now() - interval '30 minutes')), public._cuenta(:mari, 'k2b', :'ws', 1, 2, '387.50', true),
   public._cuenta(:mari, 'k3', :'ws', 1, 3, '1', true), public._cuenta(:mari, 'k4', :'ws', 1, 4, '1', false), public._mueve(:mari, 'm5', :'ws', 1, 5, 'retiro', '5'),
   public._cuenta(:mari, 'x', :'ws', 1, 2, '388', true), public._cuenta(:mari, 'x', :'ws', 1, 9, '3', null)) as t4 \gset
-select public._cajas(:mari, 'c2', :'ws', null, (now() at time zone 'America/Mexico_City')::date) as t4b \gset
+select public._cajas(:mari, 'c2', :'ws', null, (now() at time zone servicio.kitchen_zone(:'ws'))::date) as t4b \gset
 select servicio.till_answer(t, true, true) as una from servicio.till t where id = public._id('c', 1) \gset
 select public.chk('4.1 each count against what there was at its moment: 7.50 short, then exact', :'t4' = 'ok okok ok ok ok ok ok 22023 22023'
   and (:'una'::jsonb -> 'counts' -> 0) @> '{"closes": false, "counted": "360.00", "expected": "367.50", "difference": "-7.50", "late": "0.00"}'
@@ -324,6 +326,25 @@ select concat_ws(' ', public._abre(:mari, 'x', :'ws', 16, jsonb_build_object('na
 select public.chk('5.6 one left open since another day is still said today; what moved before it was closed is kept though it arrive after',
   :'t5h' = 'ok ok ok ok ok' and public._una('hoy', 16) is not null and public._una('ayer', 16) is null and public._body('tarde') @> '{"moved": true}'
   and public._una('tarde', 16) is null and public._body('tarde') -> 'till' -> 'counts' -> 0 ->> 'difference' = '10.00', :'t5h' || public._body('tarde')::text);
+select concat_ws(' ', public._cajas(:mari, 'cierre', :'ws', null, ((now() - interval '1 hour') at time zone servicio.kitchen_zone(:'ws'))::date),
+  public._cajas(:mari, 'enmedio', :'ws', null, ((now() - interval '1 hour') at time zone servicio.kitchen_zone(:'ws'))::date - 1)) as t57 \gset
+select public.chk('5.7 ⚠️ one opened another day and closed today is among today''s, with its count; not among those of a day it only went through',
+  :'t57' = 'ok ok' and jsonb_array_length(public._una('cierre', 16) -> 'counts') = 1 and public._una('enmedio', 16) is null, :'t57');
+select public._cajas(:mari, 'antes', :'ws') || public._cobra(:'ws', 17, '{}', now(), 17) || public._cajas(:mari, 'fuera', :'ws') as t58 \gset
+select public._abre(:mari, 'x', :'ws', 17, jsonb_build_object('name', 'Tarde', 'at', now())) || public._cajas(:mari, 'llega', :'ws') as t58b \gset
+select public.chk('5.8 ⚠️ cash said in a till that never arrives is said as in none; if it does arrive, it is in it',
+  :'t58' || :'t58b' = 'okokokokokok' and (public._body('fuera') ->> 'outside')::numeric - (public._body('antes') ->> 'outside')::numeric = 20
+  and public._body('llega') ->> 'outside' = public._body('antes') ->> 'outside' and public._una('llega', 17) ->> 'charged' = '20.00',
+  concat_ws(' ', :'t58' || :'t58b', public._body('antes') ->> 'outside', public._body('fuera') ->> 'outside', public._body('llega') ->> 'outside'));
+select concat_ws(' ', public._abre(:mari, 'f1', :'ws', 18, jsonb_build_object('name', 'Patio', 'at', now() - interval '20 minutes', 'fresh', true)),
+  public._abre(:mari, 'f2', :'ws', 19, jsonb_build_object('name', 'patio', 'at', now(), 'fresh', true)), public._abre(:mari, 'f1b', :'ws', 18, jsonb_build_object('name', 'Patio', 'at', now() - interval '20 minutes')),
+  public._abre(:mari, 'f3', :'ws', 21, jsonb_build_object('name', 'Patio', 'at', now() - interval '5 minutes')),
+  public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": false}'), public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": "true"}'), public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": null}')) as t59 \gset
+select public.chk('5.9 ⚠️ two phones with signal: the second gets the one that is open, at the moment of its own tap; sent later with no signal, both are kept',
+  :'t59' = 'ok ok ok ok 22023 22023 22023' and public._body('f1') @> '{"opened": true}' and public._body('f1b') @> '{"opened": true}'
+  and (public._body('f1') -> 'till' ->> 'opened_at')::timestamptz = now() - interval '20 minutes'
+  and public._body('f2') @> '{"opened": false, "why": "abierta"}' and (public._body('f2') -> 'till' ->> 'id')::uuid = public._id('c', 18)
+  and public._body('f3') @> '{"opened": true}' and (select count(*) from servicio.till where lower(name) = 'patio') = 2, :'t59' || coalesce(public._body('f2')::text, ''));
 
 
 -- ---- 6. a blind count ----------------------------------------------------------------------------
@@ -392,8 +413,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 24 then
-    raise exception 'expected 24 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 27 then
+    raise exception 'expected 27 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

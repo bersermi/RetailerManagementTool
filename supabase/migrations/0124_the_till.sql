@@ -440,8 +440,8 @@ begin
   v_t.name        := coalesce(servicio.menu_words(p_till, 'name', 30, false), 'Caja');
   v_t.float       := servicio.menu_money(p_till, 'float', 0);
   v_at            := servicio.order_moment(p_till, 'at');
-  if coalesce(p_till -> 'fresh', 'true') <> 'true' then
-    raise exception 'open_till: fresh is true, or not said' using errcode = '22023';
+  if p_till ? 'fresh' and p_till -> 'fresh' is distinct from 'true'::jsonb then
+    raise exception 'open_till: fresh is true or is not there' using errcode = '22023';
   end if;
   if v_t.float is null then
     raise exception 'open_till: what it opens with, though it be 0' using errcode = '22023';
@@ -467,8 +467,9 @@ begin
   if not coalesce((select s.is_on from servicio.feature_switch s where s.name = 'caja'), false) then
     raise exception 'open_till: the till is not offered now' using errcode = 'TD024';
   end if;
-  -- Asked now, one of that name already open is the one to use. One opened with no signal is
-  -- kept: it has its own money in it.
+  -- Asked now (`fresh`: sent as soon as it was tapped, with its moment, which a slow clock says
+  -- earlier), one of that name already open is the one to use. One opened with no signal is kept:
+  -- it may be a drawer of its own, with its money in it.
   if v_at is null or p_till ? 'fresh' then
     select t.* into v_old from servicio.till t
      where t.workspace_id = p_workspace_id and t.location_id = v_t.location_id and lower(t.name) = lower(v_t.name)
@@ -588,25 +589,30 @@ begin
   return jsonb_build_object(
     'offered', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'caja'), false),
     'day', to_char(v_day, 'YYYY-MM-DD'), 'blind', not v_sees,
-    -- Those opened that day, and today those still open.
+    -- Those opened that day or closed that day, and today those still open.
     'tills', (select coalesce(jsonb_agg(servicio.till_said(t, p_turn) order by t.opened_at, t.id), '[]'::jsonb)
                 from servicio.till t
                where t.workspace_id = p_workspace_id and t.location_id in (select public.my_locations())
                  and ((t.opened_at >= v_day::timestamp at time zone v_zone and t.opened_at < (v_day + 1)::timestamp at time zone v_zone)
+                      or exists (select 1 from servicio.till_count c where c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes
+                                    and c.counted_at >= v_day::timestamp at time zone v_zone and c.counted_at < (v_day + 1)::timestamp at time zone v_zone)
                       or (p_day is null and not exists (select 1 from servicio.till_count c where c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes)))))
-    -- Cash charged that day with no till open.
+    -- Cash charged that day that is in no till: with none open, or said in one that has not arrived
+    -- (when it does, it is in it) or that was refused.
     || case when not v_sees then '{}'::jsonb else jsonb_build_object('outside', (
          select coalesce(sum(case y.kind when 'devolucion' then - (y.amount + y.tip) else y.amount + y.tip end), 0)::numeric(12,2)::text
            from servicio.kitchen_payment y
-          where y.workspace_id = p_workspace_id and y.day = v_day and y.method = 'efectivo' and y.till_id is null
+          where y.workspace_id = p_workspace_id and y.day = v_day and y.method = 'efectivo'
+            and not exists (select 1 from servicio.till t where t.workspace_id = y.workspace_id and t.id = y.till_id)
             and (exists (select 1 from servicio.kitchen_order o where o.workspace_id = y.workspace_id and o.id = y.order_id and o.location_id in (select public.my_locations()))
                  or exists (select 1 from public.reservation r where r.id = y.reservation_id and r.location_id in (select public.my_locations()))))) end;
 end;
 $$;
 
 comment on function public.open_till(uuid, jsonb, uuid) is
-  'Opens a till: p_till is {id, location_id, name (Caja unless said), float (as text, though it be 0), at, fresh: true when it was tapped just now}. Answers '
-  '{opened: true, till} or {opened: false, why: abierta, till} when one of that name is open there. The same id again '
+  'Opens a till: p_till is {id, location_id, name (Caja unless said), float (as text, though it be 0), at, fresh: '
+  'true when it is sent as it is tapped}. Answers {opened: true, till}, or {opened: false, why: abierta, till} when one of that '
+  'name is open there and it is fresh or says no moment. The same id again '
   'answers the same. 42501, TD013, TD024, TD038, 22023. 0124.';
 comment on function public.move_till(uuid, uuid, jsonb, uuid) is
   'Money in or out: p_movement is {id, kind: entrada or retiro, amount, reason, at}. Answers {moved: true, till} or '
@@ -617,7 +623,8 @@ comment on function public.count_till(uuid, uuid, jsonb, uuid) is
 comment on function public.my_tills(uuid, date, uuid) is
   'Any member: {offered, day, blind, tills: [{id, location_id, name, opened_at, closed_at; to who works them float, '
   'opened_by, movements, counts; to who may see it expected, charged, refunded, after_closing and, in each count, '
-  'expected, difference, late}], outside: cash charged that day with no till}. 42501. 0124.';
+  'expected, difference, late}], outside: cash charged that day that is in no till}: those opened or closed that day, and with none '
+  'said also those still open. 42501. 0124.';
 revoke all on function public.open_till(uuid, jsonb, uuid)          from public, anon;
 revoke all on function public.move_till(uuid, uuid, jsonb, uuid)    from public, anon;
 revoke all on function public.count_till(uuid, uuid, jsonb, uuid)   from public, anon;

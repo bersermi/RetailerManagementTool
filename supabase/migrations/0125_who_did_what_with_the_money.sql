@@ -30,6 +30,10 @@ begin
     end if;
     return old;
   end if;
+  -- Two that were one person (`link_person`): the permission is of the one that stays, and nothing else of it changes.
+  if tg_table_name = 'permit' and to_jsonb(new) - 'person_id' = to_jsonb(old) - 'person_id' then
+    return new;
+  end if;
   -- A permission not used yet may be given again; what came against a post is as it came.
   if tg_table_name = 'against_post' or (to_jsonb(old) ->> 'used_at') is not null and to_jsonb(new) is distinct from to_jsonb(old) then
     raise exception 'the history is not edited' using errcode = '42501';
@@ -38,10 +42,50 @@ begin
 end;
 $$;
 comment on function servicio.history_is_kept() is
-  'A permission once used, and what came against a post, are not edited nor deleted. Granted to nobody. 0125.';
+  'A permission once used, and what came against a post, are not edited nor deleted; a permission may only change to the person two were joined in. Granted to nobody. 0125.';
 revoke all on function servicio.history_is_kept() from public, anon, authenticated;
 create trigger permit_kept before update or delete on servicio.permit for each row execute function servicio.history_is_kept();
 create trigger against_post_kept before update or delete on servicio.against_post for each row execute function servicio.history_is_kept();
+
+-- `0120`'s, and what she allowed goes with her.
+create or replace function public.link_person(p_workspace_id uuid, p_person_id uuid, p_account_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_keep servicio.person%rowtype;
+  v_gone servicio.person%rowtype;
+  v_s    record;
+begin
+  if not coalesce(public.has_role(p_workspace_id, 'owner'), false) then
+    raise exception 'link_person: only the owner' using errcode = '42501';
+  end if;
+  select p.* into v_keep from servicio.person p where p.workspace_id = p_workspace_id and p.id = p_person_id for update;
+  select p.* into v_gone from servicio.person p where p.workspace_id = p_workspace_id and p.id = p_account_id for update;
+  -- Said again after a lost reply.
+  if v_keep.user_id is not null and v_gone.id is null then
+    return servicio.person_answer(v_keep);
+  end if;
+  if v_keep.id is null or v_keep.user_id is not null or v_gone.user_id is null then
+    raise exception 'link_person: a person with no account, and the one of an account' using errcode = '22023';
+  end if;
+
+  update servicio.person_turn t set person_id = v_keep.id where t.workspace_id = p_workspace_id and t.person_id = v_gone.id;
+  for v_s in select s.signed, s.slot from servicio.signatures() s loop
+    execute format('update servicio.%I set %I = $1 where workspace_id = $2 and %I = $3', v_s.signed, v_s.slot || '_person', v_s.slot || '_person')
+      using v_keep.id, p_workspace_id, v_gone.id;
+  end loop;
+  -- What she allowed with her PIN stays hers: it would have gone with her.
+  update servicio.permit m set person_id = v_keep.id where m.workspace_id = p_workspace_id and m.person_id = v_gone.id;
+  delete from servicio.person p where p.workspace_id = p_workspace_id and p.id = v_gone.id;
+  update servicio.person p set user_id = v_gone.user_id, name = null, level = null, removed_at = null
+   where p.workspace_id = p_workspace_id and p.id = v_keep.id
+  returning p.* into v_keep;
+  return servicio.person_answer(v_keep);
+end;
+$$;
 
 create index kitchen_order_cancelled_when on servicio.kitchen_order (workspace_id, cancelled_at) where cancelled_at is not null;
 create index kitchen_order_line_cancelled_when on servicio.kitchen_order_line (workspace_id, cancelled_at) where cancelled_at is not null;
@@ -67,10 +111,14 @@ as $$
     from servicio.kitchen_order o
    where o.workspace_id = p_workspace_id and o.cancelled_at >= p_from and o.cancelled_at < p_to
   union all
-  select 'quitado', l.id, l.cancelled_at, o.location_id, servicio.order_line_total(l), l.cancel_reason, l.cancelled_by, l.cancelled_by_person, l.cancelled_by_turn,
+  -- ⚠️ Changed for another (one beer less of five, a price put right), what was taken off is what it went down; one that
+  -- costs the same or more took nothing off.
+  select 'quitado', l.id, l.cancelled_at, o.location_id, servicio.order_line_total(l) - coalesce(n.now, 0), l.cancel_reason, l.cancelled_by, l.cancelled_by_person, l.cancelled_by_turn,
          o.id, null, null, 'devolver', l.name
     from servicio.kitchen_order_line l join servicio.kitchen_order o on o.workspace_id = l.workspace_id and o.id = l.order_id
+    left join lateral (select servicio.order_line_total(r) as now from servicio.kitchen_order_line r where r.workspace_id = l.workspace_id and r.id = l.replaced_by) n on true
    where l.workspace_id = p_workspace_id and l.cancelled_at >= p_from and l.cancelled_at < p_to
+     and (l.replaced_by is null or n.now < servicio.order_line_total(l))
   union all
   select 'devuelto', y.id, y.taken_at, coalesce(o.location_id, r.location_id), y.amount + y.tip, y.reason, y.by_user, y.by_person, y.by_turn,
          y.order_id, y.reservation_id, y.till_id, 'devolver', y.method
@@ -161,7 +209,7 @@ end;
 $$;
 comment on function public.kitchen_history(uuid, date, date, uuid, jsonb, uuid) is
   'The owner and her manager: {rows: the newest first, a hundred at most, [{what: cancelado, quitado, devuelto, descuento, '
-  'entrada, retiro, corte or fuera_de_puesto, id, at, location_id, amount (of a corte, the difference), reason, detail, '
+  'entrada, retiro, corte or fuera_de_puesto, id, at, location_id, amount (of a corte, the difference; of a quitado changed for another, what it went down), reason, detail, '
   'person_id, by, how, account, allowed_by, order_id, folio, day, reservation_id, till_id}], more, people: [{id, name, '
   'works}]}, between two days of the kitchen, of one person if p_person; p_after is {at, id, what} of the last row seen. '
   '42501, 22023. 0125.';
