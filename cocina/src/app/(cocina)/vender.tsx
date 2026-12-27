@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
-import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
+import { useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
@@ -120,7 +120,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const userId = useAuth().session?.user.id ?? null;
   const servicios = useServicios(kitchenId).data;
   const usa = usaPedidos(servicios);
-  const platillos = usePlatillos(kitchenId);
+  const platillos = useMenuParaVender(kitchenId);
   const pedidos = usePedidos(kitchenId, { activa: usa });
   const promos = usePromos(kitchenId, { activa: usa });
   const vender = useVender(kitchenId);

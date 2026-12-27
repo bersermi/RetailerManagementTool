@@ -61,6 +61,8 @@ export interface SetDishOutArgs {
   readonly p_out: boolean;
   /** When she tapped: a tap kept with no signal is judged by this, not by when it arrives. */
   readonly p_at: string;
+  /** Card 227: at one of her places alone; without it, of the whole menu. */
+  readonly p_location_id?: string;
 }
 
 // ---- what the database answers, by its names ----
@@ -189,6 +191,19 @@ export interface Platillos {
   readonly categorias: readonly Categoria[];
   readonly grupos: readonly Grupo[];
   readonly platillos: readonly Platillo[];
+  /** Card 227: what her places say apart from the menu. Not there: none says anything. */
+  readonly lugares?: readonly DeLugar[];
+}
+
+/** Card 227: what one place says of a dish, a size or an option. */
+export interface DeLugar {
+  readonly lugar: string;
+  readonly que: QueNoHay;
+  readonly id: string;
+  /** Centavos; `null`, the menu's. */
+  readonly precio: number | null;
+  /** ⚠️ The last word there, the menu's own if it came later. */
+  readonly noHay: string | null;
 }
 
 // ---- what a save sends ----
@@ -234,8 +249,24 @@ export function platillosArgs(kitchenId: string): PlatillosArgs {
   return { p_workspace_id: kitchenId };
 }
 
-export function setDishOutArgs(kitchenId: string, que: QueNoHay, id: string, noHay: boolean, cuando: Date): SetDishOutArgs {
-  return { p_workspace_id: kitchenId, p_what: que, p_id: id, p_out: noHay, p_at: cuando.toISOString() };
+export function setDishOutArgs(kitchenId: string, que: QueNoHay, id: string, noHay: boolean, cuando: Date, lugar?: string): SetDishOutArgs {
+  return { p_workspace_id: kitchenId, p_what: que, p_id: id, p_out: noHay, p_at: cuando.toISOString(), ...(lugar === undefined ? null : { p_location_id: lugar }) };
+}
+
+export const SAVE_PLACE_PRICES = 'save_place_prices';
+
+/** Card 227: what a dish or a size costs at one of her places; `null`, what the menu says. */
+export interface PrecioDeLugar {
+  readonly lugar: string;
+  readonly que: 'platillo' | 'tamano';
+  readonly id: string;
+  readonly precio: number | null;
+}
+export function savePlacePricesArgs(kitchenId: string, precios: readonly PrecioDeLugar[]) {
+  return {
+    p_workspace_id: kitchenId,
+    p_prices: precios.map((p) => ({ location_id: p.lugar, what: p.que, id: p.id, price: p.precio === null ? null : pesosTexto(p.precio) })),
+  };
 }
 
 /** `seen` only when there is one: the database reads its absence as *new*. */
@@ -323,11 +354,21 @@ function oNada<T>(v: unknown, lee: (v: unknown) => T): T | null {
   return v === null ? null : lee(v);
 }
 
+function deLugarFrom(v: unknown): DeLugar {
+  const d = objeto(v);
+  const que = texto(d.what);
+  exige(que === 'platillo' || que === 'tamano' || que === 'opcion');
+  return { lugar: texto(d.location_id), que: que as QueNoHay, id: texto(d.id), precio: oNada(d.price, dinero), noHay: oNada(d.out_on, dia) };
+}
+
 /** Her whole menu, or `undefined` for an answer this build cannot read — never half a menu. */
 export function platillosFrom(data: unknown): Platillos | undefined {
   try {
     const m = objeto(data);
+    // ⚠️ Not there before `0145`.
+    const lugares = m.places === undefined ? [] : lista(m.places).map(deLugarFrom);
     return {
+      ...(lugares.length === 0 ? null : { lugares }),
       seOfrecen: siNo(m.offered),
       hoy: dia(m.today),
       categorias: lista(m.categories).map((v) => {

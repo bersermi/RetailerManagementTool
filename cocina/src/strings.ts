@@ -1558,6 +1558,20 @@ export const ES = {
     seguir: 'Seguir acomodando',
   },
   /** Card 226: a kitchen with more than one place. */
+  /** Card 227: what a dish costs at each of her places. */
+  preciosDeLugar: {
+    titulo: 'Precio en cada sucursal',
+    igual: 'El mismo en todas',
+    otroEn: (nombres: readonly string[]) => `Otro precio en ${nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0]}`,
+    hayEn: (sucursal: string) => `Lo que marques aquí como que ya no hay es solo de ${sucursal}.`,
+    intro: 'Escribe un precio solo donde cuesta distinto. En la que dejes vacía se cobra el del menú. En Wera, los vecinos ven el del menú.',
+    elDelMenu: (precio: string) => `${precio}, el del menú`,
+    casilla: (sucursal: string, tamano: string | null) => (tamano === null ? `Precio en ${sucursal}` : `Precio de ${tamano} en ${sucursal}`),
+    raro: (sucursal: string) => `Revisa el precio de ${sucursal}: escríbelo como 85 o 85.50.`,
+    guardaste: (nombre: string) => `Guardaste los precios de ${nombre}`,
+    salirTexto: 'Los precios que escribiste no se guardaron.',
+    unaSola: 'Esto es para cuando tienes más de una sucursal abierta.',
+  },
   /** Card 226: what a phone did with no internet and could not be kept any more. */
   noQuedo: {
     titulo: 'Esto no se guardó',

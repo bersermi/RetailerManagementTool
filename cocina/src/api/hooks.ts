@@ -108,7 +108,7 @@ import { cancelWasteArgs, kitchenWasteArgs, mermaKey, type MermaNueva, type Pagi
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
-import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
+import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type PrecioDeLugar, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
 import {
@@ -140,6 +140,7 @@ import {
   firstPlace,
   kitchenPlaces,
   savePlace,
+  savePlacePrices,
   kitchenAjustes,
   kitchenGiros,
   kitchenCalls,
@@ -280,7 +281,7 @@ import { makeKitchen, withKitchen, type Draft } from '@/api/registro';
 import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
-import { menuConCola } from '@/lib/agotados';
+import { menuConCola, menuDeAqui, menuParaVender } from '@/lib/agotados';
 import { comprasConCola, conCompra, type ComprasLeidas } from '@/lib/compras';
 import { deInsumos, insumosConCola } from '@/lib/insumos';
 import { conMerma, mermaConCola, type MermaLeida } from '@/lib/merma';
@@ -722,13 +723,44 @@ export function usePlatillos(kitchenId: string | null) {
     enabled: ready && userId !== null && kitchenId !== null,
   });
   const cola = useCola();
+  const aqui = useAqui(kitchenId);
   const { data } = lectura;
   // Card 131: ⚠️ what she marked and has not been sent is laid over every read, so a switch never jumps back.
   const conCola = useMemo(
-    () => (data === undefined ? undefined : menuConCola(data, agotadosEnCola(deLaCocina(cola, userId, kitchenId)))),
-    [data, cola, userId, kitchenId],
+    () => (data === undefined ? undefined : menuDeAqui(menuConCola(data, agotadosEnCola(deLaCocina(cola, userId, kitchenId))), aqui)),
+    [data, cola, userId, kitchenId, aqui],
   );
   return { ...lectura, data: conCola };
+}
+
+/** Card 227: the menu as it is charged at the place this phone is at. ⚠️ For selling, never for changing it. */
+export function useMenuParaVender(kitchenId: string | null) {
+  const lectura = usePlatillos(kitchenId);
+  const aqui = useAqui(kitchenId);
+  const { data } = lectura;
+  const suyo = useMemo(() => (data === undefined ? undefined : menuParaVender(data, aqui)), [data, aqui]);
+  return { ...lectura, data: suyo };
+}
+
+/** Card 227: what a dish costs at each of her places. Answers what went wrong, or `null`. */
+export function useGuardarPrecios(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const mutation = useMutation({
+    mutationFn: (precios: readonly PrecioDeLugar[]) => savePlacePrices(kitchenId as string, precios),
+    onSuccess: (menu) => void queries.setQueryData<Platillos>(platillosKey(userId, kitchenId), menu),
+  });
+  async function guardar(precios: readonly PrecioDeLugar[]): Promise<string | null> {
+    if (kitchenId === null) return apiErrorMessage(null);
+    try {
+      await mutation.mutateAsync(precios);
+      return null;
+    } catch (thrown) {
+      return apiErrorMessage(thrown);
+    }
+  }
+  return { guardar, busy: mutation.isPending };
 }
 
 /**
@@ -755,12 +787,13 @@ export function useElecciones(kitchenId: string | null) {
 export function useMarcarAgotado(kitchenId: string | null) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  const aqui = useAqui(kitchenId);
   return useCallback(
     (que: QueNoHay, cosa: string, noHay: boolean) => {
       if (userId === null || kitchenId === null) return;
-      encolarEnvio({ tipo: 'agotado', usuario: userId, cocina: kitchenId, reserva: `${que}:${cosa}`, en: new Date(), que, cosa, noHay });
+      encolarEnvio({ tipo: 'agotado', usuario: userId, cocina: kitchenId, reserva: aqui === null ? `${que}:${cosa}` : `${que}:${cosa}@${aqui}`, en: new Date(), que, cosa, noHay, ...(aqui === null ? null : { lugar: aqui }) });
     },
-    [userId, kitchenId],
+    [userId, kitchenId, aqui],
   );
 }
 

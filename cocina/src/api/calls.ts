@@ -216,6 +216,7 @@ import { KITCHEN_HISTORY, paginaFrom, type HistoryArgs, type Pagina } from '@/ap
 import {
   KITCHEN_DISHES,
   SAVE_DISHES,
+  SAVE_PLACE_PRICES,
   SET_DISH_OUT,
   noHayFrom,
   platillosArgs,
@@ -223,7 +224,9 @@ import {
   saveDishesArgs,
   type Guardado,
   type NoHay,
+  savePlacePricesArgs,
   type Platillos,
+  type PrecioDeLugar,
   type SetDishOutArgs,
 } from '@/api/platillos';
 import {
@@ -773,6 +776,13 @@ export async function saveDishes(kitchenId: string, cambios: Guardado): Promise<
   const { data, error } = await supabase.rpc(SAVE_DISHES, saveDishesArgs(kitchenId, cambios));
   if (error) throw error;
   return platillosOrThrow(SAVE_DISHES, data);
+}
+
+/** Card 227: what a dish costs at each of her places (`0145`) — the owner's, or a manager's. */
+export async function savePlacePrices(kitchenId: string, precios: readonly PrecioDeLugar[]): Promise<Platillos> {
+  const { data, error } = await supabase.rpc(SAVE_PLACE_PRICES, savePlacePricesArgs(kitchenId, precios));
+  if (error) throw error;
+  return platillosOrThrow(SAVE_PLACE_PRICES, data);
 }
 
 /** Card 127: *Hoy ya no hay* of a dish, a size or an option, and back (`0113`) — any member. */

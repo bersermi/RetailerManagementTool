@@ -55,7 +55,7 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     await client.cancelQueries({ queryKey: key });
     // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
     const noHay = (respuesta as NoHay | null)?.noHay ?? null;
-    client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+    client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay, envio.lugar ?? null)), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;

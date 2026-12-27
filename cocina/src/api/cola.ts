@@ -210,6 +210,8 @@ export interface AgotadoEnCola extends EnvioBase {
   readonly que: QueNoHay;
   readonly cosa: string;
   readonly noHay: boolean;
+  /** Card 227: at that place alone. */
+  readonly lugar?: string;
 }
 
 /**
@@ -482,6 +484,7 @@ export type Nuevo =
       readonly que: QueNoHay;
       readonly cosa: string;
       readonly noHay: boolean;
+      readonly lugar?: string;
     }
   | { readonly tipo: 'toma'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly nuevo: PedidoNuevo }
   | { readonly tipo: 'cobro'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly pagos: readonly PagoNuevo[]; readonly caja?: string }
@@ -720,7 +723,7 @@ export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   if (envio.tipo === 'compra') return { tipo: 'compra', args: savePurchaseArgs(envio.cocina, envio.compra, at, ahora) };
   if (envio.tipo === 'merma') return { tipo: 'merma', args: saveWasteArgs(envio.cocina, envio.merma, at, ahora) };
   if (envio.tipo === 'insumo') return { tipo: 'insumo', args: markSupplyArgs(envio.cocina, envio.marca, at, ahora) };
-  if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
+  if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at, envio.lugar) };
   if (envio.tipo === 'toma') return { tipo: 'toma', args: takeOrderArgs(envio.cocina, envio.nuevo) };
   if (envio.tipo === 'cobro') return { tipo: 'cobro', args: payOrderArgs(envio.cocina, envio.pedido, envio.pagos, at, envio.caja) };
   if (envio.tipo === 'cambia') return { tipo: 'cambia', args: changeOrderArgs(envio.cocina, envio.pedido, envio.cambio, at) };
@@ -1070,7 +1073,7 @@ function envioSinMarca(v: unknown): Envio | null {
   if (e.tipo === 'sello' && texto(e.codigo)) return { tipo: 'sello', ...base, codigo: e.codigo, llave, dada: texto(e.dada) ? e.dada : null };
   if (e.tipo === 'premio' && texto(e.codigo) && texto(e.premio)) return { tipo: 'premio', ...base, codigo: e.codigo, llave, premio: e.premio };
   if (e.tipo === 'agotado' && (e.que === 'platillo' || e.que === 'tamano' || e.que === 'opcion') && texto(e.cosa) && typeof e.noHay === 'boolean') {
-    return { tipo: 'agotado', ...base, que: e.que, cosa: e.cosa, noHay: e.noHay };
+    return { tipo: 'agotado', ...base, que: e.que, cosa: e.cosa, noHay: e.noHay, ...(texto(e.lugar) ? { lugar: e.lugar } : {}) };
   }
   if (e.tipo === 'comanda') {
     const marca = marcaOf(e.marca);
