@@ -505,7 +505,7 @@ export const soloCuales = (cajas: Cajas): Cajas => ({
   ...cajas,
   sinCaja: null,
   sinCajaPorLugar: null,
-  cajas: cajas.cajas.map((c) => ({ ...c, fondo: null, abrio: null, movimientos: [], conteos: [], debe: null })),
+  cajas: cajas.cajas.map((c) => ({ ...c, fondo: null, abrio: null, movimientos: [], conteos: [], debe: null, juntas: [] })),
 });
 
 /** Card 151: what whoever ran the kitchen could see of them, put away when she leaves the kitchen's device. The next read says it again to who may. */
