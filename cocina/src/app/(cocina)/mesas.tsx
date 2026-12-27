@@ -181,6 +181,7 @@ export default function Mesas() {
   );
   const paso = (cerrar: () => void) => (
     <Cobro
+      kitchenId={kitchenId ?? ''}
       debe={aCobrar}
       pedidos={cobrados}
       personas={gruposDe(mesas.sentadas ?? []).find((g) => g.raiz.id === cobrando)?.personas ?? null}

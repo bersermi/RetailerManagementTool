@@ -210,3 +210,6 @@ export function paraCobrar(cajas: Cajas | undefined, elegida: string | null): st
   const suyas = cajas === undefined ? [] : abiertas(cajas);
   return (suyas.length > 1 ? suyas.find((c) => c.id === elegida) : suyas[0])?.id;
 }
+
+/** More than one is open and none is said: cash charged now would be of neither, and both counts would be off. */
+export const faltaCual = (cajas: Cajas, elegida: string | null): boolean => abiertas(cajas).length > 1 && paraCobrar(cajas, elegida) === undefined;
