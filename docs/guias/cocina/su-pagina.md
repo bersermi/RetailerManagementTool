@@ -36,7 +36,8 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   empty box removes it. Saving the same words moves its date. The owner or a manager writes it (`set_kitchen_menu`); while
   the switch is on, no screen calls it *Próximamente* (`@/lib/loQueUsas`, `seOfrece`). Read by `docs/checks/75-menu-contract.sh`.
   The same text read into dishes, sizes and choices she can correct is `@/lib/propuestaDeMenu` (`test/propuestaDeMenu.test.ts`): no
-  line lost, no price guessed, and ⚠️ no screen uses it yet.
+  line lost, no price guessed — *Pastor 18* comes back as a `pregunta`, never as a price — and ⚠️ no screen uses it yet.
+  Whole menus as kitchens write them are in `test/menus/`; a new way of writing one goes there first.
 - **Her dishes** (card 127, `0113`; ⚠️ off while Wera's switch `platillos` is off, and no screen uses them yet): `@/api/platillos`
   is her menu as rows — a name and a price are a dish; category, sizes, options, days and hours may be missing. ⚠️ **A dish, a
   group or a category is always sent whole, with the `version` this phone saw**: one changed since on another phone is
