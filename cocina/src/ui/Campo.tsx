@@ -54,6 +54,9 @@ export function Campo({
           accessibilityLabel={label}
           placeholderTextColor={PALETTE.tintaApagada}
           returnKeyType="done"
+          // ⚠️ An iPhone's number pad has no key to put it away: React Native draws one over it, *Done* unless named.
+          // Never `inputAccessoryViewID`: it reaches only the first box that carries it, and is lost when a box is reused.
+          inputAccessoryViewButtonLabel={ES.publicar.listo}
           {...input}
           secureTextEntry={secret}
           style={{

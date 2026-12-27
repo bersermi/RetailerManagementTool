@@ -13,7 +13,7 @@ import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { devolucionesDe, metodosDe, porDevolver, quitarDe } from '@/lib/pedidos';
 import { nombresDeSentadas } from '@/lib/sala';
-import { descuentoDe } from '@/lib/vender';
+import { cobradoTexto, descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -70,9 +70,8 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
         onAtras={alPedido}
         onCobrar={(pago, cambio) => {
           vender?.cobrar(p.id, pago);
-          if (debe - pago.monto > 0) return;
-          setDonde('pedido');
-          avisar([ES.vender.quedoCobrado(formatMXN(pago.monto + pago.propina)), cambio > 0 ? `${ES.cobrar.cambio} ${formatMXN(cambio)}` : null].filter((x) => x !== null).join(' · '));
+          avisar(cobradoTexto(pago, cambio));
+          if (debe - pago.monto <= 0) setDonde('pedido');
         }}
         marco={marco}
       />

@@ -5,6 +5,7 @@ import { NINGUNA, newPicturePath, pathOf, porSubir } from '@/api/fotos';
 import { useGuardarPlatillos } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
 import type { Grupo as ListaGuardada, Platillo, Platillos } from '@/api/platillos';
+import { conEnter } from '@/lib/conEnter';
 import { elegirFoto, tomarFoto } from '@/lib/foto';
 import { newId } from '@/lib/ids';
 import type { Clase } from '@/lib/opciones';
@@ -201,7 +202,8 @@ export function EditorDePlatillo({
           inputMode="decimal"
           autoComplete="off"
           editable={!busy}
-          onSubmitEditing={() => void enviar(false)}
+          // On a phone the key only closes the keyboard: she may still want *Más*. *Guardar* saves; on a computer, Enter too.
+          onSubmitEditing={conEnter(() => void enviar(false))}
           onChangeText={(precio) => poner({ precio })}
         />
       )}

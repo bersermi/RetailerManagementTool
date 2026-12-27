@@ -2,10 +2,13 @@ import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
 import { seDibuja, sePuede } from '@/api/poderes';
+import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
+import { useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
@@ -13,7 +16,7 @@ import { losPorCobrar, pendiente, usaPedidos } from '@/lib/pedidos';
 import { deMesas, nombresDeSentadas, planoDe, type Grupo, type PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
-import { repartir } from '@/lib/vender';
+import { cobradoTexto, repartir } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -52,6 +55,8 @@ export default function Mesas() {
   const ancha = useAncha();
   const { avisar } = useNota();
   const sinEnviar = useSinEnviar(kitchenId);
+  const cola = useCola();
+  const userId = useAuth().session?.user.id ?? null;
   const usa = usaPedidos(useServicios(kitchenId).data);
   const deHoy = usePedidos(kitchenId, { activa: usa });
   const sinCuadrar = usePedidos(kitchenId, { activa: usa, dia: POR_COBRAR });
@@ -185,7 +190,7 @@ export default function Mesas() {
         if (pago.monto < aCobrar) return;
         setCobrando(null);
         cerrar();
-        avisar([ES.vender.quedoCobrado(formatMXN(pago.monto + pago.propina)), ...(0 < cambio ? [`${ES.cobrar.cambio} ${formatMXN(cambio)}`] : [])].join(' · '));
+        avisar(cobradoTexto(pago, cambio));
       }}
       marco={ancha ? EnCaja : enPantalla}
     />
@@ -203,7 +208,7 @@ export default function Mesas() {
         pedidos={deMesas(deEsoDias, sinEnviar)}
         ahora={ahora}
         banda={banda}
-        aviso={senal === false || espera ? <SinSenal sinSenal={senal === false} leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={sala.porEnviar} ahora={ahora} /> : null}
+        aviso={senal === false || espera ? <SinSenal sinSenal={senal === false} leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={[...sala.porEnviar, ...pedidosEnCola(deLaCocina(cola, userId, kitchenId))]} ahora={ahora} /> : null}
         arriba={
           rechazo !== undefined && (
             <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
