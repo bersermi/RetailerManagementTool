@@ -27,9 +27,9 @@ export function enCaja(centavos: number): string {
   return formatDecimal(centavos, SCALE.money).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
 }
 
-/** What a box keeps of what is typed: figures and one kind of point. */
+/** What a box keeps of what is typed: figures, their point and their commas, which `parsePesos` reads. */
 export function soloCifras(typed: string): string {
-  return typed.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  return typed.replace(/[^\d.,]/g, '');
 }
 
 /** One box typed in. Back to the price it had, or emptied, the product is no longer changed. */

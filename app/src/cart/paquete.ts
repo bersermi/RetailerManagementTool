@@ -140,7 +140,7 @@ export function costoPorBase(
   unit: string,
   factors: UnitFactors,
 ): string | null {
-  const limpio = costoPaquete.replace(/\.$/, '');
+  const limpio = costoPaquete.replace(/[.,]$/, '');
   if (limpio.trim() === '') return null;
   const centavos = parsePesos(limpio);
   const one = contenidoBase(trae, unit, factors);
@@ -180,7 +180,7 @@ export function costoDePaquete(
  * empty box stays empty; a figure that is not pesos is left as she typed it.
  */
 export function costoAlCambiar(costo: string, a: Modo, trae: string): string {
-  const centavos = parsePesos(costo.replace(/\.$/, ''));
+  const centavos = parsePesos(costo.replace(/[.,]$/, ''));
   if (costo.trim() === '' || centavos === null) return costo;
   try {
     const t = parseDecimal(trae.replace(/\.$/, ''), SCALE.quantity);
