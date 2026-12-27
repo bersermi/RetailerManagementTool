@@ -72,14 +72,15 @@ describe('the name, held to `0086`', () => {
   it('one function, its one argument by the name PostgREST matches on, answering jsonb', () => {
     expect(KITCHEN_NUMBERS).toBe('kitchen_numbers');
     const { file, body } = ultimaQueDefine(`public.${KITCHEN_NUMBERS}`);
-    expect(file).toBe('0086_her_numbers.sql');
+    expect(file).toBe('0121_what_each_post_may_do.sql');
     expect(body).toMatch(/kitchen_numbers\(p_workspace_id uuid\) returns jsonb/);
     expect(Object.keys(numbersArgs('k'))).toEqual(['p_workspace_id']);
   });
 
   it('⚠️ the owner’s alone, a kitchen’s alone, and the answer now — nothing else is a door', () => {
     const { body } = ultimaQueDefine(`public.${KITCHEN_NUMBERS}`);
-    expect(body).toContain("not public.has_role(p_workspace_id, 'owner')");
+    // The owner; since `0121` her manager too, once the owner lets her (`servicio.runs`, off with the team).
+    expect(body).toContain("not servicio.runs(p_workspace_id, 'numeros')");
     expect(body).toContain("v_kind is distinct from 'cocina'");
     expect(body).toContain("using errcode = 'TD013'");
     expect(body).toContain('return servicio.kitchen_numbers_at(p_workspace_id, now());');
