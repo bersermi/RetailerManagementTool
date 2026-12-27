@@ -2,7 +2,7 @@
 -- 0117 — what an order was paid: how much, with what, the tip, a discount, money back
 -- ============================================================================
 -- The card is `E2-8` of delivery 2 (orders and payment) of Wera Cocina. Off with the
--- orders themselves (`pedidos`, `0115`): with none taken there is none to charge.
+-- orders themselves (`pedidos`, `0114`): with none taken there is none to charge.
 --
 -- WHAT IS HERE:
 --   1. `servicio.kitchen_payment` and `servicio.kitchen_order_discount`, and their wall.
@@ -29,7 +29,7 @@
 -- NOT HERE: an apartado's payment (it goes with the one list of orders and apartados), a
 -- till and its count, who may discount or refund when people have levels.
 --
--- THE REFUSALS, beside `0115`'s:
+-- THE REFUSALS, beside `0114`'s:
 --   TD037  giving back more than is left of that payment: `details` is what is left
 --
 -- ⚠️ EVERY BUILD IN THE FIELD KEEPS WORKING (ADR-035 §2.2): none reads an order yet.
