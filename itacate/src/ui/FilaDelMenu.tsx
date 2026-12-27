@@ -77,6 +77,8 @@ export function FilaDelMenu({
       {mas ? (
         <Pressable
           accessibilityRole="button"
+          // Said here, or a screen reader spells the arrow's glyph too.
+          accessibilityLabel={[platillo.nombre, platillo.descripcion, cuando, precioTexto(platillo), platillo.noHay ? ES.pagina.menuNoHay : null].filter((t) => t !== null).join('. ')}
           accessibilityState={{ expanded: abierto }}
           onPress={onAlternar}
           style={({ pressed }) => ({ minHeight: SIZE.tapTarget, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
