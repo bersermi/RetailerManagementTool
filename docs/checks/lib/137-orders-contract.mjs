@@ -58,6 +58,7 @@ if (typeof kitchen !== 'string') { fail(`her kitchen could not be made: ${JSON.s
 const empty = await orders(kitchen, null, fonda);
 if (empty) empty.seOfrecen && empty.pedidos.length === 0 ? ok(`no order yet: ${P.KITCHEN_ORDERS} read by the app, empty and offered`) : fail(`an empty list read ${JSON.stringify(empty)}`);
 
+const place = (await fetch(`${api}/rest/v1/location?select=id&workspace_id=eq.${kitchen}`, { headers: { apikey: key, Authorization: `Bearer ${fonda}` } }).then((r) => r.json()))[0]?.id;
 // Taken by the database's own names: taking one is not this file's.
 // ⚠️ Never before her kitchen's midnight (Mexico City, UTC-6): just after it, ten minutes ago is yesterday's order.
 const deHoy = (Date.now() - 6 * 3_600_000) % 86_400_000;
@@ -75,7 +76,7 @@ const hers = await orders(kitchen, null, fonda);
 if (!hers) process.exit(1);
 const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
-const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, sentada: null, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
+const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, sentada: null, lugar: place, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
 const con = [
   ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, platillo: null, tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ opcion: null, grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1250 }], cubiertos: 0 }] })],
   ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, platillo: null, tamanoId: null, nombre: 'Café', tamano: null, precio: 2000, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [], cubiertos: 0 }] })],

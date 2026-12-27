@@ -84,7 +84,7 @@ await hazlo(C.COUNT_TILL, C.countTillArgs(kitchen, caja.id, { id: corte, contado
 
 const suyo = (o) => { const x = o.order ?? o; return { id: x.id, folio: x.folio, dia: x.day }; };
 const [pa, pb] = [suyo(deA), suyo(deB)];
-const linea = (que, id, monto, porque, detalle, pedido) => ({ que, id, en: t[que], monto, porque, detalle, quien: 'fonda', cuenta: 'fonda', sinRevisar: false, permitio: null, pedido, deApartado: false });
+const linea = (que, id, monto, porque, detalle, pedido) => ({ que, id, en: t[que], monto, porque, detalle, quien: 'fonda', cuenta: 'fonda', sinRevisar: false, permitio: null, pedido, deApartado: false, lugar: place });
 const espera = [
   linea('corte', corte, -1000, 'Falta un vale', 'Caja', null),
   linea('retiro', retiro, 2000, 'Compras', 'Caja', null),
