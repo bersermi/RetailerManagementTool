@@ -72,7 +72,7 @@ import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { FAMILIA_NUMERO, letraTitulo } from '@/theme/letra';
+import { FAMILIA_NUMERO, LETRA_MAX, letraTitulo } from '@/theme/letra';
 import { statementHtml } from '@/export/estadoHtml';
 import { monthCsv } from '@/export/monthFile';
 import { shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
@@ -543,7 +543,12 @@ function Bloque({
         ) : (
           // ⚠️ `11.6`: the month's three figures in the number's face, its figures in
           // columns, at today's size — three of them, so not the one big number's.
-          <Text style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{amount}</Text>
+          <Text
+            maxFontSizeMultiplier={LETRA_MAX}
+            style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}
+          >
+            {amount}
+          </Text>
         )}
         {line === '' ? null : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
@@ -955,6 +960,8 @@ function Banda({ title, onBack }: { title: string; onBack: () => void }) {
     >
       <Text
         numberOfLines={1}
+        // With very large letters the title shrinks to fit, never *«Núm…»*.
+        adjustsFontSizeToFit
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}

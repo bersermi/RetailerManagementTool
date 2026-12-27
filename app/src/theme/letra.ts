@@ -52,6 +52,13 @@ export const FAMILIA_NUMERO = 'ArchivoCondensed-Bold';
  */
 export const TITULO = { fontFamily: FAMILIA_TITULO } as const;
 
+/**
+ * How far the letters grow with the phone's where the room does not: a screen that is
+ * one glass and does not scroll, and a figure that must stay on one line. ⚠️ Past it the
+ * first screen's doors rise over the app's name and an amount breaks as *$264,935.6 / 0*.
+ */
+export const LETRA_MAX = 1.5;
+
 /** A screen's, a sheet's or a question's title at the mode's size, with its line. */
 export function letraTitulo(scale: DensityScale) {
   return { ...TITULO, includeFontPadding: false, fontSize: scale.titleSize, lineHeight: scale.titleLine };

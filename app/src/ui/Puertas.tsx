@@ -16,6 +16,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { LETRA_MAX } from '@/theme/letra';
 
 export function Puertas({
   onAbrir,
@@ -49,6 +50,7 @@ export function Puertas({
     >
       <Icono name={icon} size={scale.iconSize} color={lleno ? PALETTE.superficie : PALETTE.accion} />
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           flex: 1,
           fontSize: scale.bodySize + scale.rowGap / 4,
@@ -77,9 +79,12 @@ export function Puertas({
           onPress={onEntrar}
           style={{ minHeight: scale.tapTarget, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
+          <Text
+            maxFontSizeMultiplier={LETRA_MAX}
+            style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada, textAlign: 'center' }}
+          >
             {`${ES.hola.yaTengo} `}
-            <Text style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
           </Text>
         </Pressable>
       )}

@@ -24,7 +24,7 @@ import { marcarHistoria } from '@/offline/ensenar';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
-import { TITULO } from '@/theme/letra';
+import { LETRA_MAX, TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
@@ -71,9 +71,6 @@ const FINGER = {
   slideFrom: { x: 0.374, y: 0.856 },
   slideTo: { x: 0.9, y: 0.856 },
 };
-
-/** A card is one glass that nobody scrolls, so its letters grow this far with the phone's and no further. */
-const LETRA_MAX = 1.5;
 
 /** A card's picture: which, and which part of it — `descubre` is Números' lower half. */
 interface Picture {
