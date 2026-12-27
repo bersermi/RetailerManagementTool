@@ -3658,6 +3658,7 @@ export const ES = {
       readyLine: (range: string) => `Lo que pasó del ${range}`,
       someProduct: 'Un producto',
       piece: (n: string) => (n === '1' ? '1 pieza' : `${n} piezas`),
+      bunch: (n: string) => (n === '1' ? '1 manojo' : `${n} manojos`),
     },
     /** ⚠️ `7c` — *Se tiró*, opened: the month's write-offs product by product, in quantity and never in money. */
     tirado: {

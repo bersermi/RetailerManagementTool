@@ -64,7 +64,7 @@ function made(over: Partial<StatementAnswer> = {}, month = NOV, today = LATER): 
   return got.statement;
 }
 const page = (s: Statement, name = 'Cremería Lupita', giro: string | null = 'giro-cremeria'): string =>
-  statementHtml(s, { name, giro }, LATER, 'pt');
+  statementHtml(s, { name, giro }, LATER);
 const sheetsOf = (html: string): readonly string[] => html.split('<div class="pg').slice(1);
 
 describe('the question', () => {
@@ -249,10 +249,10 @@ describe('the sheets', () => {
     expect(page(made())).not.toMatch(/<link|<img|<script|url\((?!data:|#)/);
   });
 
-  it('is measured in the unit it is handed', () => {
-    const phone = statementHtml(made(), { name: 'x', giro: null }, LATER, 'px');
-    expect(phone).toContain('width: 612px');
-    expect(phone).not.toMatch(/font-size: [\d.]+pt/);
+  it('is measured in points, so a sheet fills the paper on every phone', () => {
+    const style = /<style>([\s\S]*)<\/style>/.exec(page(made()))?.[1]?.replace(/url\([^)]*\)/g, '') ?? '';
+    expect(style).toContain('width: 612pt');
+    expect(style).not.toMatch(/\dpx/);
   });
 });
 

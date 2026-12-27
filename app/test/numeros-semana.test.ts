@@ -116,6 +116,8 @@ describe('the story', () => {
     const s = weekStory(sold, null, null, ENTRIES, FACTORS, MONDAY);
     expect(s?.star).toEqual({ id: 'coca', name: 'Coca-Cola 600 ml', quantity: '195 piezas' });
     expect(spoken('1 pza')).toBe('1 pieza');
+    expect(spoken('1 manojo')).toBe('1 manojo');
+    expect(spoken('54 manojo')).toBe('54 manojos');
     expect(spoken('1.500 kg')).toBe('1.500 kg');
   });
 

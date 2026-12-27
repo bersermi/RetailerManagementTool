@@ -75,7 +75,7 @@ import { PALETTE } from '@/theme/palette';
 import { FAMILIA_NUMERO, letraTitulo } from '@/theme/letra';
 import { statementHtml } from '@/export/estadoHtml';
 import { monthCsv } from '@/export/monthFile';
-import { PAPER_UNIT, shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
+import { shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
 import { Boton } from '@/ui/Boton';
 import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
@@ -1200,7 +1200,7 @@ function Descarga({ month }: { month: string }) {
       return null;
     }
     const who = { name: shop?.displayName ?? '', giro: shop?.giroPrincipal ?? null };
-    return shareHtmlAsPdf(statementHtml(got.statement, who, today, PAPER_UNIT), ES.statement.title, statementFileName(month));
+    return shareHtmlAsPdf(statementHtml(got.statement, who, today), ES.statement.title, statementFileName(month));
   }
 
   async function go(format: 'csv' | 'pdf'): Promise<void> {
