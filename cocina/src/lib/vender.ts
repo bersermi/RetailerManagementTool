@@ -1,8 +1,11 @@
-import { totalDeRenglon, type AppDeReparto, type Metodo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { pesosText } from '@/api/listing';
+import { totalDeRenglon, type AppDeReparto, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
+import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
 import { cuenta, lasQueQuedan, type PromoPuesta } from '@/lib/promos';
+import { ES } from '@/strings';
 
 // ============================================================================
 // *VENDER*, PURE: what can be sold now, the order being made, and what is charged for it. Cards 140, 141 and 143
@@ -241,10 +244,24 @@ export interface Cobrando {
   readonly parte: number | null;
 }
 
-/** What it comes to; `cambio` is `null` while the cash does not cover it. */
-export function cobroDe(debe: number, c: Cobrando): { readonly monto: number; readonly propina: number; readonly total: number; readonly cambio: number | null } {
+/** What it comes to; `cambio` is `null` while the cash does not cover it, and `falta` says by how much. */
+export function cobroDe(debe: number, c: Cobrando): { readonly monto: number; readonly propina: number; readonly total: number; readonly cambio: number | null; readonly falta: number } {
   const monto = c.parte ?? debe;
   const propina = typeof c.propina === 'number' ? propinaDe(monto, c.propina) : c.propina.centavos;
   const total = monto + propina;
-  return { monto, propina, total, cambio: c.metodo !== 'efectivo' || c.recibido === null ? 0 : c.recibido < total ? null : c.recibido - total };
+  const queda = c.metodo !== 'efectivo' || c.recibido === null ? 0 : c.recibido - total;
+  return { monto, propina, total, cambio: queda < 0 ? null : queda, falta: Math.max(0, -queda) };
+}
+
+/** *Cobrado $60 · Cambio $40*. */
+export const cobradoTexto = (pago: Pick<PagoNuevo, 'monto' | 'propina'>, cambio: number): string =>
+  [ES.vender.quedoCobrado(formatMXN(pago.monto + pago.propina)), ...(cambio > 0 ? [`${ES.cobrar.cambio} ${formatMXN(cambio)}`] : [])].join(' · ');
+
+/**
+ * What stands in *Otra cantidad*, or `null` while it is one of the taps. ⚠️ What she was handed stays when a tip or a part moves
+ * the total: a bill no longer offered for it is written there, never dropped.
+ */
+export function otraCantidadDe(escrita: string | null, recibido: number | null, total: number): string | null {
+  if (escrita !== null) return escrita;
+  return recibido === null || billetesPara(total).includes(recibido) ? null : pesosText(recibido);
 }

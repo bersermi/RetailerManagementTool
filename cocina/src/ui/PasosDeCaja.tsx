@@ -5,6 +5,7 @@ import { LO_MAS, type ConteoNuevo, type MovimientoNuevo, type QueMueve } from '@
 import { parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
 import { BILLETES, pareceCuenta, sumaDe } from '@/lib/caja';
+import { conEnter } from '@/lib/conEnter';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -75,7 +76,7 @@ export function AbrirCaja({ otras, onAbrir, onAtras, marco }: { otras: readonly 
           placeholder={ES.caja.fondoEjemplo}
           value={vacia ? '' : fondo}
           {...numeros}
-          onSubmitEditing={abrir}
+          onSubmitEditing={conEnter(abrir)}
           onChangeText={(t) => {
             setFondo(t);
             setVacia(false);

@@ -95,3 +95,10 @@ follows it, as `itacate/CLAUDE.md`'s does:
   `@/ui/Dibujo`, no wallpaper; *Tus ofertas* with nothing ever published, *Tus calificaciones* below five and *Apartados · Hoy*
   empty draw theirs above the sentence, 96 points in `accion` (`DibujoVacio`) — never while reading, without signal or on a failure.
 - **Money:** no screen stores or shows a bank account, a card or an amount paid — only how she will pay.
+
+## The key that puts the keyboard away
+
+⚠️ On a phone it never saves. The number pad has no other key, and it fires `onSubmitEditing`: closing it charged a sale and opened a
+till (an iPhone, 2026-12-27). A box gives it one of three things: the next box, `Keyboard.dismiss()`, or `conEnter(…)`
+(`@/lib/conEnter`), which works only with a real keyboard. `test/teclaQueGuarda.test.ts` reads every screen for it.
+What she needs while she types stands beside the box or over it, never under it: the change in `@/ui/Cobro`.

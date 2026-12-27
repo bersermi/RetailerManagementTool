@@ -11,7 +11,7 @@ import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { losPorCobrar, metodosDe, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
-  COMO_VA, aLas, agregar, billetesPara, cambiar, cobroDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe,
+  COMO_VA, aLas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe,
   renglonDe, renglonSuelto, seVendeDeUnToque, sumar, totalDe,
 } from '@/lib/vender';
 
@@ -122,7 +122,7 @@ describe('charging', () => {
   const con = (parte: Partial<Parameters<typeof cobroDe>[1]>) => cobroDe(20400, { metodo: 'efectivo', recibido: null, propina: 0, parte: null, ...parte });
 
   it('exact cash asks nothing; a bill says its change; one that does not cover it says so', () => {
-    expect(con({})).toEqual({ monto: 20400, propina: 0, total: 20400, cambio: 0 });
+    expect(con({})).toEqual({ monto: 20400, propina: 0, total: 20400, cambio: 0, falta: 0 });
     expect([con({ recibido: 50000 }).cambio, con({ recibido: 20400 }).cambio, con({ recibido: 20000 }).cambio]).toEqual([29600, 0, null]);
     expect(con({ metodo: 'tarjeta', recibido: 100 }).cambio).toBe(0);
   });
@@ -131,6 +131,16 @@ describe('charging', () => {
     const pago = { id: 'p', metodo: PLATAFORMA, monto: 20400, propina: 0, recibido: null } as const;
     expect(pagosNuevosOf([pago])).toEqual([pago]);
     expect([metodosDe({ canal: 'didi' }), metodosDe({ canal: 'telefono' })]).toEqual([['plataforma', ...METODOS], METODOS]);
+  });
+
+  it('⚠️ what she was handed stays when a tip or a part moves the total', () => {
+    const de = (parte: Partial<Parameters<typeof cobroDe>[1]>) => cobroDe(8500, { metodo: 'efectivo', recibido: 50000, propina: 0, parte: null, ...parte });
+    expect([de({}).cambio, de({ propina: 10 }).total, de({ propina: 10 }).cambio, de({ parte: 4000 }).cambio]).toEqual([41500, 9400, 40600, 46000]);
+    // A bill that no longer covers it says what is missing; one no longer offered is written in the box.
+    expect(de({ recibido: 9000, propina: 10 })).toMatchObject({ cambio: null, falta: 400 });
+    expect([otraCantidadDe(null, 20000, 8500), otraCantidadDe(null, 20000, 9400), otraCantidadDe(null, 9000, 9400), otraCantidadDe(null, null, 9400)]).toEqual([null, null, '90', null]);
+    expect([otraCantidadDe('500', 50000, 9400), otraCantidadDe('', null, 9400)]).toEqual(['500', '']);
+    expect([cobradoTexto({ monto: 4000, propina: 2000 }, 4000), cobradoTexto({ monto: 4000, propina: 0 }, 0)].map((x) => /Cambio/.test(x))).toEqual([true, false]);
   });
 
   it('a tip is whole pesos over what is paid now, or what she writes', () => {

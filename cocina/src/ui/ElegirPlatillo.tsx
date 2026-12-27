@@ -6,6 +6,7 @@ import { totalDeRenglon, type RenglonNuevo } from '@/api/pedidos';
 import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe } from '@/lib/agotados';
+import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
 import { conOpcion, eleccionDe, eleccionNueva, faltaElegir, gruposDe, renglonDe, renglonSuelto, type Eleccion } from '@/lib/vender';
 import { ES } from '@/strings';
@@ -196,7 +197,7 @@ export function AlgoSuelto({ onListo, onAtras, marco }: { onListo: (r: RenglonNu
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
       <Campo label={ES.vender.sueltoQue} autoFocus value={nombre} maxLength={80} onChangeText={setNombre} />
-      <Campo label={ES.vender.sueltoCuanto} value={precio} keyboardType="decimal-pad" inputMode="decimal" autoComplete="off" onSubmitEditing={listo} onChangeText={setPrecio} />
+      <Campo label={ES.vender.sueltoCuanto} value={precio} keyboardType="decimal-pad" inputMode="decimal" autoComplete="off" onSubmitEditing={conEnter(listo)} onChangeText={setPrecio} />
       <View style={{ gap: SIZE.rowGap }}>
         <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.cuantos}</Text>
         <Cuantos cantidad={cantidad} nombre={nombre} onMenos={() => setCantidad(Math.max(1, cantidad - 1))} onMas={() => setCantidad(Math.min(99, cantidad + 1))} />

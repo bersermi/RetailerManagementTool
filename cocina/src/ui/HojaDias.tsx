@@ -161,6 +161,7 @@ export function HojaDias({
                 if (Platform.OS === 'ios') requestAnimationFrame(() => caja.current?.setSelection(0, texto.length));
               }}
               returnKeyType="done"
+              inputAccessoryViewButtonLabel={ES.publicar.listo}
               onSubmitEditing={listo}
               cursorColor={fuera ? PALETTE.error : PALETTE.accion}
               selectionColor={fuera ? PALETTE.error : PALETTE.accion}
