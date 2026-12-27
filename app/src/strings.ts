@@ -2348,6 +2348,29 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** The computer's Productos: every price in a table, and many changed at once. */
+  tablaPrecios: {
+    columnas: { producto: 'Producto', cuesta: 'Te cuesta', precio: 'Precio', deja: 'Te deja', semana: 'Esta semana' },
+    porDebajo: 'Menos de lo que te costó',
+    precioDe: (name: string) => `Precio de ${name}`,
+    grupo: {
+      cambiar: (n: number, todos: boolean) => (todos ? `Cambiar los ${n}:` : `Cambiar estos ${n}:`),
+      sentido: { subir: 'Subir', bajar: 'Bajar' },
+      medida: { porciento: '%', pesos: '$' },
+      cuanto: 'Cuánto',
+      ver: 'Ver cómo quedan',
+    },
+    cambiaste: (n: number) => (n === 1 ? 'Cambiaste 1 precio' : `Cambiaste ${n} precios`),
+    ilegibles: (n: number) => (n === 1 ? 'Hay 1 precio que no se entiende.' : `Hay ${n} precios que no se entienden.`),
+    verlos: 'Verlos',
+    verTodos: 'Ver todos',
+    deshacer: 'Deshacer',
+    guardar: 'Guardar',
+    guardados: (n: number) => (n === 1 ? '1 precio guardado.' : `${n} precios guardados.`),
+    teLoTrae: 'Te lo trae',
+    verFicha: 'Ver todo',
+  },
+
   products: {
     /** The first aisle, every product. */
     all: 'Todo',

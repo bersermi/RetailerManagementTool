@@ -43,11 +43,27 @@ export function columnasAnchas(ventana: number, mode: DensityMode, telefono: num
 
 /** The three counters use the whole window; everything else is read, in a column. */
 const DE_LADO_A_LADO: readonly string[] = ['/vender', '/comprar', '/desperdicio'];
-const COLUMNA = { inicio: 1040, lectura: 760 } as const;
+const COLUMNA = { inicio: 1040, tabla: 1240, lectura: 760 } as const;
+/** What is worked on in a table. */
+const EN_TABLA: readonly string[] = ['/productos'];
+
+/** One product's page, open beside the table of all of them. */
+export const FICHA_ANCHO = 320;
+
+/** The table's last column goes first when the names have no room. */
+export function cabeLaSemana(ventana: number): boolean {
+  return ventana >= MENU_ANCHO + 760;
+}
+
+/** Does the product's page fit beside the table? Narrower, a row opens it over the screen. */
+export function cabeLaFicha(ventana: number): boolean {
+  return ventana >= MENU_ANCHO + 720 + FICHA_ANCHO;
+}
 
 /** The widest a screen is drawn, or `null` for all there is. */
 export function columnaDe(ruta: string): number | null {
   if (DE_LADO_A_LADO.includes(ruta)) return null;
+  if (EN_TABLA.includes(ruta)) return COLUMNA.tabla;
   return ruta === '/' ? COLUMNA.inicio : COLUMNA.lectura;
 }
 

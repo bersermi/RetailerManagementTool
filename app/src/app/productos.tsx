@@ -10,13 +10,16 @@ import { Jalar } from '@/ui/Jalar';
 import { catalogLine, type CatalogEntry } from '@/api/catalog';
 import { canWriteCatalog, catalogRows, type CatalogRow } from '@/api/catalogWrite';
 import type { Picture } from '@/api/photos';
+import type { Cambios } from '@/api/priceTable';
 import { aislesOf, inAisle, type Aisle } from '@/api/productPage';
+import { ProductosAncha } from '@/computadora/ProductosAncha';
 import { deviceStore, readKey, writeKey } from '@/lib/store';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
+import { useAncha } from '@/theme/useAncha';
 import { Buscador } from '@/ui/Buscador';
 import { Destello } from '@/ui/Destello';
 import { Foto } from '@/ui/Foto';
@@ -115,6 +118,12 @@ type Celda = CatalogRow | { readonly kind: 'hueco' };
 const HUECO: Celda = { kind: 'hueco' };
 
 export default function Productos() {
+  // Held here so that a window made narrow and wide again keeps what she had typed.
+  const [cambios, setCambios] = useState<Cambios>({});
+  return useAncha() ? <ProductosAncha cambios={cambios} onCambios={setCambios} /> : <ProductosTelefono />;
+}
+
+function ProductosTelefono() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
 

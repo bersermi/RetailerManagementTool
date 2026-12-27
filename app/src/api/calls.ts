@@ -1430,10 +1430,10 @@ export async function supplierLines(providerId: string, since: string): Promise<
  * short page, `documentsBetween`'s reason; ⚠️ drops a day that only cancelled a
  * delivery, `priceSide`'s filter.
  */
-export async function purchasePricesSince(shopId: string, since: string): Promise<RiseRow[]> {
+export async function purchasePricesSince(shopId: string, since: string, columns: string = RISE_COLUMNS): Promise<RiseRow[]> {
   const rows: RiseRow[] = [];
   for (let at = 0; ; at += MONTH_PAGE) {
-    let query = shopRows(PURCHASE_PRICE_VIEW, RISE_COLUMNS, shopId)
+    let query = shopRows(PURCHASE_PRICE_VIEW, columns, shopId)
       .gt(PURCHASE_PRICE_TRADED_COLUMN, 0)
       .gte(PRICE_DAY_COLUMN, since);
     for (const column of RISE_ORDER.split(',')) query = query.order(column, { ascending: true });

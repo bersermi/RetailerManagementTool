@@ -133,6 +133,7 @@ import {
   type SettingsPatch,
   type VariantSettingsRow,
 } from '@/api/catalogEdit';
+import { LAST_COST_COLUMNS, costsSince, lastCostsKey, ultimosCostos } from '@/api/priceTable';
 import { withWaitingPrices } from '@/api/shelfPrice';
 import {
   COLLECTION_KEY,
@@ -2408,6 +2409,22 @@ export function usePurchasePrices(): {
     staleTime: 5 * 60_000,
   });
   return { rows: rows.data ?? null, failed: rows.error ? apiErrorKey(rows.error) : null };
+}
+
+/** What each product cost at its last delivery, for the computer's table of prices (`@/api/priceTable`). */
+export function useLastCosts(): ReadonlyMap<string, number> {
+  const { session, ready } = useAuth();
+  const shopId = useShopId();
+  const { entries } = useCatalog();
+  const factors = useUnitFactors();
+  const since = costsSince(isoDay(new Date()));
+  const rows = useQuery({
+    queryKey: shopKey(lastCostsKey(since), shopId),
+    queryFn: () => purchasePricesSince(shopId as string, since, LAST_COST_COLUMNS),
+    enabled: ready && session !== null && shopId !== null,
+    staleTime: 60_000,
+  });
+  return ultimosCostos(rows.data, entries, factors);
 }
 
 /**

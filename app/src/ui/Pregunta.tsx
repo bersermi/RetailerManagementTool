@@ -17,6 +17,8 @@ import { Text, View } from 'react-native';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { HOJA_ANCHO } from '@/theme/ventana';
 import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Frase } from '@/ui/Frase';
@@ -41,6 +43,7 @@ export function Pregunta({
   onGo: () => void;
 }) {
   const { scale } = useDensity();
+  const ancha = useAncha();
   if (!shown) return null;
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
@@ -52,6 +55,7 @@ export function Pregunta({
         <View
           style={{
             width: '100%',
+            maxWidth: ancha ? HOJA_ANCHO : undefined,
             borderRadius: ESQUINA.hoja,
             backgroundColor: PALETTE.fondo,
             padding: scale.space * 1.5,
