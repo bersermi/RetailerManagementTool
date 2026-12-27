@@ -1433,6 +1433,7 @@ export const ES = {
   vista: {
     platillo: 'Así la ven tus vecinos en Wera',
     pagina: 'Tu página, como la ven tus vecinos',
+    menu: 'Tu menú, como lo ven tus vecinos',
     cerrar: 'Cerrar',
     asiLaVen: 'Así la ven',
     verComoLaVen: 'Ver como la ven',
@@ -2451,6 +2452,25 @@ export const VECINOS = {
     menuVerMenos: 'Ver menos',
     menuActualizado: (dia: number, mes: string) => `Actualizado el ${dia} de ${mes}`,
     menuActualizadoEn: (dia: number, mes: string, anio: number) => `Actualizado el ${dia} de ${mes} de ${anio}`,
+    /** Card 132: her menu as dishes (`@/vecinos/ui/SeccionPlatillos`) — sizes, options, and what there is none of today. */
+    menuNoHay: 'Hoy ya no hay',
+    menuDesde: (precio: string) => `Desde ${precio}`,
+    menuExtra: (precio: string) => `+ ${precio}`,
+    menuTamanos: 'Tamaños',
+    menuElige: (n: number) => `Elige ${n}`,
+    menuHasta: (n: number) => (n === 1 ? 'Opcional, 1' : `Opcional, hasta ${n}`),
+    menuOpcional: 'Opcional, las que quieras',
+    menuOMas: (n: number) => `Elige ${n} o más`,
+    menuDeA: (de: number, a: number) => `Elige de ${de} a ${a}`,
+    menuDeDiaADia: (de: string, a: string) => `de ${de} a ${a}`,
+    menuHorario: (de: string, a: string) => `de ${de} a ${a}`,
+    menuVerTodos: (n: number) => `Ver todo el menú (${n})`,
+    menuBuscar: 'Buscar en el menú',
+    menuBorrar: 'Borrar lo que buscas',
+    menuTodo: 'Todo',
+    menuNada: (busca: string) => `No encontramos «${busca}» en este menú.`,
+    menuCargando: 'Abriendo el menú…',
+    menuSinNada: 'Esta cocina no tiene su menú aquí por ahora.',
   },
 
   platillo: {
