@@ -957,11 +957,11 @@ export const ES = {
       esperar: 'Van muchos números equivocados. Espera diez minutos.',
       abrio: (name: string | null, dia: string, hora: string) =>
         name === null ? `Abierta ${dia} a las ${hora}` : `La abrió ${name} ${dia} a las ${hora}`,
-      vendio: (dia: string, hora: string) => `Vendió por última vez ${dia} a las ${hora}`,
-      sinVentas: 'Todavía no vende',
+      vendio: (dia: string, hora: string) => `Última venta que llegó: ${dia} a las ${hora}`,
+      sinVentas: 'Todavía no llega ninguna venta',
       pregunta: {
         titulo: '¿Cerrar la computadora del mostrador?',
-        texto: 'Deja de vender en ese momento. Lo que ya se registró se queda en tu tienda.',
+        texto: 'Deja de vender en ese momento. Si esta computadora tiene ventas sin mandar, se quedan en ella hasta que la vuelvas a abrir. Ciérrala cuando ya haya mandado todo.',
         si: 'Cerrar computadora',
         no: 'Dejarla abierta',
       },
