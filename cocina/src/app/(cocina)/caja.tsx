@@ -23,7 +23,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraEncabezado, letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
-import { useLetraGrande } from '@/theme/useLetraGrande';
+import { TITULO_HASTA, useLetraGrande } from '@/theme/useLetraGrande';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -146,6 +146,8 @@ export default function PantallaCaja() {
     if (caja !== undefined && donde.k === 'contar') {
       return (
         <ContarCaja
+          key={caja.id}
+          cual={`${userId ?? ''}/${caja.id}`}
           onAtras={alaCaja}
           onListo={(c) => {
             mover.contar(caja.id, c);
@@ -306,7 +308,8 @@ function Abierta({ caja, faltaEnviar, ahora }: { caja: Caja; faltaEnviar: boolea
         {caja.debe !== null &&
           (verDebe ? (
             <View accessible accessibilityLiveRegion="polite" style={{ gap: 2, paddingTop: SIZE.rowGap }}>
-              <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{ES.caja.debeHaber(formatMXN(caja.debe))}</Text>
+              <Text style={{ ...quieto, color: PALETTE.tinta }}>{ES.caja.debeHaber}</Text>
+              <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }} maxFontSizeMultiplier={TITULO_HASTA}>{formatMXN(caja.debe)}</Text>
               {faltaEnviar && <Text style={quieto}>{ES.caja.faltaEnviar}</Text>}
             </View>
           ) : (
@@ -374,7 +377,7 @@ function Cerrada({ caja, conNombre, aCiegas, espera, ahora }: { caja: Caja; conN
         <Text style={{ ...quieto, fontWeight: '600', color: PALETTE.tinta }}>{[conNombre ? caja.nombre : null, ES.caja.laCerrada, caja.cerradaEn === null ? null : momentOf(caja.cerradaEn, ahora), cierre?.quien ?? null].filter((x) => x !== null).join(' · ')}</Text>
         {cierre !== null && (
           <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
-            <Text style={{ ...letraNumero(SIZE), color: dice === null ? PALETTE.tinta : cuadra ? PALETTE.accion : PALETTE.marca }}>{dice ?? ES.caja.contaste(formatMXN(cierre.contado))}</Text>
+            <Text style={{ ...letraNumero(SIZE), color: dice === null ? PALETTE.tinta : cuadra ? PALETTE.accion : PALETTE.marca }} maxFontSizeMultiplier={TITULO_HASTA}>{dice ?? ES.caja.contaste(formatMXN(cierre.contado))}</Text>
             {dice !== null && cierre.debia !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`${ES.caja.contaste(formatMXN(cierre.contado))} · ${ES.caja.debia(formatMXN(cierre.debia))}`}</Text>}
             {cierre.tarde !== null && cierre.tarde !== 0 && <Text style={quieto}>{ES.caja.llegoTarde(formatMXN(cierre.tarde))}</Text>}
             {cierre.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${cierre.nota}»`}</Text>}

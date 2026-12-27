@@ -121,14 +121,17 @@ describe('the form draws it — read as text', () => {
   it('Itacate’s card, one per line, under *Así la verán en Wera*, between the hours and *Publicar*', () => {
     expect(ES.publicar.asiLaVeran).toBe('Así la verán en Wera');
     expect(screen).toMatch(/import \{ TarjetaPlatillo \} from '@\/vecinos\/ui\/TarjetaPlatillo';/);
-    const horas = screen.indexOf('<Horario');
     const titulo = screen.indexOf('{ES.publicar.asiLaVeran}');
     const tarjeta = screen.indexOf('<TarjetaPlatillo');
-    const boton = screen.indexOf('label={ES.publicar.publicar}');
-    expect(horas).toBeGreaterThan(-1);
-    expect(titulo).toBeGreaterThan(horas);
+    expect(titulo).toBeGreaterThan(-1);
     expect(tarjeta).toBeGreaterThan(titulo);
-    expect(boton).toBeGreaterThan(tarjeta);
+    // The phone's order is where the hours, her preview and the button are placed.
+    const horas = screen.lastIndexOf('<Horario ');
+    const previa = screen.lastIndexOf('{vista}');
+    const boton = screen.lastIndexOf('{enviar}');
+    expect(horas).toBeGreaterThan(-1);
+    expect(previa).toBeGreaterThan(horas);
+    expect(boton).toBeGreaterThan(previa);
   });
 
   it('made from what she typed, her new photos handed over, opening nothing and measuring no distance', () => {

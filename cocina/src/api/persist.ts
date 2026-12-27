@@ -72,6 +72,7 @@ import { REGLAS_KEY } from '@/api/personas';
 import { SELLO_KEY } from '@/api/sello';
 import { SERVICIOS_KEY } from '@/api/servicios';
 import { TARJETA_KEY } from '@/api/tarjeta';
+import { olvidarAMedias } from '@/lib/aMedias';
 import { readKey, removeKey, writeKey, type DeviceStore } from '@/lib/store';
 
 /** The one key the cache is written under. ⚠️ Namespaced: the store holds the session and the queue too. */
@@ -199,6 +200,7 @@ export function guardar(store: DeviceStore | undefined, client: PersistedShape):
  * 2026-10-20). ⚠️ The queue is not this: `@/api/cola` outlives a sign-out, per login.
  */
 export function forgetCache(store: DeviceStore | undefined): void {
+  olvidarAMedias();
   forgetMemory?.();
   removeKey(store, CACHE_KEY);
 }

@@ -70,8 +70,23 @@ export function repetidas(cajas: Cajas): readonly Caja[] {
 /** *la de Ana, desde las 9:10; la de Luis, desde las 9:20*. */
 export const cualesTexto = (varias: readonly Caja[], ahora: Date): string => varias.map((c) => ES.caja.laDe(c.abrio, desdeTexto(c, ahora))).join('; ');
 
-/** Its name, with since when where another has the same. */
-export const nombreDeCaja = (c: Caja, varias: readonly Caja[], ahora: Date): string => (varias.some((x) => x.id === c.id) ? `${c.nombre} · ${desdeTexto(c, ahora)}` : c.nombre);
+/**
+ * Its name; where another has the same, with whose it is and since when. ⚠️ TWO NEVER READ ALIKE: opened by one person in the
+ * same minute, each says what it started with too, and at last its number.
+ */
+export function nombreDeCaja(c: Caja, varias: readonly Caja[], ahora: Date): string {
+  if (!varias.some((x) => x.id === c.id)) return c.nombre;
+  const suya = (x: Caja): string => {
+    const dicha = x.abrio === null ? desdeTexto(x, ahora) : ES.caja.laDe(x.abrio, desdeTexto(x, ahora));
+    return `${x.nombre} · ${dicha.charAt(0).toLocaleUpperCase('es')}${dicha.slice(1)}`;
+  };
+  const conFondo = (x: Caja): string => (x.fondo === null ? suya(x) : ES.caja.conSuFondo(suya(x), formatMXN(x.fondo)));
+  const iguales = (dice: (x: Caja) => string) => varias.filter((x) => dice(x) === dice(c));
+  if (iguales(suya).length < 2) return suya(c);
+  const siguen = iguales(conFondo);
+  // By their id, so each keeps its number on every phone.
+  return siguen.length < 2 ? conFondo(c) : ES.caja.laEnesima(conFondo(c), siguen.map((x) => x.id).sort().indexOf(c.id) + 1);
+}
 
 /** Those closed today, the latest first. ⚠️ A copy read another day says nothing of today. */
 export function cerradasHoy(cajas: Cajas, ahora: Date): readonly Caja[] {
@@ -136,6 +151,27 @@ export function sumaDe(piezas: Readonly<Partial<Record<number, string>>>): numbe
 
 /** The database refuses a reason that holds a card's or an account's number (`servicio.order_reason`): said before it is sent. */
 export const pareceCuenta = (porque: string): boolean => /\d{13}/.test(porque.replace(/[^0-9\p{L}]/gu, ''));
+
+// ---- a count half done ----
+
+/** What she had written of it. `total`: she went for one figure, and this is it. */
+export interface Contando {
+  readonly piezas: Readonly<Partial<Record<number, string>>>;
+  readonly total: string | null;
+  readonly nota: string;
+}
+export const SIN_CONTAR: Contando = { piezas: {}, total: null, nota: '' };
+
+export const algoContado = (c: Contando): boolean => c.nota.trim() !== '' || (c.total ?? '').trim() !== '' || BILLETES.some((b) => (c.piezas[b] ?? '').trim() !== '');
+
+/** Read back from the phone; anything that is not whole is nothing. */
+export function contandoOf(v: unknown): Contando | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const { piezas, total, nota } = v as Record<string, unknown>;
+  if (typeof piezas !== 'object' || piezas === null || (total !== null && typeof total !== 'string') || typeof nota !== 'string') return null;
+  const suyas = Object.fromEntries(BILLETES.map((b) => [b, (piezas as Record<string, unknown>)[b]]).filter(([, x]) => typeof x === 'string'));
+  return { piezas: suyas, total, nota };
+}
 
 // ---- what this phone keeps ----
 

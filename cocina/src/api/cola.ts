@@ -591,9 +591,6 @@ export function permisoDe(e: Envio): Permiso | null {
   return null;
 }
 
-/** What waits for a PIN on this phone, the oldest first. */
-export const porAutorizar = (envios: readonly Envio[]): readonly Envio[] => envios.filter((e) => e.pidePin === true && permisoDe(e) !== null);
-
 /** She put her PIN for it: it goes again, the same. ⚠️ Changed or gone meanwhile, nothing. */
 export function autorizado(estado: EstadoDeCola, envio: Envio): EstadoDeCola {
   return {
@@ -607,9 +604,9 @@ export function autorizado(estado: EstadoDeCola, envio: Envio): EstadoDeCola {
   };
 }
 
-/** She would rather not: it was never sent, and it is as if she had not tapped. */
+/** She would rather not: it was never done, and it is as if she had not tapped. ⚠️ With those asked for beside it, still on their way. */
 export function soltado(estado: EstadoDeCola, envio: Envio): EstadoDeCola {
-  return { ...estado, envios: estado.envios.filter((e) => !(mismo(e, envio) && e.pidePin === true)) };
+  return { ...estado, envios: estado.envios.filter((e) => !(mismo(e, envio) && e.version === envio.version)) };
 }
 
 /** What one send asks of the database: its function's arguments, with her phone's moment. */

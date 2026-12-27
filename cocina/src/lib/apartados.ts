@@ -194,10 +194,14 @@ export function porEntregar(ordenes: readonly Orden[], now: Date): number {
   return ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).length;
 }
 
+/** Every order still to hand over, the next one first: what a wide window lists beside *Hoy*. */
+export function pendientesDe(ordenes: readonly Orden[], now: Date): Orden[] {
+  return ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).sort(porHora);
+}
+
 /** *Lo que sigue* on *Hoy*: the next order to hand over, and how many more after it. `null` when none. */
 export function loQueSigue(ordenes: readonly Orden[], now: Date): { readonly siguiente: Orden; readonly mas: number } | null {
-  const pendientes = ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).sort(porHora);
-  const [siguiente, ...resto] = pendientes;
+  const [siguiente, ...resto] = pendientesDe(ordenes, now);
   return siguiente === undefined ? null : { siguiente, mas: resto.length };
 }
 
@@ -367,6 +371,9 @@ export function porEnviarTexto(envios: readonly Envio[]): string | null {
   // ⚠️ `10.9e-ii`: and the card's scans that waited for signal — *1 sello*, *1 premio*.
   return envios.length === 0 ? null : ES.cola.porEnviar(cuantas('entrega'), cuantas('pulgar'), cuantas('sello'), cuantas('premio'), cuantas('agotado'), new Set(envios.map(deQuePedido).filter((x) => x !== null)).size, envios.filter(esDeCaja).length, cuantas('insumo'), cuantas('mesa'), cuantas('comanda'));
 }
+
+/** How many of them `porEnviarTexto` says: an order taken and charged is one, though two things wait. */
+export const cuantosPorEnviar = (envios: readonly Envio[]): number => new Set(envios.map((e, i) => deQuePedido(e) ?? i)).size;
 
 /** Whether *sola* agrees with everything waiting — only handovers and thumbs are feminine (`ES.cola.seEnvian`). */
 export function todasFemeninas(envios: readonly { readonly tipo: string }[]): boolean {

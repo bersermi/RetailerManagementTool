@@ -155,6 +155,14 @@ export const ES = {
     giroLeyendo: 'Buscando la lista…',
     giroSinLeer: 'No pudimos leer la lista. Revisa tu conexión a internet.',
     donde: '¿Dónde está tu cocina?',
+    /** A computer's one screen (card wera-mx/pendientes#59): her kitchen at the left, her card at the right. */
+    juntos: {
+      titulo: 'Registra tu cocina y abre tu tarjeta de lealtad',
+      cocina: 'Tu cocina',
+      registrar: 'Registrar mi cocina',
+      sinTarjeta: 'Dejar la tarjeta para después',
+      noQuedo: 'Tu cocina ya está. La tarjeta no se guardó: ábrela en Tarjeta de lealtad.',
+    },
     siguiente: 'Siguiente: tu dirección',
     /** `10.9b-iii`: back to the fork, *¿Qué quieres hacer?*. */
     volver: 'Volver',
@@ -258,7 +266,9 @@ export const ES = {
   mapa: {
     titulo: 'Ajusta el punto',
     volver: 'Volver',
-    /** On a computer, until its own map arrives (`MapaPunto.web`): the phone's map library draws on no browser. */
+    /** On a computer, while its page has no key of its own for the map (`ElMapa.web`): the phone's map library draws on no browser. */
+    /** A browser whose map did not come: no signal, or Google refused it. */
+    sinMapa: 'Ahora no podemos mostrar el mapa. Puedes seguir sin él.',
     enElTelefono: 'El mapa se ve y se mueve en Wera Cocina de tu teléfono.',
     /** The search box's hint, in muted ink — the magnifier says what the box is for. */
     buscar: 'Busca tu calle y número',
@@ -347,6 +357,9 @@ export const ES = {
     portada: 'Foto de portada',
     tomar: 'Tomar foto',
     elegir: 'Elegir',
+    /** On a computer, from its files (card wera-mx/pendientes#56). */
+    elegirOArrastrar: 'Elige una foto o arrástrala',
+    sueltala: 'Suéltala aquí',
     quitar: 'Quitar',
     color: 'Tu color',
     colores: {
@@ -368,6 +381,7 @@ export const ES = {
       boton: 'Acomodar',
       titulo: 'Acomoda tu logo',
       ayuda: 'Muévelo con un dedo. Con dos dedos lo haces más grande o más chico.',
+      ayudaMouse: 'Arrástralo a su lugar. Con los botones lo haces más grande o más chico.',
       circulo: 'Tu logo en su círculo',
       masChico: 'Más chico',
       masGrande: 'Más grande',
@@ -864,6 +878,9 @@ export const ES = {
     volver: 'Hoy',
     hoy: 'Hoy',
     anteriores: 'Anteriores',
+    /** Today's table in a wide window (the page the owner approved on 2026-12-25). */
+    tabla: { oferta: 'Oferta', cuando: 'Cuándo pasan', precio: 'Precio', quedan: 'Quedan', apartadas: 'Apartadas' },
+    nDe: (quedan: number, de: number) => `${quedan} de ${de}`,
     estado: { oferta: 'En oferta', terminada: 'Terminada' },
     yaSeTermino: 'Ya se terminó',
     pregunta: '¿La quitas de Wera?',
@@ -874,6 +891,8 @@ export const ES = {
     repetir: 'Repetir',
     nota: 'Repetir la publica otra vez, con las horas de hoy, y la puedes deshacer.',
     ninguna: 'Todavía no has publicado nada.',
+    /** With one on offer above. */
+    ningunaAntes: 'Aquí van a aparecer las que ya terminaron.',
     /**
      * ⚠️ `10.5b-iv-c`: − AND + (the owner's call 17 of 2026-11-05): how many she offers now, never
      * below what is reserved; the price and the dish never change. What is left reads as *Hoy*
@@ -996,6 +1015,8 @@ export const ES = {
     volver: 'Volver',
     escribe: 'Escribe el código del vecino',
     teLoDice: 'Te lo dice o te enseña su teléfono.',
+    /** The box always ready beside *Hoy* and *Apartados* on a computer (the page the owner approved on 2026-12-25). */
+    caja: { titulo: 'Entregar', escribe: 'Escribe el código del vecino, o escanéalo.' },
     noEsta: 'Ese código no está en tus apartados de hoy. Pídeselo otra vez.',
     borrar: 'Borrar',
     codigo: (codigo: string) => `Código ${codigo}`,
@@ -1087,6 +1108,7 @@ export const ES = {
     /**
      * Wera's sentence, in the singular for one (found on the emulator: *1 entrega por enviar · Todavía están…*).
      * ⚠️ `10.9e-ii`: *sola* agrees with *entrega* and *calificación*; with a stamp or a reward among them, no adjective.
+     * ⚠️ `cuantas` is what `porEnviar` counts: an order with its charge is one.
      */
     seEnvian: (cuantas: number, femenino = true) =>
       cuantas === 1
@@ -2292,6 +2314,8 @@ export const ES = {
       cerrada: (dia: string) => `Cerrada · la completan hasta el ${dia}`,
     },
     sellar: 'Sellar',
+    /** In a wide window *Dar un sello* stands beside the card, and this is the other way. */
+    conTuCodigo: 'Que escaneen tu código',
     cartel: 'Tu cartel para el mostrador',
     cartelDetalle: 'Para imprimir. También para tus mesas y para pegar',
     /** `10.9m` (the owner's approval of 2026-11-27): the same screen, renamed, with the pencil. */
@@ -2501,6 +2525,21 @@ export const ES = {
     },
   },
 
+  /** A computer's second window, turned to her customers (the page the owner approved on 2026-12-25). */
+  clientes: {
+    titulo: 'Una pantalla para tus clientes',
+    detalle: 'Se abre en otra ventana, para voltearla o ponerla en otra pantalla. Dice lo que hay hoy, y tu código cuando das un sello.',
+    abierta: 'Está abierta. Cuando des un sello, muestra ahí tu código: se quita solo.',
+    abrir: 'Abrirla',
+    mostrar: 'Mostrar mi código ahí',
+    quitar: 'Quitar mi código',
+    hoyHay: 'Hoy hay',
+    nada: 'Bienvenidos',
+    escanealo: 'Escanéalo y ganas un sello',
+    yaTienes: 'Listo, ya tienes tu sello',
+    pideTuSello: 'Pide tu sello al pagar',
+  },
+
   /** `10.9e-ii` (G10, G16): *Escanear a tu cliente* — her code, or her six digits — and what it gave. */
   escanearCliente: {
     titulo: 'Escanea su código',
@@ -2513,6 +2552,8 @@ export const ES = {
       noEs: 'Ese no es el código de un cliente en Wera.',
       noAbre: 'La cámara no abrió. Escribe su número aquí abajo.',
     },
+    /** The box always ready beside the card on a computer. */
+    caja: { titulo: 'Dar un sello', escribe: 'Escribe el número de tu cliente, o escanéalo.', otro: 'Otro cliente' },
     escribir: 'O escribe su número',
     numeroEjemplo: '000 000',
     buscar: 'Buscar',
@@ -2573,6 +2614,8 @@ export const ES = {
     imprimir: 'Imprimir',
     compartir: 'Mandarlo como PDF',
     compartirDetalle: 'Por WhatsApp a tu papelería, o guárdalo',
+    /** On a computer: its print window makes the file. */
+    enPdf: 'Para guardarlo como PDF, elígelo en lugar de tu impresora',
     preparando: 'Preparando…',
     fallo: 'No se pudo preparar tu cartel. Intenta de nuevo.',
     /** The PDF's name, and the document's title. */
@@ -2714,7 +2757,7 @@ export const ES = {
     faltaMotivo: 'Elige por qué.',
     cancelarSi: 'Cancelar el pedido',
     /** One already paid: what comes next is giving the money back. */
-    cancelarPagado: (monto: string) => `Ya se cobró. Después de cancelarlo te toca devolver ${monto}.`,
+    cancelarPagado: (monto: string, propina: string | null) => `Ya se cobró. Después de cancelarlo te toca devolver ${monto}${propina === null ? '' : `, más ${propina} de propina`}.`,
     /** Card 136: dishes added and taken off. */
     agregar: 'Agregar platillos',
     quitar: 'Quitar algo',
@@ -2740,12 +2783,17 @@ export const ES = {
     descuentoMal: (monto: string) => `Elige cuánto, de hasta ${monto}.`,
     descuentoSi: (monto: string) => `Descontar ${monto}`,
     quitarDescuento: 'Quitar descuento',
-    quitarPromo: 'Quitar promoción',
+    quitarPromo: (nombre: string) => `Quitar «${nombre}»`,
     devolverTitulo: 'Devolver dinero',
     aDevolver: 'A devolver',
     devolverComo: '¿Cómo lo devuelves?',
     /** ⚠️ Wera moves no money. */
     devolverAyuda: { efectivo: 'Entrega el dinero y luego márcalo aquí.', tarjeta: 'Devuélvelo en tu terminal y luego márcalo aquí.', transferencia: 'Haz la transferencia en tu banco y luego márcala aquí.', plataforma: 'Devuélvelo desde la app y luego márcalo aquí.' },
+    /** Paid in more than one way: each part goes back as it came. */
+    comoSePago: 'Como se pagó',
+    todoEn: { efectivo: 'Todo en efectivo', tarjeta: 'Todo en tarjeta', transferencia: 'Todo por transferencia', plataforma: 'Todo en la app' },
+    devolverCadaUno: 'Devuelve cada parte como te pagaron y luego márcalo aquí.',
+    faltaCualCaja: 'Elige de cuál caja sale el efectivo.',
     devolverPropina: '¿También la propina?',
     conPropina: (monto: string) => `Sí, ${monto}`,
     sinPropina: 'No',
@@ -2806,7 +2854,7 @@ export const ES = {
     hasta: (dia: string) => `hasta el ${dia}`,
     acaba: '¿Hasta cuándo?',
     sinFecha: 'Hasta que lo termines',
-    unaFecha: 'Un día',
+    unaFecha: 'Una fecha',
     nombre: 'Nombre en la cuenta',
     guardar: 'Guardar',
     faltaPorciento: 'Escribe un número del 1 al 100.',
@@ -2819,6 +2867,7 @@ export const ES = {
     cual: '¿Qué descuento va?',
     conMonto: (nombre: string, monto: string) => `${nombre} · −${monto}`,
     ninguno: 'Sin descuento',
+    noEnApps: 'En los pedidos de apps no se aplican tus descuentos. Los pone la app.',
   },
   /** Card E2-12. ⚠️ An estimate until she says what the app kept. */
   comisiones: {
@@ -2856,6 +2905,8 @@ export const ES = {
     propina: (monto: string) => `+ ${monto} de propina`,
     propinaDevuelta: (monto: string) => `−${monto} de propina`,
     cobros: (n: number) => (n === 1 ? '1 cobro' : `${n} cobros`),
+    /** Under them, when they are not as many as the sales. One line of the PDF. */
+    cobrosNota: 'Los cobros cuentan cada pago, también los que se devolvieron.',
     ventas: (n: number) => (n === 1 ? '1 venta' : `${n} ventas`),
     enPromedio: (ventas: string, monto: string) => `${ventas}, ${monto} en promedio cada una`,
     soloDevuelto: 'Solo se devolvió',
@@ -2898,6 +2949,7 @@ export const ES = {
   },
   /** Card 201: the month as a PDF, and where it is asked for. ⚠️ `noEsFactura` is on every sheet. */
   estado: {
+    archivo: (mes: string, anio: string) => `Ventas ${mes} ${anio}`,
     titulo: 'Estado de cuenta',
     delMes: 'Estado de cuenta del mes',
     queEs: 'Un PDF con lo que se cobró y se vendió en el mes, para guardarlo o mandárselo a quien lleva tus cuentas.',
@@ -3011,7 +3063,7 @@ export const ES = {
     /** To open it. */
     fondo: '¿Con cuánto dinero empieza?',
     fondoAyuda: 'El cambio que ya tienes en la caja.',
-    fondoEjemplo: '500',
+    fondoEjemplo: 'Por ejemplo, 500',
     sinFondo: 'Empieza vacía',
     abrir: 'Abrir caja',
     abrirOtra: 'Abrir otra caja',
@@ -3030,7 +3082,7 @@ export const ES = {
     retiro: 'Sacar dinero',
     contar: 'Contar y cerrar',
     verDebe: 'Ver cuánto debe haber',
-    debeHaber: (monto: string) => `Debe haber ${monto}`,
+    debeHaber: 'Debe haber',
     faltaEnviar: 'Todavía falta sumar lo que no se ha enviado desde este teléfono.',
     sinMovimientos: 'Lo que metas y saques aparece aquí. Lo que cobras en efectivo se suma solo.',
     movimientos: 'Lo que ha pasado',
@@ -3062,6 +3114,9 @@ export const ES = {
     cerrar: (monto: string) => `Cerrar con ${monto}`,
     soloConteo: 'Guardar sin cerrar',
     faltaContar: 'Falta contar. Si no hay nada, escribe 0.',
+    /** Half counted and left: it is there when she comes back. */
+    seguias: (hora: string) => `Aquí sigue lo que ya habías contado a las ${hora}.`,
+    deNuevo: 'Empezar de cero',
     /** Counted. */
     laCerrada: 'Caja cerrada',
     contaste: (monto: string) => `Se contaron ${monto}`,
@@ -3075,6 +3130,9 @@ export const ES = {
     sinCaja: (monto: string) => `Hoy se cobraron ${monto} en efectivo sin una caja abierta.`,
     /** Two open with one name. */
     laDe: (quien: string | null, desde: string) => `${quien === null ? 'una' : `la de ${quien}`}, ${desde.charAt(0).toLocaleLowerCase('es')}${desde.slice(1)}`,
+    /** On the button that chooses it, where another reads the same. */
+    conSuFondo: (cual: string, monto: string) => `${cual}, empezó con ${monto}`,
+    laEnesima: (cual: string, n: number) => `${cual} (${n})`,
     dosIguales: (cuales: string) => `Hay más de una caja abierta con el mismo nombre: ${cuales}.`,
     unSoloCajon: 'Si es un solo cajón, el efectivo se está repartiendo entre ellas. Al cerrar, cuenta todo el dinero en una y pon 0 en la otra: lo que falte en una va a estar de más en la otra.',
     verlas: 'Ver las cajas',
@@ -3325,7 +3383,8 @@ export const ES = {
     vaciar: 'Vaciar la cuenta',
     /** Card 136: more dishes for an order already taken. */
     masPara: (folio: string) => `Agregar al ${unPedido(folio).toLocaleLowerCase('es')}`,
-    agregarAlPedido: (monto: string) => `Agregar al pedido · ${monto}`,
+    /** ⚠️ With no amount when its order has a 2×1: what these add to it is not what they cost. */
+    agregarAlPedido: (monto: string | null) => (monto === null ? 'Agregar al pedido' : `Agregar al pedido · ${monto}`),
     loNuevo: 'Lo que se agrega',
     verNuevo: (n: number) => `Ver lo que se agrega (${n})`,
     quedoAnotado: 'Anotado',

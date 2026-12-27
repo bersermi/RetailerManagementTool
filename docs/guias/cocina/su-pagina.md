@@ -14,7 +14,7 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   names them is sent. ⚠️ **`@/lib/foto` is the one module that opens the camera or the gallery** (Wera's
   `@/capture/photo`, twinned): the gallery is the system picker, which needs no permission (`photosPermission` stays
   `false`); every photo is cut, resized and re-encoded, which strips where it was taken; the bytes come back as base64
-  from the manipulator, because `expo-file-system` is only `expo`'s own dependency here. A saved photo is drawn by
+  from the manipulator, and `expo-file-system` only names the files sent (`@/lib/conNombre`). A saved photo is drawn by
   `expo-image` with her token in a header (`@/ui/Foto`, `photoRequest`), its disk cache never stale. Her trade's drawing
   (and, since `11.10-ii`, her screens' with nothing yet) is `brand/dibujos/`'s picture — black, at 1×–3×, tinted by
   the screen (no app has SVG): `src/marca/dibujos/`, byte for byte (`test/dibujos.test.ts`), drawn there by
@@ -88,3 +88,8 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   (`ponerColor`) makes the square again. An iPhone's photo is Display P3 and the square keeps its profile, so a colour of the app's is written in it
   (`enP3`); the picture's own ground goes back as its numbers were. The circle takes the room the words and buttons leave, and the sheet scrolls.
   Her logo's nearest of the six colours is said under it (`masCercano`), never set for her. No new module: it ships by update.
+
+## In a wide window (card wera-mx/pendientes#57)
+
+- Her page is one sheet with the preview beside it and *Guardar* at the top. Cover and logo take a dropped photo; a dropped logo opens *Acomoda tu
+  logo*, moved with the mouse.

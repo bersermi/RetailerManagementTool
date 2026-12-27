@@ -91,7 +91,7 @@ export default function PantallaInsumos() {
 
   const dice = (i: Insumo, estado: EstadoDeInsumo) => {
     if (lugar === null) return;
-    asi.usado();
+    asi.usadoAqui();
     decir(i.id, lugar, { que: 'estado', estado });
   };
 
@@ -211,12 +211,11 @@ export default function PantallaInsumos() {
       puedeCambiar ? null : leidos.seOfrece && <Text style={texto}>{ES.insumos.vaciaAyudante}</Text>
     ) : (
       <>
-        {faltan > 0 && (
-          <View accessibilityRole="radiogroup" accessibilityLabel={ES.insumos.ver} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-            <Ficha texto={ES.insumos.todo(suyos.length)} on={!deFalta} disabled={false} onPress={() => setSoloFalta(false)} />
-            <Ficha texto={ES.insumos.soloFalta(faltan)} on={deFalta} disabled={false} onPress={() => setSoloFalta(true)} />
-          </View>
-        )}
+        {/* ⚠️ There with nothing missing too: coming in at the first mark it would push the list down under her finger. */}
+        <View accessibilityRole="radiogroup" accessibilityLabel={ES.insumos.ver} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+          <Ficha texto={ES.insumos.todo(suyos.length)} on={!deFalta} disabled={false} onPress={() => setSoloFalta(false)} />
+          <Ficha texto={ES.insumos.soloFalta(faltan)} on={deFalta} disabled={faltan === 0} onPress={() => setSoloFalta(true)} />
+        </View>
         <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
           {vistos.map((i, n) => (
             <Uno key={i.id} insumo={i} aqui={aqui(i, lugar)} llevan={llevan(i)} primero={n === 0} abierto={ancha && laDe?.id === i.id} onAbrir={() => setDonde({ k: 'uno', de: i.id })} onDecir={(e) => dice(i, e)} />

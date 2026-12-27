@@ -79,8 +79,8 @@ type Donde =
   | { readonly k: 'cuenta' }
   | { readonly k: 'descuento' }
   /** `pedido`: one already taken, charged in parts; `null`, the account in sight. */
-  /** `vista`: the account as she saw it when she tapped *Cobrar*, its promotion's hours judged then. */
-  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number };
+  /** `deLaCuenta`: she came from the account, and goes back to it. `vista`: the account as she saw it when she tapped *Cobrar*, its promotion's hours judged then. */
+  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number; readonly deLaCuenta?: true };
 
 interface Vista {
   readonly cuentas: Cuentas;
@@ -103,10 +103,15 @@ const DE_GOLPE = 60;
 export default function Vender() {
   const { pedido, folio, mesa } = useLocalSearchParams<{ pedido?: string; folio?: string; mesa?: string }>();
   const sentada = mesa === undefined || mesa === '' ? null : mesa;
-  return <Mostrador key={pedido ?? sentada ?? ''} sentada={sentada} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
+  const kitchenId = useKitchen()?.id ?? null;
+  const userId = useAuth().session?.user.id ?? null;
+  // ⚠️ KEYED BY WHOSE IT IS TOO: opened cold it draws before that is read, and an account begun by nobody would be
+  // written over the one she left half made.
+  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${pedido ?? sentada ?? ''}`;
+  return <Mostrador key={cual} cual={cual} sentada={sentada} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
 }
 
-function Mostrador({ para, sentada }: { para: { readonly id: string; readonly folio: string } | null; sentada: string | null }) {
+function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id: string; readonly folio: string } | null; sentada: string | null }) {
   const ancha = useAncha();
   const grande = useLetraGrande();
   const kitchen = useKitchen();
@@ -132,7 +137,6 @@ function Mostrador({ para, sentada }: { para: { readonly id: string; readonly fo
     setMesa({ dicha: nombresDeSentadas(sala.data).get(seSento.id) ?? ES.sala.titulo, suya: { sentada: seSento.id, mesa: seSento.mesas[0] ?? null, desde: seSento.desde.toISOString() } });
   }
 
-  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${para?.id ?? sentada ?? ''}`;
   const [{ carro, como }, setCuenta] = useState(() => enCurso(cual));
   useEffect(() => guardarEnCurso(cual, { carro, como }), [cual, carro, como]);
   const [donde, setDonde] = useState<Donde>({ k: 'platillos' });
@@ -149,7 +153,7 @@ function Mostrador({ para, sentada }: { para: { readonly id: string; readonly fo
   const dejarCobro = useCallback(() => {
     if (donde.k !== 'cobrar') return;
     if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: donde.debe });
-    setDonde({ k: 'platillos' });
+    setDonde({ k: donde.pedido === null && donde.deLaCuenta === true ? 'cuenta' : 'platillos' });
   }, [donde]);
   // In a wide window the dishes never leave, so its back leaves the room unless a step is open.
   useAtras(donde.k === 'platillos' || hora ? null : donde.k === 'cobrar' ? dejarCobro : alosPlatillos);
@@ -178,6 +182,8 @@ function Mostrador({ para, sentada }: { para: { readonly id: string; readonly fo
   }
 
   function limpiar() {
+    // ⚠️ At once, not when it is drawn again: closed in between, she would find it to sell twice.
+    guardarEnCurso(cual, { carro: [], como: COMO_VA });
     setCuenta({ carro: [], como: COMO_VA });
     setBusca('');
   }
@@ -225,16 +231,19 @@ function Mostrador({ para, sentada }: { para: { readonly id: string; readonly fo
     avisar(ES.vender.vaciada, () => setCuenta(antes), { hecho: ES.vender.regreso, fallo: (porque) => porque });
   }
 
+  // The promotion on the order they are for: with one, what these add is not what they cost.
+  const suya = para === null ? undefined : promos.data?.promos.find((p) => p.id === pedidos.data?.pedidos.find((x) => x.id === para.id)?.promo?.id);
+  const alPedidoTexto = ES.vender.agregarAlPedido(suya === undefined ? formatMXN(total) : null);
+
   /** Added to the order they are for, and back to it. */
   function alPedido() {
     if (vender === null || para === null || carro.length === 0) return;
-    const suya = promos.data?.promos.find((p) => p.id === pedidos.data?.pedidos.find((x) => x.id === para.id)?.promo?.id);
     vender.cambiar(para.id, { agrega: suya === undefined ? carro : enPromo(carro, suya, new Date()), quita: [] });
     guardarEnCurso(cual, { carro: [], como: COMO_VA });
     salir();
   }
 
-  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0 });
+  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0, ...(donde.k === 'cuenta' ? { deLaCuenta: true } : null) });
 
   const paso = (marco: Marco) => {
     if (donde.k === 'elegir' && menu !== undefined) {
@@ -293,7 +302,7 @@ function Mostrador({ para, sentada }: { para: { readonly id: string; readonly fo
         onCobrar={aCobrar}
         onAnotar={anotar}
         onDescuento={(quita) => (quita ? ponComo({ ...como, descuento: null }) : setDonde({ k: 'descuento' }))}
-        alPedido={para === null ? null : alPedido}
+        alPedido={para === null ? null : { texto: alPedidoTexto, onPress: alPedido }}
         enMesa={sentada !== null}
         onAtras={ancha ? null : alosPlatillos}
         marco={marco}
@@ -431,7 +440,7 @@ function Mostrador({ para, sentada }: { para: { readonly id: string; readonly fo
       pie={
         van === 0 ? null : para !== null ? (
           <>
-            <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(formatMXN(total))} onPress={alPedido} />
+            <BotonLleno variante="principal" label={alPedidoTexto} onPress={alPedido} />
             {!grande && <BotonLleno label={ES.vender.verNuevo(van)} onPress={() => setDonde({ k: 'cuenta' })} />}
           </>
         ) : deMesa ? (
