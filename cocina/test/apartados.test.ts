@@ -97,7 +97,7 @@ const texto = (file: string) => readFileSync(join(MIGRATIONS, file), 'utf8');
  */
 function ultimaQueDefine(fn: string, laRegla = false): { readonly file: string; readonly body: string } {
   const pattern = new RegExp(`create (or replace )?function ${laRegla ? '(public|servicio)' : 'public'}\\.${fn}\\(`, 'i');
-  const hits = migraciones().filter((f) => pattern.test(texto(f)) && !(laRegla && texto(f).includes(`alter function public.${fn}(`)));
+  const hits = migraciones().filter((f) => pattern.test(texto(f)) && !(laRegla && new RegExp(`(alter|drop) function public\\.${fn}\\(`).test(texto(f))));
   if (hits.length === 0) throw new Error(`no migration defines ${fn}`);
   const file = hits[hits.length - 1];
   const t = texto(file);

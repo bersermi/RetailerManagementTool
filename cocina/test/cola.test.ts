@@ -223,11 +223,11 @@ describe('when a send fails — which failures wait, and which are the database�
   it('the pattern is the migrations’ text: both functions, as the database runs them, refuse with it', () => {
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
     for (const fn of ['hand_over_reservation', 'rate_neighbour']) {
-      // The rule itself: `0120` moved the handover's to `servicio` and wrote a public one that calls it.
+      // The rule itself: `0120` moved the handover's to `servicio` and wrote a public one that calls it, which `0124` made again.
       const pattern = new RegExp(`create (or replace )?function (public|servicio)\\.${fn}\\(`, 'i');
       const last = files.filter((f) => {
         const sql = readFileSync(join(MIGRATIONS, f), 'utf8');
-        return pattern.test(sql) && !sql.includes(`alter function public.${fn}(`);
+        return pattern.test(sql) && !new RegExp(`(alter|drop) function public\\.${fn}\\(`).test(sql);
       }).pop() as string;
       const text = readFileSync(join(MIGRATIONS, last), 'utf8');
       const body = text.slice(text.search(pattern), text.indexOf('$$;', text.search(pattern)));

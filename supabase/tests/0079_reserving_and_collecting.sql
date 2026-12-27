@@ -212,7 +212,7 @@ select public.chk('1.3 the six doors: a signed-in person may call each, nobody s
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
      from unnest(array['public.reserve_plate(uuid, uuid, integer, timestamptz, text, text)',
                        'public.my_reservations()', 'public.cancel_my_reservation(uuid)',
-                       'public.confirm_my_pickup(uuid, timestamptz)', 'public.hand_over_reservation(uuid, timestamptz, uuid)',
+                       'public.confirm_my_pickup(uuid, timestamptz)', 'public.hand_over_reservation(uuid, timestamptz, uuid, uuid)',
                        'public.set_listing_quantity(uuid, integer, numeric)']::regprocedure[]) f));
 select public.chk('1.4 the two definitions are granted to nobody who signs in',
   -- 0080 re-created it with a sixth argument, defaulted: who cancelled, for the kitchen's cancel.

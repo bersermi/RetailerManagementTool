@@ -172,6 +172,9 @@ signed_in (proname) as (values
   -- choosing when reserving (`0123`): any member publishes with choices and reads what was chosen at
   -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
   ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
+  -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
+  -- in it is answered only to whoever runs the kitchen
+  ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

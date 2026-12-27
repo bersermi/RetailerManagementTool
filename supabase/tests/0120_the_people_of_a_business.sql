@@ -203,7 +203,7 @@ select public.chk('1.3 who has not signed in runs none of the seven, and each wr
     and p.proname in ('my_team', 'save_person', 'remove_person', 'set_person_pin', 'link_person', 'open_turn', 'close_turn'))
   and (select count(*) = 8 and count(distinct proname) = 8 from pg_proc where pronamespace = 'public'::regnamespace
     and proname in ('take_order', 'set_order_state', 'change_order', 'cancel_order', 'pay_order', 'refund_payment', 'discount_order', 'hand_over_reservation')
-    and pg_get_function_arguments(oid) like '%p\_turn uuid DEFAULT NULL::uuid'));
+    and pg_get_function_arguments(oid) like '%p\_turn uuid DEFAULT NULL::uuid%'));
 
 
 -- ---- 2. who is a person already --------------------------------------------------------------
