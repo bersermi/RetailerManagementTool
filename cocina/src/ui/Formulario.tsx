@@ -14,6 +14,10 @@
 // the keyboard — Google's suggestions open under it (`@/ui/Direccion`), and a box
 // held just above the keys would hide every row behind them. The keyboard's room
 // at the foot is what lets it scroll that far.
+//
+// ⚠️ AND A SECOND, card 213: `bajoLaCaja`, the room kept under the focused box. Over an iPhone's number pad stands
+// *Listo* on a strip as wide as the screen and clear as glass: a button seen through it cannot be tapped. A list
+// whose *Agregar otra* stands right under its last box asks for that button's height.
 // ============================================================================
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -57,15 +61,15 @@ export function Formulario({
   children,
   contentContainerStyle,
   onScroll,
+  bajoLaCaja = SIZE.space * 2,
   ...scroll
-}: ScrollViewProps & { children: ReactNode }) {
+}: ScrollViewProps & { children: ReactNode; bajoLaCaja?: number }) {
   const view = useRef<ScrollView>(null);
   const offset = useRef(0);
   const keyboardTop = useRef<number | null>(null);
   const shown = useRef<unknown>(null);
   const [room, setRoom] = useState(0);
   const [arriba] = useState(() => new Set<unknown>());
-  const margin = SIZE.space * 2;
 
   const reveal = useCallback(() => {
     const top = keyboardTop.current;
@@ -82,10 +86,10 @@ export function Formulario({
       return;
     }
     input.measureInWindow((_x, y, _w, height) => {
-      const by = desplazamiento(y, height, top, margin);
+      const by = desplazamiento(y, height, top, bajoLaCaja);
       if (by > 0) view.current?.scrollTo({ y: offset.current + by, animated: true });
     });
-  }, [margin, arriba]);
+  }, [bajoLaCaja, arriba]);
 
   useEffect(() => {
     let watch: ReturnType<typeof setInterval> | null = null;

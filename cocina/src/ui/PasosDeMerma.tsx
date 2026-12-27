@@ -52,8 +52,8 @@ export function QueSeTiro({ insumos, menu, alFinal = null, onElegir, marco }: { 
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
       <Campo
-        label={ES.merma.queSeTiro}
-        placeholder={ES.merma.busca}
+        label={ES.tirado.queSeTiro}
+        placeholder={ES.tirado.busca}
         value={busca}
         maxLength={NOMBRE_MAXIMO}
         autoComplete="off"
@@ -62,26 +62,26 @@ export function QueSeTiro({ insumos, menu, alFinal = null, onElegir, marco }: { 
         onChangeText={setBusca}
       />
       {hay.platillos.length > 0 && (
-        <Elige titulo={ES.merma.platillos}>
+        <Elige titulo={ES.tirado.platillos}>
           {hay.platillos.map((p) => (
             <Ficha key={p.id} texto={p.nombre} on={false} disabled={false} onPress={() => onElegir({ platillo: p })} />
           ))}
         </Elige>
       )}
       {hay.insumos.length > 0 && (
-        <Elige titulo={ES.merma.insumos}>
+        <Elige titulo={ES.tirado.insumos}>
           {hay.insumos.map((i) => (
             <Ficha key={i.id} texto={i.nombre} on={false} disabled={false} onPress={() => onElegir({ insumo: i })} />
           ))}
         </Elige>
       )}
-      {primero === null && <Text style={texto}>{ES.merma.noEsta}</Text>}
+      {primero === null && <Text style={texto}>{ES.tirado.noEsta}</Text>}
       {hay.mas > 0 && <Text style={quieto}>{ES.recetas.hayMas(hay.mas)}</Text>}
-      {menu !== undefined && menu.platillos.length > 0 && <Text style={quieto}>{ES.merma.cancelados}</Text>}
+      {menu !== undefined && menu.platillos.length > 0 && <Text style={quieto}>{ES.tirado.cancelados}</Text>}
       {alFinal}
     </View>
   );
-  return marco({ titulo: ES.merma.nueva, cuerpo, pie: null, atras: null });
+  return marco({ titulo: ES.tirado.nueva, cuerpo, pie: null, atras: null });
 }
 
 /** How much of it and why, with the usual already chosen. */
@@ -102,7 +102,7 @@ export function CuantoSeTiro({ que, lugar, lleva, onGuardar, onAtras, marco }: {
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
       {'platillo' in que && que.platillo.tamanos.length > 1 && (
-        <Elige titulo={ES.merma.tamano}>
+        <Elige titulo={ES.tirado.tamano}>
           {que.platillo.tamanos.map((t) => (
             <Ficha key={t.id} texto={t.nombre} on={m.tamano === t.id} disabled={false} onPress={() => poner({ tamano: t.id })} />
           ))}
@@ -110,7 +110,7 @@ export function CuantoSeTiro({ que, lugar, lleva, onGuardar, onAtras, marco }: {
       )}
       <View style={{ gap: SIZE.rowGap }}>
         <Campo
-          label={'platillo' in que ? ES.merma.cuantos : ES.merma.cuanto}
+          label={'platillo' in que ? ES.tirado.cuantos : ES.tirado.cuanto}
           value={m.cuanto}
           keyboardType={'platillo' in que ? 'number-pad' : 'decimal-pad'}
           inputMode={'platillo' in que ? 'numeric' : 'decimal'}
@@ -126,11 +126,11 @@ export function CuantoSeTiro({ que, lugar, lleva, onGuardar, onAtras, marco }: {
             ))}
           </View>
         )}
-        {lleva && <Text style={quieto}>{ES.merma.seDescuenta}</Text>}
+        {lleva && <Text style={quieto}>{ES.tirado.seDescuenta}</Text>}
       </View>
-      <Elige titulo={ES.merma.porque}>
+      <Elige titulo={ES.tirado.porque}>
         {PORQUES.map((p) => (
-          <Ficha key={p} texto={ES.merma.porques[p]} on={m.porque === p} disabled={false} onPress={() => poner({ porque: p })} />
+          <Ficha key={p} texto={ES.tirado.porques[p]} on={m.porque === p} disabled={false} onPress={() => poner({ porque: p })} />
         ))}
       </Elige>
     </View>
@@ -138,7 +138,7 @@ export function CuantoSeTiro({ que, lugar, lleva, onGuardar, onAtras, marco }: {
   const pie = (
     <>
       {problema !== null && <Problema>{problema}</Problema>}
-      <BotonLleno variante="principal" label={ES.merma.guardar} onPress={guardar} />
+      <BotonLleno variante="principal" label={ES.tirado.guardar} onPress={guardar} />
     </>
   );
   return marco({ titulo: 'platillo' in que ? que.platillo.nombre : que.insumo.nombre, cuerpo, pie, atras: onAtras });
@@ -150,7 +150,7 @@ export function FilaDeMerma({ merma: m, ahora, primero, abierta, onAbrir }: { me
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${ES.merma.abrir(titulo)}. ${detalle}`}
+      accessibilityLabel={`${ES.tirado.abrir(titulo)}. ${detalle}`}
       accessibilityState={{ selected: abierta }}
       onPress={onAbrir}
       style={({ pressed }) => ({ gap: 2, padding: SIZE.space, borderTopWidth: primero ? 0 : 1, borderTopColor: PALETTE.linea, opacity: pressed ? 0.6 : 1 })}
@@ -167,26 +167,26 @@ export function UnaMerma({ merma: m, ahora, busy, onQuitar, onAtras, marco }: { 
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.25 }}>
       <View style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-        <Text style={{ ...texto, fontWeight: '600' }}>{ES.merma.porques[m.porque]}</Text>
-        <Text style={{ ...quieto, ...(m.espera !== undefined ? { color: PALETTE.marca } : null) }}>{m.espera !== undefined ? ES.merma.porEnviar : [momentOf(m.en, ahora), m.quien].filter((x) => x !== null).join(' · ')}</Text>
+        <Text style={{ ...texto, fontWeight: '600' }}>{ES.tirado.porques[m.porque]}</Text>
+        <Text style={{ ...quieto, ...(m.espera !== undefined ? { color: PALETTE.marca } : null) }}>{m.espera !== undefined ? ES.tirado.porEnviar : [momentOf(m.en, ahora), m.quien].filter((x) => x !== null).join(' · ')}</Text>
         {m.quitada !== null ? (
-          <Text style={{ ...quieto, color: PALETTE.error }}>{ES.merma.laQuito(m.quitada.quien, momentOf(m.quitada.en, ahora))}</Text>
+          <Text style={{ ...quieto, color: PALETTE.error }}>{ES.tirado.laQuito(m.quitada.quien, momentOf(m.quitada.en, ahora))}</Text>
         ) : (
-          m.espera === undefined && <Text style={quieto}>{m.desconto ? ES.merma.desconto : ES.merma.noDesconto}</Text>
+          m.espera === undefined && <Text style={quieto}>{m.desconto ? ES.tirado.desconto : ES.tirado.noDesconto}</Text>
         )}
       </View>
       {m.sePuedeQuitar && (
         <View>
-          <Enlace apagado texto={ES.merma.quitar} onPress={() => setPregunta(true)} />
+          <Enlace apagado texto={ES.tirado.quitar} onPress={() => setPregunta(true)} />
         </View>
       )}
       <HojaConfirmar
         visible={pregunta}
-        titulo={ES.merma.quitarTitulo}
-        texto={m.espera !== undefined ? ES.merma.quitarEsperaTexto : ES.merma.quitarTexto}
-        confirmar={ES.merma.quitar}
-        confirmando={ES.merma.quitando}
-        cancelar={ES.merma.mejorNo}
+        titulo={ES.tirado.quitarTitulo}
+        texto={m.espera !== undefined ? ES.tirado.quitarEsperaTexto : ES.tirado.quitarTexto}
+        confirmar={ES.tirado.quitar}
+        confirmando={ES.tirado.quitando}
+        cancelar={ES.tirado.mejorNo}
         ocupado={busy}
         onConfirmar={async () => {
           const fallo = await onQuitar();

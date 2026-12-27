@@ -41,16 +41,16 @@ export function mermaDe(que: Tirado, m: MermaEscrita, lugar: string, id: string)
   if ('platillo' in que) {
     const { platillo: p } = que;
     const tamano = p.tamanos.find((t) => t.id === m.tamano);
-    if (p.tamanos.length > 0 && tamano === undefined) return { falta: ES.merma.faltaTamano };
+    if (p.tamanos.length > 0 && tamano === undefined) return { falta: ES.tirado.faltaTamano };
     const cuantos = parseCount(m.cuanto);
-    if (cuantos === null || cuantos < 1 || cuantos > PIEZAS_MAXIMO) return { falta: ES.merma.faltaCuantos };
+    if (cuantos === null || cuantos < 1 || cuantos > PIEZAS_MAXIMO) return { falta: ES.tirado.faltaCuantos };
     return { merma: { id, lugar, insumo: null, platillo: p.id, tamano: tamano?.id ?? null, nombre: tamano === undefined ? p.nombre : `${p.nombre} ${tamano.nombre}`, cantidad: cuantos, unidad: null, porque: m.porque } };
   }
   const base = { id, lugar, insumo: que.insumo.id, platillo: null, tamano: null, nombre: que.insumo.nombre, porque: m.porque };
   if (m.cuanto.trim() === '') return { merma: { ...base, cantidad: null, unidad: null } };
   const cuanto = cuantoDice(m.cuanto);
-  if (cuanto === null || cuanto === 0) return { falta: ES.merma.faltaCuanto };
-  if (m.unidad === null) return { falta: ES.merma.faltaUnidad };
+  if (cuanto === null || cuanto === 0) return { falta: ES.tirado.faltaCuanto };
+  if (m.unidad === null) return { falta: ES.tirado.faltaUnidad };
   return { merma: { ...base, cantidad: cuanto, unidad: m.unidad } };
 }
 
@@ -82,12 +82,12 @@ export function conMerma(leidas: MermaLeida, m: Merma): MermaLeida {
 
 /** *2 × Torta grande* or *Masa · 1.5 kg*. */
 export function queSeTiro(m: MermaNueva): string {
-  if (m.platillo !== null) return ES.merma.veces(m.cantidad ?? 1, m.nombre);
+  if (m.platillo !== null) return ES.tirado.veces(m.cantidad ?? 1, m.nombre);
   return m.cantidad === null || m.unidad === null ? m.nombre : `${m.nombre} · ${cantidadTexto(m.cantidad, m.unidad)}`;
 }
 
 /** Its line in the list: what, why, when and who. */
 export function mermaTexto(m: MermaVista, ahora: Date): { readonly titulo: string; readonly detalle: string } {
-  const cuando = m.espera !== undefined ? ES.merma.porEnviar : m.quitada !== null ? ES.merma.quitada : momentOf(m.en, ahora);
-  return { titulo: queSeTiro(m), detalle: [ES.merma.porques[m.porque], cuando, m.quien].filter((x) => x !== null).join(' · ') };
+  const cuando = m.espera !== undefined ? ES.tirado.porEnviar : m.quitada !== null ? ES.tirado.quitada : momentOf(m.en, ahora);
+  return { titulo: queSeTiro(m), detalle: [ES.tirado.porques[m.porque], cuando, m.quien].filter((x) => x !== null).join(' · ') };
 }

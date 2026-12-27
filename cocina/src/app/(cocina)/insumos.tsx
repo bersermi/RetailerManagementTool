@@ -218,7 +218,7 @@ export default function PantallaInsumos() {
       <>
         <Grupo>
           {compra && <Fila icono="shopping-outline" titulo={ES.compras.titulo} detalle={ES.compras.entrada} onPress={() => router.push('/compras')} />}
-          <Fila icono="delete-outline" titulo={ES.merma.titulo} detalle={ES.merma.entrada} onPress={() => router.push('/merma')} />
+          <Fila icono="delete-outline" titulo={ES.tirado.titulo} detalle={ES.tirado.entrada} onPress={() => router.push('/merma')} />
         </Grupo>
         {/* ⚠️ There with nothing missing too: coming in at the first mark it would push the list down under her finger. */}
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.insumos.ver} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
@@ -273,7 +273,7 @@ export default function PantallaInsumos() {
   const enPantalla =
     (propia: boolean): Marco =>
     ({ titulo, cuerpo: dentro, pie, atras: volver }) => (
-      <PantallaConPie banda={propia ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.insumos.volver, onPress: volver ?? salir }} />} pie={pie} gap={SIZE.space * 1.5}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={propia ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.insumos.volver, onPress: volver ?? salir }} />} pie={pie} gap={SIZE.space * 1.5}>
         {propia && encima}
         {dentro}
         {propia && alFondo}

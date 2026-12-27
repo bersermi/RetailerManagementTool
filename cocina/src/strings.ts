@@ -1090,7 +1090,7 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0, mesas = 0, comandas = 0, compras = 0, merma = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0, mesas = 0, comandas = 0, compras = 0, tiradas = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
@@ -1103,7 +1103,7 @@ export const ES = {
       if (caja > 0) partes.push(caja === 1 ? '1 registro de la caja' : `${caja} registros de la caja`);
       if (insumos > 0) partes.push(insumos === 1 ? '1 insumo anotado' : `${insumos} insumos anotados`);
       if (compras > 0) partes.push(compras === 1 ? '1 compra' : `${compras} compras`);
-      if (merma > 0) partes.push(`${merma} de merma`);
+      if (tiradas > 0) partes.push(tiradas === 1 ? '1 cosa que se tiró' : `${tiradas} cosas que se tiraron`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -1338,7 +1338,9 @@ export const ES = {
     faltaPin: 'El PIN lleva de 4 a 6 números.',
     pinMal: 'Ese PIN no es. Intenta de nuevo.',
     quedan: (n: number) => (n <= 1 ? 'Ese PIN no es. Queda 1 intento.' : `Ese PIN no es. Quedan ${n} intentos.`),
-    noSePudo: 'No se pudo autorizar. Cancela e intenta de nuevo.',
+    /** Closed, what she asked for keeps waiting, with its card. */
+    despues: 'Pedirlo después',
+    noSePudo: 'No se pudo autorizar. Intenta de nuevo.',
     noPuede: (nombre: string) => `${nombre} ya no puede autorizar esto.`,
     sinPin: (nombre: string) => `${nombre} no tiene PIN. Se le pone en Mi cocina › Equipo.`,
     cerrado: (nombre: string) => `El PIN de ${nombre} está detenido por varios intentos. Prueba en unos minutos.`,
@@ -1352,8 +1354,13 @@ export const ES = {
     paraQuitar: (delPedido: string) => `quitar algo ${delPedido}`,
     paraDevolver: (monto: string, delPedido: string) => `devolver ${monto} ${delPedido}`,
     paraDescontar: (monto: string, delPedido: string) => `descontar ${monto} ${delPedido}`,
-    paraMeter: (monto: string) => `meter ${monto} a la caja`,
-    paraSacar: (monto: string) => `sacar ${monto} de la caja`,
+    /** Another phone gave one meanwhile: whoever puts the PIN is told before. */
+    yaTiene: (monto: string) => `Este pedido ya tiene ${monto} de descuento. Este se suma.`,
+    enLugar: 'Este descuento queda en lugar del que esperaba el PIN.',
+    /** On the sheet, for a movement of a till: two of the same amount are told apart. */
+    esPara: (que: string) => `Es para ${que}.`,
+    paraMeter: (monto: string, porque: string) => `meter ${monto} a la caja (${porque})`,
+    paraSacar: (monto: string, porque: string) => `sacar ${monto} de la caja (${porque})`,
     ponerlo: 'Poner el PIN',
     mejorNo: 'Mejor no',
     noEsTuyo: 'Eso no lo hace tu puesto. Pídeselo a quien lleva la cocina.',
@@ -2802,8 +2809,8 @@ export const ES = {
     yaLoDevolvi: (monto: string) => `Ya devolví ${monto}`,
     deMas: 'Se cobró de más',
     porDevolverMarca: 'Por devolver',
-    /** Another phone got there first, and the order is drawn as it stands. */
-    noSePudo: 'Lo último que hiciste no se guardó: alguien lo cambió antes desde otro teléfono. Así quedó el pedido.',
+    /** The order had changed already, and is drawn as it stands. ⚠️ Not by whom: the database does not say. */
+    noSePudo: 'Lo último que hiciste no se guardó, porque el pedido ya había cambiado. Así quedó.',
     canceladoYa: (folio: string) => `${unPedido(folio)}: cancelado`,
     eligeUno: 'Toca un pedido para verlo.',
     ningunoEspera: 'Ninguno por entregar',
@@ -3279,15 +3286,15 @@ export const ES = {
     proveedorAyuda: 'Lo que ya le compraste se queda anotado.',
     yaHayProveedor: 'Ya tienes a alguien con ese nombre.',
   },
-  merma: {
-    titulo: 'Merma',
+  tirado: {
+    titulo: 'Lo que se tiró',
     volver: 'Volver',
     /** Its row in *Insumos*. */
-    entrada: 'Anota lo que se echó a perder o sobró',
-    leyendo: 'Leyendo tu merma…',
-    sinLeer: 'No pudimos leer tu merma. Revisa tu conexión a internet.',
+    entrada: 'Anota lo que se echó a perder o no se vendió',
+    leyendo: 'Leyendo lo que se tiró…',
+    sinLeer: 'No pudimos leer lo que se tiró. Revisa tu conexión a internet.',
     /** Written. */
-    nueva: 'Anotar merma',
+    nueva: 'Anotar algo que se tiró',
     queSeTiro: '¿Qué se tiró?',
     busca: 'Busca un platillo o un insumo',
     platillos: 'Platillos',
@@ -3299,9 +3306,9 @@ export const ES = {
     cuanto: '¿Cuánto? (si lo sabes)',
     seDescuenta: 'Se descuenta de tus insumos lo que lleva.',
     porque: '¿Por qué?',
-    porques: { echado_a_perder: 'Se echó a perder', sobro: 'Sobró', accidente: 'Se cayó o se quemó', otro: 'Otro motivo' },
-    guardar: 'Guardar merma',
-    guardada: 'Merma guardada',
+    porques: { echado_a_perder: 'Se echó a perder', sobro: 'No se vendió', accidente: 'Se cayó o se quemó', otro: 'Otro motivo' },
+    guardar: 'Guardar',
+    guardada: 'Anotado',
     faltaTamano: 'Di de qué tamaño.',
     faltaCuantos: 'Escribe cuántos, del 1 al 999.',
     faltaCuanto: 'Escribe cuánto, como 2 o 2.5, o déjalo vacío.',
@@ -3313,19 +3320,19 @@ export const ES = {
     vaciaHoy: 'Hoy no has anotado nada.',
     soloTuyo: 'Aquí ves lo que tú anotaste hoy.',
     verMas: 'Ver más',
-    abrir: (que: string) => `Ver la merma: ${que}`,
+    abrir: (que: string) => `Ver lo que se tiró: ${que}`,
     porEnviar: 'Por enviar',
-    quitada: 'Quitada',
+    quitada: 'Quitado',
     veces: (n: number, nombre: string) => (n === 1 ? nombre : `${n} × ${nombre}`),
     desconto: 'Se descontó de tus insumos.',
     noDesconto: 'No se descontó nada de tus insumos.',
-    quitar: 'Quitar esta merma',
-    quitarTitulo: '¿Quitar esta merma?',
-    quitarTexto: 'Lo que se descontó de tus insumos regresa. En la lista se queda como quitada.',
-    quitarEsperaTexto: 'Todavía no se envía. Si la quitas, es como si no la hubieras anotado.',
+    quitar: 'Quitar de la lista',
+    quitarTitulo: '¿Quitarlo de la lista?',
+    quitarTexto: 'Lo que se descontó de tus insumos regresa. En la lista se queda como quitado.',
+    quitarEsperaTexto: 'Todavía no se envía. Si lo quitas, es como si no lo hubieras anotado.',
     quitando: 'Quitando…',
     mejorNo: 'Mejor no',
-    laQuito: (quien: string | null, cuando: string) => (quien === null ? `Se quitó · ${cuando}` : `La quitó ${quien} · ${cuando}`),
+    laQuito: (quien: string | null, cuando: string) => (quien === null ? `Se quitó · ${cuando}` : `Lo quitó ${quien} · ${cuando}`),
   },
   insumos: {
     titulo: 'Insumos',

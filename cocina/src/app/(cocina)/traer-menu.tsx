@@ -171,7 +171,7 @@ function Traer({ kitchen, actual, escrito }: { kitchen: Kitchen; actual: Platill
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {!grande && banda}
-        <Formulario style={arriba} contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: grande ? 0 : SIZE.space, paddingBottom: SIZE.space * 2 + insets.bottom, gap: SIZE.space }}>
+        <Formulario bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} style={arriba} contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: grande ? 0 : SIZE.space, paddingBottom: SIZE.space * 2 + insets.bottom, gap: SIZE.space }}>
           {grande && bandaAdentro}
           <Text style={quieto}>{W.como}</Text>
           <Campo
@@ -333,7 +333,7 @@ function Traer({ kitchen, actual, escrito }: { kitchen: Kitchen; actual: Platill
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {!grande && banda}
-      <Formulario style={arriba} contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingBottom: SIZE.space * 3, gap: SIZE.space }}>
+      <Formulario bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} style={arriba} contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingBottom: SIZE.space * 3, gap: SIZE.space }}>
         {grande && bandaAdentro}
         {cuenta}
         {trabajo}

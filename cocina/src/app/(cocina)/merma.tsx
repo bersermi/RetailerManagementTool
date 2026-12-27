@@ -70,14 +70,14 @@ export default function PantallaMerma() {
   if (servicios !== undefined && !usa) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
-  const banda = <Banda titulo={ES.merma.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.merma.volver, onPress: salir }} />;
+  const banda = <Banda titulo={ES.tirado.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.tirado.volver, onPress: salir }} />;
   const lugar = lugarLeido ?? (insumos === undefined ? null : enSuLista(insumos)[0]?.lugares[0]?.lugar) ?? null;
   const laDe = donde.k === 'una' ? merma?.find((m) => m.id === donde.de) : undefined;
   const todo = data?.pages[0]?.todo !== false;
 
   function guardar(m: MermaNueva) {
     anotar(m);
-    avisar(ES.merma.guardada);
+    avisar(ES.tirado.guardada);
     if (ancha) setDonde(RAIZ);
     else salir();
   }
@@ -95,18 +95,18 @@ export default function PantallaMerma() {
 
   const lista = (
     <>
-      {!todo && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.merma.soloTuyo}</Text>}
+      {!todo && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.tirado.soloTuyo}</Text>}
       {merma === undefined ? (
         lectura.isError || lectura.fetchStatus === 'paused' ? (
           <>
-            <Text style={texto}>{ES.merma.sinLeer}</Text>
+            <Text style={texto}>{ES.tirado.sinLeer}</Text>
             <BotonLleno label={ES.cocina.otraVez} busy={lectura.isFetching} onPress={() => void lectura.refetch()} />
           </>
         ) : (
-          <Leyendo texto={ES.merma.leyendo} />
+          <Leyendo texto={ES.tirado.leyendo} />
         )
       ) : merma.length === 0 ? (
-        <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{todo ? ES.merma.vacia : ES.merma.vaciaHoy}</Text>
+        <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{todo ? ES.tirado.vacia : ES.tirado.vaciaHoy}</Text>
       ) : (
         <>
           <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -114,7 +114,7 @@ export default function PantallaMerma() {
               <FilaDeMerma key={m.id} merma={m} ahora={ahora} primero={n === 0} abierta={ancha && laDe?.id === m.id} onAbrir={() => setDonde({ k: 'una', de: m.id })} />
             ))}
           </View>
-          {lectura.hasNextPage && <BotonLleno label={ES.merma.verMas} busy={lectura.isFetchingNextPage} onPress={() => void lectura.fetchNextPage()} />}
+          {lectura.hasNextPage && <BotonLleno label={ES.tirado.verMas} busy={lectura.isFetchingNextPage} onPress={() => void lectura.fetchNextPage()} />}
         </>
       )}
     </>
@@ -122,8 +122,8 @@ export default function PantallaMerma() {
 
   const paso = (marco: Marco, alFinal: ReactNode) => {
     if (laDe !== undefined) return <UnaMerma key={laDe.id} merma={laDe} ahora={ahora} busy={busy} onQuitar={() => quitarla(laDe.id)} onAtras={atras} marco={marco} />;
-    if (insumos === undefined || lugar === null) return donde.k === 'antes' ? null : marco({ titulo: ES.merma.nueva, cuerpo: <Leyendo texto={ES.insumos.leyendo} />, pie: null, atras: null });
-    if (!insumos.seOfrece) return marco({ titulo: ES.merma.titulo, cuerpo: <Text style={texto}>{ES.insumos.noSeOfrece}</Text>, pie: null, atras: null });
+    if (insumos === undefined || lugar === null) return donde.k === 'antes' ? null : marco({ titulo: ES.tirado.nueva, cuerpo: <Leyendo texto={ES.insumos.leyendo} />, pie: null, atras: null });
+    if (!insumos.seOfrece) return marco({ titulo: ES.tirado.titulo, cuerpo: <Text style={texto}>{ES.insumos.noSeOfrece}</Text>, pie: null, atras: null });
     if (donde.k === 'cuanto') {
       const { que } = donde;
       const id = 'platillo' in que ? que.platillo.id : que.insumo.id;
@@ -152,12 +152,12 @@ export default function PantallaMerma() {
     );
   }
   const enPantalla: Marco = ({ titulo, cuerpo, pie, atras: volver }) => (
-    <PantallaConPie banda={volver === null ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.merma.volver, onPress: volver }} />} pie={pie} gap={SIZE.space * 1.5}>
+    <PantallaConPie banda={volver === null ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.tirado.volver, onPress: volver }} />} pie={pie} gap={SIZE.space * 1.5}>
       {volver === null && encima}
       {cuerpo}
     </PantallaConPie>
   );
-  return paso(enPantalla, <Enlace texto={ES.merma.verAntes} onPress={() => setDonde({ k: 'antes' })} />) ?? enPantalla({ titulo: ES.merma.antes, cuerpo: lista, pie: null, atras });
+  return paso(enPantalla, <Enlace texto={ES.tirado.verAntes} onPress={() => setDonde({ k: 'antes' })} />) ?? enPantalla({ titulo: ES.tirado.antes, cuerpo: lista, pie: null, atras });
 }
 
 function Leyendo({ texto }: { texto: string }) {

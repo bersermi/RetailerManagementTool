@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { Reserva, SobreElVecino } from '@/api/apartados';
-import type { EstadoDePedido } from '@/api/pedidos';
-import { faltaPinTexto, laQuePide, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
+import type { DevolucionNueva, EstadoDePedido, Pedido } from '@/api/pedidos';
+import { devolucionesDe, loYaPedido, porDevolver } from '@/lib/pedidos';
+import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import {
   COLA_FORMA,
   COLA_KEY,
@@ -312,7 +313,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : 'p_till_id' in l.args ? l.args.p_till_id : 'p_till' in l.args ? l.args.p_till.id : 'p_sitting' in l.args ? l.args.p_sitting.id : 'p_sitting_id' in l.args ? l.args.p_change.id : 'p_mark' in l.args ? l.args.p_mark.id : 'p_purchase' in l.args ? l.args.p_purchase.id : l.args.p_order.id}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : 'p_till_id' in l.args ? l.args.p_till_id : 'p_till' in l.args ? l.args.p_till.id : 'p_sitting' in l.args ? l.args.p_sitting.id : 'p_sitting_id' in l.args ? l.args.p_change.id : 'p_mark' in l.args ? l.args.p_mark.id : 'p_purchase' in l.args ? l.args.p_purchase.id : 'p_waste' in l.args ? l.args.p_waste.id : l.args.p_order.id}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -749,6 +750,34 @@ describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
     expect(encolar(estado, { ...descuento, reserva: 'p1:descuenta:d1:quita', descuento: { ...descuento.descuento, quita: true } }).envios).toEqual([]);
   });
 
+  it('⚠️⚠️ a second discount takes the place of the one that waits: one PIN never takes both off', async () => {
+    const b = conPuerta();
+    b.encola(descuento);
+    await b.drenaje.drenar();
+    const { descuento: d } = descuento as Extract<Nuevo, { tipo: 'descuenta' }>;
+    const p = { id: 'p1', estado: 'tomado', descuentos: [], renglones: [], pagos: [], debe: 0 } as unknown as Pedido;
+    expect(loYaPedido(p, leerCola(b.store).envios)).toMatchObject({ descuento: true, cancelar: false, quitar: false });
+    expect(loYaPedido({ ...p, id: 'p2' }, leerCola(b.store).envios).descuento).toBe(false);
+    const otro: Nuevo = { ...de, tipo: 'descuenta', reserva: 'p1:descuenta:d2', descuento: { ...d, id: 'd2', monto: 1700 } };
+    const { envios } = encolar(leerCola(b.store), otro);
+    expect(envios).toMatchObject([{ tipo: 'descuenta', descuento: { id: 'd2', monto: 1700 } }]);
+    // Another order's keeps waiting beside it.
+    expect(encolar(leerCola(b.store), { ...otro, pedido: 'p2', reserva: 'p2:descuenta:d2' }).envios).toHaveLength(2);
+    // Given from another phone meanwhile, whoever puts the PIN is told; nothing is said of one taken back, nor of this same one.
+    const [pide] = porPedir(envios.map((e) => ({ ...e, pidePin: true as const })));
+    const con = (id: string, quitado: boolean) => [{ ...p, descuentos: [{ id, monto: 900, porque: 'x', quitado }] }] as unknown as Pedido[];
+    expect(otroDescuentoTexto(pide!, con('d1', false))).toBe('Este pedido ya tiene $9 de descuento. Este se suma.');
+    expect(otroDescuentoTexto(pide!, con('d1', true))).toBeNull();
+    expect(otroDescuentoTexto(pide!, con('d2', false))).toBeNull();
+  });
+
+  it('⚠️ a cancelling or a line taken off that waits is not offered again', () => {
+    const p = { id: 'p1', estado: 'tomado', descuentos: [], renglones: [{ id: 'l1', cancelado: false }], pagos: [], debe: 0 } as unknown as Pedido;
+    const espera = [cancela, cambia].reduce(encolar, VACIA).envios.map((e) => ({ ...e, pidePin: true as const }));
+    expect(loYaPedido(p, espera)).toMatchObject({ cancelar: true, quitar: true, descuento: false });
+    expect(loYaPedido({ ...p, estado: 'cancelado', renglones: [] }, espera)).toMatchObject({ cancelar: false, quitar: false });
+  });
+
   it('⚠️ cancelled again while it waits, it is asked for again; one that is only on its way is not doubled', async () => {
     const b = conPuerta();
     b.encola(cancela);
@@ -838,6 +867,33 @@ describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
       expect(porPedir([uno, dos as Envio])[0]!.envios.reduce(soltado, { ...VACIA, envios: [uno, dos as Envio] })).toEqual(VACIA);
     });
 
+    it('⚠️⚠️ left waiting, the same money is not asked for again: nothing is left to give back, and the PIN says what was paid', async () => {
+      const b = conPuerta();
+      b.encola(efectivo, tarjeta);
+      await b.drenaje.drenar();
+      const { envios } = leerCola(b.store);
+      const [dEfectivo, dTarjeta] = envios.flatMap((e) => (e.tipo === 'devuelve' ? [e.devolucion] : [])) as [DevolucionNueva, DevolucionNueva];
+      const pago = (id: string, d: { readonly monto: number; readonly propina: number }) => ({ id, devuelve: null, metodo: 'efectivo', monto: d.monto, propina: d.propina, recibido: null });
+      const total = dEfectivo.monto + dTarjeta.monto;
+      const p = { id: 'p1', estado: 'cancelado', canal: 'mostrador', total: 0, debe: -total, pagos: [pago(dEfectivo.pago, dEfectivo), pago(dTarjeta.pago, dTarjeta)], descuentos: [], renglones: [], porque: 'Se fue' } as unknown as Pedido;
+      // Drawn as it is: the money has not gone back.
+      expect(pedidosEnCola(envios)).toEqual([]);
+      expect(porDevolver(p).monto).toBe(total);
+      const ya = loYaPedido(p, envios).conLoDevuelto;
+      expect(porDevolver(ya)).toEqual({ monto: 0, propina: 0 });
+      expect(devolucionesDe(ya, 'efectivo', true, () => 'otra')).toEqual([]);
+      const [una, ...mas] = porPedir(envios);
+      expect(mas).toEqual([]);
+      expect(una!.permiso.monto).toBe(total + dEfectivo.propina + dTarjeta.propina);
+      expect(comoVuelveTexto(una!)).toBe('Efectivo $170');
+      expect(comoVuelveTexto({ ...una!, envios: envios.map((e, i) => (i === 0 && e.tipo === 'devuelve' ? { ...e, devolucion: { ...e.devolucion, metodo: 'tarjeta' as const } } : e)) })).toBe('Efectivo $85 · Tarjeta $85');
+      // Taken back, she chooses again; one of the two alone, only the other is asked for.
+      expect(porDevolver(loYaPedido(p, una!.envios.reduce(soltado, leerCola(b.store)).envios).conLoDevuelto).monto).toBe(total);
+      expect(porDevolver(loYaPedido(p, envios.slice(0, 1)).conLoDevuelto).monto).toBe(dTarjeta.monto);
+      // Another order's says nothing of this one.
+      expect(loYaPedido({ ...p, id: 'p9' }, envios).conLoDevuelto.debe).toBe(-total);
+    });
+
     it('two orders are two PINs, one after the other', async () => {
       const b = conPuerta();
       const { hojas, mira, cierra } = conPantallas(b);
@@ -867,7 +923,11 @@ describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
     ]);
     expect(faltaPinTexto(juntos[1]!, 'A-12')).toBe('Falta el PIN de quien lleva la cocina para descontar $10 del pedido A-12. Todavía no se hace.');
     expect(faltaPinTexto(juntos[1]!, null)).toContain('descontar $10 de este pedido');
-    expect(faltaPinTexto(juntos[2]!, null)).toContain('sacar $50 de la caja');
+    expect(faltaPinTexto(juntos[2]!, null)).toContain('sacar $50 de la caja (');
+    // Two movements may both be real: two cards, two PINs, each with its own amount.
+    const dos = porPedir([saca, { ...saca, reserva: 'c1:mueve:m2', movimiento: { ...(saca as Extract<Nuevo, { tipo: 'mueve' }>).movimiento, id: 'm2' } }].reduce(encolar, VACIA).envios.map((e) => ({ ...e, pidePin: true as const })));
+    expect(avisoDeLaHoja(dos[0]!, [])).toBe('Es para sacar $50 de la caja (Gas).');
+    expect(dos.map((p) => p.permiso)).toEqual([{ que: 'movimiento', de: ['m1'], monto: 5000 }, { que: 'movimiento', de: ['m2'], monto: 5000 }]);
     expect(faltaPinTexto(porPedir(marcados.slice(0, 3))[0]!, null)).toContain('cancelar este pedido y devolver $170 de este pedido');
     expect(porPedir(leerCola(undefined).envios)).toEqual([]);
   });

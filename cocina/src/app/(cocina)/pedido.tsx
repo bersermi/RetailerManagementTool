@@ -37,6 +37,7 @@ export default function UnPedido() {
 
   const marco: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
     <PantallaConPie
+      bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
       banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: atras === null && desde === undefined ? ES.pedidos.titulo : ES.vender.volver, onPress: atras ?? volver }} />}
       pie={pie}
       gap={SIZE.space * 1.5}

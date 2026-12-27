@@ -79,7 +79,7 @@ describe('what was thrown away', () => {
   it('says what, why, when and who', () => {
     expect(queSeTiro(unaMermaFrom(FILA)!)).toBe('3 × Torta Grande');
     expect(queSeTiro(hecha({ insumo: masa }, { cuanto: '1.5' }))).toBe('Masa · 1.5 kg');
-    expect(mermaTexto({ ...unaMermaFrom(FILA)!, quitada: { en: las(11), quien: 'Mari' } }, las(12)).detalle).toBe('Sobró · Quitada · Mari');
+    expect(mermaTexto({ ...unaMermaFrom(FILA)!, quitada: { en: las(11), quien: 'Mari' } }, las(12)).detalle).toBe('No se vendió · Quitado · Mari');
   });
   it('⚠️ is never kept on the phone', () => expect(shouldPersistKey(mermaKey('u1', 'k1'))).toBe(false));
 });
@@ -90,10 +90,10 @@ describe('with no signal', () => {
     const cajon = new Map<string, string>();
     const store = { getItem: (k: string) => cajon.get(k) ?? null, setItem: (k: string, v: string) => void cajon.set(k, v), removeItem: (k: string) => void cajon.delete(k) } as unknown as DeviceStore;
     const estado = espera(m, espera(m));
-    escribirCola(estado, store);
+    escribirCola(store, estado, las(10));
     expect(mermaEnCola(leerCola(store).envios)).toEqual(mermaEnCola(estado.envios));
     expect(estado.envios).toHaveLength(1);
-    expect(porEnviarTexto(estado.envios)).toBe('1 de merma por enviar');
+    expect(porEnviarTexto(estado.envios)).toBe('1 cosa que se tiró por enviar');
     expect(llamadaDe(estado.envios[0], las(11))).toMatchObject({ tipo: 'merma', args: { p_waste: { quantity: '500', unit: 'g' } } });
     expect(mermaNuevaOf({ ...m, platillo: 'd1' })).toBeNull();
   });
