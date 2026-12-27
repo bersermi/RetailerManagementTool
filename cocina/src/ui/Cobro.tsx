@@ -6,7 +6,7 @@ import { METODOS, type Metodo, type PagoNuevo } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
-import { PROPINAS, billetesPara, cobroDe, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
+import { PROPINAS, billetesPara, cobroDe, noSeCobra, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -59,11 +59,9 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
   const cifra = (texto: string) => (texto.trim() === '' ? null : parsePesos(texto));
 
   function cobrar() {
-    if (mal) return setProblema(ES.cobrar.parteMal(formatMXN(debe)));
-    if ((c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null)) {
-      return setProblema(ES.cobrar.monto);
-    }
-    if (cobro.cambio === null) return setProblema(ES.cobrar.faltan(formatMXN(cobro.falta)));
+    const montoMal = (c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null);
+    const porque = noSeCobra(debe, c, { parteMal: mal, montoMal });
+    if (porque !== null || cobro.cambio === null) return setProblema(porque);
     onCobrar({ id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null }, cobro.cambio);
   }
 

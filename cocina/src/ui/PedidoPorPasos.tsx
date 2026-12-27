@@ -21,6 +21,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Cancelar, Devolver, PonerDescuento, Quitar } from '@/ui/CambiosDePedido';
 import { Cobro } from '@/ui/Cobro';
 import { CompartirTicket } from '@/ui/CompartirTicket';
+import { NoEntro } from '@/ui/NoEntro';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
@@ -131,6 +132,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
     titulo: ES.pedidos.pedido(p.folio),
     cuerpo: (
       <>
+        <NoEntro kitchenId={kitchenId} de={p.id} onCobrar={() => setDonde('cobrar')} />
         <PorAutorizar kitchenId={kitchenId} de={p.id} suyos={[p]} pide />
         {rechazo !== undefined && (
           <Text accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave, fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>

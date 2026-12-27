@@ -49,6 +49,7 @@ import { MarcaDePedido } from '@/ui/DetalleDePedido';
 import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
 import { Grupo } from '@/ui/Grupo';
+import { NoEntro } from '@/ui/NoEntro';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja } from '@/ui/Paso';
 import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
@@ -158,6 +159,7 @@ export default function Pedidos() {
       {senal === false && (
         <SinSenal sinSenal leidoEn={leidos === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {kitchenId !== null && <NoEntro kitchenId={kitchenId} menos={enLaCaja?.id} suyos={deHoy.data?.pedidos} />}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" menos={enLaCaja?.id} suyos={deHoy.data?.pedidos} />}
       {asi.visible && kitchenId !== null && <AsiFunciona servicio="pedidos" onCerrar={asi.cerrar} />}
       {deHoy.data !== undefined && hoy !== null && conDias(ayer ? 0 : (delDia?.length ?? 0), ayer) && (
