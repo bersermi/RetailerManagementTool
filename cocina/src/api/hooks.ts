@@ -64,6 +64,8 @@ import {
   type MemberRow,
   type Rol,
 } from '@/api/equipo';
+import { comandasConCola, comandasKey, estacionesErrorMessage, type Comandas } from '@/api/comandas';
+import type { Estacion, Marca } from '@/lib/comandas';
 import { conPlano, mesasConCola, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
 import type { Plano } from '@/lib/plano';
 import {
@@ -123,6 +125,8 @@ import {
   allowOnce,
   myPowers,
   kitchenTables,
+  kitchenTickets,
+  saveStations,
   savePerson,
   saveTables,
   removePerson,
@@ -183,7 +187,7 @@ import {
   setKitchenMenu,
   kitchenChoices,
 } from '@/api/calls';
-import { agotadosEnCola, deLaCocina, mesasEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, deLaCocina, comandasEnCola, mesasEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -2323,4 +2327,53 @@ export function useResponderOfertas() {
   }
 
   return { responder, busy: mutation.isPending };
+}
+
+/** Card 210: what is to be made, with what was marked here laid over the read, and one mark more. */
+export function useComandas(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const cola = useCola();
+  const lectura = useQuery<Comandas>({
+    queryKey: comandasKey(userId, kitchenId),
+    queryFn: () => kitchenTickets(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+    refetchInterval: APARTADOS_CADA_MS,
+  });
+  const { data } = lectura;
+  const porEnviar = useMemo(() => comandasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
+  const comandas = useMemo(() => (data === undefined ? undefined : comandasConCola(data, porEnviar)), [data, porEnviar]);
+  const marcar = useCallback(
+    (marca: Marca) => {
+      if (userId === null || kitchenId === null || marca.lineas.length === 0) return;
+      encolarEnvio({ tipo: 'comanda', usuario: userId, cocina: kitchenId, reserva: `${marca.pedido}:${newId()}`, en: new Date(), marca });
+    },
+    [userId, kitchenId],
+  );
+  return { ...lectura, data: comandas, porEnviar, marcar };
+}
+
+/** Her stations, saved whole. */
+export function useGuardarEstaciones(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = comandasKey(session?.user.id ?? null, kitchenId);
+  const envio = useMutation({
+    mutationFn: (estaciones: readonly Estacion[]) => saveStations(kitchenId as string, estaciones),
+    onSuccess: (estaciones) => {
+      queries.setQueryData<Comandas>(key, (c) => (c === undefined ? undefined : { ...c, estaciones }));
+      void queries.invalidateQueries({ queryKey: key });
+    },
+  });
+  return {
+    busy: envio.isPending,
+    guardar: async (estaciones: readonly Estacion[]): Promise<string | null> => {
+      try {
+        await envio.mutateAsync(estaciones);
+        return null;
+      } catch (thrown) {
+        return estacionesErrorMessage(thrown);
+      }
+    },
+  };
 }

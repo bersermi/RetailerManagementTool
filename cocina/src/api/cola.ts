@@ -72,6 +72,8 @@ import {
   type SobreElVecino,
 } from '@/api/apartados';
 import { changeSittingArgs, openSittingArgs, pasoOf, type ChangeSittingArgs, type MesaGuardada, type OpenSittingArgs } from '@/api/mesas';
+import { marcaOf, markLinesArgs, type MarkLinesArgs } from '@/api/comandas';
+import type { Marca } from '@/lib/comandas';
 import type { PasoDeMesa } from '@/lib/sala';
 import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
 import { setDishOutArgs, type QueNoHay, type SetDishOutArgs } from '@/api/platillos';
@@ -154,10 +156,19 @@ export interface MesaEnCola extends EnvioBase {
   readonly paso: PasoDeMesa;
 }
 
-export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | MesaEnCola;
+/**
+ * Card 210: one tap on the kitchen's screen. Each has its own id (`reserva` is the order's, `:`, and the tap's), and an
+ * order's are sent in the order she tapped them.
+ */
+export interface ComandaEnCola extends EnvioBase {
+  readonly tipo: 'comanda';
+  readonly marca: Marca;
+}
+
+export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | MesaEnCola | ComandaEnCola;
 
 /** What a send waits behind. */
-export const temaDe = (e: Envio): string => (e.tipo === 'mesa' ? `mesas:${e.cocina}` : e.reserva);
+export const temaDe = (e: Envio): string => (e.tipo === 'mesa' ? `mesas:${e.cocina}` : e.tipo === 'comanda' ? e.marca.pedido : e.reserva);
 
 /** The identity of a tap on her tables. */
 export const reservaDePaso = (paso: PasoDeMesa): string => `${paso.sentada}:${paso.que === 'abrir' ? 'abrir' : paso.id}`;
@@ -194,6 +205,7 @@ export const VACIA: EstadoDeCola = { envios: [], rechazos: [] };
 
 /** What a screen asks to queue. */
 export type Nuevo =
+  | { readonly tipo: 'comanda'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly marca: Marca }
   | { readonly tipo: 'mesa'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly paso: PasoDeMesa }
   | { readonly tipo: 'entrega'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date }
   | {
@@ -263,6 +275,10 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
         : { tipo: 'premio', ...base, codigo: nuevo.codigo, llave: nuevo.llave, premio: nuevo.premio };
     return { envios: [...estado.envios, envio], rechazos };
   }
+  if (nuevo.tipo === 'comanda') {
+    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos };
+    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos };
+  }
   if (nuevo.tipo === 'mesa') {
     // What was refused of her tables is no longer drawn: she saw it, and goes on.
     const otros = rechazos.filter((r) => !(r.tipo === 'mesa' && r.usuario === nuevo.usuario && r.cocina === nuevo.cocina));
@@ -317,7 +333,8 @@ export type Llamada =
   | { readonly tipo: 'premio'; readonly args: RewardArgs }
   | { readonly tipo: 'agotado'; readonly args: SetDishOutArgs }
   | { readonly tipo: 'abreMesa'; readonly args: OpenSittingArgs }
-  | { readonly tipo: 'cambiaMesa'; readonly args: ChangeSittingArgs };
+  | { readonly tipo: 'cambiaMesa'; readonly args: ChangeSittingArgs }
+  | { readonly tipo: 'comanda'; readonly args: MarkLinesArgs };
 
 export function llamadaDe(envio: Envio): Llamada {
   const at = new Date(envio.en);
@@ -325,6 +342,7 @@ export function llamadaDe(envio: Envio): Llamada {
     const { paso } = envio;
     return paso.que === 'abrir' ? { tipo: 'abreMesa', args: openSittingArgs(envio.cocina, paso, envio.en) } : { tipo: 'cambiaMesa', args: changeSittingArgs(envio.cocina, paso, envio.en) };
   }
+  if (envio.tipo === 'comanda') return { tipo: 'comanda', args: markLinesArgs(envio.cocina, envio.marca, envio.en) };
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
   if (envio.tipo === 'sello') {
     return { tipo: 'sello', args: stampArgs(envio.cocina, envio.codigo, envio.llave, envio.en, envio.dada) };
@@ -445,6 +463,11 @@ export function mesasEnCola(envios: readonly Envio[]): readonly MesaEnCola[] {
   return envios.filter((e): e is MesaEnCola => e.tipo === 'mesa');
 }
 
+/** Card 210: what the kitchen marked that has not been sent. */
+export function comandasEnCola(envios: readonly Envio[]): readonly ComandaEnCola[] {
+  return envios.filter((e): e is ComandaEnCola => e.tipo === 'comanda');
+}
+
 /** The last of it that was not kept: somebody else got there first. */
 export function rechazoDeMesas(estado: EstadoDeCola, usuario: string | null, cocina: string | null, now: Date): Rechazo | undefined {
   return estado.rechazos.filter((r) => r.tipo === 'mesa' && r.usuario === usuario && r.cocina === cocina && now.getTime() - new Date(r.en).getTime() < RECHAZO_MS).at(-1);
@@ -478,8 +501,8 @@ export const NO_ES_DE_SU_COCINA = /reservation is not at one of your kitchens/;
  */
 export const NO_ES_SU_COCINA_DE_TARJETA = /that kitchen is not one of yours/;
 
-/** `0127`'s own `42501` about a table: hers no longer, or she does not work at that place. */
-export const NO_ES_SU_MESA = /that sitting is not at one of your kitchens|you do not work at that place/;
+/** `0127`'s own `42501` about a table, and `0134`'s about an order: hers no longer, or she does not work at that place. */
+export const NO_ES_SU_MESA = /that (?:sitting|order) is not at one of your kitchens|you do not work at that place/;
 
 /** The codes PostgREST answers when the token itself was refused — her sign-in, not the send. */
 export const CODIGOS_DE_SESION: readonly string[] = ['PGRST301', 'PGRST302', 'PGRST303'];
@@ -571,6 +594,10 @@ function envioOf(v: unknown): Envio | null {
   if (e.tipo === 'agotado' && (e.que === 'platillo' || e.que === 'tamano' || e.que === 'opcion') && texto(e.cosa) && typeof e.noHay === 'boolean') {
     return { tipo: 'agotado', ...base, que: e.que, cosa: e.cosa, noHay: e.noHay };
   }
+  if (e.tipo === 'comanda') {
+    const marca = marcaOf(e.marca);
+    return marca === null ? null : { tipo: 'comanda', ...base, marca };
+  }
   if (e.tipo === 'mesa') {
     const paso = pasoOf(e.paso);
     return paso === null ? null : { tipo: 'mesa', ...base, paso };
@@ -594,7 +621,7 @@ function rechazoOf(v: unknown): Rechazo | null {
   if (typeof v !== 'object' || v === null) return null;
   const r = v as Record<string, unknown>;
   if (!texto(r.usuario) || !texto(r.cocina) || !texto(r.reserva) || !momento(r.en)) return null;
-  if (r.tipo !== 'entrega' && r.tipo !== 'pulgar' && r.tipo !== 'sello' && r.tipo !== 'premio' && r.tipo !== 'agotado' && r.tipo !== 'mesa') return null;
+  if (r.tipo !== 'entrega' && r.tipo !== 'pulgar' && r.tipo !== 'sello' && r.tipo !== 'premio' && r.tipo !== 'agotado' && r.tipo !== 'mesa' && r.tipo !== 'comanda') return null;
   if (typeof r.falla !== 'string' || !(FALLAS as readonly string[]).includes(r.falla)) return null;
   const base: Rechazo = { usuario: r.usuario, cocina: r.cocina, reserva: r.reserva, tipo: r.tipo, falla: r.falla as Falla, en: r.en };
   return {

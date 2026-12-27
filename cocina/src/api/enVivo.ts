@@ -11,6 +11,7 @@
 // ============================================================================
 
 import { APARTADOS_KEY } from '@/api/apartados';
+import { COMANDAS_KEY } from '@/api/comandas';
 import { MENU_KEY } from '@/api/menu';
 import { MESAS_KEY } from '@/api/mesas';
 import { PLATILLOS_KEY } from '@/api/platillos';
@@ -22,8 +23,8 @@ export const temaDeCocina = (kitchenId: string): string => `cocina:${kitchenId}`
 type Clave = readonly unknown[];
 /** Each kind `0133` announces, and what is read again for it. What a table owes is in its orders. */
 export const SE_LEE = {
-  pedidos: [MESAS_KEY],
-  mesas: [MESAS_KEY],
+  pedidos: [MESAS_KEY, COMANDAS_KEY],
+  mesas: [MESAS_KEY, COMANDAS_KEY],
   caja: [],
   apartados: [APARTADOS_KEY],
   menu: [PLATILLOS_KEY, MENU_KEY],

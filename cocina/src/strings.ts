@@ -1049,7 +1049,7 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, mesas = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, mesas = 0, comandas = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
@@ -1057,6 +1057,7 @@ export const ES = {
       if (premios > 0) partes.push(premios === 1 ? '1 premio' : `${premios} premios`);
       if (cambios > 0) partes.push(cambios === 1 ? '1 cambio del menú' : `${cambios} cambios del menú`);
       if (mesas > 0) partes.push(mesas === 1 ? '1 cambio en tus mesas' : `${mesas} cambios en tus mesas`);
+      if (comandas > 0) partes.push(comandas === 1 ? '1 cambio en las comandas' : `${comandas} cambios en las comandas`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -1300,6 +1301,63 @@ export const ES = {
   /** Card 150: *Mi cocina* › *Equipo*. */
   /** Card 196: her tables, drawn once. */
   /** Card 197: the tables of the day. */
+  comandas: {
+    titulo: 'Comandas',
+    volver: 'Volver',
+    sinDatos: 'Sin señal. Las comandas aparecen aquí en cuanto vuelva.',
+    sinLeer: 'No pudimos leer las comandas. Revisa tu conexión a internet.',
+    apagado: 'La pantalla de cocina no está disponible por ahora.',
+    porHacer: 'Por hacer',
+    listas: 'Listas',
+    cuantas: (n: number) => (n === 1 ? '1 comanda' : `${n} comandas`),
+    estacion: 'Estación',
+    todas: 'Todo',
+    ponerEstaciones: 'Poner estaciones',
+    cambiarEstaciones: 'Cambiar estaciones',
+    agotar: 'Hoy ya no hay',
+    nadaPorHacer: 'Nada por hacer. Lo que pidan aparece aquí.',
+    nadaListo: 'Aún no terminas ninguna.',
+    comer: { aqui: 'Para comer aquí', llevar: 'Para llevar', domicilio: 'A domicilio' },
+    app: { web: 'Tu página', uber_eats: 'Uber Eats', rappi: 'Rappi', didi: 'DiDi' },
+    prisa: { bien: 'A tiempo', pronto: 'Ya casi', tarde: 'Tarde' },
+    paraLas: (hora: string) => `Para las ${hora}`,
+    lleva: (tiempo: string) => `Lleva ${tiempo}`,
+    acaba: 'Acaba de llegar',
+    listo: 'Listo',
+    listoDe: (quien: string) => `Listo: ${quien}`,
+    regresar: 'Regresar a la cocina',
+    marcada: (quien: string) => `${quien}: listo`,
+    regresada: (quien: string) => `${quien}: otra vez por hacer`,
+    deshecho: 'Quedó como estaba',
+    cancelada: 'Cancelado',
+    yaNo: (porque: string | null) => (porque === null ? 'Ya no va' : `Ya no va: ${porque}`),
+    nota: (nota: string) => `Nota: ${nota}`,
+    hecha: 'hecho',
+  },
+  estaciones: {
+    titulo: 'Estaciones de cocina',
+    volver: 'Volver',
+    explica: 'Pon una estación por cada lugar donde se prepara. Cada una ve solo lo suyo.',
+    sugeridas: ['Cocina', 'Plancha', 'Barra', 'Postres'],
+    nombre: (n: number) => `Estación ${n}`,
+    quitar: (nombre: string) => `Quitar ${nombre}`,
+    quitarSin: 'Quitar',
+    agregar: 'Agregar otra estación',
+    queHace: '¿Qué sale de cada una?',
+    queHaceDetalle: 'Lo que no pongas en ninguna aparece en todas.',
+    sinCategorias: 'Cuando tu menú tenga categorías, aquí eliges cuáles salen de cada estación.',
+    enTodas: 'Todas',
+    guardar: 'Guardar',
+    guardaste: 'Guardaste tus estaciones',
+    faltaNombre: 'A una estación le falta su nombre.',
+    repetida: 'Hay dos estaciones con el mismo nombre. Cámbiale el nombre a una.',
+    noPuedes: 'Solo quien lleva la cocina puede cambiar las estaciones.',
+    revisa: 'Algo no se pudo guardar. Revisa los nombres de las estaciones.',
+    salirTitulo: '¿Salir sin guardar?',
+    salirTexto: 'Se pierde lo que cambiaste de tus estaciones.',
+    salir: 'Sí, salir',
+    seguir: 'Seguir aquí',
+  },
   sala: {
     titulo: 'Mesas',
     volver: 'Volver',

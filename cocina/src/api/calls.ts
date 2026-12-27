@@ -25,6 +25,8 @@
 
 import type { FunctionRegion } from '@supabase/supabase-js';
 
+import { KITCHEN_TICKETS, MARK_LINES, SAVE_STATIONS, comandaFrom, comandasFrom, estacionesFrom, estacionesPayload, type Comandas, type MarkLinesArgs } from '@/api/comandas';
+import type { Comanda, Estacion } from '@/lib/comandas';
 import {
   AJUSTES_COLUMNS,
   AJUSTES_OWNER_COLUMN,
@@ -854,6 +856,31 @@ export async function setPersonPin(kitchenId: string, personId: string, pin: str
 export async function removePerson(kitchenId: string, personId: string): Promise<void> {
   const { error } = await supabase.rpc(REMOVE_PERSON, { p_workspace_id: kitchenId, p_person_id: personId });
   if (error) throw error;
+}
+
+/** Card 210: what is to be made and her stations (`kitchen_tickets`, `0134`) — any member. */
+export async function kitchenTickets(kitchenId: string): Promise<Comandas> {
+  const { data, error } = await supabase.rpc(KITCHEN_TICKETS, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const comandas = comandasFrom(data);
+  if (comandas === undefined) throw new TypeError(`${KITCHEN_TICKETS}: an answer this build cannot read`);
+  return comandas;
+}
+
+export async function markLines(args: MarkLinesArgs): Promise<Comanda> {
+  const { data, error } = await supabase.rpc(MARK_LINES, args);
+  if (error) throw error;
+  const comanda = comandaFrom(data);
+  if (comanda === null) throw new TypeError(`${MARK_LINES}: an answer this build cannot read`);
+  return comanda;
+}
+
+export async function saveStations(kitchenId: string, estaciones: readonly Estacion[]): Promise<readonly Estacion[]> {
+  const { data, error } = await supabase.rpc(SAVE_STATIONS, { p_workspace_id: kitchenId, p_stations: estacionesPayload(estaciones) });
+  if (error) throw error;
+  const guardadas = estacionesFrom((data as { stations?: unknown } | null)?.stations);
+  if (guardadas === undefined) throw new TypeError(`${SAVE_STATIONS}: an answer this build cannot read`);
+  return guardadas;
 }
 
 /** Card 196: her tables, place by place (`kitchen_tables`, `0127`) — any member. */

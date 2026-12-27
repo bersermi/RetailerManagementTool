@@ -96,7 +96,7 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'reglas'],
       ['cocina', 'poderes'],
       // Card 197: her tables and who is at them, so they are opened and freed with no signal after a restart.
-      ['cocina', 'mesas'],
+      ['cocina', 'mesas'], ['cocina', 'comandas'],
     ]);
     // `10.9j-ii-b`: her kitchen's sealing secrets — her ticket checked at the counter with no signal (J2).
     expect(shouldPersistKey(selloKey('u1', 'k1'))).toBe(true);

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { APARTADOS_KEY } from '@/api/apartados';
 import { CAMBIO, JUNTA_MS, SE_LEE, clavesDe, crearEscucha, temaDeCocina } from '@/api/enVivo';
+import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
 
 // ============================================================================
@@ -49,7 +50,7 @@ describe('the words, as the migration writes them', () => {
     expect([...kinds].sort()).toEqual(Object.keys(SE_LEE).sort());
   });
   it('a kind newer than this build, or nothing legible, reads nothing', () => {
-    expect(clavesDe({ que: 'mesas', id: 'x' })).toEqual([MESAS_KEY]);
+    expect(clavesDe({ que: 'mesas', id: 'x' })).toEqual([MESAS_KEY, COMANDAS_KEY]);
     for (const p of [{ que: 'otra' }, { que: 'toString' }, {}, null, 'mesas']) expect(clavesDe(p)).toEqual([]);
   });
 });
@@ -70,7 +71,7 @@ describe('one line, and nothing missed', () => {
     escucha.puede(true);
     escucha.mirar('k');
     for (let i = 0; i < 10; i += 1) lineas[0].oyo({ que: i % 2 === 0 ? 'pedidos' : 'mesas' });
-    expect(pasa()).toEqual([MESAS_KEY]);
+    expect(pasa()).toEqual([MESAS_KEY, COMANDAS_KEY]);
     expect(pasa()).toEqual([]);
   });
   it('it closes behind another app or with no signal, and opens again on coming back', () => {

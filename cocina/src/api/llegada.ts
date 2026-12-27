@@ -25,6 +25,8 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
 import { esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { comandasKey, conComanda, type Comandas } from '@/api/comandas';
+import type { Comanda } from '@/lib/comandas';
 import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } from '@/api/mesas';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
@@ -46,6 +48,12 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
+    return;
+  }
+  if (envio.tipo === 'comanda') {
+    const key = comandasKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Comandas>(key, (comandas) => conComanda(comandas, respuesta as Comanda), { updatedAt: client.getQueryState(key)?.dataUpdatedAt });
     return;
   }
   if (envio.tipo === 'mesa') {
