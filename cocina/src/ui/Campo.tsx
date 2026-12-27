@@ -11,13 +11,14 @@
 
 import { Icono } from '@/ui/Icono';
 import { useState, type Ref } from 'react';
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { seLeyo, type Mide } from '@/format/escrita';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 export function Campo({
   label,

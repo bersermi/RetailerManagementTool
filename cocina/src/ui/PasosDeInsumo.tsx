@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { INSUMOS_MAXIMO, NOMBRE_MAXIMO, type CambiosDeInsumos, type Dicho, type EnLugar, type EstadoDeInsumo, type Insumo, type Insumos, type Unidad } from '@/api/insumos';
 import { useAnotado } from '@/api/hooks';
@@ -21,6 +21,7 @@ import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Grupo } from '@/ui/Grupo';
 import { Motivos } from '@/ui/Motivos';
 import { Enlace, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT SHE DOES WITH HER SUPPLIES, a step each: writes her list, says how one stands, counts it, writes what came in or went

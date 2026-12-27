@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchen, useKitchenGiros, useSaveGiro } from '@/api/hooks';
@@ -11,6 +11,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Formulario } from '@/ui/Formulario';
 import { Giros } from '@/ui/Giros';
 import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // HER TRADE, GIVEN OR CHANGED FROM HER KITCHEN'S SCREEN — *Cambiar giro*, a door

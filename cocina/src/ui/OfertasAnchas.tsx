@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { CANTIDAD_MAXIMA, listingState, type Line, type Listing } from '@/api/listing';
 import type { Defaults } from '@/api/pagina';
@@ -18,6 +18,7 @@ import { Dibujo } from '@/ui/Dibujo';
 import { Icono } from '@/ui/Icono';
 import { Paso } from '@/ui/OfertaDeHoy';
 import { Rejilla } from '@/ui/Rejilla';
+import { Text } from '@/ui/Texto';
 import { Foto } from '@/vecinos/ui/Foto';
 
 // ============================================================================

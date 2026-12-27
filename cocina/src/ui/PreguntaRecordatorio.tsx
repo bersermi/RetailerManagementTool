@@ -1,11 +1,12 @@
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { diasTexto, horaTexto, type Propuesta } from '@/lib/recordatorio';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // HER REMINDER'S QUESTION, ONCE, UNDER THE DOORS ON *HOY*. Plan task `10.5-v-c-ii`, as the

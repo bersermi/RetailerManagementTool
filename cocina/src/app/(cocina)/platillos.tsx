@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { agotadosEnCola, deLaCocina } from '@/api/cola';
 import { guardada } from '@/api/fotos';
@@ -41,6 +41,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TablaDeMenu } from '@/ui/TablaDeMenu';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MENÚ*: her dishes, by the parts of her menu. Card 129 of the board, on `0113`; ⚠️ off for

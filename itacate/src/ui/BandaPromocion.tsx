@@ -1,10 +1,11 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A PROMOTION'S BAND AND ITS MARK — WERA COCINA'S, COPIED (`cocina/src/ui/BandaPromocion.tsx`, `10.9g-ii`). Plan

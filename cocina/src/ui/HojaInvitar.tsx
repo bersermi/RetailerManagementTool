@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Modal, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useInvitar } from '@/api/hooks';
@@ -14,6 +14,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
 import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *INVITAR A ALGUIEN* — THE OWNER'S SHEET. Plan task `10.9b-iii`, the owner's ruling of 2026-11-18 (a

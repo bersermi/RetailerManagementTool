@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApartados, useKitchen } from '@/api/hooks';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ApartadoDetalle } from '@/ui/ApartadoDetalle';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // AN ORDER, OPENED FROM THE LIST ON HER PHONE. What it says and does is `@/ui/ApartadoDetalle`'s,

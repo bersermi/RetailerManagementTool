@@ -37,7 +37,7 @@
 // ============================================================================
 
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   confirmWords,
@@ -60,6 +60,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Text } from '@/ui/Texto';
 
 export function Salidas({ openKitchenId }: { openKitchenId: string | null }) {
   const { signOut } = useAuth();

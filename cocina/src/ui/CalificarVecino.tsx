@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { etiquetasDelLado, etiquetasPara, type Etiqueta, type Falla, type Pulgar } from '@/api/apartados';
 import type { PulgarNuevo } from '@/api/hooks';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { AntesDeCalificar, useTerminos } from '@/ui/AntesDeCalificar';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // HER THUMB ABOUT THE NEIGHBOUR — the owner's final design of 2026-11-10 (*After the

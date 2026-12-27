@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Dia, Horas } from '@/api/promociones';
 import { conHora, cuandoTexto } from '@/lib/promociones';
@@ -11,6 +11,7 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { HojaRueda } from '@/ui/HojaRueda';
 import { Icono } from '@/ui/Icono';
 import { Rueda, Ruedas } from '@/ui/Rueda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *¿SOLO A CIERTAS HORAS?* — a promotion's hours (`0108`, card wera-mx/pendientes#80), under *¿Qué días?*. A quiet line

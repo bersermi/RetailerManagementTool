@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, View } from 'react-native';
 
 import { useGuardarPrecios, useKitchen, usePlatillos, useSuRol, useSucursales } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
@@ -18,6 +18,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT A DISH COSTS AT EACH OF HER PLACES, a box for each. Card 227 of the board, on `0145`; opened from the dish.

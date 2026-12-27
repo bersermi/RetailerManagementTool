@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useHistorial } from '@/api/hooks';
 import type { Miembro } from '@/api/personas';
@@ -11,6 +11,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { LineaDeHistorial } from '@/ui/LineaDeHistorial';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT ONE OF HER TEAM DID THESE SEVEN DAYS, under the list in a wide window (*Tu equipo*): the latest of *Quién hizo qué*, which one tap opens

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { releaseSplash } from '@/lib/splash';
 import { deviceStore, firstTime } from '@/lib/store';
@@ -10,6 +10,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Apertura } from '@/ui/Apertura';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE FIRST SCREEN — *DESCUBRE LOS SABORES, A MEJOR PRECIO*. The owner's word of 2026-12-07

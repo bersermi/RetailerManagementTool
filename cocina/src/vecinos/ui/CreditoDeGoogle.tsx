@@ -1,6 +1,7 @@
-import { Platform, Text } from 'react-native';
+import { Platform } from 'react-native';
 
 import { VECINOS as ES } from '@/strings';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *GOOGLE MAPS* UNDER A DISTANCE.

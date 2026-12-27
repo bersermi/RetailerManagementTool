@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchen, useKitchenGiros, useListings, usePage, usePlace } from '@/api/hooks';
@@ -15,6 +15,7 @@ import { letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Llega } from '@/ui/Llega';
+import { Text } from '@/ui/Texto';
 import { PaginaDeCocina } from '@/vecinos/ui/PaginaDeCocina';
 
 // ============================================================================

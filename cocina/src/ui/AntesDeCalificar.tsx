@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
@@ -10,6 +10,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TERMS, ONCE, BEFORE HER FIRST THUMB. Plan task `10.5b-iv-a`, the owner's final design

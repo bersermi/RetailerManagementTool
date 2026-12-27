@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 import { Atras } from '@/vecinos/ui/Atras';
 
 // ============================================================================

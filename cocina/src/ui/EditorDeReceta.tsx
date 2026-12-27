@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { NOMBRE_MAXIMO, type CambiosDeInsumos, type Insumo, type Insumos } from '@/api/insumos';
 import { INSUMOS_POR_RECETA, type LoQueLleva, type RecetaNueva } from '@/api/recetas';
@@ -16,6 +16,7 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Icono } from '@/ui/Icono';
 import { Enlace, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT ONE OF THEM TAKES: a dish, a size or an option. Card 206 of the board; what it decides is `@/lib/recetas`'.

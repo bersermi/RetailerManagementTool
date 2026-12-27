@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { deLaCocina } from '@/api/cola';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY, type Pedido } from '@/api/pedidos';
@@ -12,6 +12,7 @@ import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { usePermiso } from '@/ui/HojaPermiso';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT SHE DID THAT WAITS FOR THE PIN OF WHOEVER RUNS THE KITCHEN, over the order or the till it is about. Card 153 of the

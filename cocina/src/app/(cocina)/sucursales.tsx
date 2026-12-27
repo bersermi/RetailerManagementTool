@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useDondeEsta, useGuardarSucursal, useKitchen, useSucursales } from '@/api/hooks';
 import type { Sucursal } from '@/api/sucursales';
@@ -19,6 +19,7 @@ import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, useAtras, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *SUCURSALES*, `/sucursales`: her places, which one this phone is at, and, for the owner, opening, naming and closing them.

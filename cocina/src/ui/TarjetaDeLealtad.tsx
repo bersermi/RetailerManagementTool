@@ -1,5 +1,5 @@
 import type { NombreIcono } from '@/marca/glifos';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { ColorCode } from '@/api/pagina';
 import { enFrase } from '@/lib/tarjeta';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { SelloVaca } from '@/ui/Mostrador';
 import { ESQUINA } from '@/theme/density';
 import { Iniciales } from '@/ui/Iniciales';
+import { Text } from '@/ui/Texto';
 import { Foto } from '@/vecinos/ui/Foto';
 
 // ============================================================================

@@ -1,8 +1,9 @@
 import { Icono } from '@/ui/Icono';
 import { useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/ui/Texto';
 import type { Dish, Kitchen, Offer } from '@/vecinos/cocinas';
 import { ratioOf } from '@/api/fotos';
 import { colorOf, defaultsFor } from '@/api/pagina';

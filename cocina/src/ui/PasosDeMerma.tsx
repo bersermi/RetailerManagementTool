@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { NOMBRE_MAXIMO, type Insumos } from '@/api/insumos';
 import { PORQUES, type MermaNueva } from '@/api/merma';
@@ -17,6 +17,7 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Enlace, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT SHE DOES WITH WHAT SHE THROWS AWAY, a step each: says what, says how much and why, and reads one and takes it back. Card

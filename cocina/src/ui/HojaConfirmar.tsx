@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { letraTitulo } from '@/theme/letra';
@@ -8,6 +8,7 @@ import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A SHEET THAT ASKS ONCE BEFORE SOMETHING SHE CANNOT TAKE BACK BY HERSELF. Plan task `10.9b-ii`:

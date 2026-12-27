@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useCambiarPromos, useKitchen, useLleva, usePlatillos, usePromos, useServicios } from '@/api/hooks';
 import { LO_MAS } from '@/api/caja';
@@ -27,6 +27,7 @@ import { Ficha } from '@/ui/Ficha';
 import { HojaHoras, HorasDePromocion } from '@/ui/HorasDePromocion';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Enlace, useAtras } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *2×1 Y DESCUENTOS*: what comes off an account by itself, and one more. Card wera-mx/pendientes E3-12, on `0127`.

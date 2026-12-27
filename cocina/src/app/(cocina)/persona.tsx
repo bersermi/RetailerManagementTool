@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useKitchen, usePersonas, useReglas, useSuRol } from '@/api/hooks';
 import { llevaElEquipo, seCambia, type Miembro } from '@/api/personas';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { EditorDePersona, SalirDePersona } from '@/ui/EditorDePersona';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE PERSON ON A SCREEN OF ITS OWN: *Persona nueva* (`/persona`) and *Cambiar persona* (`?id=`). Card

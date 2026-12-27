@@ -1,12 +1,13 @@
 import { Icono } from '@/ui/Icono';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { cajaDelEscaner } from '@/lib/escaner';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE CAMERA THAT READS A QR CODE, IN A BOX ON THE SCREEN. Plan task `10.9c` (G16: a camera module in the

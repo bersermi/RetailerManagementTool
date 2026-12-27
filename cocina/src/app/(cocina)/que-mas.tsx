@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useElegirServicios, useKitchen, useServicios } from '@/api/hooks';
@@ -13,6 +13,7 @@ import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Casilla } from '@/ui/Casilla';
 import { Llega } from '@/ui/Llega';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *¿QUÉ MÁS QUIERES USAR?* — THE FIRST RUN'S THIRD STEP. Plan task `10.9a-ii`, the owner's

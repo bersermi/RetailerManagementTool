@@ -2,7 +2,7 @@ import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { router, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -14,6 +14,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Banda } from '@/ui/Banda';
 import { Salidas } from '@/ui/Salidas';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHERE A LOGIN WITH NO KITCHEN LANDS: *¿QUÉ QUIERES HACER?* Plan task `10.9b-iii` — the first

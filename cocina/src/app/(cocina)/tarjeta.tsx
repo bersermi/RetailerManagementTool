@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { useCerrarTarjeta, useKitchen, usePage, useServicios, useLleva, useTarjeta } from '@/api/hooks';
 import { colorOf } from '@/api/pagina';
@@ -26,6 +26,7 @@ import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Llega } from '@/ui/Llega';
 import { SellosDeHoy } from '@/ui/SellosDeHoy';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE CARD'S ONE SCREEN — its tile on *Hoy* opens it, as does *Lo que usas* while she uses it (the

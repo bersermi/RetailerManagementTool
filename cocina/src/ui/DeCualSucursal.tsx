@@ -1,10 +1,11 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useSucursales } from '@/api/hooks';
 import { nombreDeSucursal } from '@/lib/sucursal';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Ficha } from '@/ui/Ficha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHOSE NUMBERS SHE READS: every place's, or one's. Card 228 of the board. ⚠️ WITH ONE PLACE IT IS NEVER DRAWN.
