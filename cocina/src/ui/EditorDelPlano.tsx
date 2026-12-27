@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -89,15 +89,20 @@ export function EditorDelPlano({
   useEffect(() => {
     onCambio(sucio);
   }, [sucio, onCambio]);
+  // On a phone the sheet it was opened from does not come back over the plan.
+  const dejarDeMover = useCallback(() => {
+    setMoviendo(false);
+    if (!ancha) setMesaId(null);
+  }, [ancha]);
   // Back, or Escape, stops the move before it leaves the screen.
   useEffect(() => {
     if (!moviendo) return undefined;
     const sub = alVolver(() => {
-      setMoviendo(false);
+      dejarDeMover();
       return true;
     });
     return () => sub.remove();
-  }, [moviendo]);
+  }, [moviendo, dejarDeMover]);
 
   const zona = b.zonas.find((z) => z.id === zonaId) ?? b.zonas[0];
   const mesa = b.zonas.flatMap((z) => z.mesas).find((m) => m.id === mesaId);
@@ -138,9 +143,9 @@ export function EditorDelPlano({
         elegida={suya}
         disabled={busy}
         onPress={() => {
-          if (moviendo && mesa !== undefined && !suya && m.x !== null && m.y !== null) cambiar(moverMesa(b, mesa.id, zona.id, m.x, m.y));
-          if (!moviendo) setMesaId(m.id);
-          setMoviendo(false);
+          if (!moviendo) return setMesaId(m.id);
+          if (mesa !== undefined && !suya && m.x !== null && m.y !== null) cambiar(moverMesa(b, mesa.id, zona.id, m.x, m.y));
+          dejarDeMover();
         }}
       >
         <NombreEnCuadro nombre={m.nombre} />
@@ -162,9 +167,9 @@ export function EditorDelPlano({
       dice={moviendo ? t.aquiVa(y + 1, x + 1) : t.cuadro(y + 1, x + 1)}
       disabled={busy}
       onPress={() => {
-        if (moviendo && mesa !== undefined) cambiar(moverMesa(b, mesa.id, zona.id, x, y));
-        else cambiar(ponerMesaEn(b, zona.id, x, y, newId()));
-        setMoviendo(false);
+        if (!moviendo) return cambiar(ponerMesaEn(b, zona.id, x, y, newId()));
+        if (mesa !== undefined) cambiar(moverMesa(b, mesa.id, zona.id, x, y));
+        dejarDeMover();
       }}
     >
       <Icono name={moviendo ? 'arrow-down' : 'plus'} size={16} color={moviendo ? PALETTE.accion : PALETTE.tintaApagada} />
@@ -202,7 +207,7 @@ export function EditorDelPlano({
           {moviendo && mesa !== undefined ? (
             <View accessibilityLiveRegion="polite" style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>
               <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{t.moviendo(mesaDicha(mesa.nombre))}</Text>
-              <BotonLleno label={t.dejarla} onPress={() => setMoviendo(false)} />
+              <BotonLleno label={t.dejarla} onPress={dejarDeMover} />
             </View>
           ) : (
             <Text style={nota}>{t.ayuda}</Text>
