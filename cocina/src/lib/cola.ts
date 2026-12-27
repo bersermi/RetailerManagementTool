@@ -16,7 +16,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { cancelOrder, changeOrder, countTill, discountOrder, giveReward, giveStamp, handOverReservation, moveTill, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
+import { cancelOrder, changeOrder, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markSupply, moveTill, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
   autorizado,
   crearDrenaje,
@@ -144,6 +144,9 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
             return moveTill(llamada.args);
           case 'cuenta':
             return countTill(llamada.args);
+          // Card 203: what there is of a supply.
+          case 'insumo':
+            return markSupply(llamada.args);
         }
       },
       llego: (envio, respuesta) => alLlegar?.(envio, respuesta),

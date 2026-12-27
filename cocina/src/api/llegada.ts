@@ -26,11 +26,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
 import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
 import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { insumosKey, type Insumo, type Insumos } from '@/api/insumos';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
 import { unir } from '@/lib/apartados';
 import { conCaja } from '@/lib/caja';
+import { conInsumo } from '@/lib/insumos';
 import { conPedido } from '@/lib/pedidos';
 
 /** `rateNeighbour`'s answer, read by `@/api/calls` into a `Pulgar`. */
@@ -47,6 +49,14 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
     const noHay = (respuesta as NoHay | null)?.noHay ?? null;
     client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+      updatedAt: client.getQueryState(key)?.dataUpdatedAt,
+    });
+    return;
+  }
+  if (envio.tipo === 'insumo') {
+    const key = insumosKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Insumos>(key, (leidos) => (leidos === undefined ? undefined : conInsumo(leidos, respuesta as Insumo)), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;

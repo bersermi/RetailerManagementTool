@@ -792,6 +792,7 @@ export const ES = {
       numeros: '¿Quieres saber cómo te va? Mira tus números',
       pedidos: '¿Te piden varias cosas a la vez? Llévalas en Pedidos',
       caja: '¿Te cuadra el dinero al final del día? Prueba Caja',
+      insumos: '¿Se te acaban las cosas sin darte cuenta? Prueba Insumos',
     },
     /** Its ✕. */
     quitar: 'Quitar de Hoy',
@@ -807,6 +808,7 @@ export const ES = {
       menu: ['Tus platillos, con sus precios', 'Con el nombre y el precio basta'],
       pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
       caja: ['Tu caja, cuadrada', 'Ábrela con el dinero que ya tiene'],
+      insumos: ['Haz tu lista de insumos', 'Marca lo que se acaba'],
     },
     /** What a screen reader says of the dot. */
     porHacer: 'Por hacer',
@@ -821,6 +823,7 @@ export const ES = {
       numeros: ['Cada entrega cuenta', 'Ves tus días y tus horas fuertes', 'Y cuántos vecinos regresan'],
       pedidos: ['Anotas lo que te piden', 'Ves lo que falta por preparar', 'Lo marcas cuando lo entregas'],
       caja: ['La abres con el dinero que ya tiene', 'Anotas lo que metes y lo que sacas', 'Al cerrar cuentas, y ves si cuadra'],
+      insumos: ['Escribes lo que usas', 'Tocas lo que ya no hay o queda poco', 'Mandas la lista de lo que falta'],
     },
   },
 
@@ -1060,7 +1063,7 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
@@ -1069,6 +1072,7 @@ export const ES = {
       if (cambios > 0) partes.push(cambios === 1 ? '1 cambio del menú' : `${cambios} cambios del menú`);
       if (pedidos > 0) partes.push(pedidos === 1 ? '1 pedido' : `${pedidos} pedidos`);
       if (caja > 0) partes.push(caja === 1 ? '1 registro de la caja' : `${caja} registros de la caja`);
+      if (insumos > 0) partes.push(insumos === 1 ? '1 insumo anotado' : `${insumos} insumos anotados`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -1693,6 +1697,7 @@ export const ES = {
       menu: 'Tu menú a la mano',
       pedidos: 'Que no se te pase un pedido',
       caja: 'Que te cuadre el dinero',
+      insumos: 'Que no te falte nada',
     },
     nombre: {
       tarjeta: 'Tarjeta de lealtad',
@@ -1701,6 +1706,7 @@ export const ES = {
       menu: 'Tu menú',
       pedidos: 'Pedidos',
       caja: 'Caja',
+      insumos: 'Insumos',
     },
     frase: {
       tarjeta: 'Tus clientes juntan sellos y, al completarla, obtienen su premio.',
@@ -1708,6 +1714,7 @@ export const ES = {
       numeros: '¿Cuándo te visitan? ¿Son clientes nuevos o ya habían venido? Atrae a más gente.',
       pedidos: 'Lo que te piden en el mostrador, por teléfono o en una app, en una sola lista.',
       caja: 'Con cuánto empiezas, lo que metes y lo que sacas. Al cerrar, cuentas y ves si cuadra.',
+      insumos: 'Marca lo que ya no hay o queda poco, y manda la lista a quien va por las compras.',
     },
     pide: {
       tarjeta: 'Elegir el premio, cuántos sellos, y pegar un cartel en tu mostrador.',
@@ -1715,6 +1722,7 @@ export const ES = {
       numeros: 'Nada: se llenan solos con tus entregas.',
       pedidos: 'Anotar cada pedido y marcarlo cuando lo entregas.',
       caja: 'Contar el dinero al abrir y al cerrar.',
+      insumos: 'Escribir lo que usas, y tocar lo que se va acabando.',
     },
     /** Under a feature she does not use, in its gender and number. */
     noUsas: {
@@ -1723,6 +1731,7 @@ export const ES = {
       numeros: 'No los usas',
       pedidos: 'No los usas',
       caja: 'No la usas',
+      insumos: 'No los usas',
     },
     enTuHoy: 'En tu Hoy',
     loQueTePide: 'Lo que te pide',
@@ -2867,6 +2876,118 @@ export const ES = {
     dejados: 'Caja ya no está en tu Hoy. No se borró nada',
     vueltos: 'Caja volvió a tu Hoy',
     noVolvieron: (porque: string) => `No pudimos regresarla. ${porque}`,
+  },
+  insumos: {
+    titulo: 'Insumos',
+    volver: 'Volver',
+    leyendo: 'Leyendo tus insumos…',
+    sinLeer: 'No pudimos leer tus insumos. Revisa tu conexión a internet.',
+    noSeOfrece: 'Los insumos no están disponibles por ahora.',
+    /** Its tile on *Hoy*. */
+    faltan: (n: number) => (n === 1 ? 'Falta 1' : `Faltan ${n}`),
+    yMas: (cuales: string, n: number) => `${cuales} y ${n} más`,
+    cuantos: (n: number) => (n === 1 ? '1 insumo' : `${n} insumos`),
+    diQueHay: 'Di de cuáles hay',
+    nadaFalta: 'No falta nada',
+    enTuLista: (n: number) => (n === 1 ? '1 en tu lista' : `${n} en tu lista`),
+    /** One of them. */
+    estado: { hay: 'Hay', poco: 'Queda poco', no_hay: 'No hay' },
+    comoEsta: (nombre: string) => `¿Cómo está ${nombre}?`,
+    abrir: (nombre: string) => `Ver ${nombre}`,
+    porContar: 'Falta contarlo',
+    antesHabia: (cuanto: string) => `Antes había ${cuanto}`,
+    cantidad: {
+      kg: (n: string) => `${n} kg`,
+      g: (n: string) => `${n} g`,
+      l: (n: string, uno: boolean) => `${n} ${uno ? 'litro' : 'litros'}`,
+      ml: (n: string) => `${n} ml`,
+      pza: (n: string, uno: boolean) => `${n} ${uno ? 'pieza' : 'piezas'}`,
+    },
+    unidad: { kg: 'Kilos', g: 'Gramos', l: 'Litros', ml: 'Mililitros', pza: 'Piezas' },
+    /** The list. */
+    vacia: '¿Qué usas en tu cocina? Haz la lista una vez, y después solo tocas lo que se va acabando.',
+    vaciaAyudante: 'Todavía no hay una lista. La hace quien lleva la cocina.',
+    ver: 'Qué ver',
+    todo: (n: number) => `Todo (${n})`,
+    soloFalta: (n: number) => `Lo que falta (${n})`,
+    agregar: 'Agregar insumos',
+    mandar: (n: number) => (n === 1 ? 'Mandar lo que falta (1)' : `Mandar lo que falta (${n})`),
+    eligeUno: 'Toca un insumo para contarlo o ver lo que se anotó.',
+    /** Added. */
+    escribe: 'Escribe uno por línea',
+    escribeEjemplo: 'Tortillas\nAceite\nJitomate',
+    comunes: 'O toca los que uses',
+    sugeridos: ['Tortillas', 'Aceite', 'Jitomate', 'Cebolla', 'Chile', 'Huevo', 'Pollo', 'Carne', 'Arroz', 'Frijol', 'Queso', 'Crema', 'Sal', 'Azúcar', 'Café', 'Gas', 'Servilletas', 'Desechables', 'Jabón', 'Bolsas'],
+    guardar: (n: number) => (n === 0 ? 'Agregar' : n === 1 ? 'Agregar 1' : `Agregar ${n}`),
+    guardando: 'Guardando…',
+    faltaEscribir: 'Escribe o toca al menos uno.',
+    muyLargo: (nombre: string) => `«${nombre}» es muy largo. Escríbelo más corto.`,
+    sonMuchos: (n: number) => `Caben ${n} insumos en tu lista.`,
+    yaEstaban: 'Ya estaban en tu lista.',
+    /** One of them, opened. */
+    contar: 'Contar',
+    entrada: 'Entró',
+    salida: 'Salió',
+    cambiar: 'Cambiar nombre o cantidad',
+    verAnotado: 'Ver lo que se anotó',
+    minimo: (cuanto: string) => `Queda poco desde ${cuanto}`,
+    bajoCero: 'Salió más de lo que había anotado. Cuéntalo otra vez.',
+    sinDecir: 'Nadie ha dicho si hay.',
+    /** Counted, or what came in or went out. */
+    contarTitulo: (nombre: string) => `Contar ${nombre}`,
+    entradaTitulo: (nombre: string) => `Entró ${nombre}`,
+    salidaTitulo: (nombre: string) => `Salió ${nombre}`,
+    cuantoHay: '¿Cuánto hay?',
+    cuantoEntro: '¿Cuánto entró?',
+    cuantoSalio: '¿Cuánto salió?',
+    enQue: '¿En qué lo cuentas?',
+    porque: '¿Por qué? (si quieres)',
+    motivos: { entrada: ['Compra', 'Lo trajeron'], salida: ['Se usó', 'Se echó a perder', 'Se regaló'] },
+    guardarConteo: (cuanto: string) => `Guardar ${cuanto}`,
+    faltaCuanto: 'Escribe cuánto, como 2 o 2.5.',
+    faltaCuantoMas: 'Escribe cuánto, mayor que cero.',
+    /** Changed. */
+    cambiarTitulo: 'Cambiar insumo',
+    nombre: 'Nombre',
+    faltaNombre: 'Escribe su nombre.',
+    llevarCantidad: 'Llevar la cantidad',
+    llevarCantidadAyuda: 'Cuentas cuánto hay, y anotas lo que entra y lo que sale.',
+    desdeCuanto: '¿Con cuánto ya queda poco? (si quieres)',
+    guardarCambio: 'Guardar',
+    yaHayUno: 'Ya tienes uno con ese nombre.',
+    otraMedida: 'Vas a contarlo otra vez: antes se medía de otra manera.',
+    quitar: 'Quitar de la lista',
+    quitado: (nombre: string) => `Quitaste ${nombre} de la lista`,
+    regresado: (nombre: string) => `${nombre} volvió a la lista`,
+    /** What was said of it. */
+    anotado: 'Lo que se anotó',
+    anotadoLeyendo: 'Leyendo…',
+    anotadoSinLeer: 'No pudimos leer lo que se anotó. Revisa tu conexión a internet.',
+    anotadoVacio: 'Todavía no se ha anotado nada.',
+    seConto: (cuanto: string) => `Se contaron ${cuanto}`,
+    entro: (cuanto: string) => `Entró: ${cuanto}`,
+    salio: (cuanto: string) => `Salió: ${cuanto}`,
+    debia: (cuanto: string) => `Debía haber ${cuanto}`,
+    faltabaAnotar: 'Había salido más de lo anotado',
+    verMas: 'Ver más',
+    /** What is missing, sent. */
+    faltaTitulo: 'Lo que falta',
+    faltaAyuda: 'Quita lo que no quieras mandar.',
+    yaNoHay: 'Ya no hay:',
+    quedaPoco: 'Queda poco:',
+    quedan: (cuanto: string) => `quedan ${cuanto}`,
+    encabezado: (cocina: string, dia: string) => (cocina === '' ? `Falta comprar, ${dia}` : `Falta comprar para ${cocina}, ${dia}`),
+    mandarLista: 'Mandar la lista',
+    copiarLista: 'Copiar la lista',
+    copiada: 'Lista copiada. Pégala donde la quieras mandar.',
+    noSeCopio: 'No se pudo copiar. Selecciona el texto y cópialo.',
+    faltaElegir: 'Deja al menos uno.',
+    noSeGuardo: (nombre: string | null) => `Lo que anotaste${nombre === null ? '' : ` de ${nombre}`} no se guardó: cambió la manera de medirlo. Anótalo otra vez.`,
+    dejar: 'Dejar de usar Insumos',
+    dejando: 'Quitando…',
+    dejados: 'Insumos ya no está en tu Hoy. No se borró nada',
+    vueltos: 'Insumos volvió a tu Hoy',
+    noVolvieron: (porque: string) => `No pudimos regresarlo. ${porque}`,
   },
   vender: {
     titulo: 'Vender',

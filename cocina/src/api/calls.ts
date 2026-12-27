@@ -140,6 +140,22 @@ import {
   type TakeOrderArgs,
 } from '@/api/pedidos';
 import {
+  KITCHEN_SUPPLIES,
+  MARK_SUPPLY,
+  SAVE_SUPPLIES,
+  SUPPLY_MARKS,
+  anotadoFrom,
+  insumoFrom,
+  insumosFrom,
+  kitchenSuppliesArgs,
+  type Insumo,
+  type Insumos,
+  type MarkSupplyArgs,
+  type PaginaDeAnotado,
+  type SaveSuppliesArgs,
+  type SupplyMarksArgs,
+} from '@/api/insumos';
+import {
   COUNT_TILL,
   MOVE_TILL,
   MY_TILLS,
@@ -843,6 +859,19 @@ async function cajaDe(fn: string, args: object): Promise<CajaGuardada> {
 export const openTill = (args: OpenTillArgs): Promise<CajaGuardada> => cajaDe(OPEN_TILL, args);
 export const moveTill = (args: MoveTillArgs): Promise<CajaGuardada> => cajaDe(MOVE_TILL, args);
 export const countTill = (args: CountTillArgs): Promise<CajaGuardada> => cajaDe(COUNT_TILL, args);
+
+/** Cards 203 and 204: her supplies, by one of the app's readers. ⚠️ An answer it cannot read is an error, never an empty list. */
+async function deInsumos<T>(fn: string, args: object, lee: (v: unknown) => T | undefined): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  const leido = lee(data);
+  if (leido === undefined) throw new TypeError(`${fn}: an answer this build cannot read`);
+  return leido;
+}
+export const kitchenSupplies = (kitchenId: string): Promise<Insumos> => deInsumos(KITCHEN_SUPPLIES, kitchenSuppliesArgs(kitchenId), insumosFrom);
+export const saveSupplies = (args: SaveSuppliesArgs): Promise<Insumos> => deInsumos(SAVE_SUPPLIES, args, insumosFrom);
+export const markSupply = (args: MarkSupplyArgs): Promise<Insumo> => deInsumos(MARK_SUPPLY, args, insumoFrom);
+export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deInsumos(SUPPLY_MARKS, args, anotadoFrom);
 
 /**
  * ⚠️ `10.5-ii`: EVERY FILE OF EVERY PICTURE TAKEN, into `cocina`, before what

@@ -128,6 +128,7 @@ import {
   type MovimientoNuevo,
   type OpenTillArgs,
 } from '@/api/caja';
+import { markSupplyArgs, marcaNuevaOf, type MarcaNueva, type MarkSupplyArgs } from '@/api/insumos';
 import { NO_ES_DE_SU_PUESTO, PIDE_PIN, type Permiso } from '@/api/poderes';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
 
@@ -270,7 +271,16 @@ export interface CuentaEnCola extends EnvioBase {
 }
 export type DeUnaCaja = AbreEnCola | MueveEnCola | CuentaEnCola;
 
-export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido | DeUnaCaja;
+/**
+ * Cards 203 and 204: what somebody said of a supply. ⚠️ ALWAYS through here, and in the order she said it. Its `reserva` starts
+ * with the supply's id and `:`.
+ */
+export interface InsumoEnCola extends EnvioBase {
+  readonly tipo: 'insumo';
+  readonly marca: MarcaNueva;
+}
+
+export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido | DeUnaCaja | InsumoEnCola;
 
 /** Whether a send is about a till. */
 export const esDeCaja = (e: { readonly tipo: Envio['tipo'] }): boolean =>
@@ -280,8 +290,8 @@ export const esDeCaja = (e: { readonly tipo: Envio['tipo'] }): boolean =>
 export function deQuePedido(e: Envio): string | null {
   return e.tipo === 'toma' ? e.nuevo.id : 'pedido' in e ? e.pedido : null;
 }
-/** What a send waits behind: its order, its till, or its reservation. */
-export const temaDe = (e: Envio): string => (e.tipo === 'abre' ? e.nueva.id : e.tipo === 'mueve' || e.tipo === 'cuenta' ? e.caja : (deQuePedido(e) ?? e.reserva));
+/** What a send waits behind: its order, its till, its supply, or its reservation. */
+export const temaDe = (e: Envio): string => (e.tipo === 'insumo' ? e.marca.insumo : e.tipo === 'abre' ? e.nueva.id : e.tipo === 'mueve' || e.tipo === 'cuenta' ? e.caja : (deQuePedido(e) ?? e.reserva));
 
 /** Whether a send is the card's — about a scan, not an order. */
 export const esDeTarjeta = (e: { readonly tipo: Envio['tipo'] }): boolean => e.tipo === 'sello' || e.tipo === 'premio';
@@ -321,6 +331,7 @@ export type Nuevo =
   | { readonly tipo: 'abre'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly nueva: CajaNueva }
   | { readonly tipo: 'mueve'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja: string; readonly movimiento: MovimientoNuevo }
   | { readonly tipo: 'cuenta'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja: string; readonly conteo: ConteoNuevo }
+  | { readonly tipo: 'insumo'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly marca: MarcaNueva }
   | {
       readonly tipo: 'agotado';
       readonly usuario: string;
@@ -428,6 +439,16 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
     if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos: otros };
     return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: otros };
   }
+  if (nuevo.tipo === 'insumo') {
+    const { marca } = nuevo;
+    // She sees it again on the list, and is saying it again.
+    const otros = rechazos.filter((r) => !(r.tipo === 'insumo' && r.usuario === nuevo.usuario && r.reserva.startsWith(`${marca.insumo}:`)));
+    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos: otros };
+    // ⚠️ Hay, poco, no hay, tapped one after another while they wait: the last one is what she meant.
+    const encima = (e: Envio) =>
+      marca.dicho.que === 'estado' && e.tipo === 'insumo' && e.usuario === nuevo.usuario && e.marca.dicho.que === 'estado' && e.marca.insumo === marca.insumo && e.marca.lugar === marca.lugar;
+    return { envios: [...estado.envios.filter((e) => !encima(e)), { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: otros };
+  }
   if (nuevo.tipo === 'agotado' || nuevo.tipo === 'pedido') {
     const antes = estado.envios.find((e) => mismo(e, nuevo));
     // The latest tap on the same thing takes the place of the one that waits, moment and all.
@@ -520,10 +541,13 @@ export type Llamada =
   | { readonly tipo: 'devuelve'; readonly args: RefundPaymentArgs }
   | { readonly tipo: 'abre'; readonly args: OpenTillArgs }
   | { readonly tipo: 'mueve'; readonly args: MoveTillArgs }
-  | { readonly tipo: 'cuenta'; readonly args: CountTillArgs };
+  | { readonly tipo: 'cuenta'; readonly args: CountTillArgs }
+  | { readonly tipo: 'insumo'; readonly args: MarkSupplyArgs };
 
-export function llamadaDe(envio: Envio): Llamada {
+/** `ahora`: when it is sent, which only a supply's mark says. */
+export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   const at = new Date(envio.en);
+  if (envio.tipo === 'insumo') return { tipo: 'insumo', args: markSupplyArgs(envio.cocina, envio.marca, at, ahora) };
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
   if (envio.tipo === 'toma') return { tipo: 'toma', args: takeOrderArgs(envio.cocina, envio.nuevo) };
   if (envio.tipo === 'cobro') return { tipo: 'cobro', args: payOrderArgs(envio.cocina, envio.pedido, envio.pagos, at, envio.caja) };
@@ -671,6 +695,17 @@ export function rechazosDeCaja(estado: EstadoDeCola, usuario: string | null, coc
   return estado.rechazos.filter((r) => r.usuario === usuario && r.cocina === cocina && esDeCaja(r) && now.getTime() - new Date(r.en).getTime() < RECHAZO_MS);
 }
 
+/** Cards 203 and 204: what was said of her supplies that has not been sent. */
+export function insumosEnCola(envios: readonly Envio[]): readonly InsumoEnCola[] {
+  return envios.filter((e): e is InsumoEnCola => e.tipo === 'insumo');
+}
+
+/** And what the database did not keep of it, in the last day: how it is measured had changed. */
+export function rechazosDeInsumos(estado: EstadoDeCola, usuario: string | null, cocina: string | null, now: Date): readonly Rechazo[] {
+  if (usuario === null || cocina === null) return [];
+  return estado.rechazos.filter((r) => r.usuario === usuario && r.cocina === cocina && r.tipo === 'insumo' && now.getTime() - new Date(r.en).getTime() < RECHAZO_MS);
+}
+
 /** Whether her handover of this order is still on the phone. */
 export function entregaEsperando(envios: readonly Envio[], reserva: string): boolean {
   return envios.some((e) => e.tipo === 'entrega' && e.reserva === reserva);
@@ -707,6 +742,9 @@ export const NO_TRABAJA_AHI = /you do not work at that place/;
 
 /** Cards 156 and 157: `0124`'s own `42501` about a till. */
 export const NO_ES_SU_CAJA = /that till is not at one of your kitchens/;
+
+/** Card 203: `0131`'s own about a supply that is not on that kitchen's list. */
+export const NO_ES_SU_INSUMO = /mark_supply: there is no such supply/;
 
 /** The codes PostgREST answers when the token itself was refused — her sign-in, not the send. */
 export const CODIGOS_DE_SESION: readonly string[] = ['PGRST301', 'PGRST302', 'PGRST303'];
@@ -774,7 +812,7 @@ export function desenlaceDe(error: unknown, tipo?: Envio['tipo']): Desenlace {
   const message = (error as { message?: unknown }).message;
   if (typeof code === 'string' && CODIGOS_DE_SESION.includes(code)) return { tipo: 'sesion' };
   if (code === '42501') {
-    const suya = typeof message === 'string' && [NO_ES_DE_SU_COCINA, NO_ES_SU_COCINA_DE_TARJETA, NO_ES_SU_PEDIDO, NO_TRABAJA_AHI, NO_ES_SU_CAJA].some((frase) => frase.test(message));
+    const suya = typeof message === 'string' && [NO_ES_DE_SU_COCINA, NO_ES_SU_COCINA_DE_TARJETA, NO_ES_SU_PEDIDO, NO_TRABAJA_AHI, NO_ES_SU_CAJA, NO_ES_SU_INSUMO].some((frase) => frase.test(message));
     return suya ? { tipo: 'final', falla: 'sesion' } : { tipo: 'sesion' };
   }
   // ⚠️ AN ORDER TAKEN AND ONE CHARGED ARE NEVER LOST: the food went out and the money came in. Refused for anything but
@@ -854,6 +892,10 @@ function envioSinMarca(v: unknown): Envio | null {
     const conteo = conteoNuevoOf(e.conteo);
     return conteo === null ? null : { tipo: 'cuenta', ...base, ...caja, conteo };
   }
+  if (e.tipo === 'insumo') {
+    const marca = marcaNuevaOf(e.marca);
+    return marca === null ? null : { tipo: 'insumo', ...base, marca };
+  }
   if (e.tipo === 'cancela' && texto(e.pedido) && texto(e.porque)) return { tipo: 'cancela', ...base, pedido: e.pedido, porque: e.porque };
   if (e.tipo === 'pulgar' && typeof e.arriba === 'boolean' && Array.isArray(e.etiquetas)) {
     return { tipo: 'pulgar', ...base, arriba: e.arriba, etiquetas: etiquetasDe(e.arriba, e.etiquetas.filter(texto)) };
@@ -861,7 +903,7 @@ function envioSinMarca(v: unknown): Envio | null {
   return null;
 }
 
-const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta'];
+const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta', 'insumo'];
 const FALLAS: readonly Falla[] = ['sesion', 'cambio', 'yaNoSeCalifica', 'sinSenal', 'otra'];
 
 /** A refusal's SQLSTATE and message, as strings, when it has them. */
@@ -1002,7 +1044,7 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         intentados.set(clave(envio), envio.version);
         let respuesta: unknown;
         try {
-          respuesta = await puertos.enviar(llamadaDe(envio));
+          respuesta = await puertos.enviar(llamadaDe(envio, puertos.ahora()));
         } catch (error) {
           const desenlace = desenlaceDe(error, envio.tipo);
           if (desenlace.tipo === 'senal' || desenlace.tipo === 'sesion') {

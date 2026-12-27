@@ -166,7 +166,7 @@ describe('a sale kept on the phone', () => {
     const store = memoria();
     escribirCola(store, c, at(3));
     expect(leerCola(store).envios).toEqual(c.envios);
-    const [t, p, x] = c.envios.map(llamadaDe);
+    const [t, p, x] = c.envios.map((e) => llamadaDe(e));
     expect(t).toMatchObject({ tipo: 'toma', args: { p_workspace_id: 'k1', p_order: { id: 'p1', folio: 'B1', channel: 'mostrador', eat: 'llevar', label: 'Ana', even_if_out: true, lines: [{ dish_id: 'Agua', price: '20.50', quantity: 2 }] } } });
     expect(p).toEqual({ tipo: 'cobro', args: { p_workspace_id: 'k1', p_order_id: 'p1', p_at: at(1).toISOString(), p_payments: [{ id: 'y1', method: 'efectivo', amount: '41.00', tip: '4.00', tendered: '50.00' }] } });
     expect(x).toEqual({ tipo: 'cancela', args: { p_workspace_id: 'k1', p_order_id: 'p1', p_reason: 'Se fue', p_at: at(2).toISOString() } });

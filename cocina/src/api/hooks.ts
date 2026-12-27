@@ -97,6 +97,7 @@ import {
   type Promo,
   type Promos,
 } from '@/api/promos';
+import { YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
@@ -180,6 +181,9 @@ import {
   savePromo,
   setAppCommission,
   myTills,
+  kitchenSupplies,
+  saveSupplies,
+  supplyMarks,
   kitchenOrders,
   kitchenOrdersOwed,
   saveDishes,
@@ -209,7 +213,7 @@ import {
   setKitchenMenu,
   kitchenChoices,
 } from '@/api/calls';
-import { agotadosEnCola, cajaEnCola, deLaCocina, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, cajaEnCola, deLaCocina, insumosEnCola, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -252,6 +256,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
+import { insumosConCola } from '@/lib/insumos';
 import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
@@ -815,6 +820,75 @@ export function useCajas(kitchenId: string | null, { activa }: { activa: boolean
   const { data } = lectura;
   const conCola = useMemo(() => (data === undefined ? undefined : cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
   return { ...lectura, data: conCola };
+}
+
+/** Card 203: her supplies (`kitchen_supplies`), with what waits on this phone laid over them. */
+export function useInsumos(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lectura = useQuery<Insumos>({
+    queryKey: insumosKey(userId, kitchenId),
+    queryFn: () => kitchenSupplies(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    refetchInterval: APARTADOS_CADA_MS,
+  });
+  const cola = useCola();
+  const { data } = lectura;
+  const conCola = useMemo(() => (data === undefined ? undefined : insumosConCola(data, insumosEnCola(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
+  return { ...lectura, data: conCola };
+}
+
+/** Cards 203 and 204: what somebody says of a supply: on the phone before this returns, then sent. */
+export function useDecirDeInsumo(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useCallback(
+    (insumo: string, lugar: string, dicho: Dicho): void => {
+      if (userId === null || kitchenId === null) return;
+      const id = newId();
+      encolarEnvio({ usuario: userId, cocina: kitchenId, tipo: 'insumo', reserva: `${insumo}:insumo:${id}`, en: new Date(), marca: { id, insumo, lugar, dicho } });
+    },
+    [userId, kitchenId],
+  );
+}
+
+/** Card 203: what changed in her list. Answers `null`, or why it was not kept. ⚠️ It needs signal: marking and counting do not. */
+export function useGuardarInsumos(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = insumosKey(session?.user.id ?? null, kitchenId);
+  const mutation = useMutation({
+    mutationFn: async (cambios: CambiosDeInsumos) => {
+      const leidos = await saveSupplies(saveSuppliesArgs(kitchenId as string, cambios));
+      // A read that had started before it would write the list back as it was.
+      await queries.cancelQueries({ queryKey: key });
+      queries.setQueryData<Insumos>(key, leidos);
+    },
+  });
+  async function guardar(cambios: CambiosDeInsumos): Promise<string | null> {
+    if (kitchenId === null) return apiErrorMessage(null);
+    try {
+      await mutation.mutateAsync(cambios);
+      return null;
+    } catch (thrown) {
+      return (thrown as { code?: unknown } | null)?.code === YA_HAY_UNO ? ES.insumos.yaHayUno : servicioErrorMessage(thrown);
+    }
+  }
+  return { guardar, busy: mutation.isPending };
+}
+
+/** Card 204: what was said of one supply, thirty at a time. ⚠️ Read each time, never kept on the phone: it names people. */
+export function useAnotado(kitchenId: string | null, insumo: string, lugar: string) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useInfiniteQuery({
+    queryKey: anotadoKey(userId, kitchenId, insumo, lugar),
+    queryFn: ({ pageParam }) => supplyMarks(supplyMarksArgs(kitchenId as string, insumo, lugar, pageParam)),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima: PaginaDeAnotado) => ultima.sigue,
+    enabled: ready && userId !== null && kitchenId !== null,
+    staleTime: 0,
+  });
 }
 
 /** Card 154: who did what with the money between two days, a page at a time. ⚠️ Read each time, never kept on the phone. */

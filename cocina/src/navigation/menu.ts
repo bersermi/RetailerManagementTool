@@ -13,7 +13,7 @@ import type { Href } from 'expo-router';
 import { sePuede, type Lleva, type Poderes } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
 import { DEL_AYUDANTE, loLleva } from '@/lib/ayudante';
-import { ICONO_DE, PANTALLA_DE, elegibles, type Elegible } from '@/lib/loQueUsas';
+import { ICONO_DE, PANTALLA_DE, TRAS_SUS_PLATILLOS, elegibles, type Elegible } from '@/lib/loQueUsas';
 import type { NombreIcono } from '@/marca/glifos';
 import { PESTANAS, pestanasPara } from '@/navigation/pestanas';
 import { ES } from '@/strings';
@@ -31,6 +31,7 @@ const PALABRA: Readonly<Record<Elegible, string>> = {
   numeros: ES.numeros.titulo,
   pedidos: ES.pedidos.titulo,
   caja: ES.caja.titulo,
+  insumos: ES.insumos.titulo,
 };
 
 function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
@@ -52,8 +53,8 @@ export function menuDe(lleva: Lleva, loQueUsa: LoQueUsa | undefined, platillos =
   if (lleva.duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
   // Her till, to whose post opens and counts it.
   const servicios = serviciosDe(lleva, loQueUsa).filter((s) => s.clave !== 'caja' || sePuede(poderes, 'caja'));
-  // Cards 137 and 156: her orders and her till came after her dishes, so they stand under them, and so does what she turned on since.
-  const pedidos = servicios.findIndex((s) => s.clave === 'pedidos' || s.clave === 'caja');
+  // What came after her dishes stands under them, and so does what she turned on since.
+  const pedidos = servicios.findIndex((s) => TRAS_SUS_PLATILLOS.some((t) => t === s.clave));
   const corte = pedidos === -1 ? servicios.length : pedidos;
   return [...fijas, ...servicios.slice(0, corte), ...(platillos ? [MENU] : []), ...servicios.slice(corte)];
 }

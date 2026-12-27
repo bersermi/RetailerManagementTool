@@ -97,6 +97,7 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'pedidos'],
       // Card 156: her tills, so one is moved and counted with no signal.
       ['cocina', 'caja'],
+      ['cocina', 'insumos'],
       ['cocina', 'promos'],
       // Card 153: what her post may do, and what the owner lets her manager do.
       ['cocina', 'reglas'],

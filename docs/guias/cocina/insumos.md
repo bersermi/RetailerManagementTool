@@ -1,0 +1,25 @@
+# Wera Cocina — *Insumos*
+
+What her kitchen uses, whether there is any, and what is missing to buy. Cards 202 to 204 of the board, on `0131`; ⚠️ off while
+Wera's switch `insumos` is off.
+
+- **Hers only if she turns it on** (*Lo que usas*, the feature `insumos`), and it works alone: with no menu, no *Pedidos* and no *Caja*.
+  Turned off, it deletes nothing, and what was already said still lands. A helper marks and counts too (`DEL_AYUDANTE`); the list itself
+  is changed by whoever runs the kitchen (`cambia`, the database's word).
+- **The screen** (`/insumos`; pure in `@/lib/insumos`, `test/insumos.test.ts`; the steps in `@/ui/PasosDeInsumo`, never a `Modal`): the list
+  is written once, one a line or tapped among the usual ones, and after that each is *Hay*, *Queda poco* or *No hay* in one tap. ⚠️ The
+  rows never move as she taps: the order is the name's, and *Lo que falta* is another view.
+- ⚠️ **Nobody is asked for a number she did not want to keep.** *Llevar la cantidad* is each supply's own, and off. On, it asks for a count,
+  then *Entró* and *Salió* move it, in any unit of the same measure. While she counts, nothing says how much there should be; *Lo que se
+  anotó* says it after, to whoever runs the kitchen, and only when it was not that.
+- **What there is is the database's** (`servicio.supply_now`): the last count with what came in and went out after it, by when each was tapped.
+  The phone draws what waits over it with the same rules (`insumosConCola`). ⚠️ Below nothing it reads 0 and asks for a count: something that came
+  in was not written, and the next one starts from what it really came to. Said by eye after a count, how much there is is no longer
+  known, and the screen says what there was.
+- ⚠️ **Everything said goes through the queue** (`insumo` in `@/api/cola`), with signal or without. Of *Hay*, *Queda poco* and *No hay* tapped in a row
+  only the last waits; counts and movements all do. Each carries when it was tapped **and when it is sent**, both by the phone's clock: that is
+  how a phone with the wrong hour still falls in its place. Never send one without the other. Changing the list needs signal, and says so.
+- **Taken off the list** it is put away, not deleted; writing its name again brings it back with all that was said of it (`paraAgregar`).
+- **What is missing is sent as plain words** (`listaParaMandar`, `@/lib/compartirTexto`): the phone's share sheet, or copied on a computer. It names nobody.
+- ⚠️ *Lo que se anotó* names people: it is read each time and never kept on the phone. The list itself is.
+- `docs/checks/203-supplies-contract.sh` runs `@/api/insumos` as it is against the schema: that file imports nothing.

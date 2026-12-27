@@ -8,6 +8,7 @@ import { NADA_LLEVA, sePuede } from '@/api/poderes';
 import {
   useApartados,
   useCajas,
+  useInsumos,
   useContarMenu,
   useKitchen,
   useKitchenGiros,
@@ -27,6 +28,7 @@ import {
 } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import type { Cajas } from '@/api/caja';
+import type { Insumos } from '@/api/insumos';
 import type { Pedidos } from '@/api/pedidos';
 import type { Numeros } from '@/api/numeros';
 import type { PromotionsRow } from '@/api/promociones';
@@ -35,9 +37,10 @@ import { entregadosHoy, loQueSigue, ordenesDe, tomadosDe } from '@/lib/apartados
 import { mosaicosPara } from '@/lib/ayudante';
 import { cerrarServicio, useMemoria, verHoy, type Linea } from '@/lib/empujones';
 import { chipDe, diaDe, estadoDe, ICONO_DE_PENDIENTE, nombreDe, repetibles } from '@/lib/hoy';
-import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, type Elegible, type EnVivo } from '@/lib/loQueUsas';
+import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, TRAS_SUS_PLATILLOS, type Elegible, type EnVivo } from '@/lib/loQueUsas';
 import { cuantosNoHay, hoyDe } from '@/lib/agotados';
 import { cajaEnVivo, usaCaja } from '@/lib/caja';
+import { insumosEnVivo, usaInsumos } from '@/lib/insumos';
 import { pedidosEnVivo, usaPedidos } from '@/lib/pedidos';
 import { useNota } from '@/lib/NotaProvider';
 import { usaPlatillos } from '@/lib/platillos';
@@ -140,6 +143,7 @@ function vivosDe(
   promociones: PromotionsRow | null | undefined,
   pedidos: Pedidos | undefined,
   cajas: Cajas | undefined,
+  insumos: { readonly leidos: Insumos | undefined; readonly lugar: string | null },
   ahora: Date,
 ): Partial<Record<Elegible, EnVivo>> {
   const vivos: Partial<Record<Elegible, EnVivo>> = {};
@@ -151,6 +155,8 @@ function vivosDe(
   if (corren !== null) vivos.promociones = corren;
   if (pedidos !== undefined) vivos.pedidos = pedidosEnVivo(pedidos, ahora);
   if (cajas !== undefined) vivos.caja = cajaEnVivo(cajas, ahora);
+  const falta = insumos.leidos === undefined ? null : insumosEnVivo(insumos.leidos, insumos.lugar);
+  if (falta !== null) vivos.insumos = falta;
   return vivos;
 }
 
@@ -221,6 +227,9 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   // Card 156: her till's, the same way.
   const cajasLeidas = useCajas(kitchen.id, { activa: usaCaja(servicios.data) });
   const cajasSinLeer = cajasLeidas.isError || cajasLeidas.fetchStatus === 'paused';
+  // Card 203: her supplies', the same way.
+  const insumosLeidos = useInsumos(kitchen.id, { activa: usaInsumos(servicios.data) });
+  const insumosSinLeer = insumosLeidos.isError || insumosLeidos.fetchStatus === 'paused';
   const [hojaMenu, setHojaMenu] = useState(false);
 
   const trade = giroLabel(giros.data, kitchen.giroPrincipal);
@@ -259,30 +268,31 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   }, [marca, cambiar]);
   // Today's read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const numerosVivos = numerosDeHoy ?? (numerosSinLeer ? null : undefined);
-  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)
+  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, { leidos: insumosLeidos.data, lugar: place.data?.id ?? null }, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)
     // ⚠️ The card's tile waits for its read: never *Prepara tu tarjeta* drawn and then taken away.
     .filter((m) => m.servicio !== 'tarjeta' || tarjetaDeHoy !== undefined || tarjetaLeida.isError)
     // ⚠️ `10.9f`: and so does her numbers' — never *Empiezan con tu primera entrega* over a kitchen that has some.
     .filter((m) => m.servicio !== 'numeros' || numerosVivos !== undefined)
     .filter((m) => m.servicio !== 'pedidos' || pedidosLeidos.data !== undefined || pedidosSinLeer)
     .filter((m) => m.servicio !== 'caja' || (sePuede(poderes, 'caja') && (cajasLeidas.data !== undefined || cajasSinLeer)))
+    .filter((m) => m.servicio !== 'insumos' || (insumosLeidos.data !== undefined && place.data !== undefined) || insumosSinLeer)
     // ⚠️ `10.9g-ii`: and promotions' — never *Crea tu primera promoción* over a kitchen that has one running.
     .filter((m) => m.servicio !== 'promociones' || promocionesVivas !== undefined);
 
-  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'. ⚠️ Cards 137 and 156: and her orders'
-  // and her till's after it, since they came later: what was there keeps its place.
+  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'. And what came
+  // later after it (`TRAS_SUS_PLATILLOS`).
   const platillos = usePlatillos(kitchen.id).data;
   const noHay = platillos === undefined ? 0 : cuantosNoHay(platillos, hoyDe(platillos, ahora));
   const conMenu =
     platillos !== undefined && usaPlatillos(platillos)
       ? [
-          ...mosaicos.filter((m) => m.servicio !== 'pedidos' && m.servicio !== 'caja'),
+          ...mosaicos.filter((m) => !TRAS_SUS_PLATILLOS.includes(m.servicio)),
           {
             servicio: 'menu' as const,
             abre: '/platillos' as const,
             vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? ES.platillos.enHoy : ES.platillos.hoyNoHay(noHay), porHacer: false },
           },
-          ...mosaicos.filter((m) => m.servicio === 'pedidos' || m.servicio === 'caja'),
+          ...mosaicos.filter((m) => TRAS_SUS_PLATILLOS.includes(m.servicio)),
         ]
       : mosaicos;
 
