@@ -1561,10 +1561,10 @@ export const ES = {
   /** Card 226: what a phone did with no internet and could not be kept any more. */
   noQuedo: {
     titulo: 'Esto no se guardó',
-    texto: 'Lo hiciste en este equipo sin internet y, cuando llegó, ya no se pudo guardar. Si todavía hace falta, hazlo de nuevo.',
+    texto: 'Lo hiciste en este equipo y, cuando llegó, ya no se pudo guardar. Si todavía hace falta, hazlo de nuevo.',
     mas: (n: number) => (n === 1 ? 'Y una cosa más' : `Y ${n} cosas más`),
     ya: 'Ya lo vi',
-    linea: (dia: string, que: string) => `${dia}: ${que}`,
+    linea: (dia: string, que: string) => `${dia.charAt(0).toUpperCase()}${dia.slice(1)}: ${que}`,
     con: (que: string, monto: string) => `${que}, ${monto}`,
     veces: (linea: string, n: number) => `${linea} (${n} veces)`,
     que: {
