@@ -72,6 +72,8 @@ describe('in words', () => {
     expect(detallesDe(lee({}), true)).toEqual(['14:05 · Beto · Se equivocó']);
     expect(detallesDe(lee({ by: null, account: null }), true)).toEqual(['14:05 · Alguien sin nombre · Se equivocó']);
     expect(detallesDe(lee({ by: null, account: null }), false)).toEqual(['14:05 · Se equivocó']);
+    // Under her own name: it is not said again, and the day is.
+    expect(detallesDe(lee({}), true, new Date(2027, 5, 1))[0]).toMatch(/\d.*14:05 · Se equivocó$/);
     expect(detallesDe(lee({ what: 'descuento', detail: 'retirado', allowed_by: 'Ana', account: 'Tableta', how: 'sin_revisar', reason: null }), true)).toEqual([
       '14:05 · Beto', 'Después se quitó el descuento', 'Con permiso de Ana', 'Con la cuenta de Tableta', 'Su PIN no se ha revisado',
     ]);
