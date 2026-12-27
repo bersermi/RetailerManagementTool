@@ -194,7 +194,7 @@ function Compras({ cual }: { cual: string }) {
   const enPantalla =
     (propia: boolean): Marco =>
     ({ titulo, cuerpo, pie, atras: volver }) => (
-      <PantallaConPie banda={propia ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.compras.volver, onPress: volver ?? salir }} />} pie={pie} gap={SIZE.space * 1.5}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={propia ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.compras.volver, onPress: volver ?? salir }} />} pie={pie} gap={SIZE.space * 1.5}>
         {propia && encima}
         {cuerpo}
       </PantallaConPie>

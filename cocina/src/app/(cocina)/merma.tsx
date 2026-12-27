@@ -152,7 +152,7 @@ export default function PantallaMerma() {
     );
   }
   const enPantalla: Marco = ({ titulo, cuerpo, pie, atras: volver }) => (
-    <PantallaConPie banda={volver === null ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.tirado.volver, onPress: volver }} />} pie={pie} gap={SIZE.space * 1.5}>
+    <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={volver === null ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.tirado.volver, onPress: volver }} />} pie={pie} gap={SIZE.space * 1.5}>
       {volver === null && encima}
       {cuerpo}
     </PantallaConPie>

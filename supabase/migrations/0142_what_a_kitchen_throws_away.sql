@@ -268,7 +268,7 @@ begin
      group by x.supply_id, x.base_code order by x.supply_id
   loop
     perform public.mark_supply(p_workspace_id, jsonb_build_object('id', v_took.id, 'supply_id', v_took.supply_id, 'location_id', v_m.location_id, 'kind', 'salida',
-      'quantity', least(v_took.quantity, 999999.999)::text, 'unit', v_took.base_code, 'reason', 'Merma', 'at', p_waste -> 'at', 'sent', p_waste -> 'sent'), p_turn);
+      'quantity', least(v_took.quantity, 999999.999)::text, 'unit', v_took.base_code, 'reason', 'Se tiró', 'at', p_waste -> 'at', 'sent', p_waste -> 'sent'), p_turn);
     v_m.marks := v_m.marks || v_took.id;
   end loop;
   -- The wait between the tap and the sending is right though the phone's clock is not (`0131`).
@@ -303,7 +303,7 @@ begin
     update servicio.waste m set cancelled_at = now(), cancelled_by = auth.uid() where m.workspace_id = p_workspace_id and m.id = p_waste_id returning m.* into v_m;
     -- ⚠️ At the moment it went out, not now: whoever counted since counted without it.
     insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, quantity, base_code, reason, marked_at, by_user)
-    select k.workspace_id, gen_random_uuid(), k.supply_id, k.location_id, 'entrada', k.quantity, k.base_code, 'Merma cancelada', k.marked_at, auth.uid()
+    select k.workspace_id, gen_random_uuid(), k.supply_id, k.location_id, 'entrada', k.quantity, k.base_code, 'Al final no se tiró', k.marked_at, auth.uid()
       from servicio.supply_mark k where k.workspace_id = p_workspace_id and k.id = any (v_m.marks);
   end if;
   return servicio.waste_answer(v_m, true);

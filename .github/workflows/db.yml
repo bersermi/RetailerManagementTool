@@ -188,6 +188,10 @@ on:
       - "docs/checks/185-purchases-contract.sh"
       - "docs/checks/185-purchases-contract-falsify.sh"
       - "docs/checks/lib/185-purchases-contract.mjs"
+      # And WHAT SHE THROWS AWAY: `merma.ts` names `0142`'s three.
+      - "docs/checks/185-waste-contract.sh"
+      - "docs/checks/185-waste-contract-falsify.sh"
+      - "docs/checks/lib/185-waste-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -2967,6 +2971,12 @@ jobs:
 
       - name: Contract — can the purchases check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/185-purchases-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/merma.ts read and write what she throws away by the names 0142 answers (card 185)
+        run: bash docs/checks/185-waste-contract.sh
+
+      - name: Contract — can the waste check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/185-waste-contract-falsify.sh
 
       - name: Stop
         if: always()

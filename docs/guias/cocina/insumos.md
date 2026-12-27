@@ -56,3 +56,15 @@ Card 185, on `0141`. ⚠️ Off while Wera's switch `compras` is off; on, it is 
 - ⚠️ **Purchases are never kept on the phone.** What was not sent is, in the queue (`compra`), and it is never dropped: a refusal waits, says why
   and is hers to take off. What she was writing is kept half-made until she saves or leaves it.
 - `docs/checks/185-purchases-contract.sh` runs `@/api/compras` as it is against the schema: that file imports nothing but types.
+
+## What she throws away
+
+Card 185, on `0142`. ⚠️ No switch of its own: it is there wherever *Insumos* is.
+
+- **What, how much and why** (`/merma`; pure in `@/lib/merma`, `test/merma.test.ts`; the parts in `@/ui/PasosDeMerma`): a supply, or a dish already made with its
+  size. Why is one of four, never her own words. How much of a supply is hers to leave out, and then nothing is taken off; of a dish it is how many.
+- **It is taken off what there is** by the database: a dish, by its recipe of now. Taken back, it is there again as of that same moment, so a count made
+  since stands. ⚠️ An order cancelled once it was made is NOT said here: it is taken off by itself, and the screen says so.
+- ⚠️ **Whoever runs the kitchen reads it all; anybody else, what she wrote that day.** It is never kept on the phone; what was not sent is, in the queue (`merma`).
+- ⚠️ **The screen never says *merma* nor *sobró*** (`test/palabras.test.ts`): it is *Lo que se tiró*, and what nobody bought *No se vendió*.
+- `docs/checks/185-waste-contract.sh` runs `@/api/merma` as it is against the schema: that file imports nothing but types.
