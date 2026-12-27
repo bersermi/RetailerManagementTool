@@ -197,13 +197,13 @@ describe('the database’s rules, as `0072` and `0076` write them', () => {
 });
 
 describe('a price she types', () => {
-  it('becomes integer centavos with Wera’s cleaning — the $, the spaces, the thousands commas', () => {
+  it('becomes integer centavos — the $, the spaces, the thousands commas — and *65,50* is 65.50', () => {
     expect(parsePesos('65')).toBe(6500);
     expect(parsePesos('65.5')).toBe(6550);
     expect(parsePesos(' $ 65.50 ')).toBe(6550);
     expect(parsePesos('$1,234.50')).toBe(123450);
-    // ⚠️ C12.2: a comma is a thousands separator, as Wera reads it.
-    expect(parsePesos('65,50')).toBe(655000);
+    // ⚠️ Two figures after a comma are the centavos', the rule of every box (`escrita.test.ts`): it was $6,550 (C12.2).
+    expect(parsePesos('65,50')).toBe(6550);
   });
 
   it('or nothing, never a guess: three decimals, a sign, an exponent, a word, an empty box', () => {

@@ -64,11 +64,12 @@ export function Segmento<T extends string>({
   );
 }
 
-/** A count in a rust round — on *Historial*, and on the tab. */
+/** A count in a rust round — on *Historial*, and on the tab.
+ *  ⚠️ It does not grow with the phone's letters: its round does not either, and the number was cut. */
 export function Cuenta({ n }: { n: number }) {
   return (
     <View style={{ minWidth: 18, paddingHorizontal: 5, height: 18, borderRadius: ESQUINA.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: PALETTE.marca }}>
-      <Text style={{ fontSize: 11, fontWeight: '800', color: PALETTE.superficie }}>{String(n)}</Text>
+      <Text style={{ fontSize: 11, fontWeight: '800', color: PALETTE.superficie }} maxFontSizeMultiplier={1}>{String(n)}</Text>
     </View>
   );
 }

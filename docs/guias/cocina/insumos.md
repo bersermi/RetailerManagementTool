@@ -12,6 +12,8 @@ Wera's switch `insumos` is off.
 - ⚠️ **Nobody is asked for a number she did not want to keep.** *Llevar la cantidad* is each supply's own, and off. On, it asks for a count,
   then *Entró* and *Salió* move it, in any unit of the same measure. While she counts, nothing says how much there should be; *Lo que se
   anotó* says it after, to whoever runs the kitchen, and only when it was not that.
+- ⚠️ **In kilos and litres *1,250* is 1.250, as a scale writes it; of anything else it is a thousand** (`mideDe`, `cuantoDice`, `@/format/escrita`; as
+  Wera Tienda reads it). The box says how it was read, and says it again when she changes the unit.
 - **What there is is the database's** (`servicio.supply_now`): the last count with what came in and went out after it, by when each was tapped.
   The phone draws what waits over it with the same rules (`insumosConCola`). ⚠️ Below nothing it reads 0 and asks for a count: something that came
   in was not written, and the next one starts from what it really came to. Said by eye after a count, how much there is is no longer
@@ -23,3 +25,19 @@ Wera's switch `insumos` is off.
 - **What is missing is sent as plain words** (`listaParaMandar`, `@/lib/compartirTexto`): the phone's share sheet, or copied on a computer. It names nobody.
 - ⚠️ *Lo que se anotó* names people: it is read each time and never kept on the phone. The list itself is.
 - `docs/checks/203-supplies-contract.sh` runs `@/api/insumos` as it is against the schema: that file imports nothing.
+
+## What each dish takes
+
+Cards 206 and 207, on `0137`. ⚠️ No switch of its own: it is there while she uses *Insumos* and has dishes.
+
+- **Written in the dish** (*Qué lleva*, `/que-lleva`; pure in `@/lib/recetas`, `test/recetas.test.ts`), by whoever runs the kitchen: what it always takes, what each
+  size adds and what each option adds. A sale adds the three. A supply bought by the kilo is asked by the gram. ⚠️ How much is never compulsory:
+  without it the supply is only named, and selling takes nothing off.
+- ⚠️ **Selling writes nothing about supplies.** What went out is worked out when somebody asks, from the orders and the recipe there was at the
+  moment of each: a recipe changed counts from then on. What was cancelled before anybody began it comes back; once made, it is told apart.
+- **What sales took is said** under what there is (*Desde que se contó*) and under each count of *Lo que se anotó*. ⚠️ An apartado does not say which dish
+  it is and takes nothing off: the screen says so, and *Salió* is for that.
+- ⚠️ **No dish is ever taken off sale by itself.** With *No hay*, the list says what is still sold with it, and the supply's page has each one's *Hoy ya no hay*,
+  the same switch as the menu's, through the same queue. When there is again, those she turned off are offered back (`loLlevan`).
+- ⚠️ The line of what takes a supply is there whether there is any or not: one that came and went would move the rows under her finger.
+- `docs/checks/206-recipes-contract.sh` runs `@/api/recetas` and what sales took in `@/api/insumos` against the schema.

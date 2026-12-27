@@ -74,8 +74,8 @@ export function encolarEnvio(nuevo: Nuevo): void {
 }
 
 /** Card 153: whoever runs the kitchen allowed these: they go again, the same. */
-export function mandarAutorizados(envios: readonly Envio[]): void {
-  escribir(envios.reduce(autorizado, actual()));
+export function mandarAutorizados(envios: readonly Envio[], visto?: number): void {
+  escribir(envios.reduce((estado, e) => autorizado(estado, e, visto), actual()));
   queued();
 }
 
@@ -86,6 +86,12 @@ export function soltarEnvios(envios: readonly Envio[]): void {
 
 let usuario: string | null = null;
 let alLlegar: ((envio: Envio, respuesta: unknown) => Promise<void>) | null = null;
+
+/** What a refused one does: it is read again first — set by `@/lib/ColaProvider` too. */
+let alRechazar: ((envio: Envio) => Promise<void>) | null = null;
+export function setAlRechazar(fn: ((envio: Envio) => Promise<void>) | null): void {
+  alRechazar = fn;
+}
 
 /** The login signed in now — the only one whose sends go. Set by `@/lib/ColaProvider`. */
 export function setUsuarioDeCola(id: string | null): void {
@@ -100,7 +106,7 @@ export function setAlLlegar(fn: ((envio: Envio, respuesta: unknown) => Promise<v
 let drenaje: { drenar(): Promise<Drenado> } | null = null;
 
 /** The app's one drain, as the signal calls it. */
-export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: number; cortado: boolean }> {
+export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: number; refused: number; cortado: boolean }> {
   if (drenaje === null) {
     drenaje = crearDrenaje({
       leer: actual,
@@ -158,9 +164,10 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
         }
       },
       llego: (envio, respuesta) => alLlegar?.(envio, respuesta),
+      rechazado: async (envio) => alRechazar?.(envio),
       ahora: () => new Date(),
     });
   }
   const drenado = await drenaje.drenar();
-  return { stop: drenado.stop, landed: drenado.llegaron, cortado: drenado.cortado === true };
+  return { stop: drenado.stop, landed: drenado.llegaron, refused: drenado.rechazados, cortado: drenado.cortado === true };
 }

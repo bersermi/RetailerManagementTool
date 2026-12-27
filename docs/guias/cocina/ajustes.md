@@ -23,7 +23,7 @@ and `10.5b-ii`'s final design (*Mi cocina*'s rows, *Ajustes de apartados*; Q3's 
 - ***Cómo te pagan*** — *Efectivo* always; *Tarjeta* and *Transferencia*, off at first. ⚠️ No account, card or amount is asked or kept;
   with *Transferencia* on, the screen says so. The drawing's *Wera nunca recibe tu dinero* is written *Tus vecinos te pagan a ti,
   directo: Wera Cocina no toca ese dinero.* (true whatever fee comes later).
-- ***El desechable*** — a price (Wera's `parsePesos` cleaning, above 0, below 100,000) with *Guardar*, or *No lo cobro*; each offer
+- ***El desechable*** — a price (read as every price: *65,50* is 65.50, above 0, below 100,000) with *Guardar*, or *No lo cobro*; each offer
   keeps the price it had when published, and the screen says so.
 - ***Ajustes de apartados › Quién puede apartar*** — *Todos*, *Más de 75%*, *80%*, *85%*, and nothing else; ⚠️ named in *Mi cocina*
   alone (`test/ajustes.test.ts` refuses it on *Hoy* and *Apartados*); someone with no score yet always passes; nobody is cancelled.

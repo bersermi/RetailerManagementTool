@@ -181,6 +181,8 @@ signed_in (proname) as (values
   -- a kitchen's supplies (`0131`): any member reads and marks them where she works; the list and
   -- what was said are whoever runs the kitchen's
   ('kitchen_supplies'), ('save_supplies'), ('mark_supply'), ('supply_marks'),
+  -- what each dish takes of them (`0137`): whoever runs the kitchen
+  ('kitchen_recipes'), ('save_recipes'),
   -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
   -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
   ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),

@@ -4,17 +4,20 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, insumosEnCola, rechazosDeInsumos } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useDecirDeInsumo, useElegirServicios, useGuardarInsumos, useInsumos, useKitchen, usePlace, useServicios, useSuRol } from '@/api/hooks';
+import { useDecirDeInsumo, useElegirServicios, useGuardarInsumos, useInsumos, useKitchen, useMarcarAgotado, usePlace, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
 import type { CambiosDeInsumos, EnLugar, EstadoDeInsumo, Insumo } from '@/api/insumos';
 import { useAuth } from '@/auth/AuthProvider';
-import { aqui, cuantoTexto, cuantosFaltan, enSuLista, rechazoTexto, usaInsumos } from '@/lib/insumos';
+import { hoyDe } from '@/lib/agotados';
+import { aqui, cuantoTexto, cuantosFaltan, enSuLista, loLlevan, loLlevanTexto, rechazoTexto, usaInsumos, type LoLleva } from '@/lib/insumos';
 import { useCola } from '@/lib/cola';
+import { useEnVivo } from '@/lib/enVivo';
 import { useNota } from '@/lib/NotaProvider';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { useAncha } from '@/theme/useAncha';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
@@ -51,6 +54,10 @@ export default function PantallaInsumos() {
   const duena = esDuena(useSuRol(kitchenId).data);
   const lectura = useInsumos(kitchenId, { activa: usa });
   const lugarLeido = usePlace(usa ? kitchenId : null).data?.id ?? null;
+  // ⚠️ Her menu is read only once something of it says what it takes.
+  const menu = usePlatillos(usa && lectura.data?.insumos.some((i) => i.usadoEn.length > 0) === true ? kitchenId : null).data;
+  const marcar = useMarcarAgotado(kitchenId);
+  useEnVivo(usa ? kitchenId : null);
   const decir = useDecirDeInsumo(kitchenId);
   const { guardar, busy } = useGuardarInsumos(kitchenId);
   const userId = useAuth().session?.user.id ?? null;
@@ -80,6 +87,7 @@ export default function PantallaInsumos() {
   const lugar = lugarLeido ?? suyos[0]?.lugares[0]?.lugar ?? null;
   const faltan = leidos === undefined ? 0 : cuantosFaltan(leidos, lugar);
   const puedeCambiar = leidos?.cambia === true && leidos.seOfrece;
+  const llevan = (i: Insumo): readonly LoLleva[] => (menu === undefined ? [] : loLlevan(i, menu, hoyDe(menu, ahora)));
   const laDe = 'de' in donde ? suyos.find((i) => i.id === donde.de) : undefined;
 
   const dice = (i: Insumo, estado: EstadoDeInsumo) => {
@@ -119,7 +127,7 @@ export default function PantallaInsumos() {
     const suyo = aqui(laDe, lugar);
     const clave = `${donde.k}:${laDe.id}`;
     if (donde.k === 'uno') {
-      return <UnInsumo key={clave} insumo={laDe} aqui={suyo} cambia={leidos.cambia} ahora={ahora} onDecir={(e) => dice(laDe, e)} onIr={(k) => setDonde({ k, de: laDe.id })} onAtras={atras} marco={marco} />;
+      return <UnInsumo key={clave} insumo={laDe} aqui={suyo} cambia={leidos.cambia} ahora={ahora} llevan={llevan(laDe)} onHay={(que, id, hay) => marcar(que, id, !hay)} onDecir={(e) => dice(laDe, e)} onIr={(k) => setDonde({ k, de: laDe.id })} onAtras={atras} marco={marco} />;
     }
     if (donde.k === 'cambiar' && puedeCambiar) {
       return (
@@ -211,7 +219,7 @@ export default function PantallaInsumos() {
         </View>
         <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
           {vistos.map((i, n) => (
-            <Uno key={i.id} insumo={i} aqui={aqui(i, lugar)} primero={n === 0} abierto={ancha && laDe?.id === i.id} onAbrir={() => setDonde({ k: 'uno', de: i.id })} onDecir={(e) => dice(i, e)} />
+            <Uno key={i.id} insumo={i} aqui={aqui(i, lugar)} llevan={llevan(i)} primero={n === 0} abierto={ancha && laDe?.id === i.id} onAbrir={() => setDonde({ k: 'uno', de: i.id })} onDecir={(e) => dice(i, e)} />
           ))}
         </View>
       </>
@@ -276,12 +284,15 @@ export default function PantallaInsumos() {
 }
 
 /** One of them: its name opens it, and how it stands is one tap. */
-function Uno({ insumo: i, aqui: l, primero, abierto, onAbrir, onDecir }: { insumo: Insumo; aqui: EnLugar; primero: boolean; abierto: boolean; onAbrir: () => void; onDecir: (e: EstadoDeInsumo) => void }) {
+function Uno({ insumo: i, aqui: l, llevan, primero, abierto, onAbrir, onDecir }: { insumo: Insumo; aqui: EnLugar; llevan: readonly LoLleva[]; primero: boolean; abierto: boolean; onAbrir: () => void; onDecir: (e: EstadoDeInsumo) => void }) {
+  const grande = useLetraGrande();
+  const usado = loLlevanTexto(l.estado, llevan);
+  const dice = [ES.insumos.abrir(i.nombre), i.porCantidad ? cuantoTexto(i, l) : null, usado?.texto ?? null].filter((x) => x !== null).join('. ');
   return (
     <View style={{ gap: SIZE.rowGap / 2, paddingHorizontal: SIZE.space, paddingBottom: SIZE.space, borderTopWidth: primero ? 0 : 1, borderTopColor: PALETTE.linea }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={i.porCantidad ? `${ES.insumos.abrir(i.nombre)}. ${cuantoTexto(i, l)}` : ES.insumos.abrir(i.nombre)}
+        accessibilityLabel={dice}
         accessibilityState={{ selected: abierto }}
         onPress={onAbrir}
         style={({ pressed }) => ({ minHeight: SIZE.tapTarget, flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap, opacity: pressed ? 0.6 : 1 })}
@@ -289,6 +300,12 @@ function Uno({ insumo: i, aqui: l, primero, abierto, onAbrir, onDecir }: { insum
         <View style={{ flex: 1, paddingVertical: SIZE.rowGap / 2 }}>
           <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: abierto ? PALETTE.accion : PALETTE.tinta }}>{i.nombre}</Text>
           {i.porCantidad && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, fontVariant: ['tabular-nums'], color: l.faltaContar ? PALETTE.marca : PALETTE.tintaApagada }}>{cuantoTexto(i, l)}</Text>}
+          {/* ⚠️ Said whether there is any or not: a line that came and went as she taps would move the rows under her finger. */}
+          {usado !== null && (
+            <Text numberOfLines={grande || usado.sigue ? undefined : 1} style={{ fontSize: SIZE.smallSize, lineHeight: 19, fontWeight: usado.sigue ? '700' : '400', color: usado.sigue ? PALETTE.marca : PALETTE.tintaApagada }}>
+              {usado.texto}
+            </Text>
+          )}
         </View>
         <Icono name="chevron-right" size={18} color={PALETTE.tintaApagada} />
       </Pressable>

@@ -7,15 +7,19 @@ import { describe, expect, it } from 'vitest';
 import { APARTADOS_KEY } from '@/api/apartados';
 import { CAMBIO, JUNTA_MS, SE_LEE, clavesDe, crearEscucha, temaDeCocina } from '@/api/enVivo';
 import { COMANDAS_KEY } from '@/api/comandas';
+import { INSUMOS_KEY } from '@/api/insumos';
 import { MESAS_KEY } from '@/api/mesas';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
 
 // ============================================================================
-// EVERY DEVICE AT ONCE. Card 172 of the board: what is announced is `0135`'s own words, and what was missed is read.
+// EVERY DEVICE AT ONCE. Card 172 of the board: what is announced is `0135`'s own words and `0137`'s, and what was missed is read.
 // ============================================================================
 
 const MIGRATIONS = fileURLToPath(new URL('../../supabase/migrations', import.meta.url));
-const sql = readFileSync(join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.endsWith('_every_device_at_once.sql')) ?? 'none'), 'utf8');
+const una = (nombre: string) => readFileSync(join(MIGRATIONS, readdirSync(MIGRATIONS).find((f) => f.endsWith(nombre)) ?? 'none'), 'utf8');
+const sql = una('_every_device_at_once.sql');
+// What later ones announce, in the same words.
+const despues = una('_what_each_dish_takes.sql');
 
 function prueba() {
   const lineas: { tema: string; entro: () => void; oyo: (p: unknown) => void; abierta: boolean }[] = [];
@@ -47,7 +51,7 @@ describe('the words, as the migration writes them', () => {
   it('the topic, the event and every kind', () => {
     expect(sql).toContain(`'${CAMBIO}', 'cocina:' || p_workspace_id::text, true`);
     expect(temaDeCocina('k')).toBe('cocina:k');
-    const kinds = new Set([...sql.matchAll(/\('(?:servicio|public)\.\w+',\s+'(\w+)'\)/g)].map((m) => m[1]));
+    const kinds = new Set([...`${sql}${despues}`.matchAll(/\('(?:servicio|public)\.\w+',\s+'(\w+)'\)/g)].map((m) => m[1]));
     expect([...kinds].sort()).toEqual(Object.keys(SE_LEE).sort());
   });
   it('a kind newer than this build, or nothing legible, reads nothing', () => {
@@ -72,7 +76,7 @@ describe('one line, and nothing missed', () => {
     escucha.puede(true);
     escucha.mirar('k');
     for (let i = 0; i < 10; i += 1) lineas[0].oyo({ que: i % 2 === 0 ? 'pedidos' : 'mesas' });
-    expect(pasa()).toEqual([PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY, MESAS_KEY, COMANDAS_KEY]);
+    expect(pasa()).toEqual([PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY, MESAS_KEY, COMANDAS_KEY, INSUMOS_KEY]);
     expect(pasa()).toEqual([]);
   });
   it('it closes behind another app or with no signal, and opens again on coming back', () => {

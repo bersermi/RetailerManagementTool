@@ -1,7 +1,10 @@
 import type { InsumoEnCola, Rechazo } from '@/api/cola';
 import { UNIDADES, type Anotado, type Dicho, type EnLugar, type EstadoDeInsumo, type Insumo, type InsumoNuevo, type Insumos, type Unidad } from '@/api/insumos';
+import type { Platillos, QueNoHay } from '@/api/platillos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
+import { porqueNoHay } from '@/lib/agotados';
 import { construidos, type Elegible, type EnVivo } from '@/lib/loQueUsas';
+import { sinComas } from '@/format/escrita';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 
@@ -20,7 +23,7 @@ export function usaInsumos(loQueUsa: LoQueUsa | undefined, hechos: readonly Eleg
 /** Those on her list, in the order they were read. */
 export const enSuLista = (insumos: Insumos): readonly Insumo[] => insumos.insumos.filter((i) => !i.guardado);
 
-const NADA: Omit<EnLugar, 'lugar'> = { estado: null, en: null, quien: null, minimo: null, cantidad: null, real: null, faltaContar: false, antes: null };
+const NADA: Omit<EnLugar, 'lugar'> = { estado: null, en: null, quien: null, minimo: null, cantidad: null, real: null, faltaContar: false, antes: null, vendido: null, cancelado: null };
 
 /** What there is of one at a place. */
 export const aqui = (i: Insumo, lugar: string | null): EnLugar => i.lugares.find((l) => l.lugar === lugar) ?? { ...NADA, lugar: lugar ?? '', faltaContar: i.porCantidad };
@@ -60,10 +63,11 @@ function conMarca(i: Insumo, lugares: readonly EnLugar[], { marca, en }: InsumoE
 
 /** As `0131`'s `supply_now` will say it once this lands. */
 function conDicho(i: Insumo, l: EnLugar, d: Dicho): EnLugar {
-  if (d.que === 'estado') return { ...l, estado: d.estado, cantidad: null, real: null, faltaContar: i.porCantidad, antes: l.cantidad ?? l.antes };
+  if (d.que === 'estado') return { ...l, estado: d.estado, cantidad: null, real: null, faltaContar: i.porCantidad, antes: l.cantidad ?? l.antes, vendido: null, cancelado: null };
   const cuanto = i.unidad === null ? null : enUnidad(d.cantidad, d.unidad, i.unidad);
   if (cuanto === null) return l;
-  if (d.que === 'conteo') return conCantidad(l, cuanto);
+  // Counted now, nothing has been sold since.
+  if (d.que === 'conteo') return { ...conCantidad(l, cuanto), vendido: 0, cancelado: 0 };
   // ⚠️ What came in or went out of what nobody has counted says nothing of how much there is.
   return l.real === null ? l : conCantidad(l, l.real + (d.que === 'entrada' ? cuanto : -cuanto));
 }
@@ -115,6 +119,55 @@ export function debiaTexto(a: Anotado): string | null {
   return a.debia < 0 ? ES.insumos.faltabaAnotar : ES.insumos.debia(cantidadTexto(a.debia, a.unidad));
 }
 
+/** What the orders took of it, a line each; none where they took nothing. */
+export function enVentasTexto(l: Pick<Anotado, 'vendido' | 'cancelado' | 'unidad'>): readonly string[] {
+  const { unidad } = l;
+  if (unidad === null) return [];
+  const linea = (cuanto: number | null, dice: (c: string) => string) => (cuanto === null || cuanto <= 0 ? [] : [dice(cantidadTexto(cuanto, unidad))]);
+  return [...linea(l.vendido, ES.insumos.enVentas), ...linea(l.cancelado, ES.insumos.enCancelados)];
+}
+
+// ----------------------------------------------------------------------------
+// What is made with it, and what of that is still being sold
+// ----------------------------------------------------------------------------
+
+export interface LoLleva {
+  readonly que: QueNoHay;
+  readonly id: string;
+  readonly nombre: string;
+  /** Its own *Hoy ya no hay*. */
+  readonly hay: boolean;
+}
+
+/**
+ * What she sells that takes it, in the order of her menu: dishes, a size only where its dish does not take it whatever the size,
+ * and options. ⚠️ Left out what is not on sale, and what is out because something else is: here it could not be changed.
+ */
+export function loLlevan(i: Insumo, menu: Platillos | undefined, hoy: string): readonly LoLleva[] {
+  if (menu === undefined || i.usadoEn.length === 0) return [];
+  const lleva = (que: QueNoHay, id: string) => i.usadoEn.some((u) => u.de === que && u.id === id);
+  const seVenden = menu.platillos.filter((p) => p.activo);
+  const platillos = seVenden.flatMap((p): LoLleva[] => {
+    const porque = porqueNoHay(menu, p, hoy);
+    if (porque !== null && porque.kind !== 'marcado') return [];
+    if (lleva('platillo', p.id)) return [{ que: 'platillo', id: p.id, nombre: p.nombre, hay: porque === null }];
+    if (porque !== null) return [];
+    return p.tamanos.filter((t) => lleva('tamano', t.id)).map((t) => ({ que: 'tamano', id: t.id, nombre: `${p.nombre} ${t.nombre}`, hay: t.noHay !== hoy }));
+  });
+  const opciones = menu.grupos
+    .filter((g) => seVenden.some((p) => p.grupos.includes(g.id)))
+    .flatMap((g) => g.opciones.filter((o) => lleva('opcion', o.id)).map((o): LoLleva => ({ que: 'opcion', id: o.id, nombre: o.nombre, hay: o.noHay !== hoy })));
+  return [...platillos, ...opciones];
+}
+
+/** Under its name in the list. `sigue`: there is none of it, and something made with it is still being sold. */
+export function loLlevanTexto(estado: EstadoDeInsumo | null, llevan: readonly LoLleva[]): { readonly sigue: boolean; readonly texto: string } | null {
+  if (llevan.length === 0) return null;
+  const siguen = estado === 'no_hay' ? llevan.filter((x) => x.hay) : [];
+  if (siguen.length > 0) return { sigue: true, texto: ES.insumos.siguen(nombres(siguen)) };
+  return { sigue: false, texto: ES.insumos.loLlevan(nombres(llevan)) };
+}
+
 // ----------------------------------------------------------------------------
 // What is missing
 // ----------------------------------------------------------------------------
@@ -159,7 +212,7 @@ export function insumosEnVivo(insumos: Insumos, lugar: string | null): EnVivo | 
     : { valor: ES.insumos.nadaFalta, detalle: ES.insumos.enTuLista(suyos.length), porHacer: false };
 }
 
-function nombres(de: readonly Insumo[]): string {
+function nombres(de: readonly { readonly nombre: string }[]): string {
   const dos = de.slice(0, 2).map((i) => i.nombre).join(', ');
   return de.length > 2 ? ES.insumos.yMas(dos, de.length - 2) : dos;
 }
@@ -199,9 +252,12 @@ export function paraAgregar(insumos: Insumos, nombresNuevos: readonly string[], 
   });
 }
 
+/** How a box of so many of this is read: *1,250* is 1.250 in kilos and litres, and a thousand of anything else. */
+export const mideDe = (unidad: Unidad | null): 'cantidad' | 'peso' => (unidad === 'kg' || unidad === 'l' ? 'peso' : 'cantidad');
+
 /** *1.5* or *1,5*, or `null`: not a quantity the database takes. */
-export function cuantoDice(escrito: string): number | null {
-  const partes = /^\s*(\d{1,6})(?:[.,](\d{1,3}))?\s*$/.exec(escrito);
+export function cuantoDice(escrito: string, unidad: Unidad | null): number | null {
+  const partes = /^(\d{1,6})(?:\.(\d{1,3}))?$/.exec((/\d\s+\d|\$/.test(escrito) ? null : sinComas(escrito, 3, mideDe(unidad) === 'peso')) ?? '');
   return partes === null ? null : Number(`${partes[1]}.${partes[2] ?? '0'}`);
 }
 
