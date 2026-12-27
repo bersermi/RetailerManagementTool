@@ -28,6 +28,20 @@ import type { FunctionRegion } from '@supabase/supabase-js';
 import { KITCHEN_TICKETS, MARK_LINES, SAVE_STATIONS, comandaFrom, comandasFrom, estacionesFrom, estacionesPayload, type Comandas, type MarkLinesArgs } from '@/api/comandas';
 import type { Comanda, Estacion } from '@/lib/comandas';
 import {
+  ASK_COUNTER_NUMBER,
+  CLOSE_COUNTER,
+  COUNTERS_OF,
+  MY_COUNTER,
+  OPEN_COUNTER,
+  abrioFrom,
+  abrirArgs,
+  cerrarArgs,
+  computadorasArgs,
+  mostradorFrom,
+  type ComputadoraRow,
+  type EstadoMostrador,
+} from '@/api/computadoras';
+import {
   AJUSTES_COLUMNS,
   AJUSTES_OWNER_COLUMN,
   AJUSTES_TABLE,
@@ -1289,6 +1303,39 @@ export async function allowOnce(kitchenId: string, permiso: Permiso, personId: s
   const respuesta = respuestaFrom(data);
   if (respuesta === undefined) throw new TypeError(`${ALLOW_ONCE}: an answer this build cannot read`);
   return respuesta;
+}
+
+/** How this computer stands (`0139`): waiting with its number, open, closed, or none of them. */
+export async function myCounter(): Promise<EstadoMostrador> {
+  const { data, error } = await supabase.rpc(MY_COUNTER);
+  if (error) throw error;
+  return mostradorFrom(data);
+}
+
+/** The number it shows: the live one, or a new one. An open or closed computer is told that instead. */
+export async function askCounterNumber(): Promise<EstadoMostrador> {
+  const { data, error } = await supabase.rpc(ASK_COUNTER_NUMBER);
+  if (error) throw error;
+  return mostradorFrom(data);
+}
+
+/** The owner opens the computer that shows this number, at her kitchen's place. */
+export async function openCounter(locationId: string, escrito: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc(OPEN_COUNTER, abrirArgs(locationId, escrito));
+  if (error) throw error;
+  return abrioFrom(data);
+}
+
+/** The computers open at her kitchen. Refused to a helper. */
+export async function countersOf(kitchenId: string): Promise<readonly ComputadoraRow[]> {
+  const { data, error } = await supabase.rpc(COUNTERS_OF, computadorasArgs(kitchenId));
+  if (error) throw error;
+  return (data ?? []) as readonly ComputadoraRow[];
+}
+
+export async function closeCounter(id: string): Promise<void> {
+  const { error } = await supabase.rpc(CLOSE_COUNTER, cerrarArgs(id));
+  if (error) throw error;
 }
 
 /** *Salir de esta cocina* (`leave_kitchen`, `0082`): her own membership ended; `TD025` for an owner. */

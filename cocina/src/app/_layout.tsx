@@ -78,7 +78,7 @@ function Gate() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const to = redirectFor({ ready, hasSession: session !== null, membership, group: groupOf(segments), screen: screenOf(segments) });
+    const to = redirectFor({ ready, hasSession: session !== null, membership, group: groupOf(segments), screen: screenOf(segments), mostrador: session?.user.is_anonymous === true });
     if (to !== null) {
       router.replace(to);
       return;

@@ -48,8 +48,19 @@ export function almacenDeCola(): DeviceStore {
   return ALMACEN;
 }
 
-/** Resolves when this window holds the queue and has read it — at once, unless another one has it. */
+let tomada: Promise<void> | null = null;
+
+/**
+ * Resolves when this window holds the queue and has read it — at once, unless another one has it.
+ * ⚠️ ASKED ONCE A PAGE: the frame mounts twice on a first visit, and a second request would wait
+ * for ever for the lock this same page holds — *Wera Cocina ya está abierta*, with one window open.
+ */
 export function tomarCola(): Promise<void> {
+  tomada ??= tomar();
+  return tomada;
+}
+
+function tomar(): Promise<void> {
   return new Promise((listo) => {
     const leer = async () => {
       try {

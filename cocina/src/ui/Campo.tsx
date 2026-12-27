@@ -16,6 +16,7 @@ import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { seLeyo, type Mide } from '@/format/escrita';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
+import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Text } from '@/ui/Texto';
@@ -28,6 +29,7 @@ export function Campo({
   accion = null,
   alto = SIZE.tapTarget,
   mide = 'pesos',
+  cifra = false,
   ...input
 }: TextInputProps & {
   label: string;
@@ -39,6 +41,8 @@ export function Campo({
   alto?: number;
   /** What a box of figures holds. ⚠️ With a comma in it, its label says how it was read (`seLeyo`): *1,250* could be either. */
   mide?: Mide;
+  /** A number read off another screen (`0139`): large and centred, to compare at a glance. */
+  cifra?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
   const secret = input.secureTextEntry === true && !(mostrable && visible);
@@ -82,6 +86,7 @@ export function Campo({
             paddingRight: mostrable ? SIZE.tapTarget + SIZE.space / 2 : SIZE.space,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,
+            ...(cifra ? { ...letraNumero(SIZE), fontSize: SIZE.numeroSize * 1.4, lineHeight: SIZE.numeroLine * 1.4, textAlign: 'center' } : null),
           }}
         />
         {mostrable ? (

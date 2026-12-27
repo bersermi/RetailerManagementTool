@@ -77,3 +77,15 @@ owner removes her from *Quién trabaja aquí*. G18: inviting is the owner's. `00
 - **To see it on the emulator**: two logins on two phones, or one phone signed in as each in turn — the owner's *Invitar a alguien*, then
   the helper's *Unirme a una cocina* with the code read off the owner's screen (or `invite_helper` called as the owner through the local
   API, the contract check's way). To SCAN it there, the next section.
+
+## La computadora del mostrador (`0139`, tarjeta wera-mx/pendientes#52)
+
+- It signs in with nobody's account, shows six digits (`(auth)/mostrador.web.tsx`) and becomes a helper of the kitchen when the owner
+  or an Encargado types them (*Mi cocina* › *Abrir una computadora*, `(cocina)/computadora.tsx`). Wera Tienda's, over the same
+  functions; the contract is `api/computadoras.ts`.
+- ⚠️ **One opening is one login**, closed for good from either's phone (no *Deshacer*). ⚠️ The rows are `ui/useFilasDeComputadoras`' and every
+  *Mi cocina* draws them, the owner's with a team too: nowhere else closes a lost one. What it left unsent stays on it: while closed
+  the queue does not take the database's refusal as final (`api/cola`'s `esMostrador`), and the next opening AT THAT KITCHEN sends it
+  (`adoptar`). A person's login never takes it.
+- It is a row of its own in the list, never one of the people (`sinComputadoras`), and it has no account to leave or delete: its
+  *Mi cocina* only says whose it is.

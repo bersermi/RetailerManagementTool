@@ -211,3 +211,6 @@ export const ESQUINA = {
  * first screen's doors rise over the app's name and an amount breaks as *$264,935.6 / 0*.
  */
 export const LETRA_MAX = 1.5;
+
+/** Past an ordinary phone's largest letters, in its accessibility sizes: what stood side by side goes one under the other. */
+export const LETRA_ENORME = 1.5;

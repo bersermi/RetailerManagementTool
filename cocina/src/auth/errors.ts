@@ -26,6 +26,7 @@ const BY_CODE: Readonly<Record<string, AuthMessageKey>> = {
   email_not_confirmed: 'notConfirmed',
   over_request_rate_limit: 'tooMany',
   over_email_send_rate_limit: 'tooMany',
+  anonymous_provider_disabled: 'counterOff',
 };
 
 /** The Spanish sentence for a failure — always one of `ES.auth.errors`. */

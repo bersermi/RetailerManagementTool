@@ -61,6 +61,7 @@ import { MapaFijo } from '@/ui/MapaFijo';
 import { sinPuntoPara } from '@/ui/PantallaDireccion';
 import { Portada } from '@/ui/Portada';
 import { FilaDeEquipo, QuienTrabajaAqui } from '@/ui/QuienTrabajaAqui';
+import { useFilasDeComputadoras } from '@/ui/useFilasDeComputadoras';
 import { EnColumnas } from '@/ui/Rejilla';
 import { Salidas } from '@/ui/Salidas';
 import { SusAvisos } from '@/ui/SusAvisos';
@@ -125,7 +126,9 @@ const UNO_SOBRE_OTRO = 1.2;
 export default function MiCocina() {
   const kitchen = useKitchen();
   const rol = useSuRol(kitchen?.id ?? null);
+  const { session } = useAuth();
   if (kitchen === null) return <LeyendoCocina titulo={ES.miCocina.titulo} />;
+  if (session?.user.is_anonymous === true) return <MiCocinaDelMostrador kitchen={kitchen} />;
   switch (miCocinaPara(rol.data)) {
     case 'duena':
       return <MiCocinaDe kitchen={kitchen} rol={rol.data} />;
@@ -408,6 +411,23 @@ function LeyendoSuRol({ kitchen, fallo, leyendo, otraVez }: { kitchen: Kitchen; 
   );
 }
 
+/** The counter's computer (`0139`) has no account to leave or delete: it says whose it is, and is closed from the phone of whoever runs the kitchen. */
+function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
+  const servicios = useServicios(kitchen.id);
+  return (
+    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+      <Banda titulo={ES.miCocina.titulo} antetitulo={ES.ayudante.enCocina(kitchen.displayName)} />
+      <View style={{ padding: SIZE.space * 1.5, gap: SIZE.space }}>
+        <Grupo>
+          <Fila icono="cash-register" titulo={ES.mostrador.nombre} detalle={ES.mostrador.aNombre} />
+          <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
+        </Grupo>
+        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tintaApagada }}>{ES.mostrador.seCierra}</Text>
+      </View>
+    </View>
+  );
+}
+
 /** A helper's *Mi cocina* — the family-shell page's *Ayudante*. */
 function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | undefined }) {
   const insets = useSafeAreaInsets();
@@ -419,6 +439,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
   const poderes = usePoderes(kitchen.id);
   const equipo = usePersonas(rol === 'manager' ? kitchen.id : null).data;
   const { reglas } = useReglas(kitchen.id, rol === 'manager' && equipo?.seOfrece === true);
+  const computadoras = useFilasDeComputadoras(kitchen.id, rol);
   const cuenta = cuentaDe(session?.user);
   const numero = SUPPORT_WHATSAPP;
   const seccion = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
@@ -444,6 +465,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
                 </>
               )}
               {equipo !== undefined && hayEquipo(equipo) && llevaElEquipo(rol, reglas) && <FilaDeEquipo cuantas={equipo.personas.length} />}
+              {computadoras.filas}
             </Grupo>
           </Llega>
 
@@ -495,6 +517,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
         }}
         onCerrar={() => setHoja(false)}
       />
+      {computadoras.hoja}
     </View>
   );
 }

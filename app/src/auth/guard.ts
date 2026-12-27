@@ -33,7 +33,7 @@ import type { Membership } from '@/api/workspace';
 export type RouteGroup = 'auth' | 'app' | 'onboarding' | null;
 
 /** Where the app is told to go, or `null` for "stay where you are". */
-export type Redirect = '/hola' | '/' | '/vender' | '/bienvenida' | null;
+export type Redirect = '/hola' | '/mostrador' | '/' | '/vender' | '/bienvenida' | null;
 
 export interface GuardState {
   /**
@@ -62,6 +62,8 @@ export interface GuardState {
    * the role decides where she goes — see `redirectFor`.
    */
   readonly role?: Role | null;
+  /** Is it the counter's computer (`0139`), signed in with nobody's account? */
+  readonly counter?: boolean;
 }
 
 /**
@@ -78,7 +80,7 @@ export interface GuardState {
  * after one is known to exist — which is also why a signed-out person is never
  * waiting on it.
  */
-export function redirectFor({ ready, hasSession, membership, group, role = null }: GuardState): Redirect {
+export function redirectFor({ ready, hasSession, membership, group, role = null, counter = false }: GuardState): Redirect {
   if (!ready) return null;
   // ⚠️ `8g`, 2026-10-21: A STRANGER IS SENT TO THE TWO DOORS (`(auth)/hola`),
   // not to the sign-in form — *¿Ya tienes cuenta? Entrar* is one tap from them.
@@ -93,6 +95,8 @@ export function redirectFor({ ready, hasSession, membership, group, role = null 
   // person waiting for an owner to approve them. They are sent OUT of the tabs
   // as firmly as a stranger is: a shop's screens with no shop behind them is a
   // Vender that cannot sell and a Numeros with nothing in it.
+  // The counter's computer belongs nowhere until somebody types its number, and again once closed.
+  if (membership === 'none' && counter) return group === 'auth' ? null : '/mostrador';
   if (membership === 'none') return group === 'onboarding' ? null : '/bienvenida';
 
   // ⚠️ `8g`, THE OWNER'S RULINGS OF 2026-10-21: LEAVING THE LANDING IS ARRIVING,
@@ -106,7 +110,7 @@ export function redirectFor({ ready, hasSession, membership, group, role = null 
   }
 
   // They have a shop. The way in is behind them now.
-  return group === 'auth' ? '/' : null;
+  return group === 'auth' ? (counter ? '/vender' : '/') : null;
 }
 
 /**
