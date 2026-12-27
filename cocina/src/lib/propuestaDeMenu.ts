@@ -9,7 +9,7 @@
 // ⚠️ NO LINE IS LOST: each one comes back as a category, a dish, a set of choices or an extra.
 // ⚠️ NO PRICE IS GUESSED: every price is one `menuDe` read, or an amount with `$` right after a size
 // this file knows. Anything else is a dish with no price and a `duda`, in her own words.
-// ⚠️ NO SCREEN USES IT YET.
+// Its screen is *Traer mi menú escrito* (`@/lib/traerMenu`).
 // ============================================================================
 
 import { menuDe, type RenglonDeMenu } from '@/vecinos/menu';
