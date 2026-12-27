@@ -14,12 +14,9 @@
 // §2.7's matrix says *"See quantity sold and revenue (Números) — ● assigned
 // locations"* for staff; §2.8's screen table said *"Números — Manager+"*. The
 // owner ruled **every role**, the matrix's reading, and §2.8's cell now says so.
-// ⚠️ **The database already agreed**: `product_velocity_daily` is
-// `security_invoker` over `sale_line`, whose policy is `my_workspaces()` and
-// `my_locations()` with no `has_role` (`0003`), and `0031`'s header measured a
-// cashier reading it — and `daily_sales` (`0095`), which this read asks since
-// `12.2`, is `security invoker` over the same table. So a cashier sees her own
-// stores' sales **by policy**, and this module carries no role at all.
+// ⚠️⚠️ REVERSED FOR AN EMPLEADO BY `0122` (card wera-mx/pendientes#51, the owner's yes of
+// 2026-12-26): `daily_sales` answers her the shop's `times_sold` and only her own
+// quantities and pesos. The database decides that, so this module carries no role at all.
 //
 // ----------------------------------------------------------------------------
 // ⚠️⚠️ THE GRAIN IS DAILY AND THE CLIENT ROLLS IT UP — §2.9, VERBATIM
@@ -79,8 +76,8 @@ import { ES } from '@/strings';
  * order to keep total: `docs/checks/7a-sales-contract.sh` asks for more rows than
  * the cap and gets every one.
  *
- * ⚠️ WHO MAY READ IT DID NOT CHANGE: `security invoker` over `sale_line`, so a
- * cashier reads her own stores' sales by policy, as through the view.
+ * ⚠️ AN EMPLEADO GETS THE COUNT AND NOT THE MONEY since `0122`: every row's
+ * `times_sold` is the shop's, and the quantity and the pesos are her own sales'.
  */
 export const SALES_FUNCTION = 'daily_sales';
 

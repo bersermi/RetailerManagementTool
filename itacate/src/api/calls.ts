@@ -57,7 +57,9 @@ import {
   type ConfirmArgs,
   type Eleccion,
   type Posicion,
+  type ReserveArgs,
 } from '@/api/apartados';
+import { MY_CHOICES, OFFER_CHOICES, RESERVE_CHOOSING, conLoElegido, offerChoicesArgs, seEligeFrom, type ChoiceArgs, type SeElige } from '@/api/guisados';
 import {
   COUNT_CAMPAIGN_TAP,
   COUNT_NOTIFICATION_TAP,
@@ -224,6 +226,13 @@ export async function revokeApple(code: string): Promise<void> {
  * reservation already made, never a second one.
  */
 export async function reservePlate(eleccion: Eleccion): Promise<{ readonly id: string; readonly codigo: string }> {
+  const { guisado = null } = eleccion;
+  if (guisado !== null) {
+    const args: ReserveArgs & ChoiceArgs = { ...reserveArgs(eleccion), p_choice_id: guisado };
+    const { data, error } = await supabase.rpc(RESERVE_CHOOSING, args);
+    if (error) throw error;
+    return reservadoFrom(data);
+  }
   const { data, error } = await supabase.rpc(RESERVE_PLATE, reserveArgs(eleccion));
   if (error) throw error;
   return reservadoFrom(data);
@@ -238,7 +247,19 @@ export async function reservePlate(eleccion: Eleccion): Promise<{ readonly id: s
 export async function myReservationRows(): Promise<unknown> {
   const { data, error } = await supabase.rpc(MY_RESERVATIONS);
   if (error) throw error;
-  return data;
+  if (!Array.isArray(data) || data.length === 0) return data;
+  // Card 133: ⚠️ after them, so one just made is never said to choose at pickup. Refused by the database — one without the
+  // function yet — her tickets are as always; with no signal the whole read fails and the phone keeps the one it had.
+  const elegidos = await supabase.rpc(MY_CHOICES);
+  if (elegidos.error && !elegidos.error.code) throw elegidos.error;
+  return conLoElegido(data, elegidos.data);
+}
+
+/** Card 133: what one offer asks her to choose, and how many are left of each (`0123`). */
+export async function offerChoices(ofertaId: string): Promise<SeElige[]> {
+  const { data, error } = await supabase.rpc(OFFER_CHOICES, offerChoicesArgs(ofertaId));
+  if (error) throw error;
+  return seEligeFrom(data);
 }
 
 /** Gives her plate back — the state it left, `cancelado` or `no_va` (`0079`). */

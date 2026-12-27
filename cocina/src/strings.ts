@@ -2456,6 +2456,34 @@ export const ES = {
     },
   },
 
+  /** Card 133: which guisado, on her offer and on what was reserved. */
+  guisados: {
+    /** *Eliges: Mole, Tinga o Rajas* — on *Así la ven*, as the neighbour's page says it. */
+    eligen: (nombres: readonly string[]) => {
+      const ultimo = nombres.at(-1) ?? '';
+      const antes = nombres.slice(0, -1).join(', ');
+      return `Eliges: ${antes === '' ? ultimo : `${antes} ${/^h?o|^h?ó/i.test(ultimo) ? 'u' : 'o'} ${ultimo}`}`;
+    },
+    /** Beside a count over the plates she offers. */
+    sonMas: (n: number) => (n === 1 ? 'Son más que el único plato que ofreces.' : `Son más que los ${n} platos que ofreces.`),
+    pregunta: '¿Eligen algo al apartar? (opcional)',
+    no: 'No',
+    losQueHaya: 'Los que haya',
+    cuantosDe: (nombre: string) => `Cuántos hay de ${nombre}`,
+    aviso: { extra: 'En tu menú cuesta más. Aquí va al mismo precio.', noHay: 'Hoy ya no hay' },
+    nota: 'Cada quien elige uno. Si pones cuántos hay, se acaba por separado.',
+    falta: {
+      alguno: 'marca al menos uno para elegir.',
+      cuantos: (nombre: string) => `escribe cuántos hay de ${nombre}, del 1 al 999, o déjalo vacío.`,
+    },
+    /** `TD024`: Wera switched it off while she wrote. */
+    noSeOfrece: 'Por ahora no se puede elegir al apartar. Pon «No» en tus platillos y publica.',
+    /** *1 × Comida corrida · Mole*, on her orders. */
+    conElegido: (platillo: string, elegido: string) => `${platillo} · ${elegido}`,
+    /** She reserved from a Wera that does not ask yet. */
+    alRecoger: 'Elige al recoger',
+  },
+
   /** Card 130: what is chosen with a dish (its guisado, its extras), written once and used in many. */
   opciones: {
     titulo: 'Opciones y extras',
