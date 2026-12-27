@@ -67,6 +67,7 @@ import {
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
+import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
 import {
@@ -148,6 +149,7 @@ import {
   setNotificationSwitch,
   myConsent,
   setMyConsent,
+  dishesOf,
   kitchenMenu,
   setKitchenMenu,
 } from '@/api/calls';
@@ -511,6 +513,22 @@ export function useMenu(kitchenId: string | null) {
     enabled: ready && userId !== null && kitchenId !== null && ofrecido,
   });
   return { menu, ofrecido };
+}
+
+/**
+ * Card 132: HER DISHES AS A NEIGHBOUR IS SENT THEM (`dishes_of`, `0113`) — the preview's, so it shows what is on sale
+ * and nothing she keeps off. ⚠️ `staleTime: 0`: she comes here from changing them. `retry: false`, as Itacate's.
+ */
+export function usePlatillosComoLosVen(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<MenuDePlatillos>({
+    queryKey: dishesKey(userId, kitchenId),
+    queryFn: () => dishesOf(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+    staleTime: 0,
+    retry: false,
+  });
 }
 
 /**

@@ -19,13 +19,15 @@ trap 'rm -rf "$TMP"' EXIT
 pass=0
 fail=0
 
-run() { # name want phrase sed-program
-  local name="$1" want="$2" phrase="$3" program="$4" copy="$TMP/$1.ts" out rc got=red
-  sed "$program" "$FILE" > "$copy"
-  if [[ -n "$program" ]] && cmp -s "$copy" "$FILE"; then
+THEIRS="itacate/src/api/platillos.ts"
+run() { # name want phrase sed-program [their] — a fifth word breaks the neighbours' app's file instead
+  local name="$1" want="$2" phrase="$3" program="$4" copy="$TMP/$1.ts" out rc got=red of="$FILE"
+  [[ -n "${5:-}" ]] && of="$THEIRS"
+  sed "$program" "$of" > "$copy"
+  if [[ -n "$program" ]] && cmp -s "$copy" "$of"; then
     echo "  ✗ $name — THE MUTATION CHANGED NOTHING"; fail=$((fail+1)); return
   fi
-  out="$(bash "$CHECK" "$copy" 2>&1)"; rc=$?
+  if [[ -n "${5:-}" ]]; then out="$(bash "$CHECK" "$FILE" "$copy" 2>&1)"; rc=$?; else out="$(bash "$CHECK" "$copy" 2>&1)"; rc=$?; fi
   (( rc == 0 )) && got=green
   if [[ "$got" != "$want" ]] || { [[ "$want" == red ]] && ! grep -qF "$phrase" <<< "$out"; }; then
     echo "  ✗ $name — wanted $want${phrase:+ with: $phrase}; got $got"
@@ -55,8 +57,13 @@ run C7 red "the app reads TD033" "s/CAMBIO_EN_OTRO = 'TD034'/CAMBIO_EN_OTRO = 'T
 echo "C8  when she tapped, under another name"
 run C8 red "set_dish_out of a platillo answered 404" "s/, p_at: cuando/, p_when: cuando/"
 
+echo "C9  the neighbours' app asks by another name"
+run C9 red "dishes_of answered 404" "s/p_workspace_id: kitchenId/p_kitchen: kitchenId/" theirs
+echo "C10 it reads whether there is any under another key — the whole menu unread"
+run C10 red "the neighbours' app cannot read the answer" "s/siNo(p\.out)/siNo(p.out_today)/" theirs
+
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 9 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 9."; exit 1; }
+(( pass + fail == 11 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 11."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the dishes' contract check can still fail, and fails for the stated reason."
