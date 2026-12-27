@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { giroLabel } from '@/api/cocinas';
 import { apiErrorMessage } from '@/api/errors';
-import { useCocinas, useGiros, useMenu, useSiguiendo, useTarjetas } from '@/api/hooks';
+import { useCocinas, useGiros, useMenu, usePlatillos, useSiguiendo, useTarjetas } from '@/api/hooks';
 import type { Seguida } from '@/api/siguiendo';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
@@ -18,6 +18,7 @@ import { PaginaDeTarjeta } from '@/ui/PaginaDeTarjeta';
 import { PaginaSeguida } from '@/ui/PaginaSeguida';
 import { PaginaVacia } from '@/ui/PaginaVacia';
 import { SeccionMenu } from '@/ui/SeccionMenu';
+import { SeccionPlatillos } from '@/ui/SeccionPlatillos';
 import { SeccionTarjeta } from '@/ui/SeccionTarjeta';
 import { Seguir } from '@/ui/Seguir';
 
@@ -64,6 +65,8 @@ export default function PaginaDeLaCocina() {
   // Card 75: her menu, asked once her page has a kitchen to draw.
   const menu = useMenu(cocina?.id ?? null);
   const secciones = menu.data == null ? [] : menuDe(menu.data.texto);
+  // Card 132: her dishes in its place when she has them. ⚠️ Until they answer, neither is drawn: never one and then the other.
+  const platillos = usePlatillos(cocina?.id ?? null);
   if (cocina === null) {
     if (cocinas.data === undefined && cocinas.isPending) return <PaginaVacia texto={ES.pagina.cargando} esperando />;
     if (cocinas.data === undefined && cocinas.isError) return <PaginaVacia texto={apiErrorMessage(cocinas.error)} />;
@@ -83,9 +86,19 @@ export default function PaginaDeLaCocina() {
       giroNombre={giroLabel(giros.data, cocina.giro)}
       distancia={metros === null ? null : distanciaTexto(metros)}
       ahora={ahora}
-      onRefrescar={() => Promise.all([cocinas.refetch(), siguiendo.refetch(), menu.refetch()])}
+      onRefrescar={() => Promise.all([cocinas.refetch(), siguiendo.refetch(), menu.refetch(), platillos.refetch()])}
       seguir={<Seguir cocinaId={cocina.id} nombre={cocina.name} />}
-      menu={menu.data != null && secciones.length > 0 ? <SeccionMenu menu={secciones} dia={menu.data.dia} ahora={ahora} /> : null}
+      menu={
+        platillos.data !== undefined && platillos.data.platillos.length > 0 ? (
+          <SeccionPlatillos
+            cocinaId={cocina.id}
+            menu={platillos.data}
+            onVerTodo={() => router.push({ pathname: '/menu/[id]', params: { id: cocina.id } })}
+          />
+        ) : !platillos.isPending && menu.data != null && secciones.length > 0 ? (
+          <SeccionMenu menu={secciones} dia={menu.data.dia} ahora={ahora} />
+        ) : null
+      }
       // His yes of 2026-12-02 (point 4): a way to report the kitchen — none on a build without the support number.
       reportar={SUPPORT_WHATSAPP === null ? null : reportarUrl(SUPPORT_WHATSAPP, cocina.name)}
       tarjeta={

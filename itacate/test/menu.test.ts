@@ -192,6 +192,6 @@ describe('her page', () => {
   const pagina = readFileSync(join(ROOT, 'itacate/src/app/(vecino)/cocina/[id].tsx'), 'utf8');
 
   it('hands the section only when there is a line to draw — unread, failed or none, no section', () => {
-    expect(pagina).toContain('menu={menu.data != null && secciones.length > 0 ? <SeccionMenu');
+    expect(pagina).toMatch(/menu\.data != null && secciones\.length > 0 \? \(\s*<SeccionMenu/);
   });
 });

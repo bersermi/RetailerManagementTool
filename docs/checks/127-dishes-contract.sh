@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 127-dishes-contract — does Wera Cocina save and read her dishes by the names the database answers?
+# 127-dishes-contract — do Wera Cocina and the neighbours' app save and read her dishes by the names the database answers?
 #
 # WHY THIS EXISTS. `cocina/src/api/platillos.ts` is the app's claim about `0113`: three functions, their
 # arguments, some thirty keys each way. PostgREST matches a function BY ITS ARGUMENTS' NAMES (a misspelt
@@ -12,7 +12,8 @@
 #   2. A category, a group, a dish with every field and one with a name and a price come back as sent.
 #   3. The same save again moves nothing; an edit is kept; an older version is refused with `TD034`.
 #   4. *Hoy ya no hay* of a dish, a size and an option.
-#   5. A neighbour is sent only what is on sale, and may neither read the kitchen's side nor save.
+#   5. A neighbour is sent only what is on sale, read by HER app's own file (card 132: `itacate/src/api/platillos.ts`),
+#      every field of it, with no person, cost or version; she may neither read the kitchen's side nor save.
 #   6. Signed out, nothing answers.
 #   7. Wera's switch off: a save is `TD024`, she still reads hers, a neighbour is shown none.
 #
@@ -20,14 +21,16 @@
 # ⚠️ IT TURNS WERA'S SWITCH `platillos` ON AND OFF, and back to what it was. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/127-dishes-contract.sh
-# With: $1 another `platillos.ts` — how the falsifier points it at a broken copy.
+# With: $1 another of Wera Cocina's `platillos.ts`, $2 another of the neighbours' app's — how the falsifier points it at
+#       a broken copy.
 # Exit: 0 every assertion holds; 1 otherwise.
 
 set -uo pipefail
 
 FILE="${1:-cocina/src/api/platillos.ts}"
+THEIRS="${2:-itacate/src/api/platillos.ts}"
 BODY="docs/checks/lib/127-dishes-contract.mjs"
-for f in "$FILE" "$BODY"; do
+for f in "$FILE" "$THEIRS" "$BODY"; do
   [[ -r "$f" ]] || { echo "FAIL: cannot read $f (run this from the repository root)"; exit 1; }
 done
 
@@ -46,13 +49,13 @@ WAS="$(supabase db query --local -o csv "select is_on from servicio.feature_swit
 trap 'switch "$WAS" > /dev/null' EXIT
 
 [[ "$(switch true)" == true ]] || { echo "FAIL: could not turn Wera's switch for dishes on"; exit 1; }
-OUT="$(node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$API_URL" "$KEY" on 2>&1)"; rc=$?
+OUT="$(node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$THEIRS" "$API_URL" "$KEY" on 2>&1)"; rc=$?
 STATE="$(sed -n 's/^STATE //p' <<< "$OUT")"
 grep -v '^STATE ' <<< "$OUT"
 if (( rc != 0 )) || [[ -z "$STATE" ]]; then echo; echo "FAIL: her dishes are not written and read by the names the database answers."; exit 1; fi
 
 [[ "$(switch false)" == false ]] || { echo "FAIL: could not turn Wera's switch for dishes off"; exit 1; }
-node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$API_URL" "$KEY" off "$STATE" || exit 1
+node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$THEIRS" "$API_URL" "$KEY" off "$STATE" || exit 1
 
 echo
 echo "every assertion held: her dishes are written and read by the names the database answers."

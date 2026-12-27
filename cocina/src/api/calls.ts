@@ -108,6 +108,7 @@ import {
   type Platillos,
   type SetDishOutArgs,
 } from '@/api/platillos';
+import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/vecinos/dishes';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
 import { KITCHEN_NUMBERS, numbersArgs, numerosFrom, type Numeros } from '@/api/numeros';
 import type { DireccionCalls } from '@/api/direccion';
@@ -584,6 +585,15 @@ export async function kitchenDishes(kitchenId: string): Promise<Platillos> {
   const { data, error } = await supabase.rpc(KITCHEN_DISHES, platillosArgs(kitchenId));
   if (error) throw error;
   return platillosOrThrow(KITCHEN_DISHES, data);
+}
+
+/** Card 132: her dishes as a neighbour is sent them (`dishes_of`) — for *Ver como la ven*. */
+export async function dishesOf(kitchenId: string): Promise<MenuDePlatillos> {
+  const { data, error } = await supabase.rpc(DISHES_OF, dishesOfArgs(kitchenId));
+  if (error) throw error;
+  const menu = dishesFrom(data);
+  if (menu === undefined) throw new TypeError(`${DISHES_OF}: an answer this build cannot read`);
+  return menu;
 }
 
 /** Card 127: what changed in her menu, all of it or none (`0113`); it answers the whole menu as kept. */
