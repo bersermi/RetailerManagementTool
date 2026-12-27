@@ -164,7 +164,7 @@ signed_in (proname) as (values
   ('my_powers'), ('set_manager_rules'), ('allow_once'),
   -- the sales that arrived already made by who may not make them: whoever runs the kitchen
   ('done_against_post'),
-  -- the till (`0122`): any member of the kitchen, and each asks what her post may; what should be
+  -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
   -- in it is answered only to whoever runs the kitchen
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- what a policy, a check or a computed column runs as the caller
