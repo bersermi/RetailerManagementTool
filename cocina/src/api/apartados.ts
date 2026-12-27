@@ -356,6 +356,8 @@ export interface Plato {
   readonly precioCentavos: number;
   /** The *desechable* charged with each — only when it is taken away and she charges for one. */
   readonly desechableCentavos: number | null;
+  /** Card 133: what she chose; `null` when the dish asks and she chooses at pickup; absent when it asks nothing. */
+  readonly elegido?: string | null;
 }
 
 /** One reservation at her kitchen. */

@@ -409,6 +409,78 @@ export const ES = {
     muyLargo: (max: number) => `Tu menú es muy largo: hasta ${max} letras.`,
   },
 
+  /** Card 128: her written menu read into dishes. ⚠️ *Tamaño* is said only when her menu has one. */
+  traerMenu: {
+    titulo: 'Traer mi menú escrito',
+    volver: 'Volver',
+    como: 'Es el texto que ya mandas por WhatsApp. Pégalo aquí: Wera propone los platillos y tú los revisas.',
+    caja: 'Tu menú',
+    ejemplo: 'Tacos\nPastor $18\nSuadero $20\n\nBebidas\nAgua de jamaica $20',
+    leer: 'Ver mis platillos',
+    nada: 'No encontramos platillos en ese texto. Escribe uno por renglón, con su precio al final.',
+    cambiarTexto: 'Cambiar el texto',
+    cuantos: (n: number) => (n === 1 ? '1 platillo' : `${n} platillos`),
+    porRevisar: (n: number) => `${n} por revisar. Wera no adivina precios.`,
+    completos: 'Todo listo para guardar.',
+    yaTodos: 'Todo lo de este texto ya está en tu menú.',
+    revisa: 'Revisa estos',
+    asiQuedan: 'Así se guardan',
+    fuera: 'Esto no se guarda',
+    otros: 'Otros',
+    siEs: 'Es un platillo',
+    siEsAyuda: (que: string) => `${que}: es un platillo`,
+    noGuardar: 'No lo guardes',
+    nombre: 'Nombre',
+    precio: 'Precio',
+    precioEjemplo: '$45',
+    trae: 'Qué trae',
+    precioDe: (tamano: string) => `Precio de ${tamano}`,
+    listo: 'Listo',
+    cambiar: (que: string) => `Cambiar ${que}`,
+    siCuesta: (precio: string) => `Sí, cuesta ${precio}`,
+    otroPrecio: 'Otro precio',
+    pregunta: {
+      sinPrecio: 'Falta el precio',
+      precioNoClaro: 'Revisa el precio',
+      pareceTamano: '¿Es un tamaño?',
+      pareceAviso: '¿Es un platillo?',
+      pareceExtra: '¿Se le agrega a otro platillo?',
+    },
+    esTamanoDe: (platillo: string) => `Sí, de ${platillo}`,
+    seAgrega: 'Sí, se agrega',
+    eligen: (minimo: number, maximo: number) => (minimo < maximo ? `Eligen hasta ${maximo}` : minimo === 1 ? 'Eligen uno' : `Eligen ${minimo}`),
+    loTrae: 'Trae todo esto',
+    seElige: '¿Se elige?',
+    extras: 'Lo que se agrega',
+    enCuales: '¿En qué platillos?',
+    todos: 'En todos',
+    verTodos: 'Ver todos los platillos',
+    eligeUno: (opciones: string) => `Tu cliente elige: ${opciones}`,
+    yaEsta: 'Ya está en tu menú',
+    falta: {
+      espera: 'Falta revisar algo de este platillo',
+      nombre: 'Falta el nombre',
+      nombreLargo: (max: number) => `El nombre es muy largo: hasta ${max} letras`,
+      precio: 'Falta el precio',
+      descripcionLarga: (max: number) => `Lo que trae es muy largo: hasta ${max} letras`,
+      tamanoLargo: (max: number) => `Un tamaño necesita nombre, de hasta ${max} letras`,
+      tamanosRepetidos: 'Dos tamaños se llaman igual',
+      muchosTamanos: (max: number) => `Son demasiados tamaños: hasta ${max}`,
+    },
+    guardar: (n: number) => (n === 1 ? 'Guardar 1 platillo' : `Guardar ${n} platillos`),
+    guardarLoDemas: 'Guardar',
+    seQuedan: 'Lo que falta por revisar se queda aquí para después.',
+    noCabe: 'No caben tantos en un menú: hasta 400 platillos.',
+    cambio: 'Tu menú cambió en otro teléfono. Intenta de nuevo.',
+    guardados: (n: number, faltan: number) => {
+      const nuevos = n === 0 ? 'Tu menú quedó guardado' : n === 1 ? '1 platillo nuevo' : `${n} platillos nuevos`;
+      return faltan === 0 ? nuevos : `${nuevos}, ${faltan} por revisar`;
+    },
+    deshecho: 'Listo: tu menú quedó como estaba.',
+    noSeDeshizo: (porque: string) => `No se pudo deshacer. ${porque}`,
+    quedaron: (nombres: string) => `Listo. Se quedó lo que alguien cambió después: ${nombres}.`,
+  },
+
   /** `10.5-ii`: what a tap on *Tomar foto* or *Elegir* can come to, besides a photo. */
   foto: {
     denegada: 'Wera Cocina no tiene permiso para usar la cámara. Puedes darlo en los ajustes de tu teléfono.',
@@ -2456,6 +2528,9 @@ export const ES = {
     yaNoHay: (porque: string) => (porque === 'marcado' ? 'Hoy ya no hay' : porque === 'tamanos' ? 'Hoy ya no hay de ningún tamaño' : `Hoy ya no hay: se acabó todo en ${porque}`),
     hoyNoHay: (n: number) => (n === 1 ? 'Hoy ya no hay 1' : `Hoy ya no hay ${n}`),
     editarAyuda: (nombre: string) => `Cambiar ${nombre}`,
+    /** Card 128: its row, while she has dishes or none. */
+    traer: 'Traer mi menú escrito',
+    traerDetalle: 'Pega el texto que mandas por WhatsApp y revisa los precios',
     menuEscrito: 'Tu menú escrito',
     menuEscritoDetalle: 'El texto que ya muestra tu página',
     nuevo: 'Platillo nuevo',
@@ -2518,6 +2593,34 @@ export const ES = {
       largo: (max: number) => `Es muy largo: hasta ${max} letras.`,
       muchasListas: (max: number) => `Un platillo lleva hasta ${max} listas de opciones.`,
     },
+  },
+
+  /** Card 133: which guisado, on her offer and on what was reserved. */
+  guisados: {
+    /** *Eliges: Mole, Tinga o Rajas* — on *Así la ven*, as the neighbour's page says it. */
+    eligen: (nombres: readonly string[]) => {
+      const ultimo = nombres.at(-1) ?? '';
+      const antes = nombres.slice(0, -1).join(', ');
+      return `Eliges: ${antes === '' ? ultimo : `${antes} ${/^h?o|^h?ó/i.test(ultimo) ? 'u' : 'o'} ${ultimo}`}`;
+    },
+    /** Beside a count over the plates she offers. */
+    sonMas: (n: number) => (n === 1 ? 'Son más que el único plato que ofreces.' : `Son más que los ${n} platos que ofreces.`),
+    pregunta: '¿Eligen algo al apartar? (opcional)',
+    no: 'No',
+    losQueHaya: 'Los que haya',
+    cuantosDe: (nombre: string) => `Cuántos hay de ${nombre}`,
+    aviso: { extra: 'En tu menú cuesta más. Aquí va al mismo precio.', noHay: 'Hoy ya no hay' },
+    nota: 'Cada quien elige uno. Si pones cuántos hay, se acaba por separado.',
+    falta: {
+      alguno: 'marca al menos uno para elegir.',
+      cuantos: (nombre: string) => `escribe cuántos hay de ${nombre}, del 1 al 999, o déjalo vacío.`,
+    },
+    /** `TD024`: Wera switched it off while she wrote. */
+    noSeOfrece: 'Por ahora no se puede elegir al apartar. Pon «No» en tus platillos y publica.',
+    /** *1 × Comida corrida · Mole*, on her orders. */
+    conElegido: (platillo: string, elegido: string) => `${platillo} · ${elegido}`,
+    /** She reserved from a Wera that does not ask yet. */
+    alRecoger: 'Elige al recoger',
   },
 
   /** Card 130: what is chosen with a dish (its guisado, its extras), written once and used in many. */

@@ -152,6 +152,12 @@ on:
       - "docs/checks/127-dishes-contract.sh"
       - "docs/checks/127-dishes-contract-falsify.sh"
       - "docs/checks/lib/127-dishes-contract.mjs"
+      # ⚠️ Card 133, WHICH GUISADO: both apps' `guisados.ts` (under `cocina/src/api/**` and `itacate/src/api/**`)
+      # name `0124`'s five, and two real connections ask for the last one. Its own job, `choosing`, below.
+      - "docs/checks/133-choosing-contract.sh"
+      - "docs/checks/133-choosing-contract-falsify.sh"
+      - "docs/checks/lib/133-choosing-contract.mjs"
+      - "docs/checks/133-last-of-a-choice.sh"
       # ⚠️ Card 137, HER ORDERS: Wera Cocina's `pedidos.ts` (under `cocina/src/api/**`) names `0114`'s read and
       # its step. Its own job, `kitchen-orders`, below.
       - "docs/checks/137-orders-contract.sh"
@@ -2835,6 +2841,49 @@ jobs:
 
       - name: Contract — can the orders check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/137-orders-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # WHICH GUISADO (card 133, `0124`): both apps' own `guisados.ts` run against a real PostgREST, and the last
+  # of one asked for by two connections at once, which no suite in one transaction can show.
+  # ===========================================================================
+  choosing:
+    name: choosing a guisado, against both apps' own files
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — do both apps choose a guisado by the names 0124 answers (card 133)
+        run: bash docs/checks/133-choosing-contract.sh
+
+      - name: Contract — can the choosing check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/133-choosing-contract-falsify.sh
+
+      - name: Race — two neighbours, two connections, the last mole goes to one (card 133)
+        run: bash docs/checks/133-last-of-a-choice.sh
+
+      - name: Race — counted before the lock, does the check see it sold twice
+        run: bash docs/checks/133-last-of-a-choice.sh --falsify
 
       - name: Stop
         if: always()

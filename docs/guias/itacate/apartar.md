@@ -19,6 +19,12 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   on the kitchen's phone changes her limit. *Ya lo tengo* is a swipe (`@/ui/Deslizar`, `@/lib/deslizar`): how far is Wera's
   slide that sells (`app/src/cart/commit.ts`'s `COMMIT_AT`, read by `test/apartados.test.ts`). *Tú* shows her score from her
   third thumb, rounded down. Both reads are keyed on the login and held in memory only, as every read here.
+- **Which guisado** (card 133, `0124`; ⚠️ off while Wera's switch `guisados` is off): a dish that asks draws its list on *Apartar*
+  (`@/ui/EligeGuisado`), each with how many are left. `useSeElige` reads it as the dish's page opens, never with the list. ⚠️ **It never
+  stands in her way**: unread, or with none left of any, she reserves as always and chooses at the kitchen. ⚠️ **The last one taken
+  meanwhile is `TD035`**: nothing was reserved, the list is read again, and what she wanted is never changed for another
+  (`guisadoVigente`). With a choice the call is `reserve_plate_choosing`; with none, `reserve_plate`. Her ticket says it: `my_choices` is
+  read after her reservations and written on each row, so the copy her phone keeps carries it.
 - **Her hour on the wheels** (`10.9o-iii`, the owner's ask of 2026-12-13; `@/ui/HoraDeRecoger`). `FilaDeHora` is the row in *Apartar*,
   `RuedasDeHora` what it opens: *Hora · Minutos*, no wheel for the day (the offer has it; the hours come in order, 22 · 23 · 0). Which
   hours and quarters there are is `@/lib/apartar`'s (`enPuntoDe`, `cabeElCuarto`, `cercanaDe`). ⚠️ **`@/ui/Rueda` is Wera Cocina's, code

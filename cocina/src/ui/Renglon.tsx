@@ -37,12 +37,14 @@ import { Pressable, Text, View } from 'react-native';
 import { NINGUNA } from '@/api/fotos';
 import { DESCRIPTION_MAX, NAME_MAX, TAGS, ofreceLasDos, type ComoSeCome, type LineDraft, type Tag } from '@/api/listing';
 import type { Defaults } from '@/api/pagina';
+import type { Grupo } from '@/api/platillos';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Dibujo } from '@/ui/Dibujo';
+import { EligeGuisado } from '@/ui/EligeGuisado';
 
 type Change = (line: LineDraft) => Partial<Omit<LineDraft, 'key'>>;
 
@@ -57,6 +59,8 @@ export function Renglon({
   nota,
   onFoto,
   cocina = null,
+  listas = [],
+  hoy = '',
 }: {
   line: LineDraft;
   n: number;
@@ -72,6 +76,9 @@ export function Renglon({
   onFoto: (tomar: boolean) => void;
   /** `10.5b-iv-c`: her kitchen's ways, once read — the dish is asked only when both are on. */
   cocina?: ComoSeCome | null;
+  /** Card 133: the lists of her menu a neighbour may choose from, and today at her kitchen. */
+  listas?: readonly Grupo[];
+  hoy?: string;
 }) {
   const kind = line.surprise ? 'bolsa' : 'platillo';
   const toggle = (tag: Tag) =>
@@ -248,6 +255,8 @@ export function Renglon({
             </View>
           </>
         ))}
+
+      <EligeGuisado line={line} listas={listas} hoy={hoy} editable={editable} padId={padId} onChange={(elige) => onChange(() => ({ elige }))} />
     </View>
   );
 }

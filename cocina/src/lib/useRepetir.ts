@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { useAjustes, usePlace, usePublish } from '@/api/hooks';
+import { useAjustes, useElecciones, usePlace, usePublish } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
 import { attemptFor, publishArgs, type Attempt, type Listing } from '@/api/listing';
 import { nombreDe, planDeRepetir } from '@/lib/hoy';
@@ -30,6 +30,7 @@ import { ES } from '@/strings';
 export function useRepetir(kitchen: Kitchen | null) {
   const place = usePlace(kitchen?.id ?? null);
   const ajustes = useAjustes(kitchen?.id ?? null);
+  const elecciones = useElecciones(kitchen?.id ?? null);
   const { publish } = usePublish(kitchen?.id ?? null);
   const { avisar, avisarPublicada } = useNota();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export function useRepetir(kitchen: Kitchen | null) {
   async function repetir(listing: Listing) {
     if (kitchen === null || busyId !== null) return;
     const now = new Date();
-    const plan = planDeRepetir(listing, place.data?.id ?? null, now, newId, ajustes.data ?? null);
+    const plan = planDeRepetir(listing, place.data?.id ?? null, now, newId, ajustes.data ?? null, elecciones.activa ? elecciones : null);
     if (plan.kind === 'formulario') {
       router.push({ pathname: '/publicar', params: { repetir: listing.id } });
       return;
