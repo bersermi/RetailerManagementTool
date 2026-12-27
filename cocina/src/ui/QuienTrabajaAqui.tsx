@@ -94,7 +94,7 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
           <Fila
             key={una.id}
             icono="cash-register"
-            titulo={ES.mostrador.nombre}
+            titulo={ES.computadoras.nombre}
             detalle={detalleDeComputadora(una, new Date())}
             onPress={() => setPorCerrar(una)}
           />

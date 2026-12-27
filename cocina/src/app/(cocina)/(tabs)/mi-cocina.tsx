@@ -32,12 +32,14 @@ import { calificacionesFila, cobroTexto, comerTexto, desechableFila, quienTexto 
 import { ayudasAqui } from '@/lib/ayudante';
 import { ayudaUrl } from '@/auth/support';
 import { tieneHistorial } from '@/lib/historial';
+import { DEL_LOCAL } from '@/lib/delLocal';
 import { estadoDe, faltanDe } from '@/lib/hoy';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { useRecordatorio } from '@/lib/RecordatorioProvider';
 import { cuandoTexto } from '@/lib/recordatorio';
 import { usaPedidos } from '@/lib/pedidos';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
+import { useTurno } from '@/lib/turno';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
@@ -405,13 +407,14 @@ function LeyendoSuRol({ kitchen, fallo, leyendo, otraVez }: { kitchen: Kitchen; 
 
 /** The counter's computer (`0139`) has no account to leave or delete: it says whose it is, and is closed from the owner's phone. */
 function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
+  const turno = useTurno(kitchen.id);
   const servicios = useServicios(kitchen.id);
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda titulo={ES.miCocina.titulo} antetitulo={ES.ayudante.enCocina(kitchen.displayName)} />
       <View style={{ padding: SIZE.space * 1.5, gap: SIZE.space }}>
         <Grupo>
-          <Fila icono="cash-register" titulo={ES.mostrador.nombre} detalle={ES.mostrador.aNombre} />
+          <Fila icono="cash-register" titulo={DEL_LOCAL.nombre} detalle={turno === null ? ES.mostrador.aNombre : ES.quienEres.aSuNombre} />
           <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
         </Grupo>
         <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tintaApagada }}>{ES.mostrador.seCierra}</Text>

@@ -9,6 +9,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { useAncha } from '@/theme/useAncha';
 import { Trazo } from '@/ui/Mostrador';
+import { QuienEsta } from '@/ui/QuienEres';
 import { Cuenta } from '@/ui/Segmento';
 import { Text } from '@/ui/Texto';
 
@@ -37,61 +38,64 @@ export function Pestanas({ state, navigation, cuentas = {}, visibles = EN_USO }:
   // On a computer the menu stands at the left (`@/navigation/Marco`), and this would be a second one.
   if (useAncha()) return null;
   return (
-    <View
-      accessibilityRole="tablist"
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        backgroundColor: PALETTE.superficie,
-        borderTopWidth: 1,
-        borderTopColor: PALETTE.linea,
-        paddingTop: SIZE.rowGap - 2,
-        paddingBottom: insets.bottom + SIZE.rowGap,
-      }}
-    >
-      {state.routes.map((route, index) => {
-        const pestana = visibles.find((una) => una.ruta === route.name);
-        if (pestana === undefined) return null;
-        const enUso = state.index === index;
-        const color = enUso ? PALETTE.accion : PALETTE.tintaApagada;
-        const cuenta = cuentas[pestana.ruta] ?? 0;
-        const tocar = () => {
-          const evento = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!enUso && !evento.defaultPrevented) navigation.navigate(route.name, route.params);
-        };
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={cuenta > 0 ? `${pestana.label}, ${ES.apartados.cuentaAyuda(cuenta)}` : pestana.label}
-            accessibilityState={{ selected: enUso }}
-            onPress={tocar}
-            style={{ flex: 1, maxWidth: 112, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center', gap: 3 }}
-          >
-            <View
-              style={{
-                width: 56,
-                height: 30,
-                alignItems: 'center',
-                justifyContent: 'center',
-                // ⚠️ `11.7-ii`: NO PILL — the tab she is on is its colour, a bolder word and, since
-                // `11.8-i`, the marker's stroke under it (`@/ui/Mostrador`'s `Trazo`). The box stays,
-                // in the bar's own white, so the count keeps its place over the icon.
-                backgroundColor: PALETTE.superficie,
-              }}
+    <View>
+    <QuienEsta tira />
+      <View
+        accessibilityRole="tablist"
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-around',
+          backgroundColor: PALETTE.superficie,
+          borderTopWidth: 1,
+          borderTopColor: PALETTE.linea,
+          paddingTop: SIZE.rowGap - 2,
+          paddingBottom: insets.bottom + SIZE.rowGap,
+        }}
+      >
+        {state.routes.map((route, index) => {
+          const pestana = visibles.find((una) => una.ruta === route.name);
+          if (pestana === undefined) return null;
+          const enUso = state.index === index;
+          const color = enUso ? PALETTE.accion : PALETTE.tintaApagada;
+          const cuenta = cuentas[pestana.ruta] ?? 0;
+          const tocar = () => {
+            const evento = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!enUso && !evento.defaultPrevented) navigation.navigate(route.name, route.params);
+          };
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={cuenta > 0 ? `${pestana.label}, ${ES.apartados.cuentaAyuda(cuenta)}` : pestana.label}
+              accessibilityState={{ selected: enUso }}
+              onPress={tocar}
+              style={{ flex: 1, maxWidth: 112, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center', gap: 3 }}
             >
-              <Icono name={pestana.icono} size={SIZE.iconSize} color={color} />
-              {cuenta > 0 && (
-                <View style={{ position: 'absolute', top: -3, right: 4 }}>
-                  <Cuenta n={cuenta} />
-                </View>
-              )}
-            </View>
-            <Text style={{ fontSize: 12, fontWeight: enUso ? '700' : '500', color, textAlign: 'center' }} maxFontSizeMultiplier={TITULO_HASTA}>{pestana.label}</Text>
-            <Trazo on={enUso} color={PALETTE.accion} />
-          </Pressable>
-        );
-      })}
+              <View
+                style={{
+                  width: 56,
+                  height: 30,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  // ⚠️ `11.7-ii`: NO PILL — the tab she is on is its colour, a bolder word and, since
+                  // `11.8-i`, the marker's stroke under it (`@/ui/Mostrador`'s `Trazo`). The box stays,
+                  // in the bar's own white, so the count keeps its place over the icon.
+                  backgroundColor: PALETTE.superficie,
+                }}
+              >
+                <Icono name={pestana.icono} size={SIZE.iconSize} color={color} />
+                {cuenta > 0 && (
+                  <View style={{ position: 'absolute', top: -3, right: 4 }}>
+                    <Cuenta n={cuenta} />
+                  </View>
+                )}
+              </View>
+              <Text style={{ fontSize: 12, fontWeight: enUso ? '700' : '500', color, textAlign: 'center' }} maxFontSizeMultiplier={TITULO_HASTA}>{pestana.label}</Text>
+              <Trazo on={enUso} color={PALETTE.accion} />
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
