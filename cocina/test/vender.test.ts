@@ -243,7 +243,7 @@ describe('a discount on the account (card 142)', () => {
 });
 
 describe('⚠️ what cannot be charged', () => {
-  const bien = { parteMal: false, montoMal: false };
+  const bien = { parteMal: false, montoMal: false, sinCaja: false };
   const c = { metodo: 'efectivo' as const, recibido: null, propina: 0, parte: null };
   it('up to $99,999.99 in each amount: what is owed, the tip and what she was handed', () => {
     expect(noSeCobra(5500, c, bien)).toBeNull();
@@ -257,5 +257,10 @@ describe('⚠️ what cannot be charged', () => {
   });
   it('and what it said before: a part, a figure, what is missing', () => {
     expect([noSeCobra(5500, { ...c, parte: 6000 }, bien), noSeCobra(5500, c, { ...bien, montoMal: true }), noSeCobra(5500, { ...c, recibido: 5000 }, bien)]).toEqual(['Escribe una cantidad de hasta $55.', 'Escribe una cantidad, como 50 o 50.50.', 'No alcanza: falta $5.']);
+  });
+  it('⚠️ cash with no till said, and only cash', () => {
+    const sin = { ...bien, sinCaja: true };
+    expect(noSeCobra(5500, c, sin)).toBe('Elige en cuál caja entra el efectivo.');
+    expect([noSeCobra(5500, { ...c, metodo: 'tarjeta' }, sin), noSeCobra(5500, { ...c, metodo: 'transferencia' }, sin)]).toEqual([null, null]);
   });
 });
