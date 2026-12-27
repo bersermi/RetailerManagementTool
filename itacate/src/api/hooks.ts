@@ -49,6 +49,7 @@ import {
   myFollows,
   myReservationRows,
   myStanding,
+  offerChoices,
   onOfferNow,
   photoRequest,
   plateStillPending,
@@ -74,6 +75,7 @@ import {
   type Consentimiento,
 } from '@/api/push';
 import { apiErrorKey } from '@/api/errors';
+import { ELIGE_KEY, eligeKey, type SeElige } from '@/api/guisados';
 import { TARJETAS_KEY, tarjetasKey, type MyCardRow, type ScanRow } from '@/api/tarjeta';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { deviceStore } from '@/lib/store';
@@ -332,6 +334,22 @@ export function usePosicion() {
 }
 
 /**
+ * Card 133: what the offer she is looking at asks her to choose (`offer_choices`), read as its page opens and every
+ * minute while it is there. ⚠️ NOT READ, SHE RESERVES AS ALWAYS and chooses at pickup: it never stands in her way.
+ */
+export function useSeElige(ofertaId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<SeElige[]>({
+    queryKey: eligeKey(userId, ofertaId),
+    queryFn: () => offerChoices(ofertaId as string),
+    enabled: ready && userId !== null && ofertaId !== null,
+    staleTime: 0,
+    refetchInterval: (q) => ((q.state.data?.length ?? 0) > 0 ? 60_000 : false),
+  });
+}
+
+/**
  * After any write of hers, what it moved is read again: her reservations, her standing,
  * and the door — a plate she takes or gives back moves the kitchen's *Quedan*.
  */
@@ -342,6 +360,7 @@ function useLeerOtraVez() {
       queries.invalidateQueries({ queryKey: APARTADOS_KEY }),
       queries.invalidateQueries({ queryKey: POSICION_KEY }),
       queries.invalidateQueries({ queryKey: COCINAS_KEY }),
+      queries.invalidateQueries({ queryKey: ELIGE_KEY }),
     ]).then(() => undefined);
 }
 
