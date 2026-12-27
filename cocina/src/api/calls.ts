@@ -858,7 +858,7 @@ export async function removePerson(kitchenId: string, personId: string): Promise
   if (error) throw error;
 }
 
-/** Card 210: what is to be made and her stations (`kitchen_tickets`, `0134`) — any member. */
+/** Card 210: what is to be made and her stations (`kitchen_tickets`, `0136`) — any member. */
 export async function kitchenTickets(kitchenId: string): Promise<Comandas> {
   const { data, error } = await supabase.rpc(KITCHEN_TICKETS, { p_workspace_id: kitchenId });
   if (error) throw error;
@@ -883,7 +883,7 @@ export async function saveStations(kitchenId: string, estaciones: readonly Estac
   return guardadas;
 }
 
-/** Card 196: her tables, place by place (`kitchen_tables`, `0127`) — any member. */
+/** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — any member. */
 export async function kitchenTables(kitchenId: string): Promise<Mesas> {
   const { data, error } = await supabase.rpc(KITCHEN_TABLES, { p_workspace_id: kitchenId });
   if (error) throw error;
@@ -892,7 +892,7 @@ export async function kitchenTables(kitchenId: string): Promise<Mesas> {
   return mesas;
 }
 
-/** Card 197: people sat down, or one thing done to them (`0127`). ⚠️ Each id is the app's, so one sent twice is one. */
+/** Card 197: people sat down, or one thing done to them (`0133`). ⚠️ Each id is the app's, so one sent twice is one. */
 export async function openSitting(args: OpenSittingArgs): Promise<MesaGuardada> {
   const { data, error } = await supabase.rpc(OPEN_SITTING, args);
   if (error) throw error;

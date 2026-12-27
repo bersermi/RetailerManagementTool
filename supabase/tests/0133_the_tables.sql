@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0127 — the tables: the plan, and who is sitting at each.
+-- 0133 — the tables: the plan, and who is sitting at each.
 --
 -- Section 1 the wall, and off. 2 the plan. 3 sitting down. 4 moving, joining, separating.
 -- 5 freeing. 6 it stays written.
@@ -74,29 +74,29 @@ returns text language sql as $$
   select public._as(p_who, p_as, format('select public.set_order_state(%L, %L, %L, %L)', p_ws, public._id('o', p_n), p_state, p_at))
 $$;
 
-\set mari    '\'0127aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0127aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0127aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0127aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0127aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0133aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0133aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0133aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0133aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0133aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0127@example.mx', jsonb_build_object('full_name', n || ' 0127')
+select u::uuid, n || '.0133@example.mx', jsonb_build_object('full_name', n || ' 0133')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0127', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0133', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0127', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0133', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0127') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0133') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0127', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0133', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0127'), (:'ws', :otro, 'staff', 'Otro 0127');
+  (:'ws', :cook, 'staff', 'Cook 0133'), (:'ws', :otro, 'staff', 'Otro 0133');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -339,7 +339,7 @@ select public.chk('6.1 no sitting is deleted, nor what was done to one edited', 
 update servicio.feature_switch set is_on = false where name = 'mesas';
 select concat_ws(' ', public._cambia(:mari, 'x', :'ws', 7, 40, 'liberar'), public._sienta(:mari, 'x', :'ws', 40, public._ts(1))) as t62 \gset
 select public.chk('6.2 switched off with people sitting, those are freed; nobody else sits', :'t62' = 'ok TD024', :'t62');
-select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0127')) as t63 \gset
+select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0133')) as t63 \gset
 select public.chk('6.3 with the business deleted, all of it goes', :'t63' = 'ok' and not exists (select 1 from servicio.sitting where workspace_id = :'ws') and not exists (select 1 from servicio.sitting_event where workspace_id = :'ws')
   and not exists (select 1 from servicio.dining_table where workspace_id = :'ws') and not exists (select 1 from servicio.table_area where workspace_id = :'ws'), :'t63');
 

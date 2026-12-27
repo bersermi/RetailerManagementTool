@@ -177,11 +177,11 @@ signed_in (proname) as (values
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- who did what with the money (`0125`): whoever runs the kitchen
   ('kitchen_history'),
-  -- the tables (`0127`): any member reads and seats, as her post may; the plan is of whoever runs the kitchen
+  -- the tables (`0133`): any member reads and seats, as her post may; the plan is of whoever runs the kitchen
   ('kitchen_tables'), ('open_sitting'), ('change_sitting'), ('save_tables'),
-  -- the bill of a table (`0128`): any member, as her post may
+  -- the bill of a table (`0134`): any member, as her post may
   ('kitchen_sitting'), ('seat_order'),
-  -- the kitchen's screen (`0134`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
+  -- the kitchen's screen (`0136`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
   ('kitchen_tickets'), ('mark_lines'), ('save_stations'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),

@@ -1,5 +1,5 @@
 // ============================================================================
-// THE KITCHEN'S SCREEN, AS A CONTRACT WITH POSTGRES. Card 210 of the board, on `0134`. ⚠️ OFF FOR EVERYONE while
+// THE KITCHEN'S SCREEN, AS A CONTRACT WITH POSTGRES. Card 210 of the board, on `0136`. ⚠️ OFF FOR EVERYONE while
 // Wera's switch `comandas` is off: `kitchen_tickets` then says `offered: false` and nothing of this is drawn.
 // ⚠️ It is told no price and no total. Nothing here talks (`@/api/calls` does); what is drawn is `@/lib/comandas`'.
 // ============================================================================

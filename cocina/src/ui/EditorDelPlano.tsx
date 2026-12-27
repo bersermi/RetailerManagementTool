@@ -47,7 +47,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Cuadro, LETRA_HASTA, NombreEnCuadro, PlanoDeMesas } from '@/ui/PlanoDeMesas';
 
 // ============================================================================
-// SHE DRAWS HER TABLES. Card 196 of the board, on `0127`. ⚠️ HOW MANY SHE HAS IS ALL IT ASKS: they are put
+// SHE DRAWS HER TABLES. Card 196 of the board, on `0133`. ⚠️ HOW MANY SHE HAS IS ALL IT ASKS: they are put
 // there, numbered, and *Guardar*. Then a tap on a table opens it (its name, how many sit, moving it, taking
 // it off) and a tap on an empty square puts another one there.
 // ⚠️ MOVING IS TWO TAPS, NEVER A DRAG: the same with a finger, a mouse or a screen reader.

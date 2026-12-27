@@ -13,7 +13,7 @@ import { EditorDelPlano } from '@/ui/EditorDelPlano';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 
 // ============================================================================
-// *TUS MESAS*, `/plano`: who runs the kitchen draws them. Card 196 of the board, on `0127`; ⚠️ off for
+// *TUS MESAS*, `/plano`: who runs the kitchen draws them. Card 196 of the board, on `0133`; ⚠️ off for
 // everyone while Wera's switch `mesas` is off. The drawing is `@/ui/EditorDelPlano`'s.
 // ⚠️ LEAVING WITH SOMETHING CHANGED ASKS FIRST. ⚠️ What she draws over stays as it was read: a read that lands
 // meanwhile changes nothing under her.

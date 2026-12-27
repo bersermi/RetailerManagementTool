@@ -37,7 +37,7 @@ export const LUGARES_DE_ENTRADA = 4;
 export const LUGARES_HASTA = 40;
 /** At once: more are added by tapping a square. */
 export const MESAS_DE_UNA_VEZ = 40;
-/** `0127`'s limits. */
+/** `0133`'s limits. */
 export const ZONAS_HASTA = 20;
 export const MESAS_HASTA = 200;
 export const NOMBRE_DE_MESA_HASTA = 20;

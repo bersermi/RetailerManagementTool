@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0128 — the bill of a table: its orders, what it owes, and who paid what.
+-- 0134 — the bill of a table: its orders, what it owes, and who paid what.
 --
 -- Section 1 off, and an order as before. 2 six people, two rounds, one bill divided. 3 by dish.
 -- 4 separate bills, two tables joined. 5 what arrives late. 6 putting it at another table.
@@ -75,29 +75,29 @@ returns text language sql as $$
   select public._as(p_who, p_as, format('select public.set_order_state(%L, %L, %L, %L)', p_ws, public._id('o', p_n), p_state, p_at))
 $$;
 
-\set mari    '\'0128aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0128aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0128aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0128aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0128aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0134aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0134aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0134aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0134aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0134aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0128@example.mx', jsonb_build_object('full_name', n || ' 0128')
+select u::uuid, n || '.0134@example.mx', jsonb_build_object('full_name', n || ' 0134')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0128', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0134', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0128', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0134', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0128') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0134') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0128', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0134', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0128'), (:'ws', :otro, 'staff', 'Otro 0128');
+  (:'ws', :cook, 'staff', 'Cook 0134'), (:'ws', :otro, 'staff', 'Otro 0134');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -383,7 +383,7 @@ select public.chk('7.1 what a payment covered is not edited nor deleted', :'t7' 
 update servicio.feature_switch set is_on = false where name = 'mesas';
 select concat_ws(' ', public._pide(:mari, 'x', :'ws', 92, public._en_mesa(92, 8), '[[921, "20", 1]]', jsonb_build_object('location_id', :'loc')), public._paga(:mari, 'x', :'ws', 6, 61, '15')) as t73 \gset
 select public.chk('7.2 ⚠️ switched off with people sitting, their orders are taken and charged, and nobody else sits', :'t73' = 'ok ok' and (public._s(92)).id is null and public._debe(:'ws', 3) = '30.00', :'t73');
-select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0128')) as t72 \gset
+select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0134')) as t72 \gset
 select public.chk('7.3 with the business deleted, all of it goes', :'t72' = 'ok' and not exists (select 1 from servicio.kitchen_payment_line where workspace_id = :'ws') and not exists (select 1 from servicio.kitchen_order where workspace_id = :'ws'), :'t72');
 
 

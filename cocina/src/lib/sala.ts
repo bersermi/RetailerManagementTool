@@ -2,7 +2,7 @@
 // THE TABLES OF THE DAY: which are free, who is at the others, since when and what they owe. Card 197
 // of the board. Pure: `test/sala.test.ts` reads it, and `@/ui/SalaDelDia` draws it.
 //
-// ⚠️ EVERY TAP IS DRAWN BEFORE IT IS SENT (`salaCon`), with the rules of `0128`: with no signal the room
+// ⚠️ EVERY TAP IS DRAWN BEFORE IT IS SENT (`salaCon`), with the rules of `0134`: with no signal the room
 // is as she left it, and what the database will answer is what she already sees.
 // ⚠️ TWO THAT SAT DOWN AT ONE TABLE ARE NEVER LOST: seated from two phones, they are joined, marked
 // (`juntadaSola`), and she separates them.
@@ -44,7 +44,7 @@ export type PasoDeMesa =
   | { readonly que: 'liberar'; readonly id: string; readonly sentada: string; readonly pedidos?: readonly string[] }
   | { readonly que: 'reabrir'; readonly id: string; readonly sentada: string };
 
-/** The most people a sitting says (`0128`). */
+/** The most people a sitting says (`0134`). */
 export const PERSONAS_HASTA = 999;
 /** Said with one tap; more are counted. */
 export const DE_UN_TOQUE = 8;

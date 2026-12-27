@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0134 — the kitchen's screen: what is still to be made, line by line, and at which station
+-- 0136 — the kitchen's screen: what is still to be made, line by line, and at which station
 -- ============================================================================
 -- `E5-3` of delivery 5 (the dining room) of Wera Cocina, its database.
 --
@@ -35,8 +35,8 @@
 alter table servicio.kitchen_order_line
   add column ready_at     timestamptz,
   add column ready_tap_at timestamptz;
-comment on column servicio.kitchen_order_line.ready_at is 'When the kitchen made it, by its own screen. An order that is ready without it was said so whole. 0134.';
-comment on column servicio.kitchen_order_line.ready_tap_at is 'When the last change of ready_at was made on the device: an older one arriving later changes nothing. 0134.';
+comment on column servicio.kitchen_order_line.ready_at is 'When the kitchen made it, by its own screen. An order that is ready without it was said so whole. 0136.';
+comment on column servicio.kitchen_order_line.ready_tap_at is 'When the last change of ready_at was made on the device: an older one arriving later changes nothing. 0136.';
 
 create table servicio.kitchen_station (
   workspace_id uuid not null references public.workspace(id) on delete cascade,
@@ -55,8 +55,8 @@ create table servicio.station_category (
   foreign key (workspace_id, station_id)  references servicio.kitchen_station (workspace_id, id) on delete cascade
 );
 create index station_category_station on servicio.station_category (workspace_id, station_id);
-comment on table servicio.kitchen_station is 'Where a kitchen makes what it sells: Cocina, Barra. None is one screen for everything. 0134.';
-comment on table servicio.station_category is 'Which parts of the menu each station makes; one of none is drawn at every one. 0134.';
+comment on table servicio.kitchen_station is 'Where a kitchen makes what it sells: Cocina, Barra. None is one screen for everything. 0136.';
+comment on table servicio.station_category is 'Which parts of the menu each station makes; one of none is drawn at every one. 0136.';
 revoke all on servicio.kitchen_station, servicio.station_category from public, anon, authenticated;
 
 
@@ -328,24 +328,24 @@ $$;
 create trigger kitchen_order_line_taken_off after update on servicio.kitchen_order_line
   for each row when (old.cancelled_at is null and new.cancelled_at is not null) execute function servicio.order_follows_its_lines();
 
-comment on function servicio.stations_said(uuid) is 'The stations of a kitchen with their categories, as the app is told them. Granted to nobody. 0134.';
+comment on function servicio.stations_said(uuid) is 'The stations of a kitchen with their categories, as the app is told them. Granted to nobody. 0136.';
 comment on function servicio.line_made_at(servicio.kitchen_order_line, servicio.kitchen_order) is
-  'When a line was made: by the kitchen''s screen, or with its order said ready or handed over whole. Granted to nobody. 0134.';
-comment on function servicio.ticket_said(servicio.kitchen_order) is 'An order as the kitchen is told it: no price and no total. Granted to nobody. 0134.';
+  'When a line was made: by the kitchen''s screen, or with its order said ready or handed over whole. Granted to nobody. 0136.';
+comment on function servicio.ticket_said(servicio.kitchen_order) is 'An order as the kitchen is told it: no price and no total. Granted to nobody. 0136.';
 comment on function servicio.order_follows_its_lines() is
   'A line changed for the same food stays made. Where the kitchen uses its screen, one changed for another puts a ready order back in '
-  'the making, and the last one to make, cancelled, makes it ready. Granted to nobody. 0134.';
-comment on function servicio.keep_what_was_made() is 'What an order said ready had is written on its lines before one more comes. Granted to nobody. 0134.';
+  'the making, and the last one to make, cancelled, makes it ready. Granted to nobody. 0136.';
+comment on function servicio.keep_what_was_made() is 'What an order said ready had is written on its lines before one more comes. Granted to nobody. 0136.';
 comment on function public.kitchen_tickets(uuid) is
   'Any member: {offered, stations: [{id, name, categories}], tickets}: every order not handed over at the places where she works, and '
   'those made or cancelled in the last two hours, with no price: {id, folio, channel, eat, label, tables, note, state, the moments, '
-  'lines: [{id, name, size, quantity, note, choices: [names], station_id, round, added_at, made_at, cancelled_at, cancel_reason}]}. 42501. 0134.';
+  'lines: [{id, name, size, quantity, note, choices: [names], station_id, round, added_at, made_at, cancelled_at, cancel_reason}]}. 42501. 0136.';
 comment on function public.mark_lines(uuid, uuid, jsonb, uuid) is
   'The kitchen: p_mark is {lines: [ids], or null for all; made; at}. The later tap wins, line by line; with the last one made the order '
-  'is listo, and with one put back it is preparando. Answers the ticket. 42501, 22023, TD039, TD040. 0134.';
+  'is listo, and with one put back it is preparando. Answers the ticket. 42501, 22023, TD039, TD040. 0136.';
 comment on function public.save_stations(uuid, jsonb, uuid) is
   'Whoever runs the kitchen: the stations whole, [{id, name, categories: [ids]}], twelve at most, a category at one of them. '
-  'Answers {stations}. 42501, 22023, TD013, TD024. 0134.';
+  'Answers {stations}. 42501, 22023, TD013, TD024. 0136.';
 
 revoke all on function servicio.stations_said(uuid)                                                       from public, anon, authenticated;
 revoke all on function servicio.line_made_at(servicio.kitchen_order_line, servicio.kitchen_order)          from public, anon, authenticated;
@@ -409,7 +409,7 @@ comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
   'fixed order tarjeta, promociones, numeros, menu, pedidos, caja, mesas, comandas —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0127, 0134.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0133, 0136.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -503,5 +503,5 @@ comment on function public.set_kitchen_features(uuid, jsonb) is
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0127, 0134.';
+  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0133, 0136.';
 

@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0127 — the tables: the plan, and who is sitting at each
+-- 0133 — the tables: the plan, and who is sitting at each
 -- ============================================================================
 -- The first card of `E5-1` of delivery 5 (the dining room) of Wera Cocina.
 --
@@ -126,13 +126,13 @@ create table servicio.sitting_event (
 );
 create index sitting_event_sitting on servicio.sitting_event (workspace_id, sitting_id);
 
-comment on table servicio.table_area is 'A part of a place with tables: Terraza, Salón. Taken off it is hidden. 0127.';
-comment on table servicio.dining_table is 'A table of the plan. Taken off it is hidden, never deleted: past sittings name it. 0127.';
+comment on table servicio.table_area is 'A part of a place with tables: Terraza, Salón. Taken off it is hidden. 0133.';
+comment on table servicio.dining_table is 'A table of the plan. Taken off it is hidden, never deleted: past sittings name it. 0133.';
 comment on table servicio.sitting is
   'Some people at one table or several, until it is freed. It holds neither food nor money. joined_into is one that is '
-  'not joined itself. 0127.';
+  'not joined itself. 0133.';
 comment on table servicio.sitting_event is
-  'Each thing done to a sitting, its id made on the device: who, when and, freed, what was owed. Never edited nor deleted. 0127.';
+  'Each thing done to a sitting, its id made on the device: who, when and, freed, what was owed. Never edited nor deleted. 0133.';
 revoke all on servicio.table_area, servicio.dining_table, servicio.sitting, servicio.sitting_event from public, anon, authenticated;
 
 create function servicio.sitting_is_kept()
@@ -155,7 +155,7 @@ begin
   raise exception 'who sat where stays written' using errcode = '42501';
 end;
 $$;
-comment on function servicio.sitting_is_kept() is 'No sitting is deleted, nor what was done to one edited. Granted to nobody. 0127.';
+comment on function servicio.sitting_is_kept() is 'No sitting is deleted, nor what was done to one edited. Granted to nobody. 0133.';
 revoke all on function servicio.sitting_is_kept() from public, anon, authenticated;
 create trigger sitting_kept before delete on servicio.sitting for each row execute function servicio.sitting_is_kept();
 create trigger sitting_event_kept before update or delete on servicio.sitting_event for each row execute function servicio.sitting_is_kept();
@@ -206,8 +206,8 @@ as $$
   select jsonb_build_object('location_id', p_location_id, 'areas', p.plan, 'version', md5(p.plan::text))
     from (select servicio.table_plan(p_workspace_id, p_location_id) as plan) p
 $$;
-comment on function servicio.table_plan(uuid, uuid) is 'The areas of a place with their tables, as drawn. Granted to nobody. 0127.';
-comment on function servicio.table_plan_said(uuid, uuid) is 'servicio.table_plan as the app is told it. Granted to nobody. 0127.';
+comment on function servicio.table_plan(uuid, uuid) is 'The areas of a place with their tables, as drawn. Granted to nobody. 0133.';
+comment on function servicio.table_plan_said(uuid, uuid) is 'servicio.table_plan as the app is told it. Granted to nobody. 0133.';
 revoke all on function servicio.table_plan(uuid, uuid)      from public, anon, authenticated;
 revoke all on function servicio.table_plan_said(uuid, uuid) from public, anon, authenticated;
 
@@ -387,11 +387,11 @@ security definer
 set search_path = ''
 as $$ select 0::numeric(12,2) $$;
 
-comment on function servicio.sitting_said(servicio.sitting) is 'A sitting as the app is told it. Granted to nobody. 0127.';
+comment on function servicio.sitting_said(servicio.sitting) is 'A sitting as the app is told it. Granted to nobody. 0133.';
 comment on function servicio.sitting_at(uuid, uuid, uuid[], uuid) is
-  'Who is at one of those tables now, the one they are joined to. Granted to nobody. 0127.';
-comment on function servicio.sitting_tables(uuid, uuid, jsonb) is 'The tables a call names, checked. Granted to nobody. 0127.';
-comment on function servicio.sitting_owes(uuid, uuid) is 'What a sitting owes, with those joined to it. Granted to nobody. 0127.';
+  'Who is at one of those tables now, the one they are joined to. Granted to nobody. 0133.';
+comment on function servicio.sitting_tables(uuid, uuid, jsonb) is 'The tables a call names, checked. Granted to nobody. 0133.';
+comment on function servicio.sitting_owes(uuid, uuid) is 'What a sitting owes, with those joined to it. Granted to nobody. 0133.';
 revoke all on function servicio.sitting_said(servicio.sitting)               from public, anon, authenticated;
 revoke all on function servicio.sitting_at(uuid, uuid, uuid[], uuid)         from public, anon, authenticated;
 revoke all on function servicio.sitting_tables(uuid, uuid, jsonb)            from public, anon, authenticated;
@@ -473,7 +473,7 @@ begin
   return (p_from ->> 'people')::integer;
 end;
 $$;
-comment on function servicio.sitting_people(jsonb) is 'How many people a call says, or nothing. Granted to nobody. 0127.';
+comment on function servicio.sitting_people(jsonb) is 'How many people a call says, or nothing. Granted to nobody. 0133.';
 revoke all on function servicio.sitting_people(jsonb) from public, anon, authenticated;
 
 create function public.change_sitting(p_workspace_id uuid, p_sitting_id uuid, p_change jsonb, p_turn uuid default null)
@@ -618,18 +618,18 @@ comment on function public.save_tables(uuid, jsonb, uuid) is
   'Whoever runs the kitchen draws a place: p_plan is {location_id, version: of the plan she had before her, areas: [{id, '
   'name, tables: [{id, name, seats, x, y}]}]}, whole; what it leaves out is hidden. Answers {saved: true, plan} or {saved: '
   'false, why: cambio, plan} when somebody else changed it. 42501, TD013, TD024, 22023, TD041 (people at one it takes '
-  'off: details are their tables). 0127.';
+  'off: details are their tables). 0133.';
 comment on function public.open_sitting(uuid, jsonb, uuid) is
   'Seats people: p_sitting is {id, location_id, tables: [ids], people, at}. Answers {opened: true, sitting: {id, location_id, '
   'tables, people, opened_at, by, joined_into, joined_alone, freed_at}} or, asked with no `at`, {opened: false, why: ocupada, '
-  'sitting: who is there}; with `at` it is kept, joined to them. 42501, TD013, TD024, TD039, TD040, 22023. 0127.';
+  'sitting: who is there}; with `at` it is kept, joined to them. 42501, TD013, TD024, TD039, TD040, 22023. 0133.';
 comment on function public.change_sitting(uuid, uuid, jsonb, uuid) is
   'One thing done to a sitting: p_change is {id, kind: mover (tables), juntar (with), separar (tables, if it goes to '
   'others), personas (people), liberar or reabrir, at}. Answers {changed: true, sitting; liberar, owed} or {changed: false, '
-  'why: ocupada (there: who is), libre, abierta or sola, sitting}. 42501, TD039, TD040, 22023. 0127.';
+  'why: ocupada (there: who is), libre, abierta or sola, sitting}. 42501, TD039, TD040, 22023. 0133.';
 comment on function public.kitchen_tables(uuid) is
   'Any member: {offered, places: [{location_id, version, areas: [{id, name, tables: [{id, name, seats, x, y}]}]}], sittings: '
-  'those not freed, as open_sitting tells them}, of the places where she works. 42501. 0127.';
+  'those not freed, as open_sitting tells them}, of the places where she works. 42501. 0133.';
 revoke all on function public.save_tables(uuid, jsonb, uuid)          from public, anon;
 revoke all on function public.open_sitting(uuid, jsonb, uuid)         from public, anon;
 revoke all on function public.change_sitting(uuid, uuid, jsonb, uuid) from public, anon;
@@ -687,7 +687,7 @@ comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
   'fixed order tarjeta, promociones, numeros, menu, pedidos, caja, mesas —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0127.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0133.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -780,5 +780,5 @@ comment on function public.set_kitchen_features(uuid, jsonb) is
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0127.';
+  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0133.';
 

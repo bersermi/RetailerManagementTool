@@ -10,7 +10,7 @@ import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
 
 // ============================================================================
-// EVERY DEVICE AT ONCE. Card 172 of the board: what is announced is `0133`'s own words, and what was missed is read.
+// EVERY DEVICE AT ONCE. Card 172 of the board: what is announced is `0135`'s own words, and what was missed is read.
 // ============================================================================
 
 const MIGRATIONS = fileURLToPath(new URL('../../supabase/migrations', import.meta.url));

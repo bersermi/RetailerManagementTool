@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0134 — the kitchen's screen.
+-- 0136 — the kitchen's screen.
 --
 -- Section 1 the wall, and off. 2 the stations. 3 made, line by line. 4 with the list of orders.
 --
@@ -57,27 +57,27 @@ create function public._id(p_kind text, p_n integer)
 returns uuid language sql immutable as $$
   select (lpad(to_hex(ascii(p_kind)), 8, '0') || '-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid
 $$;
-\set mari    '\'0134aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0134aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0134aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0134aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0134aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0136aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0136aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0136aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0136aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0136aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0134@example.mx', jsonb_build_object('full_name', n || ' 0134')
+select u::uuid, n || '.0136@example.mx', jsonb_build_object('full_name', n || ' 0136')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0134', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0136', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Otra 0134', p_kind => 'cocina') as otra \gset
+select onboard_workspace(p_display_name => 'Otra 0136', p_kind => 'cocina') as otra \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0134') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0136') as ws_t \gset
 reset role;
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name) values (:'ws', 'Sucursal 0134') returning id as loc2 \gset
+insert into public.location (workspace_id, name) values (:'ws', 'Sucursal 0136') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0134'), (:'ws', :otro, 'staff', 'Otro 0134');
+  (:'ws', :cook, 'staff', 'Cook 0136'), (:'ws', :otro, 'staff', 'Otro 0136');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -90,13 +90,13 @@ create function public._z(p timestamptz) returns text language sql stable as $$ 
 -- An order of the lines given, by their numbers; taken `p_ago` ago.
 create function public._order(p_n integer, p_lines integer[], p_ago interval default '20 minutes')
 returns jsonb language sql stable as $$
-  select jsonb_build_object('id', public._id('o', p_n), 'location_id', (select id from public.location where name <> 'Sucursal 0134' and workspace_id = (select workspace_id from public.workspace_member where display_name = 'Cook 0134')),
+  select jsonb_build_object('id', public._id('o', p_n), 'location_id', (select id from public.location where name <> 'Sucursal 0136' and workspace_id = (select workspace_id from public.workspace_member where display_name = 'Cook 0136')),
            'channel', 'mostrador', 'eat', 'aqui', 'taken_at', public._z(now() - p_ago),
            'lines', (select jsonb_agg(jsonb_build_object('id', public._id('l', l), 'name', 'Platillo ' || l, 'price', '50') order by n) from unnest(p_lines) with ordinality u (l, n)))
 $$;
 create function public._mark(p_who uuid, p_n integer, p_lines integer[], p_made boolean, p_ago interval default '0')
 returns text language sql as $$
-  select public._as(p_who, 'm', format('select public.mark_lines(%L, %L, %L::jsonb, null)', (select workspace_id from public.workspace_member where display_name = 'Cook 0134'), public._id('o', p_n),
+  select public._as(p_who, 'm', format('select public.mark_lines(%L, %L, %L::jsonb, null)', (select workspace_id from public.workspace_member where display_name = 'Cook 0136'), public._id('o', p_n),
     jsonb_build_object('lines', (select jsonb_agg(public._id('l', l)) from unnest(p_lines) l), 'made', p_made, 'at', public._z(now() - p_ago))))
 $$;
 -- How order `p_n` reads now on the kitchen's screen: its state, and its lines made (x), to make (-) or cancelled (c).
@@ -104,8 +104,8 @@ create function public._now(p_n integer)
 returns text language plpgsql as $$
 declare v jsonb;
 begin
-  perform public._as((select user_id from public.workspace_member where display_name = 'Cook 0134'), 'now',
-    format('select public.kitchen_tickets(%L)', (select workspace_id from public.workspace_member where display_name = 'Cook 0134')));
+  perform public._as((select user_id from public.workspace_member where display_name = 'Cook 0136'), 'now',
+    format('select public.kitchen_tickets(%L)', (select workspace_id from public.workspace_member where display_name = 'Cook 0136')));
   select e into v from jsonb_array_elements(public._body('now') -> 'tickets') e where e ->> 'id' = public._id('o', p_n)::text;
   return (v ->> 'state') || ' ' || (select string_agg(case when l ->> 'cancelled_at' is not null then 'c' when l ->> 'made_at' is not null then 'x' else '-' end, '' order by n)
                                       from jsonb_array_elements(v -> 'lines') with ordinality u (l, n));
@@ -113,18 +113,18 @@ end;
 $$;
 create function public._take(p_order jsonb)
 returns text language sql as $$
-  select public._as((select user_id from public.workspace_member where display_name = 'Cook 0134'), 't',
-    format('select public.take_order(%L, %L::jsonb)', (select workspace_id from public.workspace_member where display_name = 'Cook 0134'), p_order))
+  select public._as((select user_id from public.workspace_member where display_name = 'Cook 0136'), 't',
+    format('select public.take_order(%L, %L::jsonb)', (select workspace_id from public.workspace_member where display_name = 'Cook 0136'), p_order))
 $$;
 create function public._change(p_n integer, p_change jsonb)
 returns text language sql as $$
-  select public._as((select user_id from public.workspace_member where display_name = 'Cook 0134'), 'c',
-    format('select public.change_order(%L, %L, %L::jsonb)', (select workspace_id from public.workspace_member where display_name = 'Cook 0134'), public._id('o', p_n), p_change))
+  select public._as((select user_id from public.workspace_member where display_name = 'Cook 0136'), 'c',
+    format('select public.change_order(%L, %L, %L::jsonb)', (select workspace_id from public.workspace_member where display_name = 'Cook 0136'), public._id('o', p_n), p_change))
 $$;
 create function public._state(p_n integer, p_state text)
 returns text language sql as $$
-  select public._as((select user_id from public.workspace_member where display_name = 'Cook 0134'), 's',
-    format('select public.set_order_state(%L, %L, %L, null)', (select workspace_id from public.workspace_member where display_name = 'Cook 0134'), public._id('o', p_n), p_state))
+  select public._as((select user_id from public.workspace_member where display_name = 'Cook 0136'), 's',
+    format('select public.set_order_state(%L, %L, %L, null)', (select workspace_id from public.workspace_member where display_name = 'Cook 0136'), public._id('o', p_n), p_state))
 $$;
 create function public._line(p_n integer, p_more jsonb default '{}')
 returns jsonb language sql immutable as $$

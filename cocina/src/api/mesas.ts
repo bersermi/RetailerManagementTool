@@ -1,5 +1,5 @@
 // ============================================================================
-// HER TABLES, AS A CONTRACT WITH POSTGRES. Card 196 of the board, on `0127`: her areas and tables,
+// HER TABLES, AS A CONTRACT WITH POSTGRES. Card 196 of the board, on `0133`: her areas and tables,
 // where each one stands, and saving them whole. ⚠️ OFF FOR EVERYONE while Wera's switch `mesas` is off:
 // `kitchen_tables` then says `offered: false` and nothing of this is drawn.
 //
@@ -77,7 +77,7 @@ export function mesasFrom(data: unknown): Mesas | undefined {
 // ---- card 197: the people at them ----
 
 const PESOS = /^(\d{1,10})\.(\d{2})$/;
-/** ⚠️ Money travels as text; a sitting of `0128` alone says none, and that is 0. */
+/** ⚠️ Money travels as text; a sitting of `0134` alone says none, and that is 0. */
 function centavos(v: unknown): number | null {
   if (v === undefined) return 0;
   const m = typeof v === 'string' ? PESOS.exec(v) : null;

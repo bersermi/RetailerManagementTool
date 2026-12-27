@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0133 — every device at once: what changed in a kitchen is announced to its people
+-- 0135 — every device at once: what changed in a kitchen is announced to its people
 -- ============================================================================
 -- `E5-2` of delivery 5 of Wera Cocina: an order, a table or *Hoy ya no hay* is on every
 -- device of the kitchen a moment later, instead of within the minute they read again.
@@ -46,7 +46,7 @@ $$;
 
 comment on function servicio.announce(uuid, text) is
   'Tells the devices of a kitchen that something of it changed, once for each kind in a transaction, while the switch '
-  'pedidos is on. Never fails what called it. Granted to nobody. 0133.';
+  'pedidos is on. Never fails what called it. Granted to nobody. 0135.';
 
 create function servicio.announce_change()
 returns trigger
@@ -61,7 +61,7 @@ end;
 $$;
 
 comment on function servicio.announce_change() is
-  'After a row of a kitchen is written: announces the kind the trigger names. Granted to nobody. 0133.';
+  'After a row of a kitchen is written: announces the kind the trigger names. Granted to nobody. 0135.';
 
 revoke all on function servicio.announce(uuid, text) from public, anon, authenticated;
 revoke all on function servicio.announce_change()    from public, anon, authenticated;

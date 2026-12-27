@@ -23,7 +23,7 @@ import { SinSenal } from '@/ui/SinSenal';
 import { TarjetaDeComanda } from '@/ui/TarjetaDeComanda';
 
 // ============================================================================
-// *COMANDAS*, `/comandas`: what the kitchen has to make, what is due first on top. Card 210 of the board, on `0134`;
+// *COMANDAS*, `/comandas`: what the kitchen has to make, what is due first on top. Card 210 of the board, on `0136`;
 // ⚠️ off for everyone while Wera's switch `comandas` is off.
 // ⚠️ ONE UNDER THE OTHER ON A PHONE, AS MANY COLUMNS AS FIT on a tablet and a computer, read from left to right.
 // ⚠️ THE STATION IS THIS DEVICE'S (`estacionKey`): the one at the bar stays at the bar when it is opened again.

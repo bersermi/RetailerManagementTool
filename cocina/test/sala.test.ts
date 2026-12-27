@@ -10,7 +10,7 @@ import { conUnaZona, ponerMesas, type Plano } from '@/lib/plano';
 import { alReves, conPaso, conPedidos, grupoEn, gruposDe, mesasDe, minutosEn, nombresDe, pedidosDe, puedeVolver, resumenDe, salaCon, sinLugar, tiempoTexto, type PasoDeMesa, type PedidoDeMesa, type Sentada } from '@/lib/sala';
 
 // ============================================================================
-// THE TABLES OF THE DAY. Card 197 of the board, on `0127` and `0128`: every name and word repeated here is in the
+// THE TABLES OF THE DAY. Card 197 of the board, on `0133` and `0134`: every name and word repeated here is in the
 // migrations' own text, and what is drawn before it is sent is what the database would answer.
 // ============================================================================
 

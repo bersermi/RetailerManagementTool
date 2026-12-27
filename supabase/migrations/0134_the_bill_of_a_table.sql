@@ -1,8 +1,8 @@
 -- ============================================================================
--- 0128 — the bill of a table: its orders, what it owes, and who paid what
+-- 0134 — the bill of a table: its orders, what it owes, and who paid what
 -- ============================================================================
 -- The second card of `E5-1` of delivery 5 (the dining room) of Wera Cocina. Off with the tables
--- (`mesas`, `0127`): with nobody seated nothing here is said nor asked.
+-- (`mesas`, `0133`): with nobody seated nothing here is said nor asked.
 --
 -- WHAT IS HERE:
 --   1. `kitchen_order.sitting_id`: the sitting an order hangs from. `take_order` takes it, and
@@ -50,7 +50,7 @@ create table servicio.kitchen_payment_line (
 );
 create index kitchen_payment_line_line on servicio.kitchen_payment_line (workspace_id, line_id);
 comment on table servicio.kitchen_payment_line is
-  'Which dishes a payment says it covers: a note, never a check. Written with the payment, never edited nor deleted. 0128.';
+  'Which dishes a payment says it covers: a note, never a check. Written with the payment, never edited nor deleted. 0134.';
 revoke all on servicio.kitchen_payment_line from public, anon, authenticated;
 
 create function servicio.payment_line_is_kept()
@@ -66,7 +66,7 @@ begin
   raise exception 'what a payment covered stays written' using errcode = '42501';
 end;
 $$;
-comment on function servicio.payment_line_is_kept() is 'What a payment covered is not edited nor deleted. Granted to nobody. 0128.';
+comment on function servicio.payment_line_is_kept() is 'What a payment covered is not edited nor deleted. Granted to nobody. 0134.';
 revoke all on function servicio.payment_line_is_kept() from public, anon, authenticated;
 create trigger kitchen_payment_line_kept before update or delete on servicio.kitchen_payment_line for each row execute function servicio.payment_line_is_kept();
 
@@ -92,7 +92,7 @@ as $$
                                        where r.workspace_id = y.workspace_id and r.refund_of = y.id), 0)
 $$;
 comment on function servicio.line_covered(uuid, uuid, integer) is
-  'How many of a line its payments say they cover, and those of the line it replaced. Granted to nobody. 0128.';
+  'How many of a line its payments say they cover, and those of the line it replaced. Granted to nobody. 0134.';
 revoke all on function servicio.line_covered(uuid, uuid, integer) from public, anon, authenticated;
 
 
@@ -272,9 +272,9 @@ begin
   return p_order;
 end;
 $$;
-comment on function servicio.seat_read(jsonb) is 'The sitting a call names: {id, table_id, opened_at}. Granted to nobody. 0128.';
+comment on function servicio.seat_read(jsonb) is 'The sitting a call names: {id, table_id, opened_at}. Granted to nobody. 0134.';
 comment on function servicio.seat_at(servicio.kitchen_order, jsonb, timestamptz) is
-  'Hangs an order from a sitting, seating people if it is the first told of them. Refuses nothing. Granted to nobody. 0128.';
+  'Hangs an order from a sitting, seating people if it is the first told of them. Refuses nothing. Granted to nobody. 0134.';
 revoke all on function servicio.seat_read(jsonb)                                          from public, anon, authenticated;
 revoke all on function servicio.seat_at(servicio.kitchen_order, jsonb, timestamptz)       from public, anon, authenticated;
 
@@ -313,7 +313,7 @@ end;
 $$;
 comment on function public.take_order(uuid, jsonb, uuid) is
   'As 0121 left it, and the order may say its table: sitting {id, table_id, opened_at}, optional. What else it answers and '
-  'refuses is on servicio.take_order. 0128.';
+  'refuses is on servicio.take_order. 0134.';
 
 create function public.seat_order(p_workspace_id uuid, p_order_id uuid, p_seat jsonb, p_at timestamptz default null, p_turn uuid default null)
 returns jsonb
@@ -396,13 +396,13 @@ end;
 $$;
 comment on function public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid) is
   'As 0124 left it, and each payment may say what it covers: lines [{id, quantity}], optional, a note. What else it answers '
-  'and refuses is on servicio.pay_order. 0128.';
+  'and refuses is on servicio.pay_order. 0134.';
 
 
 -- ----------------------------------------------------------------------------
 -- 5. What a sitting owes
 -- ----------------------------------------------------------------------------
--- `0127`'s, now that orders hang from it: with those joined to it and still there. What one
+-- `0133`'s, now that orders hang from it: with those joined to it and still there. What one
 -- order is to be given back does not pay another's.
 create or replace function servicio.sitting_owes(p_workspace_id uuid, p_sitting_id uuid)
 returns numeric
@@ -417,7 +417,7 @@ as $$
    where s.workspace_id = p_workspace_id and (s.id = p_sitting_id or (s.joined_into = p_sitting_id and s.freed_at is null))
 $$;
 
--- `0127`'s, with what its own orders come to: those joined to it say theirs.
+-- `0133`'s, with what its own orders come to: those joined to it say theirs.
 create or replace function servicio.sitting_said(p_sitting servicio.sitting)
 returns jsonb
 language sql
@@ -473,15 +473,15 @@ end;
 $$;
 
 comment on function servicio.sitting_owes(uuid, uuid) is
-  'What a sitting owes, with those joined to it and still there. Granted to nobody. 0127, 0128.';
+  'What a sitting owes, with those joined to it and still there. Granted to nobody. 0133, 0134.';
 comment on function servicio.sitting_said(servicio.sitting) is
-  'A sitting as the app is told it: with orders, total, paid, due, to_return, asked_at and waiting of its own. Granted to nobody. 0127, 0128.';
+  'A sitting as the app is told it: with orders, total, paid, due, to_return, asked_at and waiting of its own. Granted to nobody. 0133, 0134.';
 comment on function public.seat_order(uuid, uuid, jsonb, timestamptz, uuid) is
   'Puts an order at a table: p_seat is {id: the sitting, table_id, opened_at}, or null for none. The later tap stays. '
-  'Answers the order. 42501, TD039, TD040, 22023. 0128.';
+  'Answers the order. 42501, TD039, TD040, 22023. 0134.';
 comment on function public.kitchen_sitting(uuid, uuid) is
   'Any member: one sitting whole, {sitting, joined: [those joined to it], orders: [of all of them, as kitchen_orders tells '
-  'them], done: [{id, sitting_id, kind, tables, with, people, owed, at, by, how}]}. 42501. 0128.';
+  'them], done: [{id, sitting_id, kind, tables, with, people, owed, at, by, how}]}. 42501. 0134.';
 revoke all on function public.seat_order(uuid, uuid, jsonb, timestamptz, uuid) from public, anon;
 revoke all on function public.kitchen_sitting(uuid, uuid)                      from public, anon;
 grant execute on function public.seat_order(uuid, uuid, jsonb, timestamptz, uuid) to authenticated;

@@ -20,7 +20,7 @@ import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 
 // ============================================================================
-// *ESTACIONES DE COCINA*, `/estaciones`: where each part of the menu is made. Card 210 of the board, on `0134`.
+// *ESTACIONES DE COCINA*, `/estaciones`: where each part of the menu is made. Card 210 of the board, on `0136`.
 // ⚠️ OPTIONAL: a kitchen with none has one screen with everything, and never needs to come here.
 // ⚠️ LEAVING WITH SOMETHING CHANGED ASKS FIRST; what is read meanwhile changes nothing under her.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).

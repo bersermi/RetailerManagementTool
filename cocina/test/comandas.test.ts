@@ -104,8 +104,8 @@ describe('card 210: as Postgres says it', () => {
     expect(comandasFrom({ offered: false, stations: [], tickets: [] })).toEqual({ seOfrece: false, estaciones: [], comandas: [] });
   });
 
-  it('the names it calls are those of `0134`, with its arguments', () => {
-    const sql = readFileSync(path.resolve(__dirname, '../../supabase/migrations/0134_the_kitchen_screen.sql'), 'utf8');
+  it('the names it calls are those of `0136`, with its arguments', () => {
+    const sql = readFileSync(path.resolve(__dirname, '../../supabase/migrations/0136_the_kitchen_screen.sql'), 'utf8');
     expect(sql).toContain(`create function public.${KITCHEN_TICKETS}(p_workspace_id uuid)`);
     expect(sql).toContain(`create function public.${MARK_LINES}(p_workspace_id uuid, p_order_id uuid, p_mark jsonb, p_turn uuid default null)`);
     expect(sql).toContain(`create function public.${SAVE_STATIONS}(p_workspace_id uuid, p_stations jsonb, p_turn uuid default null)`);

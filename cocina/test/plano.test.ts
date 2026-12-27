@@ -34,7 +34,7 @@ import {
 import { ES } from '@/strings';
 
 // ============================================================================
-// HER TABLES, DRAWN AND SAVED. Card 196 of the board, on `0127`: every name repeated here is in the
+// HER TABLES, DRAWN AND SAVED. Card 196 of the board, on `0133`: every name repeated here is in the
 // migration's own text, and what she draws is what is sent.
 // ============================================================================
 

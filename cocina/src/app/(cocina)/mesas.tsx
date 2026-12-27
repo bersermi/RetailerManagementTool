@@ -16,7 +16,7 @@ import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
 // *MESAS*, `/mesas`: which are free, who is at the others and what they owe. Card 197 of the board, on
-// `0127` and `0128`; ⚠️ off for everyone while Wera's switch `mesas` is off. The room is `@/ui/SalaDelDia`'s.
+// `0133` and `0134`; ⚠️ off for everyone while Wera's switch `mesas` is off. The room is `@/ui/SalaDelDia`'s.
 // ⚠️ Whoever takes orders opens and frees them; whoever does not, looks.
 // ⚠️ KEPT ON THE PHONE (`PERSISTED_KEYS`): with no signal the room is there, and what she does waits.
 // ============================================================================

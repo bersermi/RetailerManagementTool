@@ -501,7 +501,7 @@ export const NO_ES_DE_SU_COCINA = /reservation is not at one of your kitchens/;
  */
 export const NO_ES_SU_COCINA_DE_TARJETA = /that kitchen is not one of yours/;
 
-/** `0127`'s own `42501` about a table, and `0134`'s about an order: hers no longer, or she does not work at that place. */
+/** `0133`'s own `42501` about a table, and `0136`'s about an order: hers no longer, or she does not work at that place. */
 export const NO_ES_SU_MESA = /that (?:sitting|order) is not at one of your kitchens|you do not work at that place/;
 
 /** The codes PostgREST answers when the token itself was refused — her sign-in, not the send. */
