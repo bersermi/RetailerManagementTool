@@ -71,7 +71,7 @@ export const ES = {
     antes: 'Para que entregue quien atienda, sin la cuenta de nadie. Se abre con un número que escribes en tu teléfono.',
     mostrar: 'Mostrar el número',
     dura: 'Sirve 10 minutos y una sola vez.',
-    donde: 'En Wera Cocina: Mi cocina, Quién trabaja aquí, Abrir una computadora.',
+    donde: 'En Wera Cocina: Mi cocina, Abrir una computadora.',
     cerrada: 'Esta computadora está cerrada',
     cerradaTexto: 'Para volver a entregar aquí, escribe este número en tu teléfono:',
     sinEnviar: (n: number) =>
@@ -80,7 +80,7 @@ export const ES = {
         : `Hay ${n} registros sin enviar. Siguen guardados aquí y se envían cuando la abras otra vez.`,
     abrio: (nombre: string | null, hora: string) => (nombre === null ? `Abierta a las ${hora}` : `La abrió ${nombre} a las ${hora}`),
     aNombre: 'Lo que se entrega aquí queda a nombre de quien la abrió.',
-    seCierra: 'Se cierra desde el teléfono de la dueña o el dueño, en Mi cocina.',
+    seCierra: 'Se cierra desde el teléfono de quien lleva la cocina, en Mi cocina.',
   },
   computadoras: {
     abrir: 'Abrir una computadora',

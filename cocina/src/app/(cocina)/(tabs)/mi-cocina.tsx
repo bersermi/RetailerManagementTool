@@ -57,6 +57,7 @@ import { MapaFijo } from '@/ui/MapaFijo';
 import { sinPuntoPara } from '@/ui/PantallaDireccion';
 import { Portada } from '@/ui/Portada';
 import { FilaDeEquipo, QuienTrabajaAqui } from '@/ui/QuienTrabajaAqui';
+import { useFilasDeComputadoras } from '@/ui/useFilasDeComputadoras';
 import { EnColumnas } from '@/ui/Rejilla';
 import { Salidas } from '@/ui/Salidas';
 import { SusAvisos } from '@/ui/SusAvisos';
@@ -403,7 +404,7 @@ function LeyendoSuRol({ kitchen, fallo, leyendo, otraVez }: { kitchen: Kitchen; 
   );
 }
 
-/** The counter's computer (`0139`) has no account to leave or delete: it says whose it is, and is closed from the owner's phone. */
+/** The counter's computer (`0139`) has no account to leave or delete: it says whose it is, and is closed from the phone of whoever runs the kitchen. */
 function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
   const servicios = useServicios(kitchen.id);
   return (
@@ -430,6 +431,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
   const [hoja, setHoja] = useState(false);
   const equipo = usePersonas(rol === 'manager' ? kitchen.id : null).data;
   const { reglas } = useReglas(kitchen.id, rol === 'manager' && equipo?.seOfrece === true);
+  const computadoras = useFilasDeComputadoras(kitchen.id, rol);
   const cuenta = cuentaDe(session?.user);
   const numero = SUPPORT_WHATSAPP;
   const seccion = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
@@ -454,6 +456,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
                 </>
               )}
               {equipo !== undefined && hayEquipo(equipo) && llevaElEquipo(rol, reglas) && <FilaDeEquipo cuantas={equipo.personas.length} />}
+              {computadoras.filas}
             </Grupo>
           </Llega>
 
@@ -504,6 +507,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
         }}
         onCerrar={() => setHoja(false)}
       />
+      {computadoras.hoja}
     </View>
   );
 }

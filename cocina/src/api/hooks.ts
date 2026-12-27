@@ -54,6 +54,7 @@ import {
 import {
   ABIERTA_MS,
   COMPUTADORAS_KEY,
+  abreComputadoras,
   ESPERA_MS,
   MI_MOSTRADOR_KEY,
   noAbreMessage,
@@ -1878,7 +1879,7 @@ export function useComputadoras(kitchenId: string | null, rol: Rol | null | unde
   const { data } = useQuery({
     queryKey: [...COMPUTADORAS_KEY, userId ?? '', kitchenId ?? ''],
     queryFn: () => countersOf(kitchenId as string),
-    enabled: ready && userId !== null && kitchenId !== null && esDuena(rol),
+    enabled: ready && userId !== null && kitchenId !== null && abreComputadoras(rol),
   });
   return data ?? NINGUNA_COMPUTADORA;
 }

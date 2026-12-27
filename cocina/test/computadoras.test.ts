@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { VACIA, adoptar, crearDrenaje, encolar, type EstadoDeCola } from '@/api/cola';
-import { abrioFrom, abrirArgs, mostradorFrom, noAbreMessage, numeroAgrupado, sinComputadoras, soloDigitos } from '@/api/computadoras';
+import { abreComputadoras, abrioFrom, abrirArgs, mostradorFrom, noAbreMessage, numeroAgrupado, sinComputadoras, soloDigitos } from '@/api/computadoras';
 import { redirectFor } from '@/auth/guard';
 import { cuandoFue, detalleDeComputadora } from '@/lib/computadoras';
 import { ES } from '@/strings';
@@ -85,5 +87,27 @@ describe("the counter's computer", () => {
     };
     expect(await drenar(true)).toEqual({ stop: 'failed', esperan: 1, rechazos: 0 });
     expect(await drenar(false)).toEqual({ stop: 'drained', esperan: 0, rechazos: 1 });
+  });
+
+  it('is opened and closed by whoever runs the kitchen, and by nobody else', () => {
+    expect((['owner', 'manager', 'staff', null, undefined] as const).map(abreComputadoras)).toEqual([true, true, false, false, false]);
+  });
+
+  // ⚠️⚠️ SEEN ON A SIMULATED PHONE, 2026-12-27: with a team, the owner's list is one row to *Equipo*, and the
+  // computers had gone with the rest of it — so a lost one could not be closed. Every *Mi cocina* draws them.
+  it('⚠️ has its rows and its sheet in every Mi cocina: the owner’s alone, with a team, and an Encargado’s', () => {
+    const fuente = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    const quien = fuente('ui/QuienTrabajaAqui.tsx');
+    const corte = quien.indexOf('return ( <View', quien.indexOf('hayEquipo(suEquipo)) {') + 200);
+    const mi = fuente('app/(cocina)/(tabs)/mi-cocina.tsx');
+    const conEquipo = quien.slice(quien.indexOf('hayEquipo(suEquipo)) {'), corte);
+    for (const vista of [conEquipo, quien.slice(corte)]) {
+      expect(vista.match(/\{filas\}/g)).toHaveLength(1);
+      expect(vista.match(/\{hoja\}/g)).toHaveLength(1);
+    }
+    expect(conEquipo).toContain('<FilaDeEquipo');
+    const ayudante = mi.slice(mi.indexOf('function MiCocinaDeAyudante'));
+    expect(ayudante).toContain('{computadoras.filas} </Grupo>');
+    expect(ayudante).toContain('{computadoras.hoja}');
   });
 });
