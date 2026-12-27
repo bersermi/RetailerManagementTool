@@ -158,7 +158,7 @@ export function OfertasAnchas({
 
 function Platillo({ line, cocinaId, fondo, apagado }: { line: Line; cocinaId: string; fondo: Defaults; apagado: boolean }) {
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: SIZE.space, opacity: apagado ? 0.6 : 1 }}>
+    <View collapsable={false} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: SIZE.space, opacity: apagado ? 0.6 : 1 }}>
       <View style={{ width: 44, height: 44, borderRadius: ESQUINA.hoja, overflow: 'hidden' }}>
         <Dibujo dibujo={fondo.dibujo} color={fondo.color} modo="cuadro" />
         <Foto path={line.imagePath} cocinaId={cocinaId} />
