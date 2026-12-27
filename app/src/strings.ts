@@ -2408,7 +2408,10 @@ export const ES = {
       otraUnidad: 'Lo vendes por otra unidad',
       retirado: 'Lo quitaste de tus productos',
       repetido: 'Está dos veces',
+      dudoso: '¿Cuál es?',
     },
+    /** Hers is written another way, by an accent. */
+    esTu: (nombre: string) => `Es tu ${nombre}`,
     /** *18 nuevos · 4 cambian de precio · 2 se quedan fuera*. */
     nuevos: (n: number) => (n === 1 ? '1 nuevo' : `${n} nuevos`),
     cambian: (n: number) => (n === 1 ? '1 cambia de precio' : `${n} cambian de precio`),
