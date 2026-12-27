@@ -92,8 +92,8 @@ function tamanosDe(linea: string): { nombre: string; tamanos: TamanoPropuesto[] 
   if (!SEPARADOR.test(linea.slice(hasta))) return null;
 
   const nombre = linea.slice(0, inicio).replace(/[\s.…:,(=\-–—]+$/u, '');
-  // A number left at the end was part of the size: *Barbacoa 2 kilo $600*, *Refresco de 1.5 litro $35*.
-  if (nombre === '' || /[\d½¼]$/.test(nombre) || tieneMonto(nombre)) return null;
+  // A number left at the end was part of the size: *Barbacoa 2 kilo $600*, *Carne 2 y medio kilo $300*.
+  if (nombre === '' || /(?:[\d½¼]|(?<!\p{L})(?:y|dos|tres|cuatro|cinco))$/iu.test(nombre) || tieneMonto(nombre)) return null;
   const tamanos = hallados.map((uno) => ({
     nombre: uno[1].charAt(0).toLocaleUpperCase('es-MX') + uno[1].slice(1),
     precio: Number(uno[2].replace(/,/g, '')) * 100 + Number(uno[3] ?? '0'),
