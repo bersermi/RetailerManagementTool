@@ -17,6 +17,7 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
+import { parsePesos } from '@/api/catalogWrite';
 import { bucketOf, reportOf, type SalesState, type SoldDay } from '@/api/sales';
 import { daysFrom } from '@/format/date';
 import { waitsForSignal } from '@/offline/senal';
@@ -223,15 +224,9 @@ export function weekDrawn(state: SalesState, online: Online): boolean {
  */
 export function earningsAt(typed: string, costCentavos: number | null): number | null {
   if (costCentavos === null) return null;
-  const text = typed.trim().replace(',', '.');
-  if (text === '') return null;
-  let price: number;
-  try {
-    price = parseDecimal(text, SCALE.money);
-  } catch {
-    return null;
-  }
-  if (price <= 0) return null;
+  // ⚠️ As the save reads it: what the sheet says a price earns is about the price it saves.
+  const price = parsePesos(typed);
+  if (price === null || price === 0) return null;
   return price - costCentavos;
 }
 

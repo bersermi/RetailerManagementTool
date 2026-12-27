@@ -75,7 +75,7 @@ export const FilaDePrecio = memo(function FilaDePrecio({
   const { scale } = useDensity();
   const [enfocada, setEnfocada] = useState(false);
   const unidad = ES.units[entry.priceUnit as keyof typeof ES.units] ?? entry.priceUnit;
-  const nuevo = typed === undefined || typed === '' ? null : parsePesos(typed);
+  const nuevo = typed === undefined || typed === '' ? null : parsePesos(typed.replace(/,$/, ''));
   const precio = nuevo ?? entry.centavos;
   const cambia = nuevo !== null && nuevo !== entry.centavos;
   const deja = precio === null || costo === null ? null : precio - costo;
@@ -138,7 +138,11 @@ export const FilaDePrecio = memo(function FilaDePrecio({
                 setEnfocada(true);
                 alEntrar(event);
               }}
-              onBlur={() => setEnfocada(false)}
+              onBlur={() => {
+                setEnfocada(false);
+                // What a comma was read as is what the box says from here on.
+                if (typed?.includes(',') && nuevo !== null) onEscribir(entry, enCaja(nuevo));
+              }}
               inputMode="decimal"
               autoComplete="off"
               accessibilityLabel={ES.tablaPrecios.precioDe(entry.name)}

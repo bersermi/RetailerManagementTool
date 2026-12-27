@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -927,6 +928,9 @@ function Proveedor({
   );
 }
 
+/** Past an ordinary phone's largest letters, in its accessibility sizes. */
+const LETRA_ENORME = 1.5;
+
 /**
  * ⚠️⚠️ THE PICKER — A CENTRED WINDOW WITH ITS OWN SCRIM, AND IT WAS A BOTTOM
  * SHEET UNTIL 2026-09-25. The owner: *"show a small menu that let's you pick the
@@ -986,6 +990,58 @@ function Proveedores({
 }) {
   const { scale } = useDensity();
   const hoja = useHojaAncha();
+  // ⚠️ With a phone's largest letters the question alone filled the window and left a sliver to choose in: there it scrolls with them.
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
+  const pregunta = (
+    <View
+      style={{
+        gap: scale.rowGap / 2,
+        paddingHorizontal: scale.space,
+        paddingVertical: scale.space,
+        borderBottomWidth: 1,
+        borderBottomColor: PALETTE.linea,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: scale.rowGap,
+        }}
+      >
+        <Text
+          style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}
+        >
+          {opening ? ES.buy.pickFirst : ES.buy.pickProvider}
+        </Text>
+        {/* ⚠️ NO WAY OUT ON THE WAY IN — see the header. Nothing has been
+            chosen yet, so `Cerrar` would leave the screen priced against a
+            provider nobody picked. */}
+        {opening ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ES.buy.pickClose}
+            onPress={onClose}
+            style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
+          >
+            <Text
+              style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}
+            >
+              {ES.buy.pickClose}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {/* ⚠️ IT SAYS WHY IT IS IN THE WAY, and only on the way in: a window
+          she opened herself needs no explanation. */}
+      {opening ? (
+        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+          {ES.buy.pickWhy}
+        </Text>
+      ) : null}
+    </View>
+  );
   return (
     <Modal visible={open} animationType="fade" transparent onRequestClose={onClose}>
       <View style={{ flex: 1 }}>
@@ -1011,63 +1067,16 @@ function Proveedores({
               // no `maxWidth`: `R6`, and the gate caught that once on Vender. A cap
               // in points is a size `Letra grande` cannot change; the wrapper's own
               // padding keeps the window off the edges, and that scales.
-              maxHeight: '70%',
+              maxHeight: letraEnorme ? '90%' : '70%',
               borderRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,
               overflow: 'hidden',
             }}
           >
-            <View
-              style={{
-                gap: scale.rowGap / 2,
-                paddingHorizontal: scale.space,
-                paddingVertical: scale.space,
-                borderBottomWidth: 1,
-                borderBottomColor: PALETTE.linea,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: scale.rowGap,
-                }}
-              >
-                <Text
-                  style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}
-                >
-                  {opening ? ES.buy.pickFirst : ES.buy.pickProvider}
-                </Text>
-                {/* ⚠️ NO WAY OUT ON THE WAY IN — see the header. Nothing has been
-                    chosen yet, so `Cerrar` would leave the screen priced against a
-                    provider nobody picked. */}
-                {opening ? null : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ES.buy.pickClose}
-                    onPress={onClose}
-                    style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
-                  >
-                    <Text
-                      style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}
-                    >
-                      {ES.buy.pickClose}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-              {/* ⚠️ IT SAYS WHY IT IS IN THE WAY, and only on the way in: a window
-                  she opened herself needs no explanation. */}
-              {opening ? (
-                <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
-                  {ES.buy.pickWhy}
-                </Text>
-              ) : null}
-            </View>
-
+            {letraEnorme ? null : pregunta}
             <FlatList
               data={providers}
+              ListHeaderComponent={letraEnorme ? pregunta : null}
               keyExtractor={(one) => one.id}
               ItemSeparatorComponent={Separador}
               ListEmptyComponent={<Vacio line={waiting} />}
@@ -1091,7 +1100,7 @@ function Proveedores({
                   >
                     <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
                       <Text
-                        numberOfLines={1}
+                        numberOfLines={letraEnorme ? undefined : 1}
                         style={{
                           fontSize: scale.bodySize,
                           fontWeight: here ? '700' : '600',
