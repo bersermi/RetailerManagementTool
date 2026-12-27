@@ -189,6 +189,8 @@ signed_in (proname) as (values
   -- what a kitchen throws away (`0142`): any member writes it where she works and reads her own of that
   -- day; whoever runs the kitchen, all of it
   ('kitchen_waste'), ('save_waste'), ('cancel_waste'),
+  -- the places of a kitchen (`0144`): any member reads where she works; the owner alone makes and closes one
+  ('kitchen_places'), ('save_place'),
   -- what a dish costs and leaves (`0143`): the numbers' readers alone
   ('supply_prices'), ('kitchen_margin'),
   -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
