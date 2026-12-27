@@ -72,7 +72,7 @@ import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { FAMILIA_NUMERO, LETRA_MAX, letraTitulo } from '@/theme/letra';
+import { FAMILIA_NUMERO, letraTitulo } from '@/theme/letra';
 import { statementHtml } from '@/export/estadoHtml';
 import { monthCsv } from '@/export/monthFile';
 import { shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
@@ -81,7 +81,7 @@ import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================

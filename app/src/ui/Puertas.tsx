@@ -15,8 +15,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
-import { LETRA_MAX } from '@/theme/letra';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function Puertas({
   onAbrir,

@@ -22,9 +22,9 @@ import { TE_LO_COMPRO, recorridoPrometeTeLoCompro } from '@/navigation/pausa';
 import { TAP_SLOP, cardMs, destino, esUltima, gestoDe, recorridoDe, type Tarjeta } from '@/navigation/recorrido';
 import { marcarHistoria } from '@/offline/ensenar';
 import { ES } from '@/strings';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
-import { LETRA_MAX, TITULO } from '@/theme/letra';
+import { TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
