@@ -118,6 +118,7 @@ export const ES = {
     cancelar: 'Cancelar',
     abierta: 'Listo: ya se puede atender ahí',
     noValido: 'Ese número no abre ninguna. Revisa el que se ve ahora en ella.',
+    noPuedes: 'Solo quien lleva la cocina puede abrir una computadora o tableta.',
     esperar: 'Van muchos números equivocados. Espera diez minutos.',
     abrio: (nombre: string | null, cuando: string) => (nombre === null ? `Abierta ${cuando}` : `La abrió ${nombre} ${cuando}`),
     entrego: (cuando: string) => `Lo último que llegó: ${cuando}`,
