@@ -21,7 +21,10 @@ import {
   sinLugar,
   tiempoTexto,
   type Grupo,
+  conPedidos,
+  pedidosDe,
   type PasoDeMesa,
+  type PedidoDeMesa,
   type Sentada,
 } from '@/lib/sala';
 import { clockOf, dayOf, daysFrom } from '@/lib/ventana';
@@ -53,12 +56,15 @@ import { Cuadro, LETRA_HASTA, NombreEnCuadro, PlanoDeMesas } from '@/ui/PlanoDeM
 /** What a phone's square holds of an amount at its size; a longer one is written smaller, never cut. */
 const CABEN = 7;
 
+const NINGUNO: readonly PedidoDeMesa[] = [];
+
 /** Waiting for her to tap a table. `quien` is whose tap it will be. */
 type Eligiendo = { readonly k: 'mover' | 'juntar' | 'separar'; readonly quien: Sentada };
 
 export function SalaDelDia({
   plano,
-  sentadas,
+  sentadas: leidas,
+  pedidos = NINGUNO,
   ahora,
   banda,
   aviso = null,
@@ -69,6 +75,8 @@ export function SalaDelDia({
 }: {
   plano: Plano;
   sentadas: readonly Sentada[];
+  /** Every order she has, with what waits on this phone: what each table owes comes from them. */
+  pedidos?: readonly PedidoDeMesa[];
   ahora: Date;
   banda: ReactNode;
   /** With no signal, what waits. */
@@ -91,6 +99,7 @@ export function SalaDelDia({
   const [liberando, setLiberando] = useState<Grupo | null>(null);
 
   const zona = plano.zonas.find((z) => z.id === zonaId) ?? plano.zonas.find((z) => 0 < z.mesas.length) ?? plano.zonas[0];
+  const sentadas = conPedidos(leidas, pedidos);
   const grupos = gruposDe(sentadas.filter((s) => s.lugarId === plano.lugarId));
   const perdidos = sinLugar(plano, grupos);
   const mesa = plano.zonas.flatMap((z) => z.mesas).find((m) => m.id === mesaId);
@@ -143,7 +152,8 @@ export function SalaDelDia({
   }
 
   function liberar(g: Grupo) {
-    hacer({ que: 'liberar', id: newId(), sentada: g.raiz.id }, t.liberada(dichas(g.mesas)));
+    const suyos = pedidosDe(g, pedidos);
+    hacer({ que: 'liberar', id: newId(), sentada: g.raiz.id, ...(suyos.length === 0 ? null : { pedidos: suyos }) }, t.liberada(dichas(g.mesas)));
     setLiberando(null);
     cerrar();
   }

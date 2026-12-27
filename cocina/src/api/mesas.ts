@@ -225,5 +225,6 @@ export function pasoOf(data: unknown): PasoDeMesa | null {
   if (p.que === 'juntar') return typeof p.con === 'string' ? { que: 'juntar', ...base, con: p.con } : null;
   if (p.que === 'separar') return { que: 'separar', ...base, mesas: lista(p.mesas) ? p.mesas : null };
   if (p.que === 'personas') return { que: 'personas', ...base, personas: entero(p.personas) };
-  return p.que === 'liberar' || p.que === 'reabrir' ? { que: p.que, ...base } : null;
+  if (p.que === 'liberar') return { que: 'liberar', ...base, ...(lista(p.pedidos) ? { pedidos: p.pedidos } : null) };
+  return p.que === 'reabrir' ? { que: 'reabrir', ...base } : null;
 }

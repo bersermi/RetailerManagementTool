@@ -40,7 +40,9 @@ export type PasoDeMesa =
   /** `mesas`: where they go, when their own table is taken by the others. */
   | { readonly que: 'separar'; readonly id: string; readonly sentada: string; readonly mesas: readonly string[] | null }
   | { readonly que: 'personas'; readonly id: string; readonly sentada: string; readonly personas: number | null }
-  | { readonly que: 'liberar' | 'reabrir'; readonly id: string; readonly sentada: string };
+  /** `pedidos`: theirs as she freed it. ⚠️ It is sent after whatever still waits about one of them. */
+  | { readonly que: 'liberar'; readonly id: string; readonly sentada: string; readonly pedidos?: readonly string[] }
+  | { readonly que: 'reabrir'; readonly id: string; readonly sentada: string };
 
 /** The most people a sitting says (`0128`). */
 export const PERSONAS_HASTA = 999;
@@ -109,6 +111,54 @@ export function conPaso(todas: readonly Sentada[], paso: PasoDeMesa, en: Date): 
 /** The room with everything that waits to be sent, in the order she tapped it. */
 export function salaCon(sentadas: readonly Sentada[], pasos: readonly { readonly paso: PasoDeMesa; readonly en: Date }[]): readonly Sentada[] {
   return pasos.reduce((todas, { paso, en }) => conPaso(todas, paso, en), sentadas);
+}
+
+/** What the room needs of an order. Centavos; `debe` below 0 is to give back, `null` when nobody says. */
+export interface PedidoDeMesa {
+  readonly id: string;
+  readonly sentada: string | null;
+  /** Taken on this phone and not sent: the database does not count it yet. */
+  readonly sinEnviar: boolean;
+  readonly cancelado: boolean;
+  readonly entregado: boolean;
+  readonly total: number;
+  readonly debe: number | null;
+  readonly pidioEn: Date;
+}
+
+/**
+ * The room with what each table has asked for as the orders list has it, which already counts what waits on this
+ * phone: an order just taken, or just charged, is in the amount before it is sent, and never flickers when it lands.
+ * ⚠️ A table with orders the list does not have keeps the database's amounts, and gains what is only on this phone.
+ */
+export function conPedidos(sentadas: readonly Sentada[], pedidos: readonly PedidoDeMesa[]): readonly Sentada[] {
+  return sentadas.map((s) => {
+    const suyos = pedidos.filter((p) => p.sentada === s.id);
+    if (suyos.length === 0) return s;
+    const leidos = suyos.filter((p) => !p.sinEnviar);
+    // One cancelled on this phone is still in the database's count: all of them are counted here.
+    const completos = s.pedidos <= leidos.length && suyos.every((p) => p.debe !== null);
+    const cuentan = completos ? suyos : suyos.filter((p) => p.sinEnviar);
+    const vivos = cuentan.filter((p) => !p.cancelado);
+    const base = completos ? { pedidos: 0, total: 0, debe: 0, porDevolver: 0, esperan: 0 } : s;
+    const pidio = vivos.reduce((t, p) => Math.max(t, p.pidioEn.getTime()), s.pidioEn?.getTime() ?? 0);
+    return {
+      ...s,
+      pedidos: base.pedidos + vivos.length,
+      total: cuentan.reduce((n, p) => n + p.total, base.total),
+      // ⚠️ What one is to be given back does not pay another's (`sitting_owes`).
+      debe: cuentan.reduce((n, p) => n + Math.max(p.debe ?? p.total, 0), base.debe),
+      porDevolver: cuentan.reduce((n, p) => n + Math.max(-(p.debe ?? 0), 0), base.porDevolver),
+      esperan: base.esperan + vivos.filter((p) => !p.entregado).length,
+      pidioEn: pidio === 0 ? null : new Date(pidio),
+    };
+  });
+}
+
+/** The orders of a group: what freeing it waits behind. */
+export function pedidosDe(grupo: Pick<Grupo, 'raiz' | 'otras'>, pedidos: readonly PedidoDeMesa[]): readonly string[] {
+  const ids = [grupo.raiz, ...grupo.otras].map((s) => s.id);
+  return pedidos.filter((p) => p.sentada !== null && ids.includes(p.sentada)).map((p) => p.id);
 }
 
 /** Those who are together: one bill to look at, one table to free. */

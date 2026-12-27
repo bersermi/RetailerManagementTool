@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { NO_ES_SU_MESA, VACIA, crearDrenaje, desenlaceDe, encolar, leerCola, llamadaDe, mesasEnCola, rechazoDeMesas, reservaDePaso, temaDe, type EstadoDeCola } from '@/api/cola';
 import { CHANGE_SITTING, OPEN_SITTING, conSentada, mesaGuardadaFrom, mesasConCola, mesasFrom, pasoOf, sentadaFrom, type Mesas } from '@/api/mesas';
 import { conUnaZona, ponerMesas, type Plano } from '@/lib/plano';
-import { alReves, conPaso, grupoEn, gruposDe, mesasDe, minutosEn, nombresDe, puedeVolver, resumenDe, salaCon, sinLugar, tiempoTexto, type PasoDeMesa, type Sentada } from '@/lib/sala';
+import { alReves, conPaso, conPedidos, grupoEn, gruposDe, mesasDe, minutosEn, nombresDe, pedidosDe, puedeVolver, resumenDe, salaCon, sinLugar, tiempoTexto, type PasoDeMesa, type PedidoDeMesa, type Sentada } from '@/lib/sala';
 
 // ============================================================================
 // THE TABLES OF THE DAY. Card 197 of the board, on `0127` and `0128`: every name and word repeated here is in the
@@ -109,6 +109,41 @@ describe('every tap, drawn before it is sent', () => {
     expect(alReves(abrir('n', 'm3'), sala, newId)).toBeNull();
     const conOtra = salaCon(sala, pasos(abrir('c', 'm3'), { que: 'juntar', id: 'w', sentada: 'c', con: 'a' }));
     expect(alReves({ que: 'juntar', id: 'x', sentada: 'a', con: 'b' }, conOtra, newId)).toBeNull();
+  });
+});
+
+describe('what a table owes, with what is still on this phone', () => {
+  const pedido = (id: string, p: Partial<PedidoDeMesa> = {}): PedidoDeMesa => ({ id, sentada: 'a', sinEnviar: false, cancelado: false, entregado: false, total: 10000, debe: 10000, pidioEn: en(3), ...p });
+  const leida = (s: Record<string, unknown>) => sentadaFrom(dicho(s)) as Sentada;
+  const con = (s: Sentada, ...pedidos: PedidoDeMesa[]) => conPedidos([s], pedidos)[0];
+  const una = leida({ orders: 1, total: '100.00', paid: '0.00', due: '100.00', to_return: '0.00', asked_at: AT, waiting: 1 });
+
+  it('an order just taken is in the amount before it is sent, and landing changes nothing', () => {
+    const antes = con(una, pedido('x'), pedido('y', { sinEnviar: true, total: 5000, debe: 5000, pidioEn: en(9) }));
+    expect(antes).toMatchObject({ pedidos: 2, total: 15000, debe: 15000, esperan: 2, pidioEn: en(9) });
+    // Landed in the list, while the room's own read is still the one from before.
+    expect(con(una, pedido('x'), pedido('y', { total: 5000, debe: 5000, pidioEn: en(9) }))).toEqual(antes);
+    expect(con(conPaso([], abrir('a', 'm1'), en(0))[0], pedido('y', { sinEnviar: true }))).toMatchObject({ pedidos: 1, debe: 10000 });
+  });
+  it('charged or cancelled on this phone, it is no longer owed; what one is given back does not pay another', () => {
+    expect(con(una, pedido('x', { debe: 0 }))).toMatchObject({ debe: 0, esperan: 1 });
+    expect(con(una, pedido('x', { cancelado: true, total: 0, debe: 0 }))).toMatchObject({ pedidos: 0, debe: 0, esperan: 0 });
+    expect(con(una, pedido('x'), pedido('y', { debe: -2000, entregado: true }))).toMatchObject({ debe: 10000, porDevolver: 2000, esperan: 1 });
+  });
+  it('⚠️ with orders the list does not have, the database\'s amount stays and gains only what is on this phone', () => {
+    const tres = leida({ orders: 3, total: '300.00', paid: '0.00', due: '300.00', to_return: '0.00', asked_at: AT, waiting: 0 });
+    expect(con(tres, pedido('x'))).toMatchObject({ pedidos: 3, debe: 30000, esperan: 0 });
+    expect(con(tres, pedido('x'), pedido('y', { sinEnviar: true }))).toMatchObject({ pedidos: 4, debe: 40000, esperan: 1 });
+    expect(con(una, pedido('x', { debe: null }))).toMatchObject({ debe: 10000 });
+    expect(con(una, pedido('x', { sentada: 'otra' }))).toBe(una);
+  });
+  it('freeing them carries the orders of all who are together, and the phone keeps them written down', () => {
+    const sala = salaCon([], pasos(abrir('a', 'm1'), abrir('b', 'm2'), { que: 'juntar', id: 'j', sentada: 'b', con: 'a' }));
+    const ids = pedidosDe(gruposDe(sala)[0], [pedido('x'), pedido('y', { sentada: 'b' }), pedido('z', { sentada: 'c' }), pedido('w', { sentada: null })]);
+    expect(ids).toEqual(['x', 'y']);
+    const paso: PasoDeMesa = { que: 'liberar', id: 'l1', sentada: 'a', pedidos: ids };
+    expect(pasoOf(JSON.parse(JSON.stringify(paso)))).toEqual(paso);
+    expect(pasoOf({ que: 'liberar', id: 'l1', sentada: 'a' })).toEqual({ que: 'liberar', id: 'l1', sentada: 'a' });
   });
 });
 
