@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   RECORD_RPC,
+  WAITED_MS,
   createFlusher,
   drainOrder,
   landedFrom,
@@ -12,6 +13,7 @@ import {
   type FlushPorts,
 } from '@/api/flush';
 import { WRITE_KINDS, type OutboxState, type QueuedWrite, type WriteKind } from '@/api/outbox';
+import { LIMIT_MS } from '@/lib/plazo';
 
 // ============================================================================
 // THE FLUSH. Plan task 5c-ii-a.
@@ -59,6 +61,9 @@ const FILED = {
   movement_count: 1,
 };
 
+/** The moment `row()` was queued: a send with no wait. */
+const AT = Date.parse('2026-09-20T09:00:00.000Z');
+
 /** A queued row in whatever state the assertion needs. */
 function row(over: Partial<QueuedWrite> = {}): QueuedWrite {
   return {
@@ -78,6 +83,7 @@ function ports(
   queue: QueuedWrite[],
   send: (kind: WriteKind, args: Readonly<Record<string, unknown>>) => Promise<unknown>,
   report: (args: Readonly<Record<string, unknown>>) => Promise<unknown> = async () => FILED,
+  now: () => number = () => AT,
 ) {
   const settled: Array<[string, OutboxState, number]> = [];
   const forgotten: string[] = [];
@@ -103,6 +109,7 @@ function ports(
       filed.push(args);
       return report(args);
     },
+    now,
   };
   return { p, settled, forgotten, sent, filed };
 }
@@ -128,17 +135,36 @@ describe('recorded_offline is decided at flush', () => {
   // which decides whether occurred_at is overridden with now() — and therefore
   // which day the sale counts on in Números.
   it('is false on a first attempt', () => {
-    expect(recordedOffline(row({ state: 'flushing', attempts: 1 }))).toBe(false);
+    expect(recordedOffline(row({ state: 'flushing', attempts: 1 }), AT)).toBe(false);
   });
 
   it('is true on every attempt after the first', () => {
-    expect(recordedOffline(row({ state: 'flushing', attempts: 2 }))).toBe(true);
-    expect(recordedOffline(row({ state: 'flushing', attempts: 9 }))).toBe(true);
+    expect(recordedOffline(row({ state: 'flushing', attempts: 2 }), AT)).toBe(true);
+    expect(recordedOffline(row({ state: 'flushing', attempts: 9 }), AT)).toBe(true);
+  });
+
+  // ⚠️⚠️ A FIRST ATTEMPT IS NOT PROOF IT WAS JUST MADE (2026-12-27, seen on both
+  // simulated phones): the drain stops at the first failure, so the rows behind
+  // the oldest one are never tried until the signal is back.
+  it('is true on a first attempt that waited, and false within one request’s limit', () => {
+    const first = row({ state: 'flushing', attempts: 1 });
+    expect(recordedOffline(first, AT + WAITED_MS)).toBe(false);
+    expect(recordedOffline(first, AT + WAITED_MS + 1)).toBe(true);
+  });
+
+  it('leaves the answer to the attempts when the clock went back or cannot be read', () => {
+    expect(recordedOffline(row({ attempts: 1 }), AT - 3_600_000)).toBe(false);
+    expect(recordedOffline(row({ attempts: 1, queuedAt: 'ayer' }), AT)).toBe(false);
+    expect(recordedOffline(row({ attempts: 2, queuedAt: 'ayer' }), AT)).toBe(true);
+  });
+
+  it('is the limit of one request', () => {
+    expect(WAITED_MS).toBe(LIMIT_MS);
   });
 
   it('reaches the wire as p_recorded_offline, both ways round', () => {
-    expect(sendArgs(row({ attempts: 1 })).p_recorded_offline).toBe(false);
-    expect(sendArgs(row({ attempts: 2 })).p_recorded_offline).toBe(true);
+    expect(sendArgs(row({ attempts: 1 }), AT).p_recorded_offline).toBe(false);
+    expect(sendArgs(row({ attempts: 2 }), AT).p_recorded_offline).toBe(true);
   });
 });
 
@@ -155,7 +181,7 @@ describe('occurred_at', () => {
   it('never invents one when the payload carries it', () => {
     const w = row({ payload: { occurred_at: '2026-09-19T21:30:00.000Z' } });
     expect(occurredAt(w)).toBe('2026-09-19T21:30:00.000Z');
-    expect(sendArgs(w).p_occurred_at).toBe('2026-09-19T21:30:00.000Z');
+    expect(sendArgs(w, AT).p_occurred_at).toBe('2026-09-19T21:30:00.000Z');
   });
 
   it('treats a blank one as absent rather than sending it', () => {
@@ -167,6 +193,7 @@ describe('the arguments a queued write is sent with', () => {
   it('prefixes the payload keys, because 0026 stores them bare', () => {
     const args = sendArgs(
       row({ kind: 'purchase', payload: { location_id: 'L', provider_id: 'P', lines: [1] } }),
+      AT,
     );
     expect(args.p_location_id).toBe('L');
     expect(args.p_provider_id).toBe('P');
@@ -177,6 +204,7 @@ describe('the arguments a queued write is sent with', () => {
   it('carries a transfer’s two locations under their own names', () => {
     const args = sendArgs(
       row({ kind: 'transfer', payload: { from_location_id: 'A', to_location_id: 'B', lines: [] } }),
+      AT,
     );
     expect(args.p_from_location_id).toBe('A');
     expect(args.p_to_location_id).toBe('B');
@@ -186,13 +214,13 @@ describe('the arguments a queued write is sent with', () => {
   // write it marks from BOTH the clamp and the 15-minute void window. A device
   // that could forward one out of a payload would hand a cashier both.
   it('never forwards the replay marker, whatever the payload says', () => {
-    const args = sendArgs(row({ payload: { lines: [], replay_of_failed_write_id: 'sneaky' } }));
+    const args = sendArgs(row({ payload: { lines: [], replay_of_failed_write_id: 'sneaky' } }), AT);
     expect(args.p_replay_of_failed_write_id).toBeUndefined();
     expect(Object.keys(args)).not.toContain('p_replay_of_failed_write_id');
   });
 
   it('never lets a stored recorded_offline win over the flush’s own answer', () => {
-    const args = sendArgs(row({ attempts: 1, payload: { lines: [], recorded_offline: true } }));
+    const args = sendArgs(row({ attempts: 1, payload: { lines: [], recorded_offline: true } }), AT);
     expect(args.p_recorded_offline).toBe(false);
   });
 });
@@ -313,6 +341,32 @@ describe('the drain', () => {
     await flusher.flush();
     expect(sent[0][1].p_recorded_offline).toBe(false);
     expect(sent[1][1].p_recorded_offline).toBe(true);
+  });
+
+  // ⚠️⚠️ THE NIGHT WITH NO SIGNAL. Three sales, one failed drain at night that
+  // tried only the first, and the morning's drain: each keeps its own time.
+  it('sends every sale of a night without signal at its own time', async () => {
+    const times = ['2026-09-20T03:10:00.000Z', '2026-09-20T03:25:00.000Z', '2026-09-20T03:40:00.000Z'];
+    const q = times.map((queuedAt, i) => row({ id: `1111111${i}-2222-4333-8444-555555555555`, queuedAt }));
+    let signal = false;
+    let clock = Date.parse('2026-09-20T03:41:00.000Z');
+    const { p, sent } = ports(
+      q,
+      async () => {
+        if (!signal) throw new Error('no signal');
+        return OK;
+      },
+      undefined,
+      () => clock,
+    );
+    const flusher = createFlusher(p);
+    await flusher.flush();
+    expect(sent).toHaveLength(1);
+    signal = true;
+    clock = Date.parse('2026-09-20T14:00:00.000Z');
+    await flusher.flush();
+    const morning = sent.slice(1).map(([, args]) => [args.p_occurred_at, args.p_recorded_offline]);
+    expect(morning).toEqual(times.map((at) => [at, true]));
   });
 
   // ⚠️⚠️ STOP AT THE FIRST FAILURE — see createFlusher's header for the cost.
@@ -486,6 +540,24 @@ describe('a permanently rejected write', () => {
     expect(filed[0].p_kind).toBe('sale');
     expect(filed[0].p_workspace_id).toBe(SHOP);
     expect(filed[0].p_error_code).toBe('TD001');
+  });
+
+  it('is reported with its own time when it waited, so a replay counts on its day', async () => {
+    const payload = { location_id: 'L', lines: [1, 2] };
+    const { p, filed } = ports(
+      [row({ payload })],
+      async () => {
+        throw refusal('22003', 'numeric field overflow');
+      },
+      undefined,
+      () => AT + 12 * 3_600_000,
+    );
+    await createFlusher(p).flush();
+    expect(filed[0].p_payload).toEqual({
+      ...payload,
+      occurred_at: '2026-09-20T09:00:00.000Z',
+      recorded_offline: true,
+    });
   });
 
   // ⚠️⚠️ THIS IS THE HALF THAT UNBLOCKS THE QUEUE. `5c-ii-a`'s decision 1 named

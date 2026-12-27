@@ -92,24 +92,42 @@ export const RECORD_RPC = {
 const NEVER_FROM_A_DEVICE = ['recorded_offline', 'replay_of_failed_write_id'] as const;
 
 /**
- * ⚠️⚠️ `recorded_offline` IS TRUE WHEN THE WRITE WAS NOT COMMITTED ON ITS FIRST
- * ATTEMPT — never from what the phone believed about its signal.
+ * How long a write may sit in the queue before its first send and still count as
+ * sent when it was made.
+ *
+ * ⚠️ IT IS THE LIMIT OF ONE REQUEST (`LIMIT_MS`, `@/lib/plazo`): on a working
+ * connection a write waits only behind the ones being sent, and a longer wait
+ * means the link was not carrying them. Under it the server's clock is the
+ * better one and the two differ by seconds.
+ */
+export const WAITED_MS = 30_000;
+
+/**
+ * ⚠️⚠️ `recorded_offline` IS TRUE WHEN THE WRITE WAS NOT COMMITTED WHEN IT WAS
+ * MADE: a send of it already failed, or it waited in the queue past `WAITED_MS`.
+ * Never from what the phone believed about its signal.
  *
  * `advance(write, 'claim')` increments `attempts` before the send, so a first
  * attempt reaches the wire holding `attempts === 1`. Anything higher is a write
  * that has already been tried and has not landed.
+ *
+ * ⚠️⚠️ THE ATTEMPTS ALONE WERE NOT ENOUGH, and until 2026-12-27 they were the
+ * whole rule. A drain stops at its first failure, so of a night's sales with no
+ * signal only the OLDEST is ever tried; every one behind it went out in the
+ * morning on its first attempt, as online, and the server stamped it with the
+ * morning. Seen on both simulated phones that day.
  *
  * ⚠️ WHY IT IS NOT A CONNECTIVITY READING: this flag decides whether the server
  * overrides `occurred_at` with `now()` (§2.6), and therefore WHICH DAY A SALE
  * COUNTS ON in Números. A phone that thinks it has signal and does not would
  * mark the write online, and the server would then re-date a 09:00 sale to
  * 14:00 — the precise harm §2.6's clamp exists to bound, arriving through the
- * client instead. The first-attempt rule needs no oracle and degrades safely:
- * a blip at 09:00:05 flags the write offline, the device's own time is accepted
- * and clamped, and nothing is wrong.
+ * client instead. Both halves of this rule are facts about the row, and both
+ * degrade safely: a blip at 09:00:05 flags the write offline, the device's own
+ * time is accepted and clamped, and nothing is wrong.
  */
-export function recordedOffline(write: QueuedWrite): boolean {
-  return write.attempts > 1;
+export function recordedOffline(write: QueuedWrite, now: number): boolean {
+  return write.attempts > 1 || now - Date.parse(write.queuedAt) > WAITED_MS;
 }
 
 /**
@@ -133,7 +151,7 @@ export function occurredAt(write: QueuedWrite): string {
  * The arguments this write is sent with — `p_` + the payload's own keys, plus
  * the three this module owns. See the header for why the prefix is added here.
  */
-export function sendArgs(write: QueuedWrite): Readonly<Record<string, unknown>> {
+export function sendArgs(write: QueuedWrite, now: number): Readonly<Record<string, unknown>> {
   const args: Record<string, unknown> = { p_id: write.id };
   for (const key of Object.keys(write.payload)) {
     if ((NEVER_FROM_A_DEVICE as readonly string[]).includes(key)) continue;
@@ -141,8 +159,22 @@ export function sendArgs(write: QueuedWrite): Readonly<Record<string, unknown>> 
     args[`p_${key}`] = write.payload[key];
   }
   args.p_occurred_at = occurredAt(write);
-  args.p_recorded_offline = recordedOffline(write);
+  args.p_recorded_offline = recordedOffline(write, now);
   return args;
+}
+
+/**
+ * The payload a refused write is reported with.
+ *
+ * ⚠️ THE SAME TWO FACTS THE SEND CARRIED, and only for a write that waited: the
+ * downgrade (`0024`) and a replay by hand (`0030`) read both off the payload, and
+ * without them a sale of last night counts at the moment it was refused. A write
+ * sent when it was made is handed over untouched.
+ */
+export function reportedWrite(write: QueuedWrite, now: number): QueuedWrite {
+  if (!recordedOffline(write, now)) return write;
+  const payload = { ...write.payload, occurred_at: occurredAt(write), recorded_offline: true };
+  return { ...write, payload };
 }
 
 /**
@@ -228,6 +260,8 @@ export interface FlushPorts {
    * report-then-reject.
    */
   readonly report: (args: Readonly<Record<string, unknown>>) => Promise<unknown>;
+  /** The phone's clock, the one `queuedAt` was read from. */
+  readonly now: () => number;
 }
 
 /** Why a drain stopped. */
@@ -314,12 +348,14 @@ export function createFlusher(ports: FlushPorts): Flusher {
       ports.settle(write.id, claim.move, claim.attempts);
       const claimed: QueuedWrite = { ...write, state: claim.move, attempts: claim.attempts };
 
+      // Read once per row: the send and its report must agree on whether it waited.
+      const now = ports.now();
       let result: SendResult;
       // ⚠️ `{ permanent: false }` IS ALSO WHAT A SUCCESS LEAVES BEHIND, which is
       // why this is read only on the `!landed` path below.
       let failure: Failure = { permanent: false };
       try {
-        result = landedFrom(await ports.send(claimed.kind, sendArgs(claimed)));
+        result = landedFrom(await ports.send(claimed.kind, sendArgs(claimed, now)));
       } catch (error) {
         result = { landed: false };
         failure = classify(error);
@@ -341,7 +377,7 @@ export function createFlusher(ports: FlushPorts): Flusher {
         let filed = false;
         let ajena = false;
         try {
-          const report = reportedFrom(await ports.report(reportArgs(claimed, failure)));
+          const report = reportedFrom(await ports.report(reportArgs(reportedWrite(claimed, now), failure)));
           filed = true;
           if (report.downgraded) downgraded += 1;
         } catch (error) {
