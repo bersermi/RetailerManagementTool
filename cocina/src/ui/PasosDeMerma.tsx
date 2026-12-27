@@ -6,7 +6,7 @@ import { PORQUES, type MermaNueva } from '@/api/merma';
 import type { Platillos } from '@/api/platillos';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
-import { LAS_UNIDADES, enUnidad } from '@/lib/insumos';
+import { LAS_UNIDADES, enUnidad, mideDe } from '@/lib/insumos';
 import { loDeSiempre, mermaDe, mermaTexto, paraTirar, queSeTiro, type MermaEscrita, type MermaVista, type Tirado } from '@/lib/merma';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -113,7 +113,7 @@ export function CuantoSeTiro({ que, lugar, lleva, onGuardar, onAtras, marco }: {
           label={'platillo' in que ? ES.tirado.cuantos : ES.tirado.cuanto}
           value={m.cuanto}
           keyboardType={'platillo' in que ? 'number-pad' : 'decimal-pad'}
-          mide="cantidad"
+          mide={mideDe('platillo' in que ? null : m.unidad)}
           inputMode={'platillo' in que ? 'numeric' : 'decimal'}
           autoComplete="off"
           selectTextOnFocus

@@ -77,7 +77,7 @@ function renglonDe(r: RenglonEscrito): RenglonDeCompra | { readonly falta: strin
   if (r.pagado.trim() !== '' && (pagado === null || pagado > MONTO_MAXIMO)) return { falta: ES.compras.faltaPrecio(r.nombre) };
   const sinBultos = r.bultos === null || r.bultos.trim() === '';
   if (r.cuanto.trim() === '') return sinBultos ? { ...base, cantidad: null, unidad: null, bultos: null, pagado } : { falta: ES.compras.faltaCadaUno(r.nombre) };
-  const cuanto = cuantoDice(r.cuanto);
+  const cuanto = cuantoDice(r.cuanto, r.unidad);
   if (cuanto === null || cuanto === 0) return { falta: ES.compras.faltaCuanto(r.nombre) };
   if (r.unidad === null) return { falta: ES.compras.faltaUnidad(r.nombre) };
   const bultos = sinBultos ? null : parseCount(r.bultos);

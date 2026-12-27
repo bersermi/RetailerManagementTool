@@ -48,7 +48,7 @@ export function mermaDe(que: Tirado, m: MermaEscrita, lugar: string, id: string)
   }
   const base = { id, lugar, insumo: que.insumo.id, platillo: null, tamano: null, nombre: que.insumo.nombre, porque: m.porque };
   if (m.cuanto.trim() === '') return { merma: { ...base, cantidad: null, unidad: null } };
-  const cuanto = cuantoDice(m.cuanto);
+  const cuanto = cuantoDice(m.cuanto, m.unidad);
   if (cuanto === null || cuanto === 0) return { falta: ES.tirado.faltaCuanto };
   if (m.unidad === null) return { falta: ES.tirado.faltaUnidad };
   return { merma: { ...base, cantidad: cuanto, unidad: m.unidad } };

@@ -90,7 +90,7 @@ describe('her kitchen’s place, as the app asks for it', () => {
   it('caches under the login and the kitchen', () => {
     expect(placeKey('u-1', 'k-1')).toEqual([...PLACES_KEY, 'u-1', 'k-1']);
     expect(placeKey('u-1', 'k-1')).not.toEqual(placeKey('u-2', 'k-1'));
-    expect(code('api/hooks.ts')).toMatch(/queryKey: placeKey\(userId, kitchenId\)/);
+    expect(code('api/hooks.ts')).toMatch(/queryKey: placeKey\(userId, kitchenId, aqui\)/);
   });
 
   it('renames a row: an absent address field is empty, a blank line of directions is none', () => {
