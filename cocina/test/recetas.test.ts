@@ -6,7 +6,7 @@ import { recetasFrom, saveRecipesArgs, type LoQueLleva, type Recetas } from '@/a
 import { A_LA_VISTA, escritoDe, llevaTexto, paraElegir, partesDe, recetaGuardada, renglonDe, resumenDe } from '@/lib/recetas';
 import { ES } from '@/strings';
 
-const insumo = (id: string, parte: Partial<Insumo> = {}): Insumo => ({ id, nombre: id, unidad: null, porCantidad: false, guardado: false, lugares: [], ...parte });
+const insumo = (id: string, parte: Partial<Insumo> = {}): Insumo => ({ id, nombre: id, unidad: null, porCantidad: false, guardado: false, usadoEn: [], lugares: [], ...parte });
 const jitomate = insumo('Jitomate', { unidad: 'kg', porCantidad: true });
 const tortilla = insumo('Tortilla', { unidad: 'pza', porCantidad: true });
 const sal = insumo('Sal');

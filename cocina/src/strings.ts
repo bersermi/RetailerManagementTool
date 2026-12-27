@@ -3014,6 +3014,19 @@ export const ES = {
     salio: (cuanto: string) => `Salió: ${cuanto}`,
     debia: (cuanto: string) => `Debía haber ${cuanto}`,
     faltabaAnotar: 'Había salido más de lo anotado',
+    /** What the orders took of it, by what each dish takes. */
+    desdeElConteo: 'Desde que se contó',
+    enVentas: (cuanto: string) => `En ventas: ${cuanto}`,
+    enCancelados: (cuanto: string) => `En pedidos cancelados ya hechos: ${cuanto}`,
+    apartadosNo: 'Lo que vendes por apartado todavía no baja solo. Anótalo en «Salió».',
+    /** What is made with it. */
+    loLlevan: (cuales: string) => `Lo llevan: ${cuales}`,
+    siguen: (cuales: string) => `Siguen a la venta: ${cuales}`,
+    yaNoSalen: (nombre: string) => `Sin ${nombre}, ¿qué ya no sale hoy?`,
+    yaNoSalenAyuda: 'Apaga lo que ya no tengas. Mañana aparece otra vez.',
+    vuelvenASalir: 'Apagaste estos por hoy',
+    vuelvenASalirAyuda: 'Enciende los que ya puedas hacer.',
+    hoyYaNoHay: 'Hoy ya no hay',
     verMas: 'Ver más',
     /** What is missing, sent. */
     faltaTitulo: 'Lo que falta',

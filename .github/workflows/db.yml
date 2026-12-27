@@ -180,6 +180,10 @@ on:
       - "docs/checks/203-supplies-contract.sh"
       - "docs/checks/203-supplies-contract-falsify.sh"
       - "docs/checks/lib/203-supplies-contract.mjs"
+      # Card 206, WHAT EACH DISH TAKES: `recetas.ts` names `0132`'s two. In `kitchen-supplies` too: a recipe is made of supplies.
+      - "docs/checks/206-recipes-contract.sh"
+      - "docs/checks/206-recipes-contract-falsify.sh"
+      - "docs/checks/lib/206-recipes-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -2947,6 +2951,12 @@ jobs:
 
       - name: Contract — can the supplies check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/203-supplies-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/recetas.ts read and write what each dish takes by the names 0132 answers (card 206)
+        run: bash docs/checks/206-recipes-contract.sh
+
+      - name: Contract — can the recipes check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/206-recipes-contract-falsify.sh
 
       - name: Stop
         if: always()

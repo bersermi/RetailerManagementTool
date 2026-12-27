@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { YA_HAY_UNO, anotadoFrom, insumoFrom, insumosFrom, insumosKey, markSupplyArgs, saveSuppliesArgs, type Dicho, type Insumo, type Insumos } from '@/api/insumos';
 import { VACIA, crearDrenaje, desenlaceDe, encolar, escribirCola, insumosEnCola, leerCola, llamadaDe, rechazosDeInsumos, temaDe, type Nuevo } from '@/api/cola';
 import { dibujarLlegada } from '@/api/llegada';
+import type { Platillo, Platillos } from '@/api/platillos';
 import type { LoQueUsa } from '@/api/servicios';
-import { anotadoTexto, aqui, cuantoDice, cuantoTexto, cuantosFaltan, debiaTexto, enUnidad, insumosConCola, insumosEnVivo, listaParaMandar, nombresDe, paraAgregar, rechazoTexto, usaInsumos } from '@/lib/insumos';
+import { anotadoTexto, aqui, cuantoDice, cuantoTexto, cuantosFaltan, debiaTexto, enUnidad, enVentasTexto, insumosConCola, insumosEnVivo, listaParaMandar, loLlevan, loLlevanTexto, nombresDe, paraAgregar, rechazoTexto, usaInsumos } from '@/lib/insumos';
 import type { DeviceStore } from '@/lib/store';
 
 const las = (h: number, min = 0) => new Date(2026, 11, 27, h, min);
@@ -146,6 +147,61 @@ describe('what she reads', () => {
     expect(debiaTexto(k({ expected: null }))).toBeNull();
     expect(anotadoTexto(k({ kind: 'entrada', expected: null }))).toBe('Entró: 3 piezas');
     expect(anotadoTexto(k({ kind: 'estado', state: 'poco', quantity: null, unit: null, expected: null }))).toBe('Queda poco');
+  });
+});
+
+describe('what the orders took of it', () => {
+  it('since it was counted, and before a count; nothing where they took nothing', () => {
+    const l = (parte: object) => ({ ...uno(leidos({ ...RESPUESTA, supplies: [kilos({ ...CONTADO, ...parte })] }), 'i2').lugares[0]!, unidad: 'kg' as const });
+    expect(enVentasTexto(l({ sold: '1.5', wasted: '0.3' }))).toEqual(['En ventas: 1.5 kg', 'En pedidos cancelados ya hechos: 0.3 kg']);
+    expect(enVentasTexto(l({ sold: '1.5', wasted: '0' }))).toEqual(['En ventas: 1.5 kg']);
+    expect([enVentasTexto(l({ sold: '0', wasted: '0' })), enVentasTexto(l({}))]).toEqual([[], []]);
+    const k = anotadoFrom([{ id: 'm', kind: 'conteo', state: null, quantity: '3', unit: 'kg', expected: '3', sold: '2', wasted: '0', reason: null, at: las(9).toISOString(), by: 'Ana' }])!.anotado[0]!;
+    expect(enVentasTexto(k)).toEqual(['En ventas: 2 kg']);
+  });
+
+  it('⚠️ counted again on this phone, nothing has been sold since', () => {
+    const r = leidos({ ...RESPUESTA, supplies: [kilos({ ...CONTADO, sold: '1.5', wasted: '0.3' })] });
+    expect(aqui(uno(tras(r, dice('i2', 'm1', cuanto('conteo', 2))), 'i2'), 'l1')).toMatchObject({ cantidad: 2, vendido: 0, cancelado: 0 });
+    expect(aqui(uno(tras(r, dice('i2', 'm1', cuanto('entrada', 2))), 'i2'), 'l1')).toMatchObject({ cantidad: 5.5, vendido: 1.5, cancelado: 0.3 });
+  });
+});
+
+describe('what is made with it', () => {
+  const HOY = '2026-12-27';
+  const platillo = (id: string, parte: Partial<Platillo> = {}): Platillo => ({
+    id, categoria: null, nombre: id, descripcion: null, foto: null, precio: 7500, dias: null, desde: null, hasta: null, activo: true, orden: 0, version: 1, noHay: null, tamanos: [], grupos: [], ...parte,
+  });
+  const tamano = (id: string, noHay: string | null = null) => ({ id, nombre: id, precio: 5000, noHay });
+  const menu = (sopa: Partial<Platillo> = {}, comida: Partial<Platillo> = {}): Platillos => ({
+    seOfrecen: true, hoy: HOY, categorias: [],
+    platillos: [platillo('Sopa', sopa), platillo('Comida', { tamanos: [tamano('Media'), tamano('Completa')], grupos: ['g'], ...comida }), platillo('Torta')],
+    grupos: [{ id: 'g', nombre: 'Guisado', minimo: 1, maximo: 1, orden: 0, version: 1, opciones: [{ id: 'Tinga', nombre: 'Tinga', extra: 0, noHay: null }, { id: 'Mole', nombre: 'Mole', extra: 0, noHay: null }] }],
+  });
+  const usado = (...en: (readonly [string, string])[]) => uno(leidos({ ...RESPUESTA, supplies: [fila('i1', 'Pollo', NADA, { used_in: en.map(([kind, of]) => ({ kind, of })) })] }), 'i1');
+  const dichos = (de: ReturnType<typeof usado>, m: Platillos) => loLlevan(de, m, HOY).map((x) => [x.que, x.nombre, x.hay]);
+
+  it('dishes, sizes and options by the names of her menu, each with its own switch', () => {
+    expect(dichos(usado(['opcion', 'Tinga'], ['tamano', 'Completa'], ['platillo', 'Sopa']), menu())).toEqual([['platillo', 'Sopa', true], ['tamano', 'Comida Completa', true], ['opcion', 'Tinga', true]]);
+    // Its dish takes it whatever the size: once is enough.
+    expect(dichos(usado(['platillo', 'Comida'], ['tamano', 'Completa']), menu())).toEqual([['platillo', 'Comida', true]]);
+    expect(dichos(usado(), menu())).toEqual([]);
+    expect(loLlevan(usado(['platillo', 'Sopa']), undefined, HOY)).toEqual([]);
+  });
+
+  it('⚠️ out by its own mark can be put back from here; not on sale, or out for something else, is not shown', () => {
+    expect(dichos(usado(['platillo', 'Sopa']), menu({ noHay: HOY }))).toEqual([['platillo', 'Sopa', false]]);
+    expect(dichos(usado(['platillo', 'Sopa']), menu({ noHay: '2026-12-26' }))).toEqual([['platillo', 'Sopa', true]]);
+    expect(dichos(usado(['platillo', 'Sopa'], ['opcion', 'Tinga']), menu({ activo: false }, { activo: false }))).toEqual([]);
+    expect(dichos(usado(['platillo', 'Comida']), menu({}, { tamanos: [tamano('Media', HOY), tamano('Completa', HOY)] }))).toEqual([]);
+  });
+
+  it('⚠️ its line is there whether there is any or not, so no row moves; only with none it says what is still sold', () => {
+    const llevan = loLlevan(usado(['platillo', 'Sopa'], ['opcion', 'Tinga']), menu({ noHay: HOY }), HOY);
+    expect(loLlevanTexto('hay', llevan)).toEqual({ sigue: false, texto: 'Lo llevan: Sopa, Tinga' });
+    expect(loLlevanTexto('no_hay', llevan)).toEqual({ sigue: true, texto: 'Siguen a la venta: Tinga' });
+    expect(loLlevanTexto('no_hay', llevan.map((x) => ({ ...x, hay: false })))).toEqual({ sigue: false, texto: 'Lo llevan: Sopa, Tinga' });
+    expect(loLlevanTexto('no_hay', [])).toBeNull();
   });
 });
 

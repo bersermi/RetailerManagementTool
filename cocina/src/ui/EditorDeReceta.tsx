@@ -86,7 +86,7 @@ export function EditorDeReceta({
     const fallo = await onInsumos({ insumos: nuevos, minimos: [] });
     if (fallo !== null) return setProblema(fallo);
     setBusca('');
-    poner([...renglones.filter((r) => r.insumo !== suyo.id), renglonDe({ ...suyo, lugares: [] })]);
+    poner([...renglones.filter((r) => r.insumo !== suyo.id), renglonDe({ ...suyo, usadoEn: [], lugares: [] })]);
   }
 
   async function llevarCantidad(i: Insumo, unidad: (typeof LAS_UNIDADES)[number]) {

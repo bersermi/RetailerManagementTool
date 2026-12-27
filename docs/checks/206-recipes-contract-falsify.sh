@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 206-recipes-contract-falsify — can `206-recipes-contract.sh` still fail, and for the reason it states?
 #
-# Each fixture breaks ONE claim in a copy of `recetas.ts`, points the check at it, and requires red WITH
+# Each fixture breaks ONE claim in a copy of `recetas.ts` or of `insumos.ts`, points the check at it, and requires red WITH
 # THE SENTENCE that names it. The control, unedited, must be green.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/206-recipes-contract-falsify.sh
@@ -11,7 +11,8 @@ set -uo pipefail
 
 CHECK="docs/checks/206-recipes-contract.sh"
 FILE="cocina/src/api/recetas.ts"
-for f in "$CHECK" "$FILE"; do
+SUPPLIES="cocina/src/api/insumos.ts"
+for f in "$CHECK" "$FILE" "$SUPPLIES"; do
   [[ -r "$f" ]] || { echo "FAIL: run this from the repository root"; exit 1; }
 done
 TMP="$(mktemp -d)"
@@ -19,13 +20,13 @@ trap 'rm -rf "$TMP"' EXIT
 pass=0
 fail=0
 
-run() { # name want phrase sed-program
-  local name="$1" want="$2" phrase="$3" program="$4" copy="$TMP/$1.ts" out rc got=red
-  sed "$program" "$FILE" > "$copy"
-  if [[ -n "$program" ]] && cmp -s "$copy" "$FILE"; then
+run() { # name want phrase sed-program [file]
+  local name="$1" want="$2" phrase="$3" program="$4" copy="$TMP/$1.ts" from="${5:-$FILE}" out rc got=red
+  sed "$program" "$from" > "$copy"
+  if [[ -n "$program" ]] && cmp -s "$copy" "$from"; then
     echo "  ✗ $name — THE MUTATION CHANGED NOTHING"; fail=$((fail+1)); return
   fi
-  out="$(bash "$CHECK" "$copy" 2>&1)"; rc=$?
+  if [[ "$from" == "$FILE" ]]; then out="$(bash "$CHECK" "$copy" 2>&1)"; rc=$?; else out="$(bash "$CHECK" "$FILE" "$copy" 2>&1)"; rc=$?; fi
   (( rc == 0 )) && got=green
   if [[ "$got" != "$want" ]] || { [[ "$want" == red ]] && ! grep -qF "$phrase" <<< "$out"; }; then
     echo "  ✗ $name — wanted $want${phrase:+ with: $phrase}; got $got"
@@ -52,8 +53,14 @@ echo "C6  how much read under another key"
 run C6 red "the app cannot read the answer" "s/l\\.quantity/l.amount/g"
 echo "C7  another code for what left her menu"
 run C7 red "what is not in her menu answered" "s/YA_NO_ESTA_EN_EL_MENU = 'TD043'/YA_NO_ESTA_EN_EL_MENU = 'TD042'/"
+echo "C8  ⚠️ what sales took read under another key: nothing would be said of it"
+run C8 red "what sales took read" "s/siLoDice(p\\.sold/siLoDice(p.used/" "$SUPPLIES"
+echo "C9  ⚠️ what is made with it read under another key"
+run C9 red "what is made with it read" "s/i\\.used_in/i.uses/" "$SUPPLIES"
+echo "C10 ⚠️ what sales had taken before a count"
+run C10 red "the count after them read" "s/siLoDice(k\\.sold/siLoDice(k.used/" "$SUPPLIES"
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 8 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 8."; exit 1; }
+(( pass + fail == 11 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 11."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the recipes' contract check can still fail, and fails for the stated reason."

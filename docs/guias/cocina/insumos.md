@@ -23,3 +23,19 @@ Wera's switch `insumos` is off.
 - **What is missing is sent as plain words** (`listaParaMandar`, `@/lib/compartirTexto`): the phone's share sheet, or copied on a computer. It names nobody.
 - ⚠️ *Lo que se anotó* names people: it is read each time and never kept on the phone. The list itself is.
 - `docs/checks/203-supplies-contract.sh` runs `@/api/insumos` as it is against the schema: that file imports nothing.
+
+## What each dish takes
+
+Cards 206 and 207, on `0137`. ⚠️ No switch of its own: it is there while she uses *Insumos* and has dishes.
+
+- **Written in the dish** (*Qué lleva*, `/que-lleva`; pure in `@/lib/recetas`, `test/recetas.test.ts`), by whoever runs the kitchen: what it always takes, what each
+  size adds and what each option adds. A sale adds the three. A supply bought by the kilo is asked by the gram. ⚠️ How much is never compulsory:
+  without it the supply is only named, and selling takes nothing off.
+- ⚠️ **Selling writes nothing about supplies.** What went out is worked out when somebody asks, from the orders and the recipe there was at the
+  moment of each: a recipe changed counts from then on. What was cancelled before anybody began it comes back; once made, it is told apart.
+- **What sales took is said** under what there is (*Desde que se contó*) and under each count of *Lo que se anotó*. ⚠️ An apartado does not say which dish
+  it is and takes nothing off: the screen says so, and *Salió* is for that.
+- ⚠️ **No dish is ever taken off sale by itself.** With *No hay*, the list says what is still sold with it, and the supply's page has each one's *Hoy ya no hay*,
+  the same switch as the menu's, through the same queue. When there is again, those she turned off are offered back (`loLlevan`).
+- ⚠️ The line of what takes a supply is there whether there is any or not: one that came and went would move the rows under her finger.
+- `docs/checks/206-recipes-contract.sh` runs `@/api/recetas` and what sales took in `@/api/insumos` against the schema.

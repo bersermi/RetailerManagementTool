@@ -3,8 +3,9 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-const [file, api, key] = process.argv.slice(2);
+const [file, supplies, api, key] = process.argv.slice(2);
 const R = await import(pathToFileURL(file).href);
+const I = await import(pathToFileURL(supplies).href);
 
 let fails = 0;
 const ok = (t) => console.log(`  ok    ${t}`);
@@ -84,6 +85,36 @@ if (escrita) {
 
 const otra = read(R.SAVE_RECIPES, await guarda([{ de: 'platillo', id: comida, lleva: [l(sal)] }]), R.recetasFrom);
 if (otra) same([de(otra, comida), de(otra, tinga).length], [[['platillo', [[sal, null, null, false]]]], 1]) ? ok('⚠️ saved whole, what was left out of it is off, and the others stay') : fail(`saved whole read ${JSON.stringify(otra.recetas)}`);
+
+// Counted, sold, and one cancelled once it was being prepared: the option takes 150.5 g of jitomate.
+const suInsumo = async () => read(I.KITCHEN_SUPPLIES, await rpc(I.KITCHEN_SUPPLIES, I.kitchenSuppliesArgs(kitchen), fonda), I.insumosFrom)?.insumos.find((i) => i.id === jitomate);
+const lugar = (await suInsumo())?.lugares[0]?.lugar;
+const cuenta = async (cantidad) => {
+  const ahora = new Date();
+  const r = await rpc(I.MARK_SUPPLY, I.markSupplyArgs(kitchen, { id: randomUUID(), insumo: jitomate, lugar, dicho: { que: 'conteo', cantidad, unidad: 'kg', porque: null } }, ahora, ahora), fonda);
+  if (r.status !== 200) fail(`counting answered ${r.status}: ${JSON.stringify(r.body).slice(0, 200)}`);
+};
+const vende = async (quantity) => {
+  const id = randomUUID();
+  const r = await rpc('take_order', { p_workspace_id: kitchen, p_order: { id, channel: 'mostrador', eat: 'aqui', taken_at: new Date().toISOString(), lines: [{ id: randomUUID(), dish_id: comida, size_id: media, name: 'Comida', size: 'Media', price: '50.00', quantity, choices: [{ option_id: tinga, group: 'Guisado', name: 'Tinga', extra_price: '0.00' }] }] } }, fonda);
+  if (r.status !== 200) fail(`an order could not be taken: ${JSON.stringify(r.body).slice(0, 200)}`);
+  return id;
+};
+await cuenta(5);
+await vende(2);
+const deOtro = await vende(1);
+await rpc('set_order_state', { p_workspace_id: kitchen, p_order_id: deOtro, p_state: 'preparando', p_at: new Date().toISOString() }, fonda);
+await rpc('cancel_order', { p_workspace_id: kitchen, p_order_id: deOtro, p_reason: 'Se fue', p_at: new Date().toISOString() }, fonda);
+const bajo = await suInsumo();
+if (bajo) {
+  const l0 = bajo.lugares[0];
+  same([l0.cantidad, l0.vendido, l0.cancelado], [4.5485, 0.301, 0.1505])
+    ? ok('⚠️ what sales took since it was counted, apart from what was made and cancelled, and what is left') : fail(`what sales took read ${JSON.stringify(l0)}`);
+  same(bajo.usadoEn, [{ de: 'opcion', id: tinga }]) ? ok('⚠️ and what is made with it') : fail(`what is made with it read ${JSON.stringify(bajo.usadoEn)}`);
+}
+await cuenta(4);
+const dicho = read(I.SUPPLY_MARKS, await rpc(I.SUPPLY_MARKS, I.supplyMarksArgs(kitchen, jitomate, lugar, null), fonda), I.anotadoFrom)?.anotado[0];
+if (dicho) same([dicho.vendido, dicho.cancelado, dicho.debia], [0.301, 0.1505, 4.5485]) ? ok('⚠️ a count says what sales had taken before it') : fail(`the count after them read ${JSON.stringify(dicho)}`);
 
 await lista('kg');
 const medida = read(R.KITCHEN_RECIPES, await lee(), R.recetasFrom);
