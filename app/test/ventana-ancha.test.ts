@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MENU_DESDE, anchoDeColumna, columnaDe, columnasAnchas, esAncha } from '@/theme/ventana';
+import { MENU_DESDE, anchoDeColumna, cabeLaFicha, cabeLaSemana, columnaDe, columnasAnchas, esAncha } from '@/theme/ventana';
 
 // The one rule for a window's width (`@/theme/ventana`).
 describe('a wide window', () => {
@@ -15,6 +15,12 @@ describe('a wide window', () => {
     expect(columnasAnchas(1366, 'normal', 3)).toBe(5);
     expect(columnasAnchas(1920, 'normal', 3)).toBeGreaterThan(5);
     expect(columnasAnchas(1366, 'elder', 2)).toBeLessThan(columnasAnchas(1366, 'normal', 3));
+  });
+
+  it('gives the table of products its page beside it on an ordinary laptop, and drops what does not fit', () => {
+    expect([900, 1024, 1366].map(cabeLaSemana)).toEqual([false, true, true]);
+    expect([1024, 1280, 1366].map(cabeLaFicha)).toEqual([false, true, true]);
+    expect(columnaDe('/productos')).toBeGreaterThan(columnaDe('/numeros') ?? 0);
   });
 
   it('gives the three counters the whole window and keeps a reading column on the rest', () => {

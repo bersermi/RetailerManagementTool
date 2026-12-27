@@ -134,11 +134,11 @@ for relation in sorted(reads):
     print('%s|%s' % (relation, ','.join(sorted(set(reads[relation])))))
 PY
 
-# ⚠️ TWELVE RELATIONS TODAY, FROM FIFTEEN READS — thirteen from sixteen until
-# `12.2` moved Números' sales off `product_velocity_daily` onto a function (group
-# 4). A floor, not a snapshot: a read that leaves `shopRows` lowers the count and
+# ⚠️ THIRTEEN RELATIONS TODAY: `product_family` joined with *Traer mi lista*, which
+# reads the names already taken. It was twelve since `12.2` moved Números' sales
+# off `product_velocity_daily` onto a function (group 4). A floor, not a snapshot: a read that leaves `shopRows` lowers the count and
 # turns this red here, and the suite names which. Raise it when a relation joins.
-MIN_RELATIONS=12
+MIN_RELATIONS=13
 RELATIONS="$(grep -c '^[a-z_][a-z_]*|' "$SCRATCH/relations")"
 UNREAD="$(grep -c '^?|' "$SCRATCH/relations")"
 

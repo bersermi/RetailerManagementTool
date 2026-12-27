@@ -1770,6 +1770,9 @@ export const ES = {
      * and C10.3's: the slide must look identical offline.
      */
     recorded: 'Merma registrada',
+    /** On a computer, with a keyboard. */
+    confirmar: 'Confirmar la merma',
+    vacio: 'Toca lo que ya no se vende, o escribe su nombre y Enter.',
   },
 
   /**
@@ -2348,6 +2351,158 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** The counter with a keyboard, on the computer. */
+  teclado: {
+    f12: 'F12',
+    enter: 'Enter',
+    confirmar: 'Confirmar la venta',
+    regresar: 'Regresar',
+    vacio: 'Toca un producto, o escribe su nombre y Enter.',
+    comoVender: 'Para poner dos: 2*cilantro. F12 cobra.',
+  },
+
+  /** Comprar on the computer: the supplier's note, copied in a table. */
+  nota: {
+    columnas: { producto: 'Producto', llegaron: 'Llegaron', costo: 'Costo', precio: 'Tu Precio', importe: 'Importe' },
+    masProveedores: 'Más proveedores',
+    ultima: (when: string) => `La última, ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
+    primera: 'Tu primera compra con este proveedor',
+    igual: 'Igual que la última vez',
+    suma: 'Suma de la nota',
+    comparala: 'Compárala con la del papel.',
+    confirmar: 'Confirmar la compra',
+    todos: 'Ver todos mis productos',
+    soloSuyos: 'Ver solo lo que te trae',
+    vacia: 'Busca el producto y apunta cuánto llegó.',
+    de: 'de',
+    cambiar: (word: string) => `Contar por ${word}`,
+    subio: (amount: string) => `Subió ${amount}`,
+    bajo: (amount: string) => `Bajó ${amount}`,
+    a: (price: string, unit: string) => `a ${price} por ${unit}`,
+    quitar: (name: string) => `Quitar ${name} de la nota`,
+    subieron: 'Te subieron',
+    revisar: 'Toca uno para revisar su precio.',
+    deA: (before: string, now: string, unit: string) => `De ${before} a ${now} por ${unit}`,
+  },
+
+  /** Her own list of products, pasted or from a file, on the computer. */
+  suLista: {
+    traer: 'Traer mi lista',
+    pega: 'Pega aquí tus productos',
+    pegaTexto: 'De Excel, de otra app o escritos: nombre y precio, uno por renglón.',
+    archivo: 'Abrir un archivo',
+    archivoTexto: 'De Excel (.xlsx) o CSV',
+    archivoMal: 'No pudimos leer ese archivo. Ábrelo, copia tus productos y pégalos aquí.',
+    ejemplo: 'Tortilla de maíz 24 kg\nServilletas 18 pza',
+    asiQuedan: 'Así quedan',
+    vacia: 'Aquí vas a ver cómo queda cada producto antes de guardar.',
+    sinUnidad: 'Los que no dicen se venden por:',
+    antes: (price: string) => `Antes ${price}`,
+    estado: {
+      nuevo: 'Nuevo',
+      cambia: 'Cambia de precio',
+      igual: 'Ya lo tienes',
+      sinPrecio: 'Le falta el precio',
+      ilegible: 'No se entiende el precio',
+      otraUnidad: 'Lo vendes por otra unidad',
+      retirado: 'Lo quitaste de tus productos',
+      repetido: 'Está dos veces',
+    },
+    /** *18 nuevos · 4 cambian de precio · 2 se quedan fuera*. */
+    nuevos: (n: number) => (n === 1 ? '1 nuevo' : `${n} nuevos`),
+    cambian: (n: number) => (n === 1 ? '1 cambia de precio' : `${n} cambian de precio`),
+    fuera: (n: number) => (n === 1 ? '1 se queda fuera' : `${n} se quedan fuera`),
+    crear: (n: number) => (n === 1 ? 'Crear 1 producto' : `Crear ${n} productos`),
+    cambiar: (n: number) => (n === 1 ? 'Cambiar 1 precio' : `Cambiar ${n} precios`),
+    guardar: 'Guardar mi lista',
+    cancelar: 'Cancelar',
+    listo: (n: number) => (n === 1 ? '1 producto nuevo.' : `${n} productos nuevos.`),
+    aMedias: 'No se guardó completa. Toca otra vez para terminar.',
+  },
+
+  /** The computer's Inicio, and the first screen of a new shop there. */
+  inicioAncho: {
+    rapido: 'Más rápido aquí que en el teléfono',
+    puertas: {
+      precios: { titulo: 'Cambiar precios', texto: 'Muchos de una vez, en una tabla' },
+      letreros: { titulo: 'Imprimir letreros', texto: 'Con el precio que ya tienes' },
+      nota: { titulo: 'Copiar una nota', texto: 'Lo que te trajo un proveedor' },
+    },
+    tusProductos: 'Tus productos',
+    tusProductosTexto: 'Quita lo que no vendes. Sus precios los cambias después, todos juntos.',
+    eligeGiro: 'Elige qué vendes y aquí aparecen tus productos.',
+    abrirCon: (n: number) => (n === 1 ? 'Abrir mi tienda con 1 producto' : `Abrir mi tienda con ${n} productos`),
+  },
+
+  /** The price signs, on the computer (`@/letreros/hoja`). */
+  letreros: {
+    pestanas: { lista: 'Lista', letreros: 'Letreros' },
+    /** What the price is for, on the sign itself. */
+    unidad: {
+      kg: 'el kilo',
+      g: 'el gramo',
+      '500g': 'medio kilo',
+      '250g': 'el cuarto',
+      '100g': 'los 100 gramos',
+      l: 'el litro',
+      ml: 'el mililitro',
+      '500ml': 'medio litro',
+      '100ml': 'los 100 ml',
+      pza: 'la pieza',
+      manojo: 'el manojo',
+    },
+    lista: 'Lista de precios',
+    deCuales: '¿De cuáles?',
+    cambiaron: (n: number) => `Los que cambiaron (${n})`,
+    todosEstos: 'Elegir todos estos',
+    ninguno: 'Quitar todos',
+    tamano: 'Tamaño',
+    tamanos: { grande: 'Grande', mediano: 'Mediano', chico: 'Chico', anaquel: 'Para anaquel', lista: 'Lista de precios' },
+    porHoja: (n: number) => `${n} por hoja`,
+    hastaPorHoja: (n: number) => `Hasta ${n} por hoja`,
+    letra: 'Letra',
+    letras: { mano: 'A mano', mostrador: 'Mostrador', lisa: 'Lisa' },
+    papel: 'Hoja',
+    papeles: { blanco: 'Blanca', amarillo: 'Amarilla', naranja: 'Naranja', verde: 'Verde', rosa: 'Rosa' },
+    papelNota: 'Se imprime en negro: el color lo pone la hoja.',
+    vaquita: 'Con la vaquita de Wera',
+    asiSale: 'Así sale la hoja',
+    vacia: 'Elige los productos y aquí ves cómo sale la hoja.',
+    cuantos: (n: number, hoja: number, hojas: number) => `${n === 1 ? '1 letrero' : `${n} letreros`} · hoja ${hoja} de ${hojas}`,
+    anterior: 'Hoja anterior',
+    siguiente: 'Hoja siguiente',
+    pdf: 'Guardar PDF para la papelería',
+    archivo: 'letreros-de-precios.pdf',
+    imprimir: 'Imprimir aquí',
+    fallo: 'No se pudo preparar la hoja. Intenta de nuevo.',
+    guardarYSacar: 'Guardar y sacar sus letreros',
+    suLetrero: 'Su letrero',
+    sacarlos: 'Sacar sus letreros',
+  },
+
+  /** The computer's Productos: every price in a table, and many changed at once. */
+  tablaPrecios: {
+    columnas: { producto: 'Producto', cuesta: 'Te cuesta', precio: 'Precio', deja: 'Te deja', semana: 'Esta semana' },
+    porDebajo: 'Menos de lo que te costó',
+    precioDe: (name: string) => `Precio de ${name}`,
+    grupo: {
+      cambiar: (n: number, todos: boolean) => (todos ? `Cambiar los ${n}:` : `Cambiar estos ${n}:`),
+      sentido: { subir: 'Subir', bajar: 'Bajar' },
+      medida: { porciento: '%', pesos: '$' },
+      cuanto: 'Cuánto',
+      ver: 'Ver cómo quedan',
+    },
+    cambiaste: (n: number) => (n === 1 ? 'Cambiaste 1 precio' : `Cambiaste ${n} precios`),
+    ilegibles: (n: number) => (n === 1 ? 'Hay 1 precio que no se entiende.' : `Hay ${n} precios que no se entienden.`),
+    verlos: 'Verlos',
+    verTodos: 'Ver todos',
+    deshacer: 'Deshacer',
+    guardar: 'Guardar',
+    guardados: (n: number) => (n === 1 ? '1 precio guardado.' : `${n} precios guardados.`),
+    teLoTrae: 'Te lo trae',
+    verFicha: 'Ver todo',
+  },
+
   products: {
     /** The first aisle, every product. */
     all: 'Todo',
