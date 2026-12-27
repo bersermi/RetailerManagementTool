@@ -23,6 +23,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useHojaAncha } from '@/theme/useAncha';
+import { TITULO_HASTA, useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
@@ -58,6 +59,7 @@ export function HojaDeOpciones({
 }) {
   const insets = useSafeAreaInsets();
   const ancha = useHojaAncha();
+  const grande = useLetraGrande();
   const senal = useSenal();
   const { guardar, busy } = useGuardarPlatillos(kitchenId);
   const [inicial] = useState<Lista>(() => (typeof abre === 'string' ? listaNueva(menu, abre, [newId(), newId(), newId()]) : listaDe(abre)));
@@ -130,6 +132,18 @@ export function HojaDeOpciones({
   const titulo =
     pregunta === 'cerrar' ? ES.platillos.salirTitulo : pregunta === 'quitar' ? ES.opciones.quitarTitulo(inicial.nombre) : esNueva ? ES.opciones.nueva[abre] : ES.opciones.cambiar;
 
+  const pie = (
+    <>
+      {problema !== null && (
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          {problema}
+        </Text>
+      )}
+      <BotonLleno variante="principal" label={busy ? ES.platillos.guardando : ES.opciones.guardar} busy={busy} onPress={() => void enviar()} />
+      <BotonLleno variante="discreto" label={ES.opciones.cerrar} onPress={cerrar} />
+    </>
+  );
+
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={cerrar}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top, backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
@@ -148,7 +162,7 @@ export function HojaDeOpciones({
             ancha,
           ]}
         >
-          <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
+          <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }} maxFontSizeMultiplier={TITULO_HASTA}>
             {titulo}
           </Text>
 
@@ -157,13 +171,18 @@ export function HojaDeOpciones({
               <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
                 {pregunta === 'cerrar' ? ES.opciones.cerrarTexto : ES.opciones.quitarTexto(platillos)}
               </Text>
-              <BotonLleno
-                variante="principal"
-                label={pregunta === 'cerrar' ? ES.platillos.salir : busy ? ES.platillos.quitando : ES.opciones.quitarlas}
-                busy={busy}
-                onPress={() => (pregunta === 'cerrar' ? onCerrar() : void quitar())}
-              />
-              <BotonLleno variante="discreto" label={pregunta === 'cerrar' ? ES.platillos.seguir : ES.opciones.dejarlas} onPress={() => setPregunta(null)} />
+              {pregunta === 'cerrar' ? (
+                <>
+                  {/* ⚠️ What stands out is staying: the other one loses what she wrote. */}
+                  <BotonLleno variante="principal" label={ES.platillos.seguir} onPress={() => setPregunta(null)} />
+                  <BotonLleno variante="discreto" label={ES.platillos.salir} onPress={onCerrar} />
+                </>
+              ) : (
+                <>
+                  <BotonLleno variante="principal" label={busy ? ES.platillos.quitando : ES.opciones.quitarlas} busy={busy} onPress={() => void quitar()} />
+                  <BotonLleno variante="discreto" label={ES.opciones.dejarlas} onPress={() => setPregunta(null)} />
+                </>
+              )}
             </>
           ) : (
             <>
@@ -187,14 +206,14 @@ export function HojaDeOpciones({
                 />
 
                 <View style={{ gap: SIZE.rowGap }}>
-                  {l.opciones.map((o, i) => (
-                    <View key={o.id} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.rowGap }}>
+                  {l.opciones.map((o, i) => {
+                    const nombre = (
                       <Campo
                         ref={(caja) => {
                           if (caja === null) cajas.current.delete(o.id);
                           else cajas.current.set(o.id, caja);
                         }}
-                        grows
+                        grows={!grande}
                         label={ES.opciones.opcion(i + 1)}
                         placeholder={ES.opciones.opcionEjemplo(inicial.obligatoria, i)}
                         value={o.nombre}
@@ -207,31 +226,39 @@ export function HojaDeOpciones({
                         editable={!busy}
                         onChangeText={(nombre) => ponerOpcion(o.id, { nombre })}
                       />
-                      <View style={{ width: 96 }}>
-                        <Campo
-                          label={ES.opciones.extra}
-                          accessibilityLabel={ES.opciones.extraDe(i + 1)}
-                          placeholder={ES.opciones.sinExtra}
-                          value={o.extra}
-                          keyboardType="decimal-pad"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          editable={!busy}
-                          onSubmitEditing={() => siguiente(i)}
-                          onChangeText={(extra) => ponerOpcion(o.id, { extra })}
-                        />
+                    );
+                    return (
+                      <View key={o.id} style={{ gap: SIZE.rowGap }}>
+                        {grande && nombre}
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.rowGap }}>
+                          {!grande && nombre}
+                          <View style={grande ? { flex: 1 } : { width: 96 }}>
+                            <Campo
+                              label={ES.opciones.extra}
+                              accessibilityLabel={ES.opciones.extraDe(i + 1)}
+                              placeholder={ES.opciones.sinExtra}
+                              value={o.extra}
+                              keyboardType="decimal-pad"
+                              inputMode="decimal"
+                              autoComplete="off"
+                              editable={!busy}
+                              onSubmitEditing={() => siguiente(i)}
+                              onChangeText={(extra) => ponerOpcion(o.id, { extra })}
+                            />
+                          </View>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={ES.opciones.quitarOpcion(i + 1)}
+                            disabled={busy || l.opciones.length === 1}
+                            onPress={() => poner({ opciones: l.opciones.filter((una) => una.id !== o.id) })}
+                            style={{ minWidth: SIZE.tapTarget, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center', opacity: l.opciones.length === 1 ? 0.3 : 1 }}
+                          >
+                            <Icono name="close" size={20} color={PALETTE.tintaApagada} />
+                          </Pressable>
+                        </View>
                       </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={ES.opciones.quitarOpcion(i + 1)}
-                        disabled={busy || l.opciones.length === 1}
-                        onPress={() => poner({ opciones: l.opciones.filter((una) => una.id !== o.id) })}
-                        style={{ minWidth: SIZE.tapTarget, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center', opacity: l.opciones.length === 1 ? 0.3 : 1 }}
-                      >
-                        <Icono name="close" size={20} color={PALETTE.tintaApagada} />
-                      </Pressable>
-                    </View>
-                  ))}
+                    );
+                  })}
                   {caben && (
                     <Pressable accessibilityRole="button" disabled={busy} onPress={otra} style={{ minHeight: SIZE.tapTarget, justifyContent: 'center', alignSelf: 'flex-start' }}>
                       <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.accion }}>{ES.opciones.otra}</Text>
@@ -287,14 +314,9 @@ export function HojaDeOpciones({
                     <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{ES.opciones.quitar}</Text>
                   </Pressable>
                 )}
+                {grande && pie}
               </ScrollView>
-              {problema !== null && (
-                <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>
-                  {problema}
-                </Text>
-              )}
-              <BotonLleno variante="principal" label={busy ? ES.platillos.guardando : ES.opciones.guardar} busy={busy} onPress={() => void enviar()} />
-              <BotonLleno variante="discreto" label={ES.opciones.cerrar} onPress={cerrar} />
+              {!grande && pie}
             </>
           )}
         </View>

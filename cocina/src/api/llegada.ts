@@ -25,6 +25,8 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
 import { esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
+import { conNoHay } from '@/lib/agotados';
 import { unir } from '@/lib/apartados';
 
 /** `rateNeighbour`'s answer, read by `@/api/calls` into a `Pulgar`. */
@@ -35,6 +37,16 @@ function esPulgar(value: unknown): value is Pulgar {
 export async function dibujarLlegada(client: QueryClient, envio: Envio, respuesta: unknown): Promise<void> {
   // ⚠️ `10.9e-ii`: a card's scan is about no order — the drain's end reads her card again (`@/lib/ColaProvider`).
   if (esDeTarjeta(envio)) return;
+  if (envio.tipo === 'agotado') {
+    const key = platillosKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
+    const noHay = (respuesta as NoHay | null)?.noHay ?? null;
+    client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+      updatedAt: client.getQueryState(key)?.dataUpdatedAt,
+    });
+    return;
+  }
   await client.cancelQueries({ queryKey: apartadosKey(envio.usuario, envio.cocina) });
   const clave = (lectura: string) => apartadosKey(envio.usuario, envio.cocina, lectura);
   const suEdad = (lectura: string) => ({ updatedAt: client.getQueryState(clave(lectura))?.dataUpdatedAt });

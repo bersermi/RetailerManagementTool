@@ -1,20 +1,27 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { agotadosEnCola, deLaCocina } from '@/api/cola';
 import { guardada } from '@/api/fotos';
-import { useKitchen, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
+import { useKitchen, useMarcarAgotado, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
 import { seOfrece } from '@/api/menu';
-import type { Grupo as Lista, Platillo } from '@/api/platillos';
+import type { Grupo as Lista, Platillo, Platillos, QueNoHay } from '@/api/platillos';
+import { useAuth } from '@/auth/AuthProvider';
+import { formatMXN } from '@/format/mxn';
+import { hoyDe, porqueNoHay } from '@/lib/agotados';
+import { useCola } from '@/lib/cola';
 import { useNota } from '@/lib/NotaProvider';
 import { enCuantos, opcionesTexto, reglaTexto } from '@/lib/opciones';
 import { partesDe, precioTexto } from '@/lib/platillos';
+import { useAhora } from '@/lib/useAhora';
+import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
@@ -22,14 +29,19 @@ import { EditorDePlatillo } from '@/ui/EditorDePlatillo';
 import { Fila } from '@/ui/Fila';
 import { Foto } from '@/ui/Foto';
 import { Grupo } from '@/ui/Grupo';
+import { HayHoy } from '@/ui/HayHoy';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaDeOpciones } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
+import { PantallaConPie } from '@/ui/PantallaConPie';
+import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
 // *MENÚ*: her dishes, by the parts of her menu. Card 129 of the board, on `0113`; ⚠️ off for
 // everyone while Wera's switch `platillos` is off. A dish opens where it is changed; *Agregar
 // platillo* asks its name and its price. A helper reads it, and its names and prices are not hers.
+// ⚠️ CARD 131: the switch at a dish's end is *hay hoy*, anybody's who works there, one tap and no save:
+// it is on the phone at once and goes with the queue (`useMarcarAgotado`).
 //
 // ⚠️ ON A PHONE a dish opens a screen of its own (`/platillo`); IN A WIDE WINDOW it opens beside the
 // list, which stays in sight. Another dish tapped with something unsaved asks first.
@@ -45,7 +57,6 @@ interface Abierto {
 }
 
 export default function Menu() {
-  const insets = useSafeAreaInsets();
   const ancha = useAncha();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
@@ -61,6 +72,12 @@ export default function Menu() {
   const onCambio = useCallback((algo: boolean) => setSucio(algo), []);
 
   const menu = platillos.data;
+  const senal = useSenal();
+  const cola = useCola();
+  const userId = useAuth().session?.user.id ?? null;
+  const ahora = useAhora(60_000);
+  const marcar = useMarcarAgotado(kitchenId);
+  const onHay = (que: QueNoHay, id: string, hay: boolean) => marcar(que, id, !hay);
   const puede = rol === 'owner' || rol === 'manager';
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const salir = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -101,8 +118,13 @@ export default function Menu() {
     );
   }
 
+  const hoy = hoyDe(menu, ahora);
   const lista = (
     <>
+      {senal === false && (
+        <SinSenal sinSenal leidoEn={new Date(platillos.dataUpdatedAt)} porEnviar={agotadosEnCola(deLaCocina(cola, userId, kitchen.id))} ahora={ahora} />
+      )}
+      {menu.platillos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.comoHay}</Text>}
       {menu.platillos.length === 0 ? (
         <Text style={texto}>{ES.platillos.vacio}</Text>
       ) : (
@@ -115,7 +137,7 @@ export default function Menu() {
             )}
             <Grupo sinIconos>
               {parte.platillos.map((p) => (
-                <Renglon key={p.id} platillo={p} pide={menu.grupos.filter((g) => p.grupos.includes(g.id)).map((g) => g.nombre)} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
+                <Renglon key={p.id} menu={menu} platillo={p} hoy={hoy} onHay={onHay} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
               ))}
             </Grupo>
           </View>
@@ -129,7 +151,7 @@ export default function Menu() {
           </Text>
           <Grupo sinIconos>
             {menu.grupos.map((g) => (
-              <RenglonDeOpciones key={g.id} lista={g} platillos={enCuantos(menu, g.id)} onPress={puede ? () => setOpciones(g) : undefined} />
+              <RenglonDeOpciones key={g.id} hoy={hoy} onHay={onHay} lista={g} platillos={enCuantos(menu, g.id)} onPress={puede ? () => setOpciones(g) : undefined} />
             ))}
           </Grupo>
         </View>
@@ -193,6 +215,7 @@ export default function Menu() {
           confirmando={ES.platillos.salir}
           cancelar={ES.platillos.seguir}
           ocupado={false}
+          quedarse
           onConfirmar={async () => {
             const destino = pendiente;
             setPendiente(null);
@@ -208,25 +231,44 @@ export default function Menu() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      {banda}
-      <ScrollView contentContainerStyle={{ padding: SIZE.space * 2, gap: SIZE.space * 1.5 }}>{lista}</ScrollView>
-      {agregar !== null && (
-        <View style={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: insets.bottom + SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
-          {agregar}
-        </View>
-      )}
+    <>
+      <PantallaConPie banda={banda} pie={agregar} gap={SIZE.space * 1.5}>
+        {lista}
+      </PantallaConPie>
       {hoja}
-    </View>
+    </>
   );
 }
 
 const LADO_DE_FOTO = 44;
+const detalle = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
+const agotado = { fontSize: SIZE.smallSize, lineHeight: 18, fontWeight: '700', color: PALETTE.marca } as const;
 
-function Renglon({ platillo: p, pide, elegido, onPress }: { platillo: Platillo; pide: readonly string[]; elegido: boolean; onPress?: () => void }) {
+/**
+ * One dish: its words open it, the switch at its end says whether there is any today, and under it each size with
+ * its own. ⚠️ The two are side by side, never one inside the other: a screen reader finds both.
+ */
+function Renglon({
+  menu,
+  platillo: p,
+  hoy,
+  elegido,
+  onPress,
+  onHay,
+}: {
+  menu: Platillos;
+  platillo: Platillo;
+  hoy: string;
+  elegido: boolean;
+  onPress?: () => void;
+  onHay: (que: QueNoHay, id: string, hay: boolean) => void;
+}) {
+  const grande = useLetraGrande();
   const precio = precioTexto(p);
-  const apagado = p.activo ? null : ES.platillos.noSeVende;
-  const contenido = (
+  const pide = menu.grupos.filter((g) => p.grupos.includes(g.id)).map((g) => g.nombre);
+  const porque = p.activo ? porqueNoHay(menu, p, hoy) : null;
+  const estado = !p.activo ? ES.platillos.noSeVende : porque === null ? null : ES.platillos.yaNoHay(porque.kind === 'opciones' ? porque.grupo.nombre : porque.kind);
+  const palabras = (
     <>
       {p.foto !== null && (
         <View style={{ width: LADO_DE_FOTO, height: LADO_DE_FOTO, borderRadius: ESQUINA.hoja, overflow: 'hidden', backgroundColor: PALETTE.banda }}>
@@ -234,69 +276,124 @@ function Renglon({ platillo: p, pide, elegido, onPress }: { platillo: Platillo; 
         </View>
       )}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: p.activo ? PALETTE.tinta : PALETTE.tintaApagada }}>{p.nombre}</Text>
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: estado === null ? PALETTE.tinta : PALETTE.tintaApagada }}>{p.nombre}</Text>
         {p.descripcion !== null && (
-          <Text numberOfLines={2} style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada }}>
+          <Text numberOfLines={2} style={detalle}>
             {p.descripcion}
           </Text>
         )}
-        {pide.length > 0 && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{pide.join(' · ')}</Text>}
-        {p.tamanos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tinta }}>{precio}</Text>}
-        {apagado !== null && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{apagado}</Text>}
+        {pide.length > 0 && <Text style={detalle}>{pide.join(' · ')}</Text>}
+        {p.tamanos.length === 0 && <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.tinta }}>{precio}</Text>}
+        {estado !== null && <Text style={agotado}>{estado}</Text>}
       </View>
-      {p.tamanos.length === 0 && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{precio}</Text>}
-      {onPress !== undefined && <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />}
     </>
   );
-  const fila = {
+  const cabeza = {
+    flex: grande ? undefined : 1,
     minHeight: SIZE.tapTarget + SIZE.rowGap,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SIZE.space,
-    paddingHorizontal: SIZE.space,
+    paddingLeft: SIZE.space,
+    paddingRight: grande ? SIZE.space : 0,
     paddingVertical: SIZE.rowGap,
   } as const;
-  if (onPress === undefined) return <View style={fila}>{contenido}</View>;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[ES.platillos.editarAyuda(p.nombre), precio, apagado].filter((x) => x !== null).join('. ')}
-      accessibilityState={{ selected: elegido }}
-      onPress={onPress}
-      style={({ pressed }) => [fila, { backgroundColor: elegido ? PALETTE.accionSuave : pressed ? PALETTE.fondo : PALETTE.superficie }]}
-    >
-      {contenido}
-    </Pressable>
+    <View style={{ backgroundColor: elegido ? PALETTE.accionSuave : PALETTE.superficie, paddingBottom: p.tamanos.length > 0 ? SIZE.rowGap / 2 : 0 }}>
+      <View style={grande ? null : { flexDirection: 'row', alignItems: 'center' }}>
+        {onPress === undefined ? (
+          <View style={cabeza}>{palabras}</View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[ES.platillos.editarAyuda(p.nombre), precio, estado].filter((x) => x !== null).join('. ')}
+            accessibilityState={{ selected: elegido }}
+            onPress={onPress}
+            style={({ pressed }) => [cabeza, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            {palabras}
+          </Pressable>
+        )}
+        {p.activo && (
+          <HayHoy nombre={p.nombre} hay={porque === null} fijo={porque !== null && porque.kind !== 'marcado'} onCambiar={(hay) => onHay('platillo', p.id, hay)} />
+        )}
+      </View>
+      {p.tamanos.map((t) => (
+        <UnaDeVarias
+          key={t.id}
+          texto={`${t.nombre} ${formatMXN(t.precio)}`}
+          nombre={`${p.nombre} ${t.nombre}`}
+          hay={t.noHay !== hoy}
+          // With the whole dish out, or not on sale, a size's own switch would say something else.
+          onHay={p.activo && porque?.kind !== 'marcado' ? (hay) => onHay('tamano', t.id, hay) : null}
+        />
+      ))}
+    </View>
   );
 }
 
-/** One of her lists: its name, what is in it and in how many dishes. */
-function RenglonDeOpciones({ lista, platillos, onPress }: { lista: Lista; platillos: number; onPress?: () => void }) {
-  const detalle = `${reglaTexto(lista)} · ${ES.opciones.enUso(platillos)}`;
+/** A size of a dish or an option of a list, with its own switch. */
+function UnaDeVarias({ texto, nombre, hay, onHay }: { texto: string; nombre: string; hay: boolean; onHay: ((hay: boolean) => void) | null }) {
+  const grande = useLetraGrande();
   return (
-    <Pressable
-      accessibilityRole={onPress === undefined ? undefined : 'button'}
-      accessibilityLabel={`${lista.nombre}. ${opcionesTexto(lista)}. ${detalle}`}
-      disabled={onPress === undefined}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: SIZE.tapTarget + SIZE.rowGap,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: SIZE.space,
-        paddingHorizontal: SIZE.space,
-        paddingVertical: SIZE.rowGap,
-        backgroundColor: pressed ? PALETTE.fondo : PALETTE.superficie,
-      })}
+    <View
+      style={{
+        minHeight: onHay === null ? SIZE.tapTarget / 1.5 : SIZE.tapTarget,
+        paddingLeft: SIZE.space * 2,
+        // Stacked, a line above each: without it the switch under one name reads as the next one's.
+        ...(grande ? { paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea } : { flexDirection: 'row', alignItems: 'center' }),
+      }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{lista.nombre}</Text>
-        <Text numberOfLines={2} style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tinta }}>
-          {opcionesTexto(lista)}
-        </Text>
-        <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{detalle}</Text>
+      <View style={grande ? { paddingRight: SIZE.space } : { flex: 1 }}>
+        <Text style={{ fontSize: SIZE.bodySize - 1, color: hay ? PALETTE.tinta : PALETTE.tintaApagada }}>{texto}</Text>
+        {!hay && onHay !== null && <Text style={agotado}>{ES.platillos.yaNoHay('marcado')}</Text>}
       </View>
-      {onPress !== undefined && <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />}
-    </Pressable>
+      {onHay !== null && <HayHoy nombre={nombre} hay={hay} onCambiar={onHay} />}
+    </View>
+  );
+}
+
+/** One of her lists: its name opens it, and each option has its switch. */
+function RenglonDeOpciones({
+  lista,
+  platillos,
+  hoy,
+  onPress,
+  onHay,
+}: {
+  lista: Lista;
+  platillos: number;
+  hoy: string;
+  onPress?: () => void;
+  onHay: (que: QueNoHay, id: string, hay: boolean) => void;
+}) {
+  const regla = `${reglaTexto(lista)} · ${ES.opciones.enUso(platillos)}`;
+  return (
+    <View style={{ backgroundColor: PALETTE.superficie, paddingBottom: SIZE.rowGap / 2 }}>
+      <Pressable
+        accessibilityRole={onPress === undefined ? undefined : 'button'}
+        accessibilityLabel={`${onPress === undefined ? lista.nombre : ES.opciones.cambiarAyuda(lista.nombre)}. ${regla}`}
+        disabled={onPress === undefined}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          minHeight: SIZE.tapTarget + SIZE.rowGap,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: SIZE.space,
+          paddingHorizontal: SIZE.space,
+          paddingVertical: SIZE.rowGap,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{lista.nombre}</Text>
+          <Text style={detalle}>{regla}</Text>
+        </View>
+        {onPress !== undefined && <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />}
+      </Pressable>
+      {lista.opciones.map((o) => (
+        <UnaDeVarias key={o.id} texto={opcionesTexto({ opciones: [o] })} nombre={o.nombre} hay={o.noHay !== hoy} onHay={(hay) => onHay('opcion', o.id, hay)} />
+      ))}
+    </View>
   );
 }

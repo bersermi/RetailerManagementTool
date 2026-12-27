@@ -57,7 +57,7 @@ export function BotonLleno({
       ) : icon ? (
         <Icono name={icon} size={SIZE.iconSize} color={ink} />
       ) : null}
-      <Text style={{ fontSize: SIZE.bodySize, fontWeight: variante === 'principal' ? '700' : '600', color: ink }}>
+      <Text style={{ flexShrink: 1, textAlign: 'center', fontSize: SIZE.bodySize, fontWeight: variante === 'principal' ? '700' : '600', color: ink }}>
         {label}
       </Text>
     </Pressable>
