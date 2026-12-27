@@ -319,7 +319,7 @@ function RenglonDeZona({
             ref={cajaDeCosto}
             label={t.costoCorto}
             accessibilityLabel={d.costoN(n)}
-            placeholder={t.ejemplo}
+            placeholder={t.porVer}
             value={renglon.costo}
             keyboardType="decimal-pad"
             inputMode="decimal"

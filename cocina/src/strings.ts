@@ -1410,13 +1410,15 @@ export const ES = {
     cotizarDetalle: 'Al tomar el pedido escribes cuánto es, o lo dejas pendiente.',
     costo: 'Costo del envío',
     costoCorto: 'Costo',
-    ejemplo: '25',
+    ejemplo: 'Ej. 25',
+    /** In an empty amount of a list. ⚠️ Never a number: it would read as one she wrote. */
+    porVer: 'Por ver',
     lista: {
       colonias: {
         titulo: 'Tus colonias',
         detalle: 'Si dejas el costo vacío, lo dices en cada pedido. Igual si te piden de una que no está aquí.',
         que: 'Colonia',
-        queEjemplo: 'Centro',
+        queEjemplo: 'Ej. Centro',
         queN: (n: number) => `Colonia ${n}`,
         costoN: (n: number) => `Costo de la colonia ${n}`,
         quitarN: (n: number) => `Quitar la colonia ${n}`,
@@ -1426,7 +1428,7 @@ export const ES = {
         titulo: 'Tus distancias',
         detalle: 'Si dejas el costo vacío, lo dices en cada pedido. Igual si te piden de más lejos.',
         que: 'Hasta (km)',
-        queEjemplo: '3',
+        queEjemplo: 'Ej. 3',
         queN: (n: number) => `Hasta cuántos kilómetros, distancia ${n}`,
         costoN: (n: number) => `Costo de la distancia ${n}`,
         quitarN: (n: number) => `Quitar la distancia ${n}`,
