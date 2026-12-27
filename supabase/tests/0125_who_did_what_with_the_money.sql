@@ -251,7 +251,7 @@ select public.chk('1.1 the owner and her manager read it, nobody else, with the 
   and public._body('nada') @> '{"rows": [], "more": false}', :'t1');
 select public.chk('1.2 no client role runs what reads it all; who has not signed in runs nothing',
   not has_function_privilege('authenticated', 'servicio.history_of(uuid, timestamptz, timestamptz)', 'execute') and not has_function_privilege('authenticated', 'servicio.history_is_kept()', 'execute')
-  and not has_function_privilege('anon', 'public.kitchen_history(uuid, date, date, uuid, jsonb, uuid)', 'execute'));
+  and not has_function_privilege('anon', 'public.kitchen_history(uuid, date, date, uuid, jsonb, uuid, uuid)', 'execute'));
 select concat_ws(' ', public._historia(:mari, 'x', :'ws', 0, 1), public._historia(:mari, 'x', :'ws', 367), public._historia(:mari, 'x', :'ws', 366)) as t12 \gset
 select public.chk('1.3 from a day to another after it, a year at most', :'t12' = '22023 22023 ok', :'t12');
 

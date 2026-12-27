@@ -249,7 +249,7 @@ $$;
 -- ---- 1. the wall ------------------------------------------------------------------------------
 select public.chk('1.1 no client role runs what it is read with; who has not signed in runs nothing',
   not has_function_privilege('authenticated', 'servicio.payments_of(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'servicio.charged_by(uuid, uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.till_sheet(uuid, uuid, uuid)', 'execute') and not has_function_privilege('anon', 'public.kitchen_sales(uuid, date, date, uuid)', 'execute'));
+  and not has_function_privilege('anon', 'public.till_sheet(uuid, uuid, uuid)', 'execute') and not has_function_privilege('anon', 'public.kitchen_sales(uuid, date, date, uuid, uuid)', 'execute'));
 
 
 -- ---- 2. one till, that squares -----------------------------------------------------------------
