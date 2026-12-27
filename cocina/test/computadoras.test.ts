@@ -37,7 +37,7 @@ describe("the counter's computer", () => {
     const una = { id: 'pc', opened_by: 'Mari', opened_at: new Date(2026, 11, 25, 9, 5).toISOString(), last_used_at: null };
     expect(sinComputadoras([{ user_id: 'mari' }, { user_id: 'pc' }], [una])).toEqual([{ user_id: 'mari' }]);
     expect(sinComputadoras(undefined, [una])).toBeUndefined();
-    expect(detalleDeComputadora(una, ahora)).toBe('La abrió Mari ayer a las 9:05. Todavía no entrega');
+    expect(detalleDeComputadora(una, ahora)).toBe('La abrió Mari ayer a las 9:05. Todavía no llega ninguna entrega');
     expect(cuandoFue(new Date(2026, 11, 26, 0, 5).toISOString(), ahora)).toBe('hoy a las 0:05');
     expect(cuandoFue(new Date(2026, 10, 3, 8, 0).toISOString(), ahora)).toBe('el 3 de noviembre a las 8:00');
   });
