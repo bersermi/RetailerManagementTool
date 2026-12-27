@@ -69,11 +69,23 @@ owner removes her from *Quién trabaja aquí*. G18: inviting is the owner's. `00
 
 ## La computadora del mostrador (`0139`, tarjeta wera-mx/pendientes#52)
 
-- It signs in with nobody's account, shows six digits (`(auth)/mostrador.web.tsx`) and becomes a helper of the kitchen when the owner
-  types them (*Mi cocina* › *Quién trabaja aquí* › *Abrir una computadora*, `(cocina)/computadora.tsx`). Wera Tienda's, over the same
+- It signs in with nobody's account, shows six digits (`(auth)/mostrador.tsx`) and becomes a helper of the kitchen when the owner
+  or an Encargado types them (*Mi cocina* › *Abrir una computadora*, `(cocina)/computadora.tsx`). Wera Tienda's, over the same
   functions; the contract is `api/computadoras.ts`.
-- ⚠️ **One opening is one login**, closed for good from the owner's phone (no *Deshacer*). What it left unsent stays on it: while closed
+- ⚠️ **One opening is one login**, closed for good from either's phone (no *Deshacer*). ⚠️ The rows are `ui/useFilasDeComputadoras`' and every
+  *Mi cocina* draws them, the owner's with a team too: nowhere else closes a lost one. What it left unsent stays on it: while closed
   the queue does not take the database's refusal as final (`api/cola`'s `esMostrador`), and the next opening AT THAT KITCHEN sends it
   (`adoptar`). A person's login never takes it.
 - It is a row of its own in the list, never one of the people (`sinComputadoras`), and it has no account to leave or delete: its
   *Mi cocina* only says whose it is.
+
+## ¿Quién eres? en el aparato del local (tarjeta wera-mx/pendientes#151)
+
+- A phone or a tablet can be the kitchen's device too: *Ya tengo cuenta* › *Es el aparato del local*, offered only where the server lets
+  a device in with nobody's account.
+- ⚠️ **It asks only on that device, and only with *Equipo* on and somebody with a PIN.** Otherwise it works as `0139` left it.
+- Two minutes with nobody touching it and it asks again (`api/turno`'s `SE_BLOQUEA_MS`), over what was open: the same person finds it as it
+  was, another starts at *Hoy*. The kitchen's screen (*Comandas*) and *Para tus clientes* are never covered.
+- ⚠️ **Every sheet is `@/ui/Encima`'s**, never React Native's `Modal`: that one is a window of its own and stays over the question.
+- With nobody to check her PIN she goes in by her name (`sin_revisar`): what her post does, never what needs a permission.
+- ⚠️ A turn is sent before what was done in it, and closed only after the last of it: closed first, a refund still waiting is refused.

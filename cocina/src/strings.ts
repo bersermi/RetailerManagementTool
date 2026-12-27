@@ -81,7 +81,7 @@ export const ES = {
     antes: 'Para que atienda quien esté, sin la cuenta de nadie. Se abre con un número que escribes en tu teléfono.',
     mostrar: 'Mostrar el número',
     dura: 'Sirve 10 minutos y una sola vez.',
-    donde: 'En Wera Cocina: Mi cocina, Quién trabaja aquí, Abrir una computadora o tableta.',
+    donde: 'En Wera Cocina: Mi cocina, Abrir una computadora o tableta.',
     cerradaTexto: 'Para volver a atender aquí, escribe este número en tu teléfono:',
     sinEnviar: (n: number) =>
       n === 1
@@ -89,7 +89,7 @@ export const ES = {
         : `Hay ${n} registros sin enviar. Siguen guardados aquí y se envían cuando la abras otra vez.`,
     abrio: (nombre: string | null, hora: string) => (nombre === null ? `Se abrió a las ${hora}` : `Lo abrió ${nombre} a las ${hora}`),
     aNombre: 'Lo que se hace aquí queda a nombre de quien lo abrió.',
-    seCierra: 'Se cierra desde el teléfono de la dueña o el dueño, en Mi cocina.',
+    seCierra: 'Se cierra desde el teléfono de quien lleva la cocina, en Mi cocina.',
   },
   /** Card 151: who is at the kitchen's own device. */
   quienEres: {

@@ -8,6 +8,7 @@
 // what it handed over stays under whoever opened it that time.
 // ============================================================================
 
+import type { Rol } from '@/api/equipo';
 import { apiErrorMessage } from '@/api/errors';
 import { ES } from '@/strings';
 
@@ -83,6 +84,11 @@ export function numeroAgrupado(numero: string): string {
 export function noAbreMessage(thrown: unknown): string {
   if (thrown === null) return ES.computadoras.noValido;
   return (thrown as { code?: unknown }).code === 'TD028' ? ES.computadoras.esperar : apiErrorMessage(thrown);
+}
+
+/** Who opens and closes them: whoever runs the kitchen, as `open_counter`, `counters_of` and `close_counter` ask. */
+export function abreComputadoras(rol: Rol | null | undefined): boolean {
+  return rol === 'owner' || rol === 'manager';
 }
 
 /** The people of a list of members, without its computers: they have rows of their own. */
