@@ -147,7 +147,7 @@ select public.chk('1.2 ⚠️ no function anywhere deletes from the three, and n
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.3 the two functions execute for the signed-in alone, and no helper for a client',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.change_order(uuid, uuid, jsonb)', 'public.cancel_order(uuid, uuid, text, timestamptz)']::regprocedure[]) f)
+     from unnest(array['public.change_order(uuid, uuid, jsonb, uuid)', 'public.cancel_order(uuid, uuid, text, timestamptz, uuid)']::regprocedure[]) f)
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio' and p.proname like 'order\_%'
                      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));
