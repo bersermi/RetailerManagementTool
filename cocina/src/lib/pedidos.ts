@@ -1,4 +1,4 @@
-import { deQuePedido, type DeUnPedido } from '@/api/cola';
+import { deQuePedido, type DeUnPedido, type Envio } from '@/api/cola';
 import {
   APPS_DE_REPARTO,
   METODOS,
@@ -179,6 +179,21 @@ export function conDescuento(p: Pedido, d: DescuentoNuevo): Pedido {
 export function conDevolucion(p: Pedido, d: DevolucionNueva): Pedido {
   if (p.pagos.some((x) => x.id === d.id)) return p;
   return { ...p, debe: p.debe === null ? null : p.debe + d.monto, pagos: [...p.pagos, { id: d.id, devuelve: d.pago, metodo: d.metodo, monto: d.monto, propina: d.propina, recibido: null }] };
+}
+
+/**
+ * What she already asked of an order and its drawing does not say, since it waits for a PIN: it is not offered again, or the same money
+ * would be asked for twice (the walk of 2026-12-27: $188 of $94). `conLoDevuelto`: the order as if what waits had gone back, so
+ * that *Devolver* asks only for the rest. ⚠️ Read from the queue at the tap too: another screen, or a second tap, may have asked.
+ */
+export function loYaPedido(p: Pedido, envios: readonly Envio[]): { readonly cancelar: boolean; readonly quitar: boolean; readonly descuento: boolean; readonly conLoDevuelto: Pedido } {
+  const suyos = envios.filter((e) => deQuePedido(e) === p.id);
+  return {
+    cancelar: p.estado !== 'cancelado' && suyos.some((e) => e.tipo === 'cancela'),
+    quitar: suyos.some((e) => e.tipo === 'cambia' && e.cambio.quita.some((q) => p.renglones.some((r) => r.id === q.id && !r.cancelado))),
+    descuento: suyos.some((e) => e.tipo === 'descuenta' && !e.descuento.quita && !p.descuentos.some((d) => d.id === e.descuento.id)),
+    conLoDevuelto: suyos.reduce((x, e) => (e.tipo === 'devuelve' ? conDevolucion(x, e.devolucion) : x), p),
+  };
 }
 
 /** What is left of each payment, the latest first. */

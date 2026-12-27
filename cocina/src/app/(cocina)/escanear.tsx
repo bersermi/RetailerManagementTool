@@ -22,6 +22,7 @@ export default function Escanear() {
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda titulo={ES.escanearCliente.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.escanearCliente.volver, onPress: volver }} />
       <Formulario
+        bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
         contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space * 1.5, paddingBottom: SIZE.space * 2 + insets.bottom, gap: SIZE.space }}
       >
         <ClienteDeTarjeta onListo={volver} />
