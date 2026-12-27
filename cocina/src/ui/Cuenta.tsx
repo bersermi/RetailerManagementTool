@@ -64,8 +64,8 @@ export function Cuenta({
   onAnotar: () => void;
   /** To put one, or `null`: to take off the one there is. */
   onDescuento: (quita: boolean) => void;
-  /** These go to an order already taken: how it goes was said then, and there is one way out. */
-  alPedido: (() => void) | null;
+  /** These go to an order already taken: how it goes was said then, and there is one way out, with its words. */
+  alPedido: { readonly texto: string; readonly onPress: () => void } | null;
   onAtras: (() => void) | null;
   marco: Marco;
 }) {
@@ -164,7 +164,7 @@ export function Cuenta({
   const cobrar = <BotonLleno key="cobrar" variante={como.tipo === 'telefono' ? 'suave' : 'principal'} label={como.tipo === 'telefono' ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={onCobrar} />;
   const anotar = <BotonLleno key="anotar" variante={como.tipo === 'telefono' ? 'principal' : 'suave'} label={como.tipo === 'telefono' ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
   if (alPedido !== null) {
-    return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(total)} onPress={alPedido} />, atras: onAtras });
+    return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={alPedido.texto} onPress={alPedido.onPress} />, atras: onAtras });
   }
   if (como.tipo === 'app') {
     const pie = (

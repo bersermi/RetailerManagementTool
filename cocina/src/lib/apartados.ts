@@ -372,6 +372,9 @@ export function porEnviarTexto(envios: readonly Envio[]): string | null {
   return envios.length === 0 ? null : ES.cola.porEnviar(cuantas('entrega'), cuantas('pulgar'), cuantas('sello'), cuantas('premio'), cuantas('agotado'), new Set(envios.map(deQuePedido).filter((x) => x !== null)).size, envios.filter(esDeCaja).length, cuantas('insumo'));
 }
 
+/** How many of them `porEnviarTexto` says: an order taken and charged is one, though two things wait. */
+export const cuantosPorEnviar = (envios: readonly Envio[]): number => new Set(envios.map((e, i) => deQuePedido(e) ?? i)).size;
+
 /** Whether *sola* agrees with everything waiting — only handovers and thumbs are feminine (`ES.cola.seEnvian`). */
 export function todasFemeninas(envios: readonly { readonly tipo: string }[]): boolean {
   return envios.every((e) => e.tipo === 'entrega' || e.tipo === 'pulgar');

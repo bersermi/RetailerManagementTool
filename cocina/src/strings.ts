@@ -885,6 +885,8 @@ export const ES = {
     repetir: 'Repetir',
     nota: 'Repetir la publica otra vez, con las horas de hoy, y la puedes deshacer.',
     ninguna: 'Todavía no has publicado nada.',
+    /** With one on offer above. */
+    ningunaAntes: 'Aquí van a aparecer las que ya terminaron.',
     /**
      * ⚠️ `10.5b-iv-c`: − AND + (the owner's call 17 of 2026-11-05): how many she offers now, never
      * below what is reserved; the price and the dish never change. What is left reads as *Hoy*
@@ -1098,6 +1100,7 @@ export const ES = {
     /**
      * Wera's sentence, in the singular for one (found on the emulator: *1 entrega por enviar · Todavía están…*).
      * ⚠️ `10.9e-ii`: *sola* agrees with *entrega* and *calificación*; with a stamp or a reward among them, no adjective.
+     * ⚠️ `cuantas` is what `porEnviar` counts: an order with its charge is one.
      */
     seEnvian: (cuantas: number, femenino = true) =>
       cuantas === 1
@@ -2541,7 +2544,7 @@ export const ES = {
     faltaMotivo: 'Elige por qué.',
     cancelarSi: 'Cancelar el pedido',
     /** One already paid: what comes next is giving the money back. */
-    cancelarPagado: (monto: string) => `Ya se cobró. Después de cancelarlo te toca devolver ${monto}.`,
+    cancelarPagado: (monto: string, propina: string | null) => `Ya se cobró. Después de cancelarlo te toca devolver ${monto}${propina === null ? '' : `, más ${propina} de propina`}.`,
     /** Card 136: dishes added and taken off. */
     agregar: 'Agregar platillos',
     quitar: 'Quitar algo',
@@ -2567,12 +2570,17 @@ export const ES = {
     descuentoMal: (monto: string) => `Elige cuánto, de hasta ${monto}.`,
     descuentoSi: (monto: string) => `Descontar ${monto}`,
     quitarDescuento: 'Quitar descuento',
-    quitarPromo: 'Quitar promoción',
+    quitarPromo: (nombre: string) => `Quitar «${nombre}»`,
     devolverTitulo: 'Devolver dinero',
     aDevolver: 'A devolver',
     devolverComo: '¿Cómo lo devuelves?',
     /** ⚠️ Wera moves no money. */
     devolverAyuda: { efectivo: 'Entrega el dinero y luego márcalo aquí.', tarjeta: 'Devuélvelo en tu terminal y luego márcalo aquí.', transferencia: 'Haz la transferencia en tu banco y luego márcala aquí.', plataforma: 'Devuélvelo desde la app y luego márcalo aquí.' },
+    /** Paid in more than one way: each part goes back as it came. */
+    comoSePago: 'Como se pagó',
+    todoEn: { efectivo: 'Todo en efectivo', tarjeta: 'Todo en tarjeta', transferencia: 'Todo por transferencia', plataforma: 'Todo en la app' },
+    devolverCadaUno: 'Devuelve cada parte como te pagaron y luego márcalo aquí.',
+    faltaCualCaja: 'Elige de cuál caja sale el efectivo.',
     devolverPropina: '¿También la propina?',
     conPropina: (monto: string) => `Sí, ${monto}`,
     sinPropina: 'No',
@@ -2633,7 +2641,7 @@ export const ES = {
     hasta: (dia: string) => `hasta el ${dia}`,
     acaba: '¿Hasta cuándo?',
     sinFecha: 'Hasta que lo termines',
-    unaFecha: 'Un día',
+    unaFecha: 'Una fecha',
     nombre: 'Nombre en la cuenta',
     guardar: 'Guardar',
     faltaPorciento: 'Escribe un número del 1 al 100.',
@@ -2683,6 +2691,8 @@ export const ES = {
     propina: (monto: string) => `+ ${monto} de propina`,
     propinaDevuelta: (monto: string) => `−${monto} de propina`,
     cobros: (n: number) => (n === 1 ? '1 cobro' : `${n} cobros`),
+    /** Under them, when they are not as many as the sales. One line of the PDF. */
+    cobrosNota: 'Los cobros cuentan cada pago, también los que se devolvieron.',
     ventas: (n: number) => (n === 1 ? '1 venta' : `${n} ventas`),
     enPromedio: (ventas: string, monto: string) => `${ventas}, ${monto} en promedio cada una`,
     soloDevuelto: 'Solo se devolvió',
@@ -2725,6 +2735,7 @@ export const ES = {
   },
   /** Card 201: the month as a PDF, and where it is asked for. ⚠️ `noEsFactura` is on every sheet. */
   estado: {
+    archivo: (mes: string, anio: string) => `Ventas ${mes} ${anio}`,
     titulo: 'Estado de cuenta',
     delMes: 'Estado de cuenta del mes',
     queEs: 'Un PDF con lo que se cobró y se vendió en el mes, para guardarlo o mandárselo a quien lleva tus cuentas.',
@@ -2838,7 +2849,7 @@ export const ES = {
     /** To open it. */
     fondo: '¿Con cuánto dinero empieza?',
     fondoAyuda: 'El cambio que ya tienes en la caja.',
-    fondoEjemplo: '500',
+    fondoEjemplo: 'Por ejemplo, 500',
     sinFondo: 'Empieza vacía',
     abrir: 'Abrir caja',
     abrirOtra: 'Abrir otra caja',
@@ -2857,7 +2868,7 @@ export const ES = {
     retiro: 'Sacar dinero',
     contar: 'Contar y cerrar',
     verDebe: 'Ver cuánto debe haber',
-    debeHaber: (monto: string) => `Debe haber ${monto}`,
+    debeHaber: 'Debe haber',
     faltaEnviar: 'Todavía falta sumar lo que no se ha enviado desde este teléfono.',
     sinMovimientos: 'Lo que metas y saques aparece aquí. Lo que cobras en efectivo se suma solo.',
     movimientos: 'Lo que ha pasado',
@@ -2889,6 +2900,9 @@ export const ES = {
     cerrar: (monto: string) => `Cerrar con ${monto}`,
     soloConteo: 'Guardar sin cerrar',
     faltaContar: 'Falta contar. Si no hay nada, escribe 0.',
+    /** Half counted and left: it is there when she comes back. */
+    seguias: (hora: string) => `Aquí sigue lo que ya habías contado a las ${hora}.`,
+    deNuevo: 'Empezar de cero',
     /** Counted. */
     laCerrada: 'Caja cerrada',
     contaste: (monto: string) => `Se contaron ${monto}`,
@@ -2902,6 +2916,9 @@ export const ES = {
     sinCaja: (monto: string) => `Hoy se cobraron ${monto} en efectivo sin una caja abierta.`,
     /** Two open with one name. */
     laDe: (quien: string | null, desde: string) => `${quien === null ? 'una' : `la de ${quien}`}, ${desde.charAt(0).toLocaleLowerCase('es')}${desde.slice(1)}`,
+    /** On the button that chooses it, where another reads the same. */
+    conSuFondo: (cual: string, monto: string) => `${cual}, empezó con ${monto}`,
+    laEnesima: (cual: string, n: number) => `${cual} (${n})`,
     dosIguales: (cuales: string) => `Hay más de una caja abierta con el mismo nombre: ${cuales}.`,
     unSoloCajon: 'Si es un solo cajón, el efectivo se está repartiendo entre ellas. Al cerrar, cuenta todo el dinero en una y pon 0 en la otra: lo que falte en una va a estar de más en la otra.',
     verlas: 'Ver las cajas',
@@ -3098,7 +3115,8 @@ export const ES = {
     vaciar: 'Vaciar la cuenta',
     /** Card 136: more dishes for an order already taken. */
     masPara: (folio: string) => `Agregar al ${unPedido(folio).toLocaleLowerCase('es')}`,
-    agregarAlPedido: (monto: string) => `Agregar al pedido · ${monto}`,
+    /** ⚠️ With no amount when its order has a 2×1: what these add to it is not what they cost. */
+    agregarAlPedido: (monto: string | null) => (monto === null ? 'Agregar al pedido' : `Agregar al pedido · ${monto}`),
     loNuevo: 'Lo que se agrega',
     verNuevo: (n: number) => `Ver lo que se agrega (${n})`,
     quedoAnotado: 'Anotado',

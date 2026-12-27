@@ -62,8 +62,13 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   order. `quitaDe` and `cuenta` are the twins of `servicio.promo_off` and `servicio.promo_counts`: change both or neither. The dearest is paid
   and so is what was added to a dish. Which lines count is settled when each was asked for (`enPromo`), so one part of a line taken off after
   happy hour keeps it, and the sale goes with the moment its price was seen. ⚠️ One is never edited: it is ended and another made. The order
-  and the ticket say its name and its amount; *Quitar promoción* takes it off (`descuenta` with `promo`, sent as `promo_on_order`). They are
+  and the ticket say its name and its amount; *Quitar «its name»* takes it off (`descuenta` with `promo`, sent as `promo_on_order`). They are
   kept on the phone, so a sale with no signal takes them off too.
+- ⚠️ **Money goes back the way it came** (`comoSeDevuelve`, `devolucionesDe`): paid in two ways, each part is a refund of its own payment by its own
+  way, said before she confirms (*Efectivo $45 · Tarjeta $25*). All of it in cash or by transfer is hers to say. A card or an app is offered for all of
+  it only when all of it was paid so, or its sales come out short and the till long. The database takes any way: this is the app's to hold.
+- **The order she is making is kept on the phone** (`@/lib/carro`, `@/lib/aMedias`) until it is sold or emptied, for half a day: a phone closes an app it
+  does not see. ⚠️ It goes before the sale is drawn, never after, and in a browser it is the tab's alone: two windows are two people selling.
 - ⚠️ **These go through the queue too** (`cambia`, `descuenta`, `devuelve`). Refused because another phone got there first (`TD034`,
   `TD036`, `TD037`) they are dropped and the order says so (`rechazoDePedido`); refused for a word this build does not know, they wait.
 - **The ticket** (card E2-10, `@/ui/CompartirTicket`; what it says in `@/lib/ticket`, `test/ticket.test.ts`): *Compartir ticket* once

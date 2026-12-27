@@ -4,8 +4,10 @@ import { Text, View } from 'react-native';
 import { LO_MAS, type ConteoNuevo, type MovimientoNuevo, type QueMueve } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
-import { BILLETES, pareceCuenta, sumaDe } from '@/lib/caja';
+import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
+import { BILLETES, SIN_CONTAR, algoContado, contandoOf, pareceCuenta, sumaDe, type Contando } from '@/lib/caja';
 import { conEnter } from '@/lib/conEnter';
+import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -157,11 +159,21 @@ export function MoverDinero({ que, onListo, onAtras, marco }: { que: QueMueve; o
   return marco({ titulo, cuerpo, pie, atras: onAtras });
 }
 
-export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<ConteoNuevo, 'id'>) => void; onAtras: () => void; marco: Marco }) {
+/** `cual`: whose count and of which till, to find it again half done (`@/lib/aMedias`). */
+export function ContarCaja({ cual, onListo, onAtras, marco }: { cual: string; onListo: (c: Omit<ConteoNuevo, 'id'>) => void; onAtras: () => void; marco: Marco }) {
   const grande = useLetraGrande();
-  const [piezas, setPiezas] = useState<Readonly<Partial<Record<number, string>>>>({});
-  const [total, setTotal] = useState<string | null>(null);
-  const [nota, setNota] = useState('');
+  const [estaba, setEstaba] = useState(() => {
+    const suyo = leerAMedias(`conteo:${cual}`, new Date());
+    const contando = contandoOf(suyo?.que);
+    return suyo === null || contando === null ? null : { contando, en: suyo.en };
+  });
+  const [{ piezas, total, nota }, setContando] = useState(estaba?.contando ?? SIN_CONTAR);
+  const poner = (parte: Partial<Contando>) => {
+    // Written as she types, not when it is drawn: the phone may close the app at any moment.
+    const queda = { piezas, total, nota, ...parte };
+    guardarAMedias(`conteo:${cual}`, algoContado(queda) ? queda : null, new Date());
+    setContando(queda);
+  };
   const [problema, setProblema] = useState<string | null>(null);
   const suma = sumaDe(piezas);
   // Nothing typed is not a count of zero: she says it.
@@ -172,6 +184,7 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
     if (total === null && suma === null) return setProblema(ES.caja.piezasMal);
     if (contado === null || contado > LO_MAS) return setProblema(ES.caja.faltaContar);
     if (pareceCuenta(nota)) return setProblema(ES.caja.sinCuentas);
+    guardarAMedias(`conteo:${cual}`, null, new Date());
     onListo({ contado, cierra, nota: nota.trim() === '' ? null : nota.trim() });
   }
 
@@ -182,6 +195,21 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
   for (let i = 0; i < alto; i += 1) filas.push(Array.from({ length: columnas }, (_, c) => BILLETES[c * alto + i] ?? 0));
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
+      {estaba !== null && (
+        <View style={{ gap: 2, padding: SIZE.space, paddingBottom: SIZE.rowGap, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+          <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.caja.seguias(clockOf(estaba.en))}</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Enlace
+              texto={ES.caja.deNuevo}
+              onPress={() => {
+                poner(SIN_CONTAR);
+                setEstaba(null);
+                setProblema(null);
+              }}
+            />
+          </View>
+        </View>
+      )}
       {total === null ? (
         <View style={{ gap: SIZE.space }}>
           <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.caja.contarAyuda}</Text>
@@ -202,7 +230,7 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
                     inputMode="numeric"
                     autoComplete="off"
                     onChangeText={(t) => {
-                      setPiezas((antes) => ({ ...antes, [valor]: t }));
+                      poner({ piezas: { ...piezas, [valor]: t } });
                       setProblema(null);
                     }}
                   />
@@ -218,7 +246,7 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
           autoFocus
           {...numeros}
           onChangeText={(t) => {
-            setTotal(t);
+            poner({ total: t });
             setProblema(null);
           }}
         />
@@ -227,12 +255,12 @@ export function ContarCaja({ onListo, onAtras, marco }: { onListo: (c: Omit<Cont
         <Enlace
           texto={total === null ? ES.caja.unTotal : ES.caja.porPiezas}
           onPress={() => {
-            setTotal(total === null ? '' : null);
+            poner({ total: total === null ? '' : null });
             setProblema(null);
           }}
         />
       </View>
-      <Campo label={ES.caja.nota} placeholder={ES.caja.notaEjemplo} value={nota} maxLength={200} onChangeText={setNota} />
+      <Campo label={ES.caja.nota} placeholder={ES.caja.notaEjemplo} value={nota} maxLength={200} onChangeText={(t) => poner({ nota: t })} />
     </View>
   );
   const pie = (

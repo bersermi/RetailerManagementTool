@@ -8,7 +8,7 @@ Wera's switch `insumos` is off.
   is changed by whoever runs the kitchen (`cambia`, the database's word).
 - **The screen** (`/insumos`; pure in `@/lib/insumos`, `test/insumos.test.ts`; the steps in `@/ui/PasosDeInsumo`, never a `Modal`): the list
   is written once, one a line or tapped among the usual ones, and after that each is *Hay*, *Queda poco* or *No hay* in one tap. ⚠️ The
-  rows never move as she taps: the order is the name's, and *Lo que falta* is another view.
+  rows never move as she taps, not even at the first: *Así funciona* stays until she leaves (`usadoAqui`) and *Lo que falta (0)* is already there: the order is the name's, and *Lo que falta* is another view.
 - ⚠️ **Nobody is asked for a number she did not want to keep.** *Llevar la cantidad* is each supply's own, and off. On, it asks for a count,
   then *Entró* and *Salió* move it, in any unit of the same measure. While she counts, nothing says how much there should be; *Lo que se
   anotó* says it after, to whoever runs the kitchen, and only when it was not that.

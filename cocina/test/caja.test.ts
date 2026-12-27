@@ -208,7 +208,10 @@ describe('through the queue', () => {
     expect(recibido.map((r) => r.caja)).toEqual(['ta', 'tb']);
     const iguales = repetidas(con(...cajas));
     expect(cualesTexto(iguales, ahora)).toBe('la de T1, desde las 9:00; la de T2, desde las 9:20');
-    expect(nombreDeCaja(cajas[0]!, iguales, ahora)).toBe('Caja · Desde las 9:00');
+    expect(nombreDeCaja(cajas[0]!, iguales, ahora)).toBe('Caja · La de T1, desde las 9:00');
+    // ⚠️ Opened by one person in the same minute, they still never read alike.
+    const dos = [una('b', { abrio: 'Ana', fondo: 50000 }), una('a', { abrio: 'Ana', fondo: 20000 }), una('c', { abrio: 'Ana', fondo: 20000 })];
+    expect(dos.map((c) => nombreDeCaja(c, dos, ahora))).toEqual(['Caja · La de Ana, desde las 9:10, empezó con $500', 'Caja · La de Ana, desde las 9:10, empezó con $200 (1)', 'Caja · La de Ana, desde las 9:10, empezó con $200 (2)']);
     // Another name, another place or one closed is no doubt at all.
     expect([repetidas(con(una('x'), una('y', { nombre: 'Barra' }))), repetidas(con(una('x'), una('y', { lugar: 'l2' }))), repetidas(con(una('x'), una('y', { cerradaEn: las(9) })))]).toEqual([[], [], []]);
   });

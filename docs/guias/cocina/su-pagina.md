@@ -14,7 +14,7 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   names them is sent. ⚠️ **`@/lib/foto` is the one module that opens the camera or the gallery** (Wera's
   `@/capture/photo`, twinned): the gallery is the system picker, which needs no permission (`photosPermission` stays
   `false`); every photo is cut, resized and re-encoded, which strips where it was taken; the bytes come back as base64
-  from the manipulator, because `expo-file-system` is only `expo`'s own dependency here. A saved photo is drawn by
+  from the manipulator, and `expo-file-system` only names the files sent (`@/lib/conNombre`). A saved photo is drawn by
   `expo-image` with her token in a header (`@/ui/Foto`, `photoRequest`), its disk cache never stale. Her trade's drawing
   (and, since `11.10-ii`, her screens' with nothing yet) is `brand/dibujos/`'s picture — black, at 1×–3×, tinted by
   the screen (no app has SVG): `src/marca/dibujos/`, byte for byte (`test/dibujos.test.ts`), drawn there by

@@ -99,10 +99,15 @@ const DE_GOLPE = 60;
 /** `?pedido=…&folio=…`: more dishes for an order already taken (card 136); without it, a sale. ⚠️ Keyed, so neither account is ever the other's. */
 export default function Vender() {
   const { pedido, folio } = useLocalSearchParams<{ pedido?: string; folio?: string }>();
-  return <Mostrador key={pedido ?? ''} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
+  const kitchenId = useKitchen()?.id ?? null;
+  const userId = useAuth().session?.user.id ?? null;
+  // ⚠️ KEYED BY WHOSE IT IS TOO: opened cold it draws before that is read, and an account begun by nobody would be
+  // written over the one she left half made.
+  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${pedido ?? ''}`;
+  return <Mostrador key={cual} cual={cual} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
 }
 
-function Mostrador({ para }: { para: { readonly id: string; readonly folio: string } | null }) {
+function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; readonly folio: string } | null }) {
   const ancha = useAncha();
   const grande = useLetraGrande();
   const kitchen = useKitchen();
@@ -120,7 +125,6 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
   const cola = useCola();
   const { avisar } = useNota();
 
-  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${para?.id ?? ''}`;
   const [{ carro, como }, setCuenta] = useState(() => enCurso(cual));
   useEffect(() => guardarEnCurso(cual, { carro, como }), [cual, carro, como]);
   const [donde, setDonde] = useState<Donde>({ k: 'platillos' });
@@ -164,6 +168,8 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
   }
 
   function limpiar() {
+    // ⚠️ At once, not when it is drawn again: closed in between, she would find it to sell twice.
+    guardarEnCurso(cual, { carro: [], como: COMO_VA });
     setCuenta({ carro: [], como: COMO_VA });
     setBusca('');
   }
@@ -206,10 +212,13 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
     avisar(ES.vender.vaciada, () => setCuenta(antes), { hecho: ES.vender.regreso, fallo: (porque) => porque });
   }
 
+  // The promotion on the order they are for: with one, what these add is not what they cost.
+  const suya = para === null ? undefined : promos.data?.promos.find((p) => p.id === pedidos.data?.pedidos.find((x) => x.id === para.id)?.promo?.id);
+  const alPedidoTexto = ES.vender.agregarAlPedido(suya === undefined ? formatMXN(total) : null);
+
   /** Added to the order they are for, and back to it. */
   function alPedido() {
     if (vender === null || para === null || carro.length === 0) return;
-    const suya = promos.data?.promos.find((p) => p.id === pedidos.data?.pedidos.find((x) => x.id === para.id)?.promo?.id);
     vender.cambiar(para.id, { agrega: suya === undefined ? carro : enPromo(carro, suya, new Date()), quita: [] });
     guardarEnCurso(cual, { carro: [], como: COMO_VA });
     salir();
@@ -274,7 +283,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
         onCobrar={aCobrar}
         onAnotar={anotar}
         onDescuento={(quita) => (quita ? ponComo({ ...como, descuento: null }) : setDonde({ k: 'descuento' }))}
-        alPedido={para === null ? null : alPedido}
+        alPedido={para === null ? null : { texto: alPedidoTexto, onPress: alPedido }}
         onAtras={ancha ? null : alosPlatillos}
         marco={marco}
       />
@@ -410,7 +419,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
       pie={
         van === 0 ? null : para !== null ? (
           <>
-            <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(formatMXN(total))} onPress={alPedido} />
+            <BotonLleno variante="principal" label={alPedidoTexto} onPress={alPedido} />
             {!grande && <BotonLleno label={ES.vender.verNuevo(van)} onPress={() => setDonde({ k: 'cuenta' })} />}
           </>
         ) : soloSeAnota || total === 0 || grande ? (
