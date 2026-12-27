@@ -23,6 +23,7 @@ import { letraEncabezado, letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { PudieronSerUna } from '@/ui/CajasJuntas';
@@ -117,6 +118,7 @@ export default function VentasYCortes() {
     ...(personas.length > 1 ? [<Partes key="quien" titulo={ES.ventas.quien} partes={personas} />] : []),
   ];
   const nada = veNumeros && <Text style={texto}>{ES.ventas.nada}</Text>;
+  const asi = kitchenId !== null && veNumeros && <AsiFuncionaVacia kitchenId={kitchenId} servicio="ventas" vacia={ventas.length === 0} />;
   const numeros = ventas.length > 0 && detalle !== undefined && <NumerosDeVentas key={plazo} detalle={detalle} menu={platillos?.platillos} {...dias} />;
   const comision = kitchenId !== null && veNumeros && <ComisionDeApps kitchenId={kitchenId} {...dias} />;
   const estado = veNumeros && <EstadoDelMes ahora={ahora} />;
@@ -143,6 +145,7 @@ export default function VentasYCortes() {
           izquierda={
             <>
               {cuando}
+              {asi}
               {ventas.length > 0 ? cobrado : nada}
               {ventas.length > 0 && <Rejilla>{partes}</Rejilla>}
               {cortes(<TablaDeCortes cajas={leidas.cajas} elegida={caja?.id ?? null} ahora={ahora} onElegir={setElegida} />)}
@@ -163,6 +166,7 @@ export default function VentasYCortes() {
   return (
     <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={null} gap={SIZE.space * 1.5}>
       {cuando}
+      {asi}
       {ventas.length > 0 ? (
         <>
           {cobrado}
