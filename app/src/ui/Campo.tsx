@@ -22,7 +22,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function Campo({
   label,
@@ -55,8 +55,12 @@ export function Campo({
           accessibilityLabel={label}
           placeholderTextColor={PALETTE.tintaApagada}
           returnKeyType={input.multiline === true ? undefined : 'done'}
+          // The bar React Native draws over an iPhone's number pad says *Done* unless named.
+          inputAccessoryViewButtonLabel={ES.counter.done}
           {...input}
           secureTextEntry={secret}
+          // The six digits stay whole in the box at a phone's largest letters.
+          maxFontSizeMultiplier={cifra ? LETRA_MAX : undefined}
           style={{
             fontSize: scale.bodySize,
             minHeight: scale.tapTarget,

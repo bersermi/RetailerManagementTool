@@ -19,6 +19,7 @@ import { ES } from '@/strings';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { Text } from '@/ui/Texto';
 
 export function Campo({
@@ -72,6 +73,8 @@ export function Campo({
           inputAccessoryViewButtonLabel={ES.publicar.listo}
           {...input}
           secureTextEntry={secret}
+          // The six digits stay whole in the box at a phone's largest letters.
+          maxFontSizeMultiplier={cifra ? TITULO_HASTA : undefined}
           style={{
             fontSize: SIZE.bodySize,
             minHeight: alto,

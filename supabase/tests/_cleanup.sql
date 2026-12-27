@@ -226,20 +226,34 @@ begin
   -- ADDED 2026-11-12 (task 5P-e): `runbook_health.sql`'s one helper.
   drop function if exists public._row(text);
 
-  -- 3. Every business table. `unit` is excluded because it is reference data
-  --    seeded by migration 0001, not fixture — emptying it would break every
-  --    suite in a way that looks like a schema bug.
-  for r in select tablename from pg_tables
-            where schemaname = 'public'
-              and left(tablename, 1) <> '_'
-              and tablename <> 'unit'
-  loop
-    execute format('truncate table public.%I restart identity cascade', r.tablename);
-  end loop;
+  -- ⚠️ ADDED 2026-12-27: THREE JOBS OF THE DATABASE'S OWN RUN EVERY MINUTE ON THE
+  -- MINUTE (`send-notices`, `send-campaigns`, `read-push-answers`), and each reads
+  -- several of these tables in its own order. A sweep that is halfway through when
+  -- they start can deadlock with one, and Postgres ends either. When it ended the
+  -- sweep, a suite went red for the second it started in. The subtransaction gives
+  -- back every lock, so the job finishes and the sweep starts again from the top.
+  -- Only a deadlock is tried again, and the fifth is still an error.
+  for attempt in 1..5 loop
+    begin
+      -- 3. Every business table. `unit` is excluded because it is reference data
+      --    seeded by migration 0001, not fixture — emptying it would break every
+      --    suite in a way that looks like a schema bug.
+      for r in select tablename from pg_tables
+                where schemaname = 'public'
+                  and left(tablename, 1) <> '_'
+                  and tablename <> 'unit'
+      loop
+        execute format('truncate table public.%I restart identity cascade', r.tablename);
+      end loop;
 
-  -- 4. The users the fixtures invent. CASCADE reaches auth's own dependent
-  --    tables as well as anything in public still pointing at them.
-  truncate table auth.users cascade;
+      -- 4. The users the fixtures invent. CASCADE reaches auth's own dependent
+      --    tables as well as anything in public still pointing at them.
+      truncate table auth.users cascade;
+      exit;
+    exception when deadlock_detected then
+      if attempt = 5 then raise; end if;
+    end;
+  end loop;
 
   -- ---- self-check -------------------------------------------------------
   -- A cleanup that silently did half its job would leave the NEXT suite

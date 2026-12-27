@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { numeroAgrupado, soloDigitos } from '@/api/computadoras';
-import { useKitchen, usePlace, usePuertaDeComputadora, useServicios } from '@/api/hooks';
+import { abreComputadoras, numeroAgrupado, soloDigitos } from '@/api/computadoras';
+import { useKitchen, usePlace, usePuertaDeComputadora, useServicios, useSuRol } from '@/api/hooks';
 import { podraTexto } from '@/lib/ayudante';
 import { conEnter } from '@/lib/conEnter';
 import { useNota } from '@/lib/NotaProvider';
@@ -26,6 +26,9 @@ export default function Computadora() {
   const kitchen = useKitchen();
   const lugar = usePlace(kitchen?.id ?? null).data?.id ?? null;
   const servicios = useServicios(kitchen?.id ?? null);
+  const rol = useSuRol(kitchen?.id ?? null).data;
+  // No row leads a helper here, a link does. While her place is still being read, the page is the usual one.
+  const puede = rol === undefined || abreComputadoras(rol);
   const { abrir, busy } = usePuertaDeComputadora();
   const { avisar } = useNota();
   const [escrito, setEscrito] = useState('');
@@ -50,23 +53,29 @@ export default function Computadora() {
         volver={{ label: ES.ajustes.volver, onPress: volverAMiCocina }}
       />
       <Formulario contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 3 + insets.bottom, gap: SIZE.space }}>
-        <Text style={texto}>{ES.computadoras.texto}</Text>
-        <Campo
-          cifra
-          label={ES.computadoras.numero}
-          value={numeroAgrupado(escrito)}
-          onChangeText={(nuevo) => {
-            setEscrito(soloDigitos(nuevo));
-            setProblema(null);
-          }}
-          keyboardType="number-pad"
-          onSubmitEditing={conEnter(() => void abrirla())}
-          editable={!busy}
-          autoFocus
-        />
-        {problema !== null && <Text style={{ ...texto, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
-        <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{podraTexto(servicios.data)}</Text>
-        {lista && <BotonLleno variante="principal" label={ES.computadoras.boton} busy={busy} onPress={() => void abrirla()} />}
+        {!puede ? (
+          <Text style={texto}>{ES.computadoras.noPuedes}</Text>
+        ) : (
+          <>
+            <Text style={texto}>{ES.computadoras.texto}</Text>
+            <Campo
+              cifra
+              label={ES.computadoras.numero}
+              value={numeroAgrupado(escrito)}
+              onChangeText={(nuevo) => {
+                setEscrito(soloDigitos(nuevo));
+                setProblema(null);
+              }}
+              keyboardType="number-pad"
+              onSubmitEditing={conEnter(() => void abrirla())}
+              editable={!busy}
+              autoFocus
+            />
+            {problema !== null && <Text style={{ ...texto, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
+            <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{podraTexto(servicios.data)}</Text>
+            {lista && <BotonLleno variante="principal" label={ES.computadoras.boton} busy={busy} onPress={() => void abrirla()} />}
+          </>
+        )}
       </Formulario>
     </View>
   );
