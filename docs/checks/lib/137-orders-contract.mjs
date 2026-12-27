@@ -43,7 +43,7 @@ const move = async (kitchen, id, estado, at, token) => read(`${P.SET_ORDER_STATE
 if (step === 'off') {
   const { fonda, kitchen, id } = JSON.parse(state);
   const hers = await orders(kitchen, null, fonda);
-  if (hers) hers.seOfrecen === false && hers.pedidos.length === 2 ? ok("Wera's switch off: she still reads hers, told they are not offered") : fail(`hers with the switch off: ${JSON.stringify(hers).slice(0, 200)}`);
+  if (hers) hers.seOfrecen === false && hers.pedidos.length === 3 ? ok("Wera's switch off: she still reads hers, told they are not offered") : fail(`hers with the switch off: ${JSON.stringify(hers).slice(0, 200)}`);
   const dado = await move(kitchen, id, 'entregado', new Date(), fonda);
   if (dado) dado.estado === 'entregado' ? ok('and still hands one over') : fail(`handed over with the switch off: ${dado.estado}`);
   process.exit(fails ? 1 : 0);
@@ -73,10 +73,10 @@ const hers = await orders(kitchen, null, fonda);
 if (!hers) process.exit(1);
 const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
-const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', ...rest });
+const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, ...rest });
 const con = [
-  ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, nombre: 'Chilaquiles', tamano: 'Grande', cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, elecciones: [{ grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { grupo: 'Extras', nombre: 'Huevo', extra: 1250 }] }] })],
-  ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, nombre: 'Café', tamano: null, cantidad: 1, nota: null, total: 2000, cancelado: false, elecciones: [] }] })],
+  ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, nombre: 'Chilaquiles', tamano: 'Grande', cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { grupo: 'Extras', nombre: 'Huevo', extra: 1250 }] }] })],
+  ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, nombre: 'Café', tamano: null, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [] }] })],
 ];
 for (const [what, got, esperado] of con) {
   got && got.folio !== '' && same(sinFolio(got), esperado) ? ok(`an order ${what} is read as it was taken`) : fail(`an order ${what} was read ${JSON.stringify(got)}, taken ${JSON.stringify(esperado)}`);
@@ -88,6 +88,13 @@ const listo = await move(kitchen, todo.id, 'listo', t3, fonda);
 if (listo) listo.estado === 'listo' && same(listo.listoEn, t3) ? ok('a step is answered with the moment she tapped') : fail(`ready at ${t3.toISOString()} read ${JSON.stringify([listo.estado, listo.listoEn])}`);
 const tarde = await move(kitchen, todo.id, 'preparando', t2, fonda);
 if (tarde) tarde.estado === 'listo' ? ok('a tap made earlier and sent later moves nothing') : fail(`an earlier tap sent later moved it to ${tarde.estado}`);
+
+// Cancelled by the database's own name (card 136): the app reads it, and says who and why.
+const otro = { ...simple, id: randomUUID(), taken_at: hace(4).toISOString(), lines: [{ ...simple.lines[0], id: randomUUID() }] };
+await rpc('take_order', { p_workspace_id: kitchen, p_order: otro }, fonda);
+await rpc('cancel_order', { p_workspace_id: kitchen, p_order_id: otro.id, p_reason: 'Se fue', p_at: t3.toISOString() }, fonda);
+const cancelado = (await orders(kitchen, null, fonda))?.pedidos.find((p) => p.id === otro.id);
+cancelado?.estado === 'cancelado' && same([cancelado.canceladoEn, cancelado.canceladoPor, cancelado.porque], [t3, 'fonda', 'Se fue']) ? ok('a cancelled one says when, who and why') : fail(`a cancelled order read ${JSON.stringify(cancelado)}`);
 
 const ayer = new Date(Date.parse(`${hers.hoy}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 const deAyer = await orders(kitchen, ayer, fonda);

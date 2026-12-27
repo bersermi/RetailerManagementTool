@@ -4,19 +4,23 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useElegirServicios, useKitchen, usePedidos, useServicios, useSuRol } from '@/api/hooks';
+import { useApartados, useElegirServicios, useKitchen, usePedidos, useServicios, useSuRol } from '@/api/hooks';
 import type { Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
+import { ordenesDe } from '@/lib/apartados';
 import { useCola } from '@/lib/cola';
 import { useNota } from '@/lib/NotaProvider';
 import {
+  apartadosDelDia,
   ayerDe,
   canalTexto,
   canalesDe,
   conDias,
   cuandoTexto,
+  deApartado,
   delCanal,
+  filaDePedido,
   hoyDePedidos,
   losDeHoy,
   partesDePedidos,
@@ -24,6 +28,7 @@ import {
   tituloDe,
   usaPedidos,
   type Canal,
+  type Fila,
 } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
@@ -42,12 +47,14 @@ import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
+import { Marca } from '@/ui/TarjetaOrden';
 
 // ============================================================================
 // *PEDIDOS*: what is still to hand over on top, what was handed over under it. Card 137 of the
 // board, on `0114`. ⚠️ Hers only while she uses it (*Lo que usas*) and Wera offers it; turned off, it
 // is gone from everywhere and nothing of it is deleted. A helper sees it too: she takes and hands over.
-// ⚠️ *Apartados* keeps its place and its name: a reservation is never drawn here.
+// ⚠️ *Apartados* keeps its place and its name (card 138): an *apartado* is a row here too, the one that screen
+// reads, and touching it opens its own screen (`/apartado/[id]`), where it is handed over as always.
 //
 // ⚠️ ON A PHONE an order opens a screen of its own (`/pedido`); IN A WIDE WINDOW, beside the list.
 // ⚠️ `unknown` IS NOT `none`: a list not read says so, never *Todavía no hay pedidos hoy*.
@@ -68,6 +75,7 @@ export default function Pedidos() {
   const ahora = useAhora(60_000);
   const hoy = deHoy.data === undefined ? null : hoyDePedidos(deHoy.data, ahora);
   const deAyer = usePedidos(kitchenId, { activa: usa && ayer && hoy !== null, dia: hoy === null ? null : ayerDe(hoy) });
+  const apartados = useApartados(usa ? kitchenId : null);
   const senal = useSenal();
   const cola = useCola();
   const userId = useAuth().session?.user.id ?? null;
@@ -83,15 +91,20 @@ export default function Pedidos() {
   const salir = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const lectura = ayer ? deAyer : deHoy;
   const leidos = lectura.data;
-  const delDia = leidos === undefined || hoy === null ? null : ayer ? leidos.pedidos : losDeHoy(leidos, hoy);
+  const ordenes = apartados.data === undefined ? null : ordenesDe(apartados.data.reservas, apartados.data.vecinos, ahora);
+  const deWera = ordenes === null || hoy === null ? [] : apartadosDelDia(ordenes, ayer ? ayerDe(hoy) : hoy, ahora, !ayer);
+  const suyos = leidos === undefined || hoy === null ? null : ayer ? leidos.pedidos : losDeHoy(leidos, hoy);
+  const delDia = suyos === null ? null : [...suyos.map(filaDePedido), ...deWera];
   const canales = delDia === null ? [] : canalesDe(delDia);
   // A channel the day no longer has shows everything, never an empty list with nothing marked.
   const elegido = canales.includes(canal) ? canal : 'todos';
   const partes = delDia === null ? null : partesDePedidos(delCanal(delDia, elegido));
   const enLaCaja = ancha ? leidos?.pedidos.find((p) => p.id === abierto) : undefined;
 
-  function abrir(p: Pedido) {
+  function abrir({ de }: Fila) {
     asi.usado();
+    if ('apartado' in de) return router.push({ pathname: '/apartado/[id]', params: { id: de.apartado.id, desde: 'pedidos' } });
+    const p = de.pedido;
     if (ancha) return setAbierto(p.id);
     router.push({ pathname: '/pedido', params: ayer ? { id: p.id, dia: p.dia } : { id: p.id } });
   }
@@ -104,16 +117,16 @@ export default function Pedidos() {
     avisar(ES.pedidos.dejados, () => elegir({ pedidos: 'on' }), { hecho: ES.pedidos.vueltos, fallo: ES.pedidos.noVolvieron });
   }
 
-  const parte = (titulo: string, suyos: readonly Pedido[]) =>
-    suyos.length > 0 &&
+  const parte = (titulo: string, filas: readonly Fila[]) =>
+    filas.length > 0 &&
     hoy !== null && (
       <View style={{ gap: SIZE.rowGap }}>
         <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
           {titulo}
         </Text>
         <Grupo sinIconos>
-          {suyos.map((p) => (
-            <Renglon key={p.id} pedido={p} hoy={ayer ? p.dia : hoy} elegido={enLaCaja?.id === p.id} onPress={() => abrir(p)} />
+          {filas.map((f) => (
+            <Renglon key={f.id} fila={f} hoy={ayer ? ayerDe(hoy) : hoy} ahora={ahora} elegido={enLaCaja?.id === f.id} onPress={() => abrir(f)} />
           ))}
         </Grupo>
       </View>
@@ -126,7 +139,7 @@ export default function Pedidos() {
         <SinSenal sinSenal leidoEn={leidos === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
       {asi.visible && kitchenId !== null && <AsiFunciona servicio="pedidos" onCerrar={asi.cerrar} />}
-      {deHoy.data !== undefined && hoy !== null && conDias(losDeHoy(deHoy.data, hoy).length, ayer) && (
+      {deHoy.data !== undefined && hoy !== null && conDias(ayer ? 0 : (delDia?.length ?? 0), ayer) && (
         <Segmento<'hoy' | 'ayer'>
           mitades={[
             { valor: 'hoy', label: ES.pedidos.dias.hoy },
@@ -148,7 +161,8 @@ export default function Pedidos() {
       )}
       {partes !== null ? (
         <>
-          {delDia?.length === 0 && <Text style={texto}>{ayer ? ES.pedidos.vacioAyer : ES.pedidos.vacioHoy}</Text>}
+          {ordenes === null && apartados.isError && <Text style={texto}>{ES.pedidos.sinApartados}</Text>}
+          {ordenes !== null && delDia?.length === 0 && <Text style={texto}>{ayer ? ES.pedidos.vacioAyer : ES.pedidos.vacioHoy}</Text>}
           {parte(ES.pedidos.pendientes, partes.pendientes)}
           {parte(ES.pedidos.yaEstan, partes.yaEstan)}
         </>
@@ -211,17 +225,33 @@ export default function Pedidos() {
   );
 }
 
-/** One order: whose, when, what, how much and how far along. It opens it. */
-function Renglon({ pedido: p, hoy, elegido, onPress }: { pedido: Pedido; hoy: string; elegido: boolean; onPress: () => void }) {
+/** What a row says, an order's or an *apartado*'s; `marca` is its mark aloud. */
+function decirFila({ de }: Fila, hoy: string, ahora: Date) {
+  if ('apartado' in de) {
+    const { marca, ...dicho } = deApartado(de.apartado, ahora);
+    return { ...dicho, ayuda: [ES.pedidos.abrirApartado(de.apartado.codigo), de.apartado.vecino?.nombre?.replace(/\.$/, '')].filter(Boolean).join('. '), marca: marca.texto };
+  }
+  const p = de.pedido;
+  return {
+    titulo: tituloDe(p),
+    ayuda: `${ES.pedidos.abrirAyuda(p.folio)}. ${p.nombre ?? canalTexto(p.canal)}`,
+    cuando: cuandoTexto(p, hoy),
+    que: resumenDePedido(p),
+    // A cancelled one comes to nothing: no amount, never *$0*.
+    total: p.estado === 'cancelado' ? null : formatMXN(p.total),
+    marca: p.estado === 'otro' ? null : ES.pedidos.estado[p.estado],
+  };
+}
+
+/** One row: whose, when, what, how much and how far along. It opens it. */
+function Renglon({ fila, hoy, ahora, elegido, onPress }: { fila: Fila; hoy: string; ahora: Date; elegido: boolean; onPress: () => void }) {
   const grande = useLetraGrande();
   const detalle = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
-  const cuando = cuandoTexto(p, hoy);
-  const que = resumenDePedido(p);
-  const total = formatMXN(p.total);
+  const { titulo, ayuda, cuando, que, total, marca } = decirFila(fila, hoy, ahora);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[ES.pedidos.abrirAyuda(p.folio), p.nombre ?? canalTexto(p.canal), cuando, que, total, p.estado === 'otro' ? null : ES.pedidos.estado[p.estado]].filter((x) => x !== null).join('. ')}
+      accessibilityLabel={[ayuda, cuando, que, total, marca].filter((x) => x !== null).join('. ')}
       accessibilityState={{ selected: elegido }}
       onPress={onPress}
       style={({ pressed }) => ({
@@ -233,15 +263,15 @@ function Renglon({ pedido: p, hoy, elegido, onPress }: { pedido: Pedido; hoy: st
       })}
     >
       <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
-        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{tituloDe(p)}</Text>
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{titulo}</Text>
         <Text style={detalle}>{cuando}</Text>
         <Text numberOfLines={2} style={{ ...detalle, color: PALETTE.tinta }}>
           {que}
         </Text>
       </View>
       <View style={{ gap: 6, alignItems: grande ? 'flex-start' : 'flex-end' }}>
-        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{total}</Text>
-        <MarcaDePedido estado={p.estado} />
+        {total !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{total}</Text>}
+        {'pedido' in fila.de ? <MarcaDePedido estado={fila.de.pedido.estado} /> : <Marca {...deApartado(fila.de.apartado, ahora).marca} />}
       </View>
     </Pressable>
   );

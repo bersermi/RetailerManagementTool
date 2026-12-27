@@ -16,4 +16,9 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 138 o
   neither). Today's list is kept on the phone, another day's never.
 - ⚠️ **The reader outlives new words** (`@/api/pedidos`): a state it does not know is `otro` and has no button, a channel it does not
   know is *Otro*, a key it does not know is passed over. That file imports nothing: `docs/checks/137-orders-contract.sh` runs it as it is.
-- ⚠️ **An *apartado* is not a *pedido***: it stays a reservation, in *Apartados*, with its place and its name.
+- ⚠️ **An *apartado* is drawn in the list and is not a *pedido*** (card 138): it is the row *Apartados* already read (`useApartados`),
+  under the channel *Wera*, in its place by its hour. Never a second read (`kitchen_day` answers one, and this screen does not call it)
+  nor a copy, so the two screens cannot disagree. It opens `/apartado/[id]` and is handed over there, with its code; no button here
+  moves it, *Hoy*'s tile counts orders alone, and its rating stays in *Apartados*. Tomorrow's wait there too.
+- **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado por otro*
+  when another took its place.

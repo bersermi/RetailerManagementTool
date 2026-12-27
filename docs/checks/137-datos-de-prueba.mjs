@@ -1,5 +1,5 @@
-// Fills a LOCAL database with one kitchen that uses *Pedidos* and eight orders, to open the list on a phone or an
-// emulator (card 137). A person runs it, no workflow:
+// Fills a LOCAL database with one kitchen that uses *Pedidos*, eight orders and three *apartados*, to open the list on a phone or an
+// emulator (cards 137 and 138). A person runs it, no workflow:
 //   supabase start && supabase db reset && node docs/checks/137-datos-de-prueba.mjs
 import { execFileSync } from 'node:child_process';
 import { randomUUID as u } from 'node:crypto';
@@ -56,6 +56,21 @@ for (const [hace, channel, eat, label, estado, lines, faltan] of pedidos) {
   const id = u();
   await llamar('/rest/v1/rpc/take_order', { p_workspace_id: negocio, p_order: { id, channel, eat, label, taken_at: new Date(Date.now() - hace * 6e4).toISOString(), due_at: faltan === null ? null : new Date(Date.now() + faltan * 6e4).toISOString(), even_if_out: true, lines } }, cocina.ficha);
   if (estado !== null) await llamar('/rest/v1/rpc/set_order_state', { p_workspace_id: negocio, p_order_id: id, p_state: estado, p_at: new Date(Date.now() - hace * 3e4).toISOString() }, cocina.ficha);
+}
+
+// Card 138: three *apartados*, one of them handed over.
+const inicio = new Date(Math.floor(Date.now() / 9e5) * 9e5);
+const oferta = u();
+await llamar('/rest/v1/rpc/publish_listing', {
+  p_id: oferta, p_location_id: lugar, p_pickup_start: inicio.toISOString(), p_pickup_end: new Date(+inicio + 3 * 36e5).toISOString(),
+  p_lines: [{ name: 'Mole con arroz', description: 'Con tortillas', tags: [], unit_price: '65.00', quantity: 5, surprise: false, usual_price: '120.00' }],
+}, cocina.ficha);
+for (const [nombre, minutos, dado] of [['Ana', 30, false], ['Beto', 15, true], ['Carla', 90, false]]) {
+  const vecino = await cuenta(nombre);
+  await llamar('/rest/v1/rpc/give_my_yes', {}, vecino.ficha);
+  const id = u();
+  await llamar('/rest/v1/rpc/reserve_plate', { p_id: id, p_listing_id: oferta, p_line_no: 1, p_pickup_at: new Date(+inicio + minutos * 6e4).toISOString(), p_payment: 'efectivo', p_eat: 'llevar' }, vecino.ficha);
+  if (dado) await llamar('/rest/v1/rpc/hand_over_reservation', { p_id: id }, cocina.ficha);
 }
 
 console.log(`Local API: ${API}\nWera Cocina: ${cocina.correo}\nPassword: ${CLAVE}`);

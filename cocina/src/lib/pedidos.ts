@@ -2,6 +2,7 @@ import type { PedidoEnCola } from '@/api/cola';
 import type { EstadoDePedido, Pedido, Pedidos, RenglonDePedido } from '@/api/pedidos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
+import { POR_ENTREGAR, coloresDe, horaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
 import { construidos, type Elegible, type EnVivo } from '@/lib/loQueUsas';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -14,6 +15,10 @@ import { ES } from '@/strings';
 // goes under it, the latest first. An order never given out stays in *Hoy* on the days after.
 // ⚠️ THE DAY AND THE CHANNELS ARE ASKED ONLY WHEN THERE IS SOMETHING TO SORT (`SIN_FILTROS`):
 // a kitchen of three orders a day sees three orders.
+//
+// ⚠️ AN *APARTADO* IS DRAWN IN THE SAME LIST AND STAYS ONE (card 138): it is the row *Apartados* already read
+// (`useApartados`), never a second read nor a copy, so the two screens cannot disagree. It is handed over
+// from its own screen, with its code; no button of this list moves it, and *Hoy* counts it where it did.
 // ============================================================================
 
 /** Up to this many orders are read at a glance, with nothing to choose above them. */
@@ -74,12 +79,44 @@ export function pendiente(p: Pedido): boolean {
   return sigueDe(p) !== null;
 }
 
-/** The two halves of the list. */
-export function partesDePedidos(pedidos: readonly Pedido[]): { readonly pendientes: readonly Pedido[]; readonly yaEstan: readonly Pedido[] } {
-  const llego = (p: Pedido) => p.tomadoEn.getTime();
+/** One row of the list: an order, or an *apartado*. */
+export interface Fila {
+  readonly id: string;
+  readonly canal: string;
+  readonly porEntregar: boolean;
+  /** Whose turn it is: the hour it was asked for, or when it was taken. */
+  readonly toca: Date;
+  /** When it ended, handed over or not. */
+  readonly acabo: Date;
+  readonly de: { readonly pedido: Pedido } | { readonly apartado: Orden };
+}
+
+export function filaDePedido(p: Pedido): Fila {
+  const toca = p.paraLas ?? p.tomadoEn;
+  return { id: p.id, canal: p.canal, porEntregar: pendiente(p), toca, acabo: p.entregadoEn ?? p.canceladoEn ?? p.tomadoEn, de: { pedido: p } };
+}
+
+function filaDeApartado(o: Orden, ahora: Date): Fila {
   return {
-    pendientes: pedidos.filter(pendiente).sort((a, b) => llego(a) - llego(b)),
-    yaEstan: pedidos.filter((p) => !pendiente(p)).sort((a, b) => (b.entregadoEn?.getTime() ?? llego(b)) - (a.entregadoEn?.getTime() ?? llego(a))),
+    id: o.id,
+    canal: 'wera',
+    porEntregar: POR_ENTREGAR.includes(marcaDe(o, ahora)),
+    toca: o.hora,
+    acabo: o.entregaEn ?? o.canceladaEn ?? o.guardadaHasta,
+    de: { apartado: o },
+  };
+}
+
+/** A day's *apartados*, by the day each is collected; `deHoy` adds one still to hand over since before. Tomorrow's wait in *Apartados*. */
+export function apartadosDelDia(ordenes: readonly Orden[], dia: string, ahora: Date, deHoy: boolean): readonly Fila[] {
+  return ordenes.map((o) => ({ fila: filaDeApartado(o, ahora), dia: o.dia })).filter((x) => x.dia === dia || (deHoy && x.dia < dia && x.fila.porEntregar)).map((x) => x.fila);
+}
+
+/** The two halves of the list. */
+export function partesDePedidos(filas: readonly Fila[]): { readonly pendientes: readonly Fila[]; readonly yaEstan: readonly Fila[] } {
+  return {
+    pendientes: filas.filter((f) => f.porEntregar).sort((a, b) => a.toca.getTime() - b.toca.getTime()),
+    yaEstan: filas.filter((f) => !f.porEntregar).sort((a, b) => b.acabo.getTime() - a.acabo.getTime()),
   };
 }
 
@@ -90,18 +127,18 @@ export function partesDePedidos(pedidos: readonly Pedido[]): { readonly pendient
 /** One filter: the delivery apps go together. */
 export type Canal = 'todos' | 'apps' | (string & {});
 const APPS: readonly string[] = ['uber_eats', 'rappi', 'didi'];
-const ORDEN_DE_CANALES: readonly string[] = ['mostrador', 'telefono', 'mesa', 'web', 'apps'];
-const canalDe = (p: Pedido): string => (APPS.includes(p.canal) ? 'apps' : p.canal);
+const ORDEN_DE_CANALES: readonly string[] = ['mostrador', 'telefono', 'mesa', 'wera', 'web', 'apps'];
+const canalDe = (p: { readonly canal: string }): string => (APPS.includes(p.canal) ? 'apps' : p.canal);
 
 /** The channels to choose from: only those the day has, and none while there is nothing to sort. */
-export function canalesDe(pedidos: readonly Pedido[]): readonly Canal[] {
+export function canalesDe(pedidos: readonly { readonly canal: string }[]): readonly Canal[] {
   const hay = [...new Set(pedidos.map(canalDe))];
   if (pedidos.length <= SIN_FILTROS || hay.length < 2) return [];
   const lugar = (c: string) => (ORDEN_DE_CANALES.includes(c) ? ORDEN_DE_CANALES.indexOf(c) : ORDEN_DE_CANALES.length);
   return ['todos', ...hay.sort((a, b) => lugar(a) - lugar(b))];
 }
 
-export function delCanal(pedidos: readonly Pedido[], canal: Canal): readonly Pedido[] {
+export function delCanal<T extends { readonly canal: string }>(pedidos: readonly T[], canal: Canal): readonly T[] {
   return canal === 'todos' ? pedidos : pedidos.filter((p) => canalDe(p) === canal);
 }
 
@@ -163,16 +200,38 @@ export function sigueDe(p: Pedido): EstadoDePedido | null {
   return p.estado === 'tomado' ? 'preparando' : p.estado === 'preparando' ? 'listo' : p.estado === 'listo' ? 'entregado' : null;
 }
 
-/** What became of it: *Lo tomó Mari*, *Listo a las 13:20*, *Entregado a las 13:40*. */
+/** What an *apartado*'s row says: its code and whose it is, its hour, what to prepare, how much, its mark. */
+export function deApartado(o: Orden, ahora: Date) {
+  const nombre = o.vecino?.nombre ?? null;
+  // ⚠️ Rating is *Apartados*': here one handed over is only that.
+  const marca = marcaDe(o, ahora) === 'porCalificar' ? 'entregado' : marcaDe(o, ahora);
+  return {
+    titulo: `${o.codigo} · ${nombre ?? canalTexto('wera')}`,
+    cuando: [nombre === null ? null : canalTexto('wera'), ES.pedidos.comer[o.comer], ES.pedidos.paraLas(horaTexto(o.hora, ahora))].filter((x) => x !== null).join(' · '),
+    que: o.platos.map((p) => `${p.cantidad} ${p.nombre}`).join(', '),
+    total: formatMXN(o.cobroCentavos),
+    marca: { texto: marca === 'entregado' ? ES.pedidos.estado.entregado : marcaTexto(o, ahora), ...coloresDe(marca) },
+  };
+}
+
+/** What a line taken off says under its name. */
+export function quitadoTexto(r: RenglonDePedido): string | null {
+  if (!r.cancelado) return null;
+  const que = r.cambiado ? ES.pedidos.cambiado : ES.pedidos.estado.cancelado;
+  return r.porque === null ? que : `${que} · ${r.porque}`;
+}
+
+/** What became of it: *Lo tomó Mari*, *Listo a las 13:20*, *Entregado a las 13:40*, *Cancelado a las 13:50 · Se fue*. */
 export function historiaDe(p: Pedido): readonly string[] {
   return [
     p.tomadoPor === null ? null : ES.pedidos.loTomo(p.tomadoPor),
     p.listoEn === null ? null : ES.pedidos.listoA(clockOf(p.listoEn)),
     p.entregadoEn === null ? null : ES.pedidos.entregadoA(clockOf(p.entregadoEn)),
+    p.canceladoEn === null ? null : [ES.pedidos.canceladoA(clockOf(p.canceladoEn), p.canceladoPor), p.porque].filter((x) => x !== null).join(' · '),
   ].filter((x) => x !== null);
 }
 
-/** Its tile on *Hoy*: how many wait, and how many there were. */
+/** Its tile on *Hoy*: how many wait, and how many there were. ⚠️ Orders alone: *Hoy* already counts her *apartados*. */
 export function pedidosEnVivo(leidos: Pedidos, ahora: Date): EnVivo {
   const hoy = hoyDePedidos(leidos, ahora);
   const deHoy = losDeHoy(leidos, hoy);

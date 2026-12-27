@@ -4,7 +4,7 @@ import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
 import { useMoverPedido } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { useNota } from '@/lib/NotaProvider';
-import { canalTexto, cuandoTexto, historiaDe, pideTexto, sigueDe } from '@/lib/pedidos';
+import { canalTexto, cuandoTexto, historiaDe, pideTexto, quitadoTexto, sigueDe } from '@/lib/pedidos';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -79,7 +79,7 @@ export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: strin
           <View key={r.id} accessible style={{ ...fila, paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
             <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
               <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', ...(r.cancelado ? tachado : { color: PALETTE.tinta }) }}>{`${r.cantidad} × ${r.nombre}`}</Text>
-              {r.cancelado && <Text style={quieto}>{ES.pedidos.estado.cancelado}</Text>}
+              {r.cancelado && <Text style={quieto}>{quitadoTexto(r)}</Text>}
               {pide !== null && <Text style={quieto}>{pide}</Text>}
               {r.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${r.nota}»`}</Text>}
             </View>

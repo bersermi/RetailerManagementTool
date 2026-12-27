@@ -56,6 +56,10 @@ export interface RenglonDePedido {
   readonly total: number;
   /** Taken off the order, or changed for another (card 136): it stays in sight, and counts for nothing. */
   readonly cancelado: boolean;
+  /** Another line took its place. */
+  readonly cambiado: boolean;
+  /** Why it was taken off, in her words. */
+  readonly porque: string | null;
   readonly elecciones: readonly EleccionDeRenglon[];
 }
 
@@ -78,6 +82,10 @@ export interface Pedido {
   readonly listoEn: Date | null;
   readonly entregadoEn: Date | null;
   readonly tomadoPor: string | null;
+  readonly canceladoEn: Date | null;
+  readonly canceladoPor: string | null;
+  /** Why it was cancelled, in her words. */
+  readonly porque: string | null;
   /** Centavos. */
   readonly total: number;
   readonly renglones: readonly RenglonDePedido[];
@@ -134,6 +142,7 @@ function momento(v: unknown): Date {
 function oNada<T>(v: unknown, lee: (v: unknown) => T): T | null {
   return v === null ? null : lee(v);
 }
+const dicho = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 function leido<T>(lee: () => T): T | undefined {
   try {
     return lee();
@@ -159,8 +168,10 @@ function renglon(v: unknown): RenglonDePedido {
     cantidad: l.quantity,
     nota: oNada(l.note, texto),
     total: dinero(l.total),
-    // ⚠️ Absent until card 136's migration: a line without the key is not cancelled.
+    // ⚠️ Card 136's, and what is said of a line, never what it needs: one it cannot read is not cancelled.
     cancelado: typeof l.cancelled_at === 'string',
+    cambiado: typeof l.replaced_by === 'string',
+    porque: dicho(l.cancel_reason),
     elecciones: lista(l.choices).map((w) => {
       const c = objeto(w);
       return { grupo: texto(c.group), nombre: texto(c.name), extra: dinero(c.extra_price) };
@@ -184,6 +195,9 @@ function pedido(v: unknown): Pedido {
     listoEn: oNada(o.ready_at, momento),
     entregadoEn: oNada(o.delivered_at, momento),
     tomadoPor: oNada(o.taken_by, texto),
+    canceladoEn: typeof o.cancelled_at === 'string' ? momento(o.cancelled_at) : null,
+    canceladoPor: dicho(o.cancelled_by),
+    porque: dicho(o.cancel_reason),
     total: dinero(o.total),
     renglones: lista(o.lines).map(renglon),
   };

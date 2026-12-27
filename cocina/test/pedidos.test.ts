@@ -10,8 +10,10 @@ import type { PedidoEnCola } from '@/api/cola';
 import { dibujarLlegada } from '@/api/llegada';
 import { ESTADOS_DE_PEDIDO, kitchenOrdersArgs, pedidoFrom, pedidosFrom, pedidosKey, setOrderStateArgs, type EstadoDePedido, type Pedido, type Pedidos } from '@/api/pedidos';
 import type { LoQueUsa } from '@/api/servicios';
+import type { Orden } from '@/lib/apartados';
 import {
   ayerDe, canalTexto, canalesDe, conDias, conEstado, cuandoTexto, delCanal, historiaDe, hoyDePedidos, losDeHoy, partesDePedidos, pedidosConCola, pedidosEnVivo, pideTexto, resumenDePedido, sigueDe, tituloDe, usaPedidos,
+  apartadosDelDia, deApartado, filaDePedido, quitadoTexto,
 } from '@/lib/pedidos';
 
 const sql = readFileSync(join(__dirname, '../../supabase/migrations/0114_a_kitchens_orders.sql'), 'utf8');
@@ -36,12 +38,12 @@ describe('the answer read', () => {
   it('one order whole, its money in centavos', () => {
     const p = pedidosFrom(RESPUESTA)?.pedidos[0];
     expect(p).toMatchObject({ folio: '38', nombre: 'Ana', estado: 'tomado', total: 20400, tomadoPor: 'Mari', paraLas: las(14, 30), entregadoEn: null });
-    expect(p?.renglones[0]).toEqual({ id: 'l1', nombre: 'Chilaquiles', tamano: 'Grande', cantidad: 2, nota: 'Sin cebolla', total: 20400, cancelado: false,
+    expect(p?.renglones[0]).toEqual({ id: 'l1', nombre: 'Chilaquiles', tamano: 'Grande', cantidad: 2, nota: 'Sin cebolla', total: 20400, cancelado: false, cambiado: false, porque: null,
       elecciones: [{ grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { grupo: 'Extras', nombre: 'Huevo', extra: 1200 }] });
   });
 
   it('⚠️ a state, a channel or a key it does not know never loses the list', () => {
-    const p = pedidosFrom({ ...RESPUESTA, algo: 1, orders: [{ ...FILA, state: 'en_camino', channel: 'dron', eat: 'parado', cancelled_at: 'x' }] })?.pedidos[0];
+    const p = pedidosFrom({ ...RESPUESTA, algo: 1, orders: [{ ...FILA, state: 'en_camino', channel: 'dron', eat: 'parado', cancelled_by: 7 }] })?.pedidos[0];
     expect([p?.estado, p && sigueDe(p), p && canalTexto(p.canal)]).toEqual(['otro', null, 'Otro']);
     expect(p && cuandoTexto(p, HOY)).toBe('13:05 · Otro · para las 14:30');
   });
@@ -112,10 +114,11 @@ describe('her tap', () => {
 describe('the list', () => {
   it('what is still to hand over first, the longest waiting on top; under it what was, the latest first', () => {
     const { pendientes, yaEstan } = partesDePedidos([
-      pedido('3', { tomadoEn: las(13) }), pedido('1', { tomadoEn: las(12), estado: 'listo' }),
+      pedido('3', { tomadoEn: las(13), paraLas: null }), pedido('1', { tomadoEn: las(12), paraLas: null, estado: 'listo' }), pedido('2', { tomadoEn: las(11), paraLas: las(12, 30) }),
       pedido('a', { estado: 'entregado', entregadoEn: las(12, 30) }), pedido('b', { estado: 'entregado', entregadoEn: las(12, 50) }),
-    ]);
-    expect([pendientes.map((p) => p.id), yaEstan.map((p) => p.id)]).toEqual([['1', '3'], ['b', 'a']]);
+    ].map(filaDePedido));
+    // One asked for a later hour takes its turn at that hour.
+    expect([pendientes.map((p) => p.id), yaEstan.map((p) => p.id)]).toEqual([['1', '2', '3'], ['b', 'a']]);
   });
 
   it('a list read yesterday, opened today with no signal, keeps only what was never handed over', () => {
@@ -132,6 +135,49 @@ describe('the list', () => {
     expect(canalesDe(seis.map((p) => ({ ...p, canal: 'mostrador' })))).toEqual([]);
     expect(delCanal(seis, 'apps').map((p) => p.id)).toEqual(['1', '3']);
     expect([conDias(3, false), conDias(0, false), conDias(6, false), conDias(3, true)]).toEqual([false, true, true, true]);
+  });
+});
+
+describe('an apartado in the list (card 138)', () => {
+  const orden = (id: string, parte: Partial<Orden> = {}): Orden => ({
+    id, ofertaId: 'o', codigo: '472', dia: HOY, hora: las(14, 30), guardadaHasta: las(15), creadaEn: las(9), pago: 'efectivo', comer: 'llevar', cobroCentavos: 6500, desechablesCentavos: 0,
+    platos: [{ lineaDeOferta: 1, nombre: 'Mole con arroz', sorpresa: false, cantidad: 1, precioCentavos: 6500, desechableCentavos: null }],
+    canceladaEn: null, canceladaPorLaCocina: false, entregadaEn: null, recogidaEn: null, estado: 'apartado', vecino: { nombre: 'Beto R.', calificacion: null }, pulgar: null, calificarHasta: null, entregaEn: null, ...parte,
+  });
+  const dado = { estado: 'recogido', entregadaEn: las(13), entregaEn: las(13), calificarHasta: las(15, 0, 28) } as const;
+
+  it('takes its place among the orders by its hour, and the channels name it', () => {
+    const filas = [pedido('1', { paraLas: null }), pedido('2', { tomadoEn: las(14, 40), paraLas: null })].map(filaDePedido).concat(apartadosDelDia([orden('w'), orden('x', dado)], HOY, las(14), true));
+    const { pendientes, yaEstan } = partesDePedidos(filas);
+    expect([pendientes.map((f) => f.id), yaEstan.map((f) => f.id)]).toEqual([['1', 'w', '2'], ['x']]);
+    expect(canalesDe([...filas, ...filas])).toEqual(['todos', 'telefono', 'wera']);
+    expect(delCanal(filas, 'wera').map((f) => f.id)).toEqual(['w', 'x']);
+  });
+
+  it('⚠️ only the day’s: tomorrow’s wait in Apartados, one still to hand over at midnight stays', () => {
+    const todas = [orden('hoy'), orden('manana', { dia: '2026-12-28', hora: las(14, 0, 28), guardadaHasta: las(15, 0, 28) }), orden('noche', { dia: '2026-12-26' }), orden('ayer', { ...dado, dia: '2026-12-26', entregaEn: las(13, 0, 26), entregadaEn: las(13, 0, 26) })];
+    expect(apartadosDelDia(todas, HOY, las(14), true).map((f) => f.id)).toEqual(['hoy', 'noche']);
+    expect(apartadosDelDia(todas, '2026-12-26', las(14), false).map((f) => f.id)).toEqual(['noche', 'ayer']);
+  });
+
+  it('says its code, whose it is and its hour; rating it is not asked here', () => {
+    expect(deApartado(orden('w'), las(14))).toMatchObject({ titulo: '472 · Beto R.', cuando: 'Wera · para llevar · para las 14:30', que: '1 Mole con arroz', total: '$65', marca: { texto: 'Por entregar' } });
+    expect(deApartado(orden('w', { ...dado, vecino: null }), las(14))).toMatchObject({ titulo: '472 · Wera', cuando: 'para llevar · para las 14:30', marca: { texto: 'Entregado' } });
+  });
+
+  it('⚠️ is not counted again on Hoy, nor moved from this list', () => {
+    const hoy = readFileSync(join(__dirname, '../src/app/(cocina)/(tabs)/index.tsx'), 'utf8');
+    expect(hoy).toContain('pedidosEnVivo(');
+    expect(hoy).not.toContain('apartadosDelDia');
+    expect(readFileSync(join(__dirname, '../src/app/(cocina)/pedidos.tsx'), 'utf8')).not.toMatch(/useEntregar|handOver/);
+  });
+});
+
+describe('what was cancelled (card 136)', () => {
+  it('says when, who and why, of the order and of a line', () => {
+    const p = pedido('1', pedidoFrom({ ...FILA, state: 'cancelado', cancelled_at: las(13, 50).toISOString(), cancelled_by: 'Mari', cancel_reason: 'Se fue', lines: [{ ...LINEA, cancelled_at: FILA.taken_at, cancel_reason: 'Era de pollo', replaced_by: 'l2' }, { ...LINEA, id: 'l3', cancelled_at: FILA.taken_at }, LINEA] }));
+    expect(historiaDe(p)).toEqual(['Lo tomó Mari', 'Cancelado a las 13:50 por Mari · Se fue']);
+    expect(p.renglones.map(quitadoTexto)).toEqual(['Cambiado por otro · Era de pollo', 'Cancelado', null]);
   });
 });
 
