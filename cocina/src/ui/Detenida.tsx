@@ -3,7 +3,7 @@
 // says when). ⚠️ THE SCREEN STAYS UNDER IT, inert, so what she was typing is there when it goes.
 // ============================================================================
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCola } from '@/lib/cola';
 import { queued } from '@/lib/connectivityMonitor';
@@ -14,6 +14,7 @@ import { letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { HOJA_ANCHO } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 const PALABRAS = {
   'otra-ventana': ES.computadora.otraVentana,

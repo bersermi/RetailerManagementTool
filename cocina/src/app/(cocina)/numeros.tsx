@@ -2,7 +2,7 @@ import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { useElegirServicios, useKitchen, useNumeros, useServicios, useLleva, useTarjeta } from '@/api/hooks';
 import { PERIODOS, type Periodo } from '@/api/numeros';
@@ -34,6 +34,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Llega } from '@/ui/Llega';
 import { Rejilla } from '@/ui/Rejilla';
 import { Segmento } from '@/ui/Segmento';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TUS NÚMEROS* — HER NUMBERS' ONE SCREEN. Plan task `10.9f`, the owner's rulings G24–G27 of 2026-11-17

@@ -1,11 +1,12 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { DONDE_SE_HACE, ICONO_DE_PENDIENTE, type Pendiente } from '@/lib/hoy';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TU PÁGINA EN ITACATE* — WHAT IS MISSING, IN *MI COCINA* UNDER HER PAGE (the family-shell page's

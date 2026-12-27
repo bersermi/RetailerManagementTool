@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { formatMXN } from '@/format/mxn';
 import { horaTexto, prontoTexto, queTexto, type Orden } from '@/lib/apartados';
@@ -8,6 +8,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Boleto } from '@/ui/Mostrador';
 import { Accion } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY*'S SECOND ZONE — *LO QUE SIGUE*. Plan task `10.5b-iv-a`, the family-shell page's

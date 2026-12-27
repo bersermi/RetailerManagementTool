@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 
 import { desechableDe, desechablePatch, desechableTexto } from '@/api/ajustes';
 import { formatMXN } from '@/format/mxn';
@@ -9,6 +9,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Aclaracion, PantallaDeAjustes, type Ajuste } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *EL DESECHABLE* — plan task `10.5b-iv-c`, `10.5b-ii`'s final design (a row of its own in *Mi

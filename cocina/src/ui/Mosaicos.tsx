@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import type { Servicio } from '@/api/servicios';
 import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
@@ -8,6 +8,8 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { EL_RESTO } from '@/theme/ventanaAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY*'S TILES — ONE PER FEATURE SHE USES, TWO PER ROW (the family-shell page's zone 4, `htile`).
@@ -76,6 +78,7 @@ function Tesela({ mosaico }: { mosaico: UnMosaico }) {
 }
 
 function Cara({ mosaico }: { mosaico: UnMosaico }) {
+  const grande = useLetraGrande();
   const nombre = ES.loQueUsas.nombre[mosaico.servicio];
   const primera = mosaico.vivo === null;
   const [valor, detalle] = mosaico.vivo === null ? ES.mosaicos.primera[mosaico.servicio] : [mosaico.vivo.valor, mosaico.vivo.detalle];
@@ -118,7 +121,7 @@ function Cara({ mosaico }: { mosaico: UnMosaico }) {
         {valor}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Text style={{ flexShrink: 1, fontSize: SIZE.smallSize - 1, lineHeight: 17, color: PALETTE.tintaApagada }}>{detalle}</Text>
+        <Text style={{ ...(porHacer && !grande ? { flexShrink: 1 } : { flex: 1 }), fontSize: SIZE.smallSize - 1, lineHeight: 17, color: PALETTE.tintaApagada }}>{detalle}</Text>
         {porHacer && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.marca }} />}
       </View>
     </Pressable>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import { useApartados, useCalificarVecino, useEntregar, useKitchen } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
@@ -22,6 +22,7 @@ import { Llega } from '@/ui/Llega';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TarjetaOrden } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *APARTADOS* — THE TAB. Plan task `10.5b-iv-a`, the owner's final design of 2026-11-10 (the

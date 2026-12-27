@@ -511,7 +511,9 @@ select public.chk('3.15 the dish: 2 × Comida corrida; Comida corrida y 1 más',
 
 insert into public.reservation (id, workspace_id, location_id, listing_id, buyer_id, code, pickup_at, pickup_day,
                                 held_until, payment, eat)
-select '0092cccc-0000-4000-8000-0000000000ff', workspace_id, location_id, id, :ana, 999,
+select '0092cccc-0000-4000-8000-0000000000ff', workspace_id, location_id, id, :ana,
+       -- ⚠️ A code nobody was given: the ones above are random, and a fixed one was theirs one run in hundreds.
+       (select min(c) from generate_series(100, 999) c where c not in (select r.code from public.reservation r where r.workspace_id = listing.workspace_id)),
        :'q0'::timestamptz + interval '3 hours', ((:'q0'::timestamptz + interval '3 hours') at time zone 'America/Mexico_City')::date,
        pickup_end, 'tarjeta', 'llevar'
   from public.listing where id = :lm;

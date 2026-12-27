@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useElegirServicios } from '@/api/hooks';
 import type { Elegible } from '@/lib/loQueUsas';
@@ -8,6 +8,7 @@ import { useNota } from '@/lib/NotaProvider';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 /** The way out of a tool, at the foot of its own screen: off, it leaves *Hoy* with nothing deleted, and comes back from the toast. The owner's alone. */
 export function DejarDeUsar({ kitchenId, servicio }: { kitchenId: string; servicio: Elegible }) {

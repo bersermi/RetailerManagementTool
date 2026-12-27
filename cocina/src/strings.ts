@@ -846,6 +846,9 @@ export const ES = {
       insumos: ['Escribes lo que usas', 'Tocas lo que ya no hay o queda poco', 'Mandas la lista de lo que falta'],
       mesas: ['Tocas una mesa y dices cuántos son', 'Anotas lo que van pidiendo', 'Les cobras y la mesa queda libre'],
       comandas: ['Cada pedido llega solo a la cocina', 'Ves cuánto lleva esperando', 'Lo tocas cuando está listo'],
+      menu: ['Escribes lo que vendes y su precio', 'Queda listo para anotar tus pedidos', 'Marcas lo que hoy ya no hay'],
+      equipo: ['Agregas a quien te ayuda, con su PIN', 'Eliges qué hace cada quien', 'Cada quien entra con su PIN'],
+      ventas: ['Cobras un pedido y se suma solo', 'Ves cuánto fue, cómo y quién lo cobró', 'Eliges de qué días'],
     },
   },
 
@@ -3406,6 +3409,8 @@ export const ES = {
     anotadoEn: (mesa: string) => `${mesa}: pedido anotado`,
     /** Over the dishes, once a sale is done and until the next one starts. */
     quedoCobrado: (monto: string) => `Cobrado ${monto}`,
+    /** Under it, while the database does not have it yet. */
+    sigueAqui: `Todavía está en ${AQUI}. Se envía solo.`,
     quedoPorCobrar: (monto: string) => `Anotado. Falta cobrar ${monto}`,
     verPedido: 'Ver el pedido',
     yaLoEntregue: 'Ya lo entregué',
@@ -3448,6 +3453,19 @@ export const ES = {
     varias: 'Pagar en partes',
     unaSola: 'Pagar todo junto',
     cuantoDeEsto: '¿Cuánto paga así?',
+    /** Card 198: a table that pays each their own. */
+    comoSeDivide: '¿Cómo se divide?',
+    division: { iguales: 'Partes iguales', platillo: 'Por platillo', cantidad: 'Monto' },
+    entreCuantos: '¿Cuántos faltan de pagar?',
+    personas: 'Personas',
+    ultimaParte: 'Es la última parte: paga lo que falta.',
+    queComio: '¿Qué paga esta persona?',
+    tocaPlatillos: 'Toca los platillos que paga esta persona.',
+    conSuDescuento: 'Cada precio ya trae su parte del descuento.',
+    deCuantos: (n: number, cada: string) => `Quedan ${n} · ${cada} cada uno`,
+    yaPagados: (cuales: string) => `Ya pagados: ${cuales}`,
+    faltanDe: (falta: string, total: string) => `Faltan ${falta} de ${total}`,
+    despuesQuedan: (monto: string) => `Después de este cobro quedan ${monto}`,
     parteMal: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
     monto: 'Escribe una cantidad, como 50 o 50.50.',
     hasta: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,

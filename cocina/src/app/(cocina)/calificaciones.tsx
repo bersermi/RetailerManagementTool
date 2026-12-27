@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Calificaciones } from '@/api/calificaciones';
@@ -17,6 +17,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { DibujoVacio } from '@/ui/Dibujo';
 import { Llega } from '@/ui/Llega';
 import { Aclaracion, volverAMiCocina } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TUS CALIFICACIONES* — plan task `10.5b-iv-c`, on `0080`'s `my_kitchen_ratings`; drawn by

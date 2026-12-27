@@ -3,6 +3,7 @@ import { pesosText } from '@/api/listing';
 import { totalDeRenglon, type AppDeReparto, type MesaDePedido, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
+import type { DePedido } from '@/lib/dividir';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
 import { cuenta, lasQueQuedan, type PromoPuesta } from '@/lib/promos';
@@ -289,22 +290,23 @@ export function otraCantidadDe(escrita: string | null, recibido: number | null, 
 /**
  * One payment over what several orders owe, the oldest first: each is paid on its own, so each can be given back on its
  * own (`0134`). ⚠️ To the centavo: the parts are the whole. The tip, and what the bill had over, go with the last.
+ * `de`: split by dish, what is paid of each and the lines it covers (`@/lib/dividir`).
  */
-export function repartir(pago: PagoNuevo, pedidos: readonly { readonly id: string; readonly debe: number }[], id: () => string): readonly { readonly pedido: string; readonly pago: PagoNuevo }[] {
-  const partes: { pedido: string; monto: number }[] = [];
-  let queda = pago.monto;
+export function repartir(pago: PagoNuevo, pedidos: readonly { readonly id: string; readonly debe: number }[], id: () => string, de: readonly DePedido[] | null = null): readonly { readonly pedido: string; readonly pago: PagoNuevo }[] {
+  const partes: { pedido: string; monto: number; lineas?: DePedido['lineas'] }[] = de === null ? [] : [...de];
+  let queda = de === null ? pago.monto : 0;
   for (const p of pedidos) {
     const monto = Math.min(queda, Math.max(p.debe, 0));
     if (monto === 0) continue;
     partes.push({ pedido: p.id, monto });
     queda -= monto;
   }
-  return partes.map(({ pedido, monto }, i) => {
+  return partes.map(({ pedido, monto, lineas }, i) => {
     const ultima = i === partes.length - 1;
     const antes = partes.slice(0, i).reduce((n, x) => n + x.monto, 0);
     return {
       pedido,
-      pago: { id: i === 0 ? pago.id : id(), metodo: pago.metodo, monto, propina: ultima ? pago.propina : 0, recibido: pago.recibido === null ? null : ultima ? pago.recibido - antes : monto },
+      pago: { id: i === 0 ? pago.id : id(), metodo: pago.metodo, monto, propina: ultima ? pago.propina : 0, recibido: pago.recibido === null ? null : ultima ? pago.recibido - antes : monto, ...(lineas === undefined ? null : { lineas }) },
     };
   });
 }

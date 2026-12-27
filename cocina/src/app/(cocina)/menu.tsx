@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardarMenu, useKitchen, useMenu, useServicios } from '@/api/hooks';
@@ -13,6 +13,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Formulario } from '@/ui/Formulario';
+import { Text } from '@/ui/Texto';
 import { menuDe } from '@/vecinos/menu';
 import { SeccionMenu } from '@/vecinos/ui/SeccionMenu';
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import type { Platillos } from '@/api/platillos';
 import type { useCambiarMenu } from '@/api/useCambiarMenu';
@@ -11,6 +11,7 @@ import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT HER EXCEL WOULD CHANGE, BEFORE IT CHANGES ANYTHING: what was beside what will be, what is asked, and what is wrong.

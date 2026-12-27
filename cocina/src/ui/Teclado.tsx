@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { DIGITOS } from '@/lib/apartados';
 import { useTeclas } from '@/lib/teclas';
@@ -7,6 +7,7 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE CODE, TYPED — *Entregar un apartado*'s three boxes and its keypad. Plan task

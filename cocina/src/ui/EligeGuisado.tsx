@@ -1,4 +1,4 @@
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import type { LineDraft } from '@/api/listing';
 import type { Grupo } from '@/api/platillos';
@@ -9,6 +9,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Casilla } from '@/ui/Casilla';
 import { Ficha } from '@/ui/Ficha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *¿ELIGEN ALGO AL APARTAR?* — on one dish of her offer. Card 133 of the board: *No* until she touches it, or one of

@@ -1,7 +1,8 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ONE OF A FEW, EACH ONE TAP: the part of the menu a dish goes in (card 129), how many may be chosen (130). Its
 // words get heavier too, never the colour alone. The row it stands in is the caller's `radiogroup`.

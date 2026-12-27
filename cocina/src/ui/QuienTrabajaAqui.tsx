@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { detalleDePersona, equipoDe, nombreDePersona, type Persona, type Rol } from '@/api/equipo';
 import { useEquipo, usePersonas, useQuitar, useServicios } from '@/api/hooks';
@@ -15,6 +15,7 @@ import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaInvitar } from '@/ui/HojaInvitar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *QUIÉN TRABAJA AQUÍ* — THE OWNER'S LIST, IN HER *MI COCINA*. Plan task `10.9b-ii`, the owner's

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { columnasDelPlano, cuadroDe, filasDelPlano, type Mesa, type Zona } from '@/lib/plano';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // AN AREA'S TABLES, EACH ON ITS SQUARE. Card 196 of the board: she arranges them on it, and it is what

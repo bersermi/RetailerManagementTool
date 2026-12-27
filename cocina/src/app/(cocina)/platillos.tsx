@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { agotadosEnCola, deLaCocina } from '@/api/cola';
 import { guardada } from '@/api/fotos';
@@ -23,6 +23,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cuarto } from '@/ui/Cuarto';
@@ -39,6 +40,7 @@ import { useAtras } from '@/ui/Paso';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TablaDeMenu } from '@/ui/TablaDeMenu';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MENÚ*: her dishes, by the parts of her menu. Card 129 of the board, on `0113`; ⚠️ off for
@@ -143,7 +145,10 @@ export default function Menu() {
       )}
       {menu.platillos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.comoHay}</Text>}
       {menu.platillos.length === 0 ? (
-        <Text style={texto}>{ES.platillos.vacio}</Text>
+        <>
+          {puede && <AsiFuncionaVacia kitchenId={kitchen.id} servicio="menu" vacia />}
+          <Text style={texto}>{ES.platillos.vacio}</Text>
+        </>
       ) : (
         partesDe(menu).map((parte) => (
           <View key={parte.id ?? 'sin'} style={{ gap: SIZE.rowGap }}>

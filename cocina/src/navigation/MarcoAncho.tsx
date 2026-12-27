@@ -9,7 +9,7 @@
 
 import { router, usePathname, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApartados, useKitchen, useLleva, useMembership, usePlatillos, usePoderes, useServicios } from '@/api/hooks';
@@ -29,6 +29,7 @@ import { MENU_ANCHO, columnaDe } from '@/theme/ventanaAncha';
 import { Icono } from '@/ui/Icono';
 import { Trazo } from '@/ui/Mostrador';
 import { Cuenta } from '@/ui/Segmento';
+import { Text } from '@/ui/Texto';
 
 const VACA = require('@/marca/vaca-crema.png') as number;
 

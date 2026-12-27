@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
 import { LIMITES } from '@/api/platillos';
@@ -19,6 +19,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Campo } from '@/ui/Campo';
 import { Casilla } from '@/ui/Casilla';
+import { Text } from '@/ui/Texto';
 import { precioDeMenu } from '@/vecinos/menu';
 
 // ============================================================================
