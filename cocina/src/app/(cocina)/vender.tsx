@@ -151,12 +151,20 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const ponComo = (c: ComoVa) => setCuenta((antes) => ({ ...antes, como: c }));
   const alosPlatillos = useCallback(() => setDonde({ k: 'platillos' }), []);
   const salir = () => (router.canGoBack() ? router.back() : router.replace(sentada === null ? '/pedidos' : '/mesas'));
+  // ⚠️ In parts, what is owed is the order's as it is now: another phone may have added to it, or charged of it.
+  const enPartes = donde.k === 'cobrar' && donde.pedido !== null ? pedidos.data?.pedidos.find((p) => p.id === donde.pedido) : undefined;
+  const porCobrar = donde.k === 'cobrar' ? (enPartes?.debe ?? donde.debe) : 0;
+  if (donde.k === 'cobrar' && donde.pedido !== null && porCobrar <= 0) {
+    setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: 0 });
+    setDonde({ k: 'platillos' });
+  }
+
   // Half charged and left: what is owed stays on the order, and the dishes say so.
   const dejarCobro = useCallback(() => {
     if (donde.k !== 'cobrar') return;
-    if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: donde.debe });
+    if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: enPartes?.debe ?? donde.debe });
     setDonde({ k: donde.pedido === null && donde.deLaCuenta === true ? 'cuenta' : 'platillos' });
-  }, [donde]);
+  }, [donde, enPartes?.debe]);
   // In a wide window the dishes never leave, so its back leaves the room unless a step is open.
   useAtras(donde.k === 'platillos' || hora ? null : donde.k === 'cobrar' ? dejarCobro : alosPlatillos);
 
@@ -215,7 +223,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     const id = donde.pedido ?? tomar(vender, donde.vista ?? { cuentas, en: ahora });
     vender.cobrar(id, pago);
     if (donde.pedido === null) limpiar();
-    const debe = donde.debe - pago.monto;
+    const debe = porCobrar - pago.monto;
     const cobrado = donde.cobrado + pago.monto + pago.propina;
     if (debe > 0) {
       // ⚠️ In parts, her change of this one is said too: the next one opens at once.
@@ -275,7 +283,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       );
     }
     if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
-    if (donde.k === 'cobrar') return <Cobro debe={donde.debe} pedidos={elCobrado(donde)} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
+    if (donde.k === 'cobrar') return <Cobro debe={porCobrar} pedidos={elCobrado(donde)} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
     if (carro.length === 0) return null;
     if (donde.k === 'descuento') {
       return (
