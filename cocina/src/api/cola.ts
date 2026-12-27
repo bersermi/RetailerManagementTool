@@ -718,6 +718,9 @@ export function desenlaceDe(error: unknown, tipo?: Envio['tipo']): Desenlace {
   // ⚠️ AN ORDER TAKEN AND ONE CHARGED ARE NEVER LOST: the food went out and the money came in. Refused for anything but
   // not being her kitchen's, they wait here, drawn in *Pedidos*, and the rest goes on.
   if (tipo === 'toma' || tipo === 'cobro') return { tipo: 'esperar' };
+  // ⚠️ With the team on, `0121` keeps a till's money for whoever runs the kitchen. Said at once, with its amount: left
+  // waiting it would be drawn as done, and hold back the count behind it. Until card 152 asks for the PIN there and then.
+  if ((tipo === 'abre' || tipo === 'mueve' || tipo === 'cuenta') && (code === 'TD038' || code === 'TD040')) return { tipo: 'final', falla: 'otra' };
   if (typeof code === 'string' && code in FINALES) return { tipo: 'final', falla: FINALES[code] };
   return { tipo: 'esperar' };
 }
@@ -955,6 +958,8 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
             falla: desenlace.falla,
             en: puertos.ahora().toISOString(),
             ...(esDeTarjeta(envio) ? { escaneo: envio.en, ...codigoYMensaje(error) } : {}),
+            ...(esDeCaja(envio) ? codigoYMensaje(error) : {}),
+            ...(envio.tipo === 'mueve' ? { monto: envio.movimiento.monto } : {}),
           };
           puertos.escribir({
             envios: ahora.envios.filter((e) => e !== actual),

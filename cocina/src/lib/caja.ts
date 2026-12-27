@@ -94,6 +94,7 @@ export function cajaEnVivo(cajas: Cajas, ahora: Date): EnVivo {
 
 /** What the database did not keep of what she did, said with its amount when it was money. */
 export function rechazoTexto(r: Rechazo): string {
+  if (r.codigo === 'TD038' || r.codigo === 'TD040') return r.tipo === 'mueve' && r.monto !== undefined ? ES.caja.loAnotaQuienLleva(formatMXN(r.monto)) : ES.caja.loHaceQuienLleva;
   if (r.resultado !== 'cerrada') return ES.caja.noSeGuardo;
   return r.tipo === 'mueve' ? ES.caja.yaCerradaMovimiento(r.monto === undefined ? '' : formatMXN(r.monto)) : ES.caja.yaCerradaConteo;
 }

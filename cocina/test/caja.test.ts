@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
 import { LO_MAS, cajaGuardadaFrom, cajaKey, cajasFrom, countTillArgs, moveTillArgs, openTillArgs, type Caja, type Cajas } from '@/api/caja';
-import { VACIA, cajaEnCola, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, noDio, rechazosDeCaja, type DeUnaCaja, type Nuevo } from '@/api/cola';
+import { VACIA, cajaEnCola, crearDrenaje, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, noDio, rechazosDeCaja, type DeUnaCaja, type Nuevo } from '@/api/cola';
 import { dibujarLlegada } from '@/api/llegada';
 import type { LoQueUsa } from '@/api/servicios';
 import {
@@ -120,7 +120,29 @@ describe('through the queue', () => {
   it('a till that is not hers is refused for good; anything unknown waits', () => {
     expect(desenlaceDe({ code: '42501', message: 'that till is not at one of your kitchens' }, 'mueve')).toEqual({ tipo: 'final', falla: 'sesion' });
     expect(desenlaceDe({ code: 'TD024', message: 'open_till: the till is not offered now' }, 'abre')).toEqual({ tipo: 'final', falla: 'otra' });
-    expect(desenlaceDe({ code: 'TD038' }, 'mueve')).toEqual({ tipo: 'esperar' });
+    expect(desenlaceDe({ code: 'TD039' }, 'mueve')).toEqual({ tipo: 'esperar' });
+  });
+
+  it('⚠️ what her post may not do with the till is said at once, with its amount, and the count behind it goes', async () => {
+    const store = almacen();
+    escribirCola(store, enCola(saca('t1', 'm9', 5000), cuenta('t1', 'c9', 24000, true)), las(18));
+    const enviadas: string[] = [];
+    const drenaje = crearDrenaje({
+      leer: () => leerCola(store),
+      escribir: (e) => void escribirCola(store, e, las(18)),
+      usuario: () => 'u1',
+      enviar: async (l) => {
+        enviadas.push(l.tipo);
+        if (l.tipo === 'mueve') throw { code: 'TD038', message: 'it needs the PIN of whoever runs the kitchen' };
+        return { hecho: true, caja: una('t1') };
+      },
+      llego: () => undefined,
+      ahora: () => las(18),
+    });
+    expect(await drenaje.drenar()).toEqual({ stop: 'drained', llegaron: 1, rechazados: 1 });
+    expect(enviadas).toEqual(['mueve', 'cuenta']);
+    const [r] = rechazosDeCaja(leerCola(store), 'u1', 'k1', las(18));
+    expect(rechazoTexto(r!)).toBe('El movimiento de $50 no se anotó. Pide a quien lleva la cocina que lo anote.');
   });
 
   it('a charge says its till only when this phone chose one', () => {

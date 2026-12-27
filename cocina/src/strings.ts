@@ -2502,6 +2502,8 @@ export const ES = {
     llegoTarde: (monto: string) => `Incluye ${monto} que otro teléfono envió después de contar.`,
     sinCaja: (monto: string) => `Hoy se cobraron ${monto} en efectivo sin una caja abierta.`,
     /** Not kept: somebody closed it from another phone first. */
+    loAnotaQuienLleva: (monto: string) => `El movimiento de ${monto} no se anotó. Pide a quien lleva la cocina que lo anote.`,
+    loHaceQuienLleva: 'No se guardó. En la caja lo hace quien lleva la cocina.',
     yaCerradaMovimiento: (monto: string) => `${monto === '' ? 'Un movimiento' : `El movimiento de ${monto}`} no se anotó: alguien ya había cerrado esa caja desde otro teléfono.`,
     yaCerradaConteo: 'Tu conteo no se guardó: alguien ya había cerrado esa caja desde otro teléfono.',
     noSeGuardo: 'Algo que hiciste en la caja no se guardó. Revisa lo que aparece aquí y vuelve a intentarlo.',

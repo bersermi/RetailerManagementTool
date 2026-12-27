@@ -16,6 +16,8 @@ while Wera's switch `caja` is off.
   with its moment. The phone draws what waits over what it last read (`conCola`). Counted with no signal, it says it will know whether it
   squares once it is sent: the phone does not work out a difference of its own. Money the database refuses is said with its amount
   (`rechazoTexto`), never dropped in silence.
+- ⚠️ **With the team on, money in and out needs the PIN of whoever runs the kitchen** (`TD038`; `TD040`, not her post's). Until card 152 asks
+  for it on the spot, that send is refused at once and said, and the count behind it goes.
 - **More than one** (card 157): the second asks for a name. With two open, the phone says which one it charges into (*¿En cuál caja cobra
   este teléfono?*, kept on that phone); until it is said, what it charges in cash is of no till, and the screen says how much that is.
 - **A sale says its till** (`p_till` on a charge, a refund and a handover). ⚠️ Selling never waits for a till: *Vender* says once a day on
