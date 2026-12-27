@@ -14,6 +14,7 @@ import {
   conSigno,
   corteDe,
   cruzoDeDia,
+  notaDeCobros,
   porCanal,
   porMetodo,
   porPersona,
@@ -102,7 +103,7 @@ export default function VentasYCortes() {
                 {total.propina > 0 && <Text style={texto}>{ES.ventas.conPropinas(formatMXN(total.propina))}</Text>}
                 {total.devuelto > 0 && <Text style={texto}>{ES.ventas.yaSinDevuelto(formatMXN(total.devuelto))}</Text>}
               </View>
-              <Partes titulo={ES.ventas.como} partes={porMetodo(ventas)} />
+              <Partes titulo={ES.ventas.como} partes={porMetodo(ventas)} nota={detalle === undefined ? undefined : notaDeCobros(ventas, detalle.ventas)} />
               {canales.length > 1 && <Partes titulo={ES.ventas.deDonde} partes={canales} />}
               {personas.length > 1 && <Partes titulo={ES.ventas.quien} partes={personas} />}
               {detalle !== undefined && <NumerosDeVentas key={plazo} detalle={detalle} menu={platillos?.platillos} {...dias} />}
@@ -130,7 +131,7 @@ export default function VentasYCortes() {
 }
 
 /** One way of adding it up: a line for each, with its tips under it. */
-function Partes({ titulo, partes }: { titulo: string; partes: readonly Parte[] }) {
+function Partes({ titulo, partes, nota }: { titulo: string; partes: readonly Parte[]; nota?: string }) {
   const grande = useLetraGrande();
   return (
     <View style={{ gap: SIZE.rowGap }}>
@@ -154,6 +155,7 @@ function Partes({ titulo, partes }: { titulo: string; partes: readonly Parte[] }
           </View>
         ))}
       </View>
+      {nota !== undefined && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{nota}</Text>}
     </View>
   );
 }

@@ -66,7 +66,8 @@ describe('the first promotion it proposes', () => {
 
 describe('the screens', () => {
   it('draw it only the first time, over a form nobody has touched', () => {
-    expect(src('app/(cocina)/preparar-tarjeta.tsx')).toMatch(/\{primera && tarjetaIntacta\(borrador\) && \(\s*<Propuesta/);
+    expect(src('app/(cocina)/preparar-tarjeta.tsx')).toMatch(/propuesta=\{primera \? tarjetaPropuesta\(kitchen\.giroPrincipal\) : null\}/);
+    expect(src('ui/CamposDeTarjeta.tsx')).toMatch(/\{propuesta !== null && tarjetaIntacta\(borrador\) && \(\s*<Propuesta/);
     expect(src('app/(cocina)/nueva-promocion.tsx')).toMatch(/\{propuesta !== null && row\.promotions\.length === 0 && promocionIntacta\(b\) && \(\s*<Propuesta/);
   });
 

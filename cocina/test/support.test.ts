@@ -120,10 +120,13 @@ describe('every value the bundle reads, the update runbook refuses to ship witho
   }
   // Comments out first (whole-line `//`, then blocks), as `data-layer.test.ts`
   // reads code: `lib/supabase.ts` explains the inlining with a made-up name.
-  const allSource = sources()
+  // ⚠️ A browser's half (`.web.ts`) never enters a phone's update: what it reads is the page's.
+  const leido = (paths: string[]) => paths
     .map((path) => readFileSync(path, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''))
     .join('\n');
-  const inlined = [...new Set([...allSource.matchAll(/process\.env\.(EXPO_PUBLIC_[A-Z0-9_]+)/g)].map((m) => m[1]))].sort();
+  const variables = (paths: string[]) => [...new Set([...leido(paths).matchAll(/process\.env\.(EXPO_PUBLIC_[A-Z0-9_]+)/g)].map((m) => m[1]))].sort();
+  const esWeb = (path: string) => /\.web\.tsx?$/.test(path);
+  const inlined = variables(sources().filter((path) => !esWeb(path)));
   // ⚠️ `10.4g-i`: Google's two keys reach the bundle through the config's `extra`,
   // which Expo writes into every update from EAS's environment — so an update built
   // without one has no search on that phone, as silently as a missing EXPO_PUBLIC_.
@@ -135,6 +138,10 @@ describe('every value the bundle reads, the update runbook refuses to ship witho
 
   it('reads the three it should from the bundler — LocationIQ’s token is gone since `10.4g-i`', () => {
     expect(inlined).toEqual(['EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_WHATSAPP']);
+  });
+
+  it('and a browser’s half reads one more: its own map key (card wera-mx/pendientes#58)', () => {
+    expect(variables(sources().filter(esWeb)).filter((name) => !inlined.includes(name))).toEqual(['EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY']);
   });
 
   it('and the two map keys from the config, each into `extra.google` and nowhere else in the bundle', () => {

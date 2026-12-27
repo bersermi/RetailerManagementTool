@@ -195,7 +195,11 @@ describe('each screen hands on to the next', () => {
     expect(hola).toMatch(/\{ES\.nombre\}[\s\S]*\{ES\.lema\}/);
     expect(hola).toMatch(/label=\{ES\.hola\.crear\} onPress=\{\(\) => router\.push\('\/entrar'\)\}/);
     expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*onPress=\{\(\) => router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\)\}/);
-    expect(fold(read('itacate/src/app/(auth)/hola.tsx'))).toBe(fold(read('cocina/src/app/(auth)/hola.tsx')));
+    // Wera Cocina's has one door more, on a computer only: the counter's (card wera-mx/pendientes#52).
+    const suya = fold(read('cocina/src/app/(auth)/hola.tsx'))
+      .replace("import { EN_NAVEGADOR } from '@/lib/navegador'; ", '')
+      .replace(/\{EN_NAVEGADOR \? <BotonLleno [^>]*?label=\{ES\.mostrador\.puerta\} onPress=\{\(\) => router\.push\('\/mostrador'\)\} \/> : null\} /, '');
+    expect(fold(read('itacate/src/app/(auth)/hola.tsx'))).toBe(suya);
   });
 
   it('*Entrar* opens on the half she picked, with *Volver* to the opening, and the account’s one sentence where the line was', () => {

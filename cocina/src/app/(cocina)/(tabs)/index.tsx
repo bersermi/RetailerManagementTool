@@ -39,7 +39,7 @@ import type { Pedidos } from '@/api/pedidos';
 import type { Numeros } from '@/api/numeros';
 import type { PromotionsRow } from '@/api/promociones';
 import { addressComplete } from '@/api/place';
-import { entregadosHoy, loQueSigue, ordenesDe, tomadosDe } from '@/lib/apartados';
+import { entregadosHoy, loQueSigue, ordenesDe, pendientesDe, tomadosDe } from '@/lib/apartados';
 import { mosaicosPara } from '@/lib/ayudante';
 import { cerrarServicio, useMemoria, verHoy, type Linea } from '@/lib/empujones';
 import { chipDe, diaDe, estadoDe, ICONO_DE_PENDIENTE, nombreDe, repetibles } from '@/lib/hoy';
@@ -66,14 +66,18 @@ import { useRepetir } from '@/lib/useRepetir';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
+import { CAJA_ANCHO } from '@/theme/ventanaAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Brillo } from '@/ui/Brillo';
+import { CajaDeEntrega } from '@/ui/CajaDeEntrega';
 import { HojaCuentanos, LineaCuentanos } from '@/ui/Cuentanos';
 import { DiaDeHoy, Invitacion } from '@/ui/DiaDeHoy';
 import { LeyendoCocina } from '@/ui/LeyendoCocina';
 import { LineaEmpujon } from '@/ui/LineaEmpujon';
 import { Llega } from '@/ui/Llega';
+import { ListaQueSigue } from '@/ui/ListaQueSigue';
 import { LoQueSigue } from '@/ui/LoQueSigue';
 import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
@@ -206,6 +210,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   // `10.9a-iii`: her page's line ended with its ✕ — the key her page's door kept since `10.5-v-c-i`.
   const [cerrada, setCerrada] = usePuertaCerrada(kitchen.id);
   const [memoria, cambiar] = useMemoria(kitchen.id);
+  const ancha = useAncha();
   const abierto = useAlAbrir();
   const { avisar } = useNota();
   const { repetir, busyId } = useRepetir(kitchen);
@@ -341,6 +346,8 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 8, gap: SIZE.space * 1.5 }}>
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
         <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
+        <View style={ancha ? { flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space * 1.5 } : null}>
+        <View style={ancha ? { flex: 1, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
         <Llega i={0}>
           {vista?.invitacion ? (
             <Invitacion onPress={() => router.push('/publicar')} />
@@ -373,7 +380,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
           />
         )}
 
-        {sigue !== null && (
+        {sigue !== null && !ancha && (
           <Llega i={1}>
             <LoQueSigue
               siguiente={sigue.siguiente}
@@ -457,6 +464,14 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
             />
           </Llega>
         )}
+        </View>
+        {ancha ? (
+          <View style={{ width: CAJA_ANCHO, gap: SIZE.space * 1.25 }}>
+            <CajaDeEntrega enCaja="/" />
+            <ListaQueSigue ordenes={ordenes === null ? [] : pendientesDe(ordenes, ahora)} ahora={ahora} />
+          </View>
+        ) : null}
+        </View>
       </ScrollView>
       <HojaCuentanos
         visible={hojaMenu}

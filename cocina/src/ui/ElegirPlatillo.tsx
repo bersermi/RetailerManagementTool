@@ -166,6 +166,8 @@ function Una({ texto, monto, on, unica, noHay, onPress }: { texto: string; monto
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
+        // ⚠️ A phone draws the line of a row that wraps at its top; a browser, in its middle.
+        alignContent: 'center',
         columnGap: SIZE.space,
         paddingHorizontal: SIZE.space,
         paddingVertical: SIZE.rowGap,
