@@ -22,11 +22,11 @@ import { ES } from '@/strings';
 // `test/ayudante.test.ts` pins both.
 // ============================================================================
 
-/** The tiles a helper is shown: the card's alone (`10.9e` draws it with *Sellar*). */
-export const DEL_AYUDANTE: readonly Elegible[] = ['tarjeta'];
+/** The tiles a helper is shown: the card's (`10.9e` draws it with *Sellar*), the orders she takes and hands over (card 137), the till she charges to (card 156), and what there is in the kitchen (card 203). */
+export const DEL_AYUDANTE: readonly Elegible[] = ['tarjeta', 'pedidos', 'caja', 'insumos'];
 
 /**
- * *Hoy*'s tiles for this role: every one for the owner; the card's alone for a helper — ⚠️ `10.9e-ii`: and
+ * *Hoy*'s tiles for this role: every one for the owner; `DEL_AYUDANTE`'s for a helper — ⚠️ `10.9e-ii`: and
  * only once it is set up (the page's `fLive`), since its first-time state opens a setup that is the owner's.
  * Card 153: and what the owner lets her manager do.
  */

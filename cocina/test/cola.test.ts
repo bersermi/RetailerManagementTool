@@ -5,13 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { Reserva, SobreElVecino } from '@/api/apartados';
+import type { EstadoDePedido } from '@/api/pedidos';
+import { faltaPinTexto, porPedir } from '@/lib/porAutorizar';
 import {
   COLA_FORMA,
   COLA_KEY,
   NO_ES_DE_SU_COCINA,
   RECHAZO_MS,
   VACIA,
+  autorizado,
   crearDrenaje,
+  pedidosEnCola,
+  permisoDe,
+  soltado,
   deLaCocina,
   desenlaceDe,
   encolar,
@@ -25,6 +31,7 @@ import {
   leerCola,
   llamadaDe,
   rechazoDe,
+  rechazoDePedido,
   reservasConCola,
   vecinosConCola,
   type Envio,
@@ -305,7 +312,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_code' in l.args ? l.args.p_code : ''}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : 'p_till_id' in l.args ? l.args.p_till_id : 'p_till' in l.args ? l.args.p_till.id : 'p_sitting' in l.args ? l.args.p_sitting.id : 'p_sitting_id' in l.args ? l.args.p_change.id : 'p_mark' in l.args ? l.args.p_mark.id : l.args.p_order.id}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -335,8 +342,18 @@ describe('the drain', () => {
   it('⚠️ her sign-in not renewed (the publishable key’s “permission denied”): stops, nothing removed, nothing drawn as refused', async () => {
     const b = banco(() => ({ code: '42501', message: 'permission denied for function hand_over_reservation' }));
     b.encola(entrega('r1'), entrega('r2'));
-    expect(await b.drenaje.drenar()).toEqual({ stop: 'failed', llegaron: 0, rechazados: 0 });
+    expect(await b.drenaje.drenar()).toEqual({ stop: 'failed', llegaron: 0, rechazados: 0, cortado: true });
     expect(leerCola(b.store)).toMatchObject({ envios: [{ reserva: 'r1' }, { reserva: 'r2' }], rechazos: [] });
+  });
+
+  it('⚠️⚠️ only what did not arrive says so: a sale the database refused waits, and a computer with internet is not stopped for it', async () => {
+    const con = async (code: string) => {
+      const b = banco(() => ({ code, message: 'x' }));
+      b.encola({ tipo: 'agotado', usuario: 'u1', cocina: 'k1', reserva: 'platillo:p1', en: T0, que: 'platillo', cosa: 'p1', noHay: true });
+      return b.drenaje.drenar();
+    };
+    expect(await con('TD039')).toEqual({ stop: 'failed', llegaron: 0, rechazados: 0 });
+    for (const code of ['PGRST002', '57014', 'PGRST301']) expect(await con(code)).toMatchObject({ stop: 'failed', cortado: true });
   });
 
   it('the database’s last word: removed, drawn on its order, and the drain goes on', async () => {
@@ -431,7 +448,7 @@ describe('the wiring — what no node suite can run, held by its text', () => {
 
   it('a write is on the phone before the screen moves: enqueued synchronously, then the signal told', () => {
     expect(code('lib/cola.ts')).toMatch(/export function encolarEnvio\(nuevo: Nuevo\): void \{\s*escribir\(encolar\(actual\(\), nuevo\)\);\s*queued\(\);/);
-    expect(code('api/hooks.ts')).toMatch(/encolarEnvio\(\{ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date\(\) \}\)/);
+    expect(code('api/hooks.ts')).toMatch(/encolarEnvio\(\{ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date\(\), \.\.\.\(caja === undefined \? null : \{ caja \}\) \}\)/);
   });
 
   it('a landed send is drawn into the cached read and the cache saved, before the drain removes it', () => {
@@ -597,5 +614,171 @@ describe('card 131: *Hoy ya no hay*, tapped with or without signal', () => {
     const { envios } = cola(entrega('r1'), agotado('mole', true), agotado('tinga', true));
     expect(porEnviarTexto(envios)).toBe('1 entrega y 2 cambios del menú por enviar');
     expect(vecinosConCola({}, envios.slice(1), [])).toEqual({});
+  });
+});
+
+describe('card 137: how far along an order is, tapped with or without signal', () => {
+  const paso = (estado: EstadoDePedido, min = 0): Nuevo => ({ tipo: 'pedido', usuario: 'u1', cocina: 'k1', reserva: `p1:${estado}`, en: at(min), pedido: 'p1', estado });
+
+  it('each step is sent with its own moment; the same one again replaces the one that waits', () => {
+    const c = cola(paso('listo'), paso('entregado', 1), paso('listo', 2));
+    expect(c.envios.map((e) => [e.reserva, e.en, e.version])).toEqual([['p1:listo', at(2).toISOString(), 2], ['p1:entregado', at(1).toISOString(), 1]]);
+    expect(llamadaDe(c.envios[1]!)).toEqual({ tipo: 'pedido', args: { p_workspace_id: 'k1', p_order_id: 'p1', p_state: 'entregado', p_at: at(1).toISOString() } });
+    const store = memoria();
+    escribirCola(store, c, at(4));
+    expect(leerCola(store).envios).toEqual(c.envios);
+    expect(porEnviarTexto(c.envios)).toBe('1 pedido por enviar');
+  });
+
+  it('⚠️ an order that is not at her kitchens any more leaves the queue: it never holds the rest', () => {
+    const sql = readFileSync(join(__dirname, '../../supabase/migrations/0114_a_kitchens_orders.sql'), 'utf8');
+    const frase = /raise exception '(set_order_state: that order[^']*)' using errcode = '42501'/.exec(sql)?.[1];
+    expect(desenlaceDe({ code: '42501', message: frase })).toEqual({ tipo: 'final', falla: 'sesion' });
+    expect(desenlaceDe({ code: '42501', message: 'permission denied for function set_order_state' })).toEqual({ tipo: 'sesion' });
+  });
+});
+
+describe('an order put right on the phone (cards 136 and 142)', () => {
+  const de = { usuario: 'u1', cocina: 'k1', en: T0, pedido: 'p1' };
+  const NUEVOS: readonly Nuevo[] = [
+    { ...de, tipo: 'cambia', reserva: 'p1:cambia:1', cambio: { agrega: [], quita: [{ id: 'l1', porque: 'Ya no había', por: null }] } },
+    { ...de, tipo: 'descuenta', reserva: 'p1:descuenta:d1', descuento: { id: 'd1', monto: 500, porque: 'Promoción', quita: false } },
+    { ...de, tipo: 'devuelve', reserva: 'p1:devuelve:y9', devolucion: { id: 'y9', pago: 'y1', metodo: 'efectivo', monto: 500, propina: 0, porque: 'Promoción' } },
+  ];
+  const estado = NUEVOS.reduce(encolar, VACIA);
+
+  it('comes back whole from the phone, in order, each once', () => {
+    const { store } = banco(() => null);
+    escribirCola(store, NUEVOS.reduce(encolar, estado), T0);
+    expect(leerCola(store).envios).toEqual(estado.envios);
+    expect(estado.envios.map((e) => llamadaDe(e).tipo)).toEqual(['cambia', 'descuenta', 'devuelve']);
+  });
+
+  it('⚠️ refused because another phone got there first: dropped, said on the order, and no longer said once she acts again', () => {
+    for (const code of ['TD034', 'TD036', 'TD037']) expect(desenlaceDe({ code }, 'devuelve')).toMatchObject({ tipo: 'final', falla: 'cambio' });
+    const conRechazo: EstadoDeCola = { envios: [], rechazos: [{ tipo: 'devuelve', usuario: 'u1', cocina: 'k1', reserva: 'p1:devuelve:y9', en: T0.toISOString(), falla: 'cambio' }] };
+    expect([rechazoDePedido(conRechazo, 'u1', 'p1', T0), rechazoDePedido(conRechazo, 'u1', 'p2', T0), rechazoDePedido(conRechazo, 'u2', 'p1', T0)]).toEqual([conRechazo.rechazos[0], undefined, undefined]);
+    expect(rechazoDePedido(encolar(conRechazo, NUEVOS[1]!), 'u1', 'p1', T0)).toBeUndefined();
+  });
+
+  it('⚠️ waits, and is not dropped, for her turn; what her post does not do is said, and never of a sale', () => {
+    expect(desenlaceDe({ code: 'TD039' }, 'descuenta')).toEqual({ tipo: 'esperar' });
+    expect(desenlaceDe({ code: 'TD040' }, 'descuenta')).toEqual({ tipo: 'final', falla: 'otra' });
+    for (const tipo of ['toma', 'cobro'] as const) for (const code of ['TD038', 'TD040']) expect(desenlaceDe({ code }, tipo)).toEqual({ tipo: 'esperar' });
+  });
+});
+
+// ⚠️ THE FAILURES HERE ARE MONEY: a discount drawn as given that nobody allowed, a refund lost with the app closed, a charge
+// held back behind a PIN nobody put, or a phone asking the database for ever.
+describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
+  const de = { usuario: 'u1', cocina: 'k1', en: T0, pedido: 'p1' };
+  const descuento: Nuevo = { ...de, tipo: 'descuenta', reserva: 'p1:descuenta:d1', descuento: { id: 'd1', monto: 1000, porque: 'Promoción', quita: false } };
+  const cobro: Nuevo = { ...de, tipo: 'cobro', reserva: 'y1', pagos: [{ id: 'y1', metodo: 'efectivo', monto: 9000, propina: 0, recibido: null }] };
+  const cancela: Nuevo = { ...de, tipo: 'cancela', reserva: 'p1:cancela', porque: 'Ya no lo quiso' };
+  const devuelve = (id: string): Nuevo => ({ ...de, tipo: 'devuelve', reserva: `p1:devuelve:${id}`, devolucion: { id, pago: 'y1', metodo: 'efectivo', monto: 8000, propina: 500, porque: 'x' } });
+  const saca: Nuevo = { usuario: 'u1', cocina: 'k1', en: T0, tipo: 'mueve', reserva: 't1:mueve:m1', caja: 't1', movimiento: { id: 'm1', que: 'retiro', monto: 5000, porque: 'Gas' } };
+  const cambia: Nuevo = { ...de, tipo: 'cambia', reserva: 'p1:cambia:c1', cambio: { agrega: [], quita: [{ id: 'l1', porque: 'x', por: null }, { id: 'l2', porque: 'x', por: null }] } };
+  const NECESITA = { code: 'TD038', message: 'it needs the PIN of whoever runs the kitchen' };
+  /** The database: nothing of `permisoDe` goes until its ids were allowed. */
+  const conPuerta = () => {
+    const permitidos = new Set<string>();
+    const b = banco((l) => {
+      const id = l.tipo === 'descuenta' ? String(l.args.p_discount.id) : l.tipo === 'cancela' ? l.args.p_order_id : l.tipo === 'devuelve' ? String(l.args.p_refund.id) : null;
+      return id !== null && !permitidos.has(id) ? NECESITA : 'ok';
+    });
+    return { ...b, permitidos };
+  };
+
+  it('⚠️⚠️ kept and marked, not drawn as done, holding back nothing behind it, and never tried again on its own', async () => {
+    const b = conPuerta();
+    b.encola(descuento, cobro);
+    expect(await b.drenaje.drenar()).toEqual({ stop: 'drained', llegaron: 1, rechazados: 0 });
+    const { envios, rechazos } = leerCola(b.store);
+    expect(envios).toMatchObject([{ tipo: 'descuenta', pidePin: true }]);
+    expect(rechazos).toEqual([]);
+    expect(pedidosEnCola(envios)).toEqual([]);
+    const cuantas = b.enviadas.length;
+    await b.drenaje.drenar();
+    expect(b.enviadas).toHaveLength(cuantas);
+  });
+
+  it('⚠️⚠️ allowed, the same goes again, with the same id and amount', async () => {
+    const b = conPuerta();
+    b.encola(descuento);
+    await b.drenaje.drenar();
+    const [espera] = leerCola(b.store).envios;
+    b.permitidos.add('d1');
+    escribirCola(b.store, autorizado(leerCola(b.store), espera!), T0);
+    expect(await b.drenaje.drenar()).toMatchObject({ stop: 'drained', llegaron: 1 });
+    expect(leerCola(b.store)).toEqual(VACIA);
+    expect(b.enviadas).toHaveLength(2);
+    expect(b.enviadas[1]).toEqual(b.enviadas[0]);
+  });
+
+  it('⚠️⚠️ the app closed while it waits: it is there when it opens, and asked of the database once more', async () => {
+    const b = conPuerta();
+    b.encola(cancela);
+    await b.drenaje.drenar();
+    const otraVez = conPuerta();
+    escribirCola(otraVez.store, leerCola(b.store), T0);
+    expect(leerCola(otraVez.store).envios).toMatchObject([{ tipo: 'cancela', pidePin: true }]);
+    await otraVez.drenaje.drenar();
+    await otraVez.drenaje.drenar();
+    expect(otraVez.enviadas).toHaveLength(1);
+    expect(leerCola(otraVez.store).envios).toMatchObject([{ pidePin: true }]);
+    // The team was turned off meanwhile: it goes with no PIN.
+    const apagado = banco(() => 'ok');
+    escribirCola(apagado.store, leerCola(b.store), T0);
+    expect(await apagado.drenaje.drenar()).toMatchObject({ llegaron: 1 });
+  });
+
+  it('no signal: it waits as anything does, and the PIN is asked for once the database has said so', async () => {
+    const b = banco(() => new TypeError('Network request failed'));
+    b.encola(descuento);
+    expect(await b.drenaje.drenar()).toMatchObject({ stop: 'failed', cortado: true });
+    expect(leerCola(b.store).envios[0]).not.toHaveProperty('pidePin');
+    expect(pedidosEnCola(leerCola(b.store).envios)).toHaveLength(1);
+  });
+
+  it('she lets it go, or takes back the discount: it was never sent, and nothing is', async () => {
+    const b = conPuerta();
+    b.encola(descuento);
+    await b.drenaje.drenar();
+    const estado = leerCola(b.store);
+    expect(soltado(estado, estado.envios[0]!).envios).toEqual([]);
+    expect(encolar(estado, { ...descuento, reserva: 'p1:descuenta:d1:quita', descuento: { ...descuento.descuento, quita: true } }).envios).toEqual([]);
+  });
+
+  it('⚠️ cancelled again while it waits, it is asked for again; one that is only on its way is not doubled', async () => {
+    const b = conPuerta();
+    b.encola(cancela);
+    expect(encolar(leerCola(b.store), cancela).envios).toMatchObject([{ version: 1 }]);
+    await b.drenaje.drenar();
+    const otra = encolar(leerCola(b.store), { ...cancela, porque: 'Se equivocó' });
+    expect(otra.envios).toMatchObject([{ version: 2, porque: 'Se equivocó' }]);
+    expect(otra.envios[0]).not.toHaveProperty('pidePin');
+  });
+
+  it('⚠️ the permission names what the send names, and one PIN is asked for what goes together', () => {
+    const marcados = [cancela, devuelve('r1'), devuelve('r2'), descuento, cambia, saca].reduce(encolar, VACIA).envios.map((e) => ({ ...e, pidePin: true as const }));
+    expect(marcados.map(permisoDe)).toEqual([
+      { que: 'devolver', de: ['p1'] },
+      { que: 'devolver', de: ['r1'], monto: 8500 },
+      { que: 'devolver', de: ['r2'], monto: 8500 },
+      { que: 'descuento', de: ['d1'], monto: 1000 },
+      { que: 'devolver', de: ['l1', 'l2'] },
+      { que: 'movimiento', de: ['m1'], monto: 5000 },
+    ]);
+    const juntos = porPedir(marcados);
+    expect(juntos.map((p) => p.permiso)).toEqual([
+      { que: 'devolver', de: ['p1', 'r1', 'r2', 'l1', 'l2'], monto: 17000 },
+      { que: 'descuento', de: ['d1'], monto: 1000 },
+      { que: 'movimiento', de: ['m1'], monto: 5000 },
+    ]);
+    expect(faltaPinTexto(juntos[1]!, 'A-12')).toBe('Falta el PIN de quien lleva la cocina para descontar $10 del pedido A-12. Todavía no se hace.');
+    expect(faltaPinTexto(juntos[1]!, null)).toContain('descontar $10 de este pedido');
+    expect(faltaPinTexto(juntos[2]!, null)).toContain('sacar $50 de la caja');
+    expect(faltaPinTexto(porPedir(marcados.slice(0, 3))[0]!, null)).toContain('cancelar este pedido y devolver $170 de este pedido');
+    expect(porPedir(leerCola(undefined).envios)).toEqual([]);
   });
 });

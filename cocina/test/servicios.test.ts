@@ -99,12 +99,12 @@ describe('the names, held to `0081`', () => {
     expect(Object.keys(menuRequestArgs('k', 'x'))).toEqual(['p_workspace_id', 'p_text']);
   });
 
-  it('the four features in the fixed order and `pedidos`, `caja`, `mesas` and `comandas` after them, which no screen names yet; the three states', () => {
+  it('the features in the fixed order, the three states — the table’s and the functions’ own lists', () => {
     const sql = tablas();
-    expect([...SERVICIOS]).toEqual(['tarjeta', 'promociones', 'numeros', 'menu']);
-    expect(ultimaLista()).toContain("check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas', 'comandas'))");
-    expect(ultimaQueDefine(SET_KITCHEN_FEATURES).body).toContain("not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas', 'comandas')");
-    expect(ultimaQueDefine(MY_KITCHEN_FEATURES).body).toContain("array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas', 'comandas'], f.feature)");
+    expect([...SERVICIOS]).toEqual(['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos']);
+    expect(ultimaLista()).toContain("check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'))");
+    expect(ultimaQueDefine(SET_KITCHEN_FEATURES).body).toContain("not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas')");
+    expect(ultimaQueDefine(MY_KITCHEN_FEATURES).body).toContain("array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'], f.feature)");
     expect([...ESTADOS]).toEqual(['on', 'off', 'interesada']);
     expect(sql).toContain("check (state in ('on', 'off', 'interesada'))");
     expect(ultimaQueDefine(SET_KITCHEN_FEATURES).body).toContain("not in ('on', 'off', 'interesada')");

@@ -26,6 +26,9 @@ The rest is one page per subject. **Read the page before editing what it covers,
 | Builds, the runtime, EAS values, updates, the icon, the EAS project | [`docs/guias/cocina/compilar-y-enviar.md`](../docs/guias/cocina/compilar-y-enviar.md) |
 | The family shell, the tabs, *Hoy*, the look, the words | [`docs/guias/cocina/pantallas.md`](../docs/guias/cocina/pantallas.md) |
 | Reservations, the handover, and the counter with no signal | [`docs/guias/cocina/apartados.md`](../docs/guias/cocina/apartados.md) |
+| *Pedidos*: her orders at the counter, by telephone and from the apps | [`docs/guias/cocina/pedidos.md`](../docs/guias/cocina/pedidos.md) |
+| *Caja*: her cash, opened, moved and counted; *Quién hizo qué* | [`docs/guias/cocina/caja.md`](../docs/guias/cocina/caja.md) |
+| *Insumos*: what there is in the kitchen, counting it, and the list of what is missing | [`docs/guias/cocina/insumos.md`](../docs/guias/cocina/insumos.md) |
 | Her settings, her offers' − and +, her choices and the nudges | [`docs/guias/cocina/ajustes.md`](../docs/guias/cocina/ajustes.md) |
 | Helpers, their codes, and joining a kitchen | [`docs/guias/cocina/ayudantes.md`](../docs/guias/cocina/ayudantes.md) |
 | The camera that scans, and the QR | [`docs/guias/cocina/camara-y-qr.md`](../docs/guias/cocina/camara-y-qr.md) |

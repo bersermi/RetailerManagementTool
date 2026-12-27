@@ -44,7 +44,7 @@ import { ES } from '@/strings';
  * since `10.9e-ii`; her numbers' since `10.9f`; promotions' since `10.9g-ii`. Never the menu, which
  * is *Próximamente* until its own session.
  */
-export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros' };
+export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos' };
 
 /** A feature's setup, opened by *Activar* before *Listo* — only the card has one (`10.9e-ii`). */
 export const PREPARAR: Pantallas = { tarjeta: '/preparar-tarjeta' };
@@ -59,7 +59,13 @@ export const ICONO_DE: Readonly<Record<Servicio, NombreIcono>> = {
   promociones: 'creation',
   numeros: 'chart-bar',
   menu: 'book-open-variant',
+  pedidos: 'view-list',
+  caja: 'cash-multiple',
+  insumos: 'shopping-outline',
 };
+
+/** ⚠️ They came after her dishes (cards 137, 156 and 203), so they stand under them, in the menu and on *Hoy*: what was there keeps its place. */
+export const TRAS_SUS_PLATILLOS: readonly Servicio[] = ['pedidos', 'caja', 'insumos'];
 
 /**
  * ⚠️ `10.9a-iii`: *ASÍ FUNCIONA*'S THREE PICTURES PER FEATURE (the family-shell page's `STRIP`) — the
@@ -70,6 +76,9 @@ export const PASOS_DE: Readonly<Record<Elegible, readonly [IconoDeServicio, Icon
   tarjeta: ['gift-outline', 'qrcode', 'stamper'],
   promociones: ['creation', 'storefront-outline', 'tag-outline'],
   numeros: ['ticket-outline', 'chart-bar', 'account-group-outline'],
+  pedidos: ['silverware-fork-knife', 'view-list', 'check-circle-outline'],
+  caja: ['door-open', 'cash', 'check-circle-outline'],
+  insumos: ['view-list', 'check-circle-outline', 'share-variant-outline'],
 };
 
 type IconoDeServicio = NombreIcono;
@@ -146,7 +155,7 @@ export interface EnVivo {
   readonly detalle: string;
   readonly porHacer: boolean;
   /** ⚠️ `10.9e-ii`: a button of its own on the tile — the card's *Sellar* (the page's `tsell`). */
-  readonly accion?: { readonly etiqueta: string; readonly abre: Href };
+  readonly accion?: { readonly etiqueta: string; readonly abre: Href; readonly icono?: NombreIcono };
 }
 
 /** One tile on *Hoy*: its feature, the one screen it opens, and its live words — `null` while not set up. */

@@ -175,6 +175,7 @@ as $$
          ('kitchen_order_discount', 'by', 'by_user'), ('kitchen_order_discount', 'cancelled_by', 'cancelled_by'),
          ('kitchen_payment', 'by', 'by_user'), ('apartado_handover', 'by', 'by_user'),
          ('till', 'by', 'by_user'), ('till_movement', 'by', 'by_user'), ('till_count', 'by', 'by_user'),
+         ('supply_mark', 'by', 'by_user'),
          ('sitting', 'by', 'by_user'), ('sitting_event', 'by', 'by_user')
 $$;
 
@@ -579,7 +580,11 @@ begin
      where s.workspace_id = p_workspace_id and s.id = p_sitting_id;
   elsif v_e.kind = 'liberar' then
     update servicio.sitting s set freed_at = v_e.happened_at, freed_with = v_e.id
-     where s.workspace_id = p_workspace_id and (s.id = p_sitting_id or s.joined_into = p_sitting_id) and s.freed_at is null;
+     where s.workspace_id = p_workspace_id and s.freed_at is null
+       and (s.id = p_sitting_id or (s.joined_into = p_sitting_id and s.opened_at <= v_e.happened_at));
+    -- Who sat down after that moment, while it had not arrived, was never with them: they stay, on their own.
+    update servicio.sitting s set joined_into = null, joined_alone = false
+     where s.workspace_id = p_workspace_id and s.joined_into = p_sitting_id and s.freed_at is null;
   elsif v_e.kind = 'reabrir' then
     update servicio.sitting s set freed_at = null, freed_with = null
      where s.workspace_id = p_workspace_id and s.freed_with = v_s.freed_with;
@@ -641,11 +646,11 @@ grant execute on function public.kitchen_tables(uuid)                    to auth
 
 
 -- ----------------------------------------------------------------------------
--- 4. Each kitchen's own choice: `0124`'s two functions, with one name more
+-- 4. Each kitchen's own choice: `0131`'s two functions, with one name more
 -- ----------------------------------------------------------------------------
 alter table servicio.kitchen_feature drop constraint kitchen_feature_known;
 alter table servicio.kitchen_feature add constraint kitchen_feature_known
-  check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas'));
+  check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas'));
 
 create or replace function public.my_kitchen_features(p_workspace_id uuid)
 returns jsonb
@@ -667,16 +672,16 @@ begin
     -- chose is not listed.
     'features', (select coalesce(jsonb_agg(jsonb_build_object(
                                     'feature', f.feature, 'state', f.state, 'since', f.changed_at)
-                                  order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas'], f.feature)),
+                                  order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas'], f.feature)),
                                  '[]'::jsonb)
                    from servicio.kitchen_feature f
                   where f.workspace_id = p_workspace_id),
     -- What Wera offers now, in the same order.
     'available', (select coalesce(jsonb_agg(s.name
-                                   order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas'], s.name)),
+                                   order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas'], s.name)),
                                   '[]'::jsonb)
                     from servicio.feature_switch s
-                   where s.is_on and s.name in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas')),
+                   where s.is_on and s.name in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas')),
     'proximamente', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'proximamente'), false),
     'menu_requests', (select count(*)::integer from servicio.menu_request m where m.workspace_id = p_workspace_id)
   );
@@ -685,9 +690,9 @@ $$;
 
 comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
-  'fixed order tarjeta, promociones, numeros, menu, pedidos, caja, mesas —, available: the features Wera '
+  'fixed order tarjeta, promociones, numeros, menu, pedidos, caja, insumos, mesas —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0133.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0131, 0133.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -724,7 +729,7 @@ begin
   -- (`set_kitchen_page` ignores one, and a misspelt feature would be a 200 that
   -- chose nothing).
   for v_feature, v_value in select e.key, e.value from jsonb_each(p_choices) e loop
-    if v_feature not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas') then
+    if v_feature not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas') then
       raise exception 'set_kitchen_features: % is not a feature', v_feature using errcode = '22023';
     end if;
     if jsonb_typeof(v_value) is distinct from 'string'
@@ -744,7 +749,7 @@ begin
   end if;
 
   for v_feature, v_value in select e.key, e.value from jsonb_each(p_choices) e
-                             order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'mesas'], e.key) loop
+                             order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas'], e.key) loop
     select f.state into v_before
       from servicio.kitchen_feature f
      where f.workspace_id = p_workspace_id and f.feature = v_feature
@@ -765,6 +770,7 @@ begin
           when 'menu'        then 'Tu menú'
           when 'pedidos'     then 'Pedidos'
           when 'caja'        then 'Caja'
+          when 'insumos'     then 'Insumos'
           when 'mesas'       then 'Mesas'
         end || '.');
     end if;
@@ -776,9 +782,9 @@ $$;
 
 comment on function public.set_kitchen_features(uuid, jsonb) is
   'The owner of a kitchen chooses what it uses: p_choices is {feature: state} — tarjeta, '
-  'promociones, numeros, menu, pedidos, caja, mesas; on, off or interesada — one or several, all checked '
+  'promociones, numeros, menu, pedidos, caja, insumos, mesas; on, off or interesada — one or several, all checked '
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0133.';
+  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0131, 0133.';
 

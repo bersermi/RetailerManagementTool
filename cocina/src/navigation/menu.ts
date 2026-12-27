@@ -10,10 +10,10 @@
 
 import type { Href } from 'expo-router';
 
-import type { Lleva, Poderes } from '@/api/poderes';
+import { sePuede, type Lleva, type Poderes } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
 import { DEL_AYUDANTE, loLleva } from '@/lib/ayudante';
-import { ICONO_DE, PANTALLA_DE, elegibles, type Elegible } from '@/lib/loQueUsas';
+import { ICONO_DE, PANTALLA_DE, TRAS_SUS_PLATILLOS, elegibles, type Elegible } from '@/lib/loQueUsas';
 import type { NombreIcono } from '@/marca/glifos';
 import { PESTANAS, pestanasPara } from '@/navigation/pestanas';
 import { ES } from '@/strings';
@@ -29,6 +29,9 @@ const PALABRA: Readonly<Record<Elegible, string>> = {
   tarjeta: ES.tarjeta.titulo,
   promociones: ES.promociones.titulo,
   numeros: ES.numeros.titulo,
+  pedidos: ES.pedidos.titulo,
+  caja: ES.caja.titulo,
+  insumos: ES.insumos.titulo,
 };
 
 function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
@@ -48,10 +51,15 @@ export function menuDe(lleva: Lleva, loQueUsa: LoQueUsa | undefined, platillos =
     { clave: 'ofertas', label: ES.ofertas.titulo, icono: 'bullhorn-outline', ruta: '/ofertas' },
   ];
   if (lleva.duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
-  return [...fijas, ...serviciosDe(lleva, loQueUsa), ...(platillos ? [MENU] : [])];
+  // Her till, to whose post opens and counts it.
+  const servicios = serviciosDe(lleva, loQueUsa).filter((s) => s.clave !== 'caja' || sePuede(poderes, 'caja'));
+  // What came after her dishes stands under them, and so does what she turned on since.
+  const pedidos = servicios.findIndex((s) => TRAS_SUS_PLATILLOS.some((t) => t === s.clave));
+  const corte = pedidos === -1 ? servicios.length : pedidos;
+  return [...fijas, ...servicios.slice(0, corte), ...(platillos ? [MENU] : []), ...servicios.slice(corte)];
 }
 
-/** Card 129: her dishes, once she has one — the newest room, so the last. */
+/** Card 129: her dishes, once she has one. */
 const MENU: FilaDeMenu = { clave: 'platillos', label: ES.platillos.titulo, icono: ICONO_DE.menu, ruta: '/platillos' };
 
 function serviciosDe(lleva: Lleva, loQueUsa: LoQueUsa | undefined): FilaDeMenu[] {
@@ -75,9 +83,10 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/ofertas': ['/publicar', '/asi-la-ven'],
   '/pagina': ['/menu'],
   '/platillos': ['/platillo', '/traer-menu'],
+  '/pedidos': ['/pedido', '/vender'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
-  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion', '/equipo', '/persona', '/plano'],
+  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/descuentos', '/desechable', '/direccion', '/giro', '/quien-hizo-que', '/ubicacion', '/ventas', '/equipo', '/persona', '/plano', '/estaciones'],
 };
 
 /** Is she in this row's room? */

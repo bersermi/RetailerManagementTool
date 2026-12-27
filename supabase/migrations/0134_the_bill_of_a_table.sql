@@ -120,6 +120,9 @@ as $$
     'cancelled_by', servicio.signed(p_order.workspace_id, p_order.cancelled_by, p_order.cancelled_by_person),
     'cancelled_how', servicio.signed_how(p_order.workspace_id, p_order.cancelled_by, p_order.cancelled_by_turn),
     'subtotal', servicio.order_subtotal(p_order)::text,
+    'promo', (select jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind, 'value', m.value::text,
+                                        'off', servicio.promo_off(p_order)::text)
+                from servicio.order_promo m where m.workspace_id = p_order.workspace_id and m.id = p_order.promo_id),
     'total', servicio.order_total(p_order)::text,
     'paid', servicio.order_paid(p_order)::text,
     'due', (servicio.order_total(p_order) - servicio.order_paid(p_order))::numeric(12,2)::text,
@@ -147,7 +150,7 @@ as $$
                        'price', l.unit_price::text, 'quantity', l.quantity, 'note', l.note,
                        'total', servicio.order_line_total(l)::text,
                        'covered', case when l.cancelled_at is null then servicio.line_covered(l.workspace_id, l.id, l.quantity) else 0 end,
-                       'round', l.round, 'added_at', l.added_at,
+                       'round', l.round, 'in_promo', l.in_promo, 'added_at', l.added_at,
                        'added_by', servicio.signed(l.workspace_id, l.by_user, l.by_person),
                        'added_how', servicio.signed_how(l.workspace_id, l.by_user, l.by_turn),
                        'cancelled_at', l.cancelled_at, 'cancel_reason', l.cancel_reason, 'replaced_by', l.replaced_by,
@@ -185,7 +188,7 @@ as $$
     'cancel_reason', r.cancel_reason,
     'cancelled_by', servicio.order_who(r.workspace_id, r.cancelled_by),
     'cancelled_how', servicio.signed_how(r.workspace_id, r.cancelled_by, null),
-    'subtotal', t.total::text, 'total', t.total::text, 'paid', p.paid::text,
+    'promo', null, 'subtotal', t.total::text, 'total', t.total::text, 'paid', p.paid::text,
     'due', (case when s.state = 'apartado' or (s.state = 'recogido' and r.handed_over_at is null)
                  then t.total else 0 end)::numeric(12,2)::text,
     'discounts', '[]'::jsonb,
@@ -200,7 +203,7 @@ as $$
                        'price', rl.unit_price::text, 'container_price', rl.container_price::text,
                        'quantity', trim_scale(rl.quantity), 'note', null,
                        'total', (rl.quantity * (rl.unit_price + coalesce(rl.container_price, 0)))::numeric(12,2)::text,
-                       'covered', 0, 'round', 1, 'added_at', r.created_at, 'added_by', null, 'added_how', null, 'cancelled_at', null,
+                       'covered', 0, 'round', 1, 'in_promo', false, 'added_at', r.created_at, 'added_by', null, 'added_how', null, 'cancelled_at', null,
                        'cancel_reason', null, 'cancelled_by', null, 'cancelled_how', null, 'replaced_by', null, 'choices', '[]'::jsonb)
                      order by rl.line_no), '[]'::jsonb)
                 from public.reservation_line rl join public.listing_line ll on ll.id = rl.listing_line_id
@@ -297,7 +300,11 @@ begin
     v_new  := true;
     v_mark := servicio.sale_to_mark(p_workspace_id, p_turn, 'pedir', p_order ->> 'taken_at' is not null);
   end if;
-  v_answer := servicio.take_order(p_workspace_id, p_order - 'sitting');
+  -- What puts it in reads every other key, and refuses one it does not know.
+  v_answer := servicio.take_order(p_workspace_id, case when jsonb_typeof(p_order) = 'object' then p_order - 'promo_id' - 'sitting' else p_order end);
+  if v_new and coalesce(jsonb_typeof(p_order -> 'promo_id'), 'null') <> 'null' then
+    v_answer := servicio.put_promo(p_workspace_id, (v_answer ->> 'id')::uuid, servicio.menu_id(p_order -> 'promo_id', 'its promotion'));
+  end if;
   if v_new and coalesce(jsonb_typeof(p_order -> 'sitting'), 'null') <> 'null' then
     select o.* into v_o from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = (v_answer ->> 'id')::uuid;
     v_answer := servicio.order_answer(servicio.seat_at(v_o, p_order -> 'sitting', v_o.taken_at));
@@ -312,7 +319,7 @@ begin
 end;
 $$;
 comment on function public.take_order(uuid, jsonb, uuid) is
-  'As 0121 left it, and the order may say its table: sitting {id, table_id, opened_at}, optional. What else it answers and '
+  'As 0127 left it, and the order may say its table: sitting {id, table_id, opened_at}, optional. What else it answers and '
   'refuses is on servicio.take_order. 0134.';
 
 create function public.seat_order(p_workspace_id uuid, p_order_id uuid, p_seat jsonb, p_at timestamptz default null, p_turn uuid default null)

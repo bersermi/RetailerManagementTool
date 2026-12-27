@@ -242,6 +242,37 @@ select public.chk('4.9 one made three hours ago and handed over is told no more'
 select public.chk('4.10 her stations go, and the orders stay', public._stations(:mari, :'ws', '[]') = 'ok' and jsonb_array_length(public._body('e') -> 'stations') = 0
   and (select count(*) from servicio.kitchen_order where workspace_id = :'ws') = 8);
 
+-- ---- turning one tool on never changes another ------------------------------------------
+-- Every one Wera has, with the rest off (but `pedidos`, which `mesas` and `comandas` need), and then with the rest on.
+create function public._solo_uno(p_ws uuid) returns text language plpgsql security definer as $$
+declare
+  v_all  text[] := array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'];
+  v_f    text;
+  v_rest text;
+  v_was  jsonb;
+  v_is   jsonb;
+  v_bad  text := '';
+begin
+  update servicio.feature_switch set is_on = true where name = any(v_all);
+  foreach v_rest in array array['off', 'on'] loop
+    foreach v_f in array v_all loop
+      perform public.set_kitchen_features(p_ws, (select jsonb_object_agg(x, case when x = v_f then 'off' when x = 'pedidos' then 'on' else v_rest end)
+                                                   from unnest(v_all) x where not (v_f = 'pedidos' and x in ('mesas', 'comandas'))) || case when v_f = 'pedidos' then '{"mesas": "off", "comandas": "off"}'::jsonb else '{}'::jsonb end);
+      select jsonb_object_agg(f.feature, f.state) into v_was from servicio.kitchen_feature f where f.workspace_id = p_ws;
+      perform public.set_kitchen_features(p_ws, jsonb_build_object(v_f, 'on'));
+      select jsonb_object_agg(f.feature, f.state) into v_is from servicio.kitchen_feature f where f.workspace_id = p_ws;
+      if v_was ->> v_f <> 'off' or v_is is distinct from v_was || jsonb_build_object(v_f, 'on') or (select count(*) from jsonb_object_keys(v_is)) <> 9 then
+        v_bad := v_bad || v_f || ' with the rest ' || v_rest || '; ';
+      end if;
+    end loop;
+  end loop;
+  return v_bad;
+end;
+$$;
+select public._as(:mari, 'solo', format('select to_jsonb(public._solo_uno(%L))', :'ws')) as solo \gset
+select public.chk('8.1 ⚠️ each tool turned on changes only itself, with the rest off and with the rest on', :'solo' = 'ok' and public._body('solo') = '""', :'solo' || coalesce(public._body('solo')::text, ''));
+
+
 -- ---- the report ------------------------------------------------------------------------
 select n, case when passed then 'PASS' else 'FAIL' end as result, label, detail
   from public._verify order by n;
@@ -253,8 +284,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 29 then
-    raise exception 'expected 29 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 30 then
+    raise exception 'expected 30 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

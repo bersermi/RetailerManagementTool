@@ -104,7 +104,10 @@ export function conPaso(todas: readonly Sentada[], paso: PasoDeMesa, en: Date): 
       if (mia.con === null || (paso.mesas !== null && quienEsta(todas, mia.lugarId, paso.mesas, mia) !== undefined)) return todas;
       return cambia({ con: null, juntadaSola: false, mesas: paso.mesas ?? mia.mesas });
     case 'liberar':
-      return todas.filter((s) => s.id !== mia.id && s.con !== mia.id);
+      // ⚠️ Who sat down after that moment was never with them: they stay, on their own (`0133`).
+      return todas
+        .filter((s) => s.id !== mia.id && !(s.con === mia.id && s.desde.getTime() <= en.getTime()))
+        .map((s) => (s.con === mia.id ? { ...s, con: null, juntadaSola: false } : s));
   }
 }
 

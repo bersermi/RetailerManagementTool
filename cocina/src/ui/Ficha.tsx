@@ -10,6 +10,7 @@ export function Ficha({
   on,
   disabled,
   papel = 'radio',
+  colores = { tinta: PALETTE.accion, fondo: PALETTE.accionSuave },
   onPress,
 }: {
   texto: string;
@@ -17,6 +18,8 @@ export function Ficha({
   disabled: boolean;
   /** One of several, or any number of them. */
   papel?: 'radio' | 'checkbox';
+  /** Chosen, where what she chose is not the usual green. */
+  colores?: { readonly tinta: string; readonly fondo: string };
   onPress: () => void;
 }) {
   return (
@@ -30,16 +33,18 @@ export function Ficha({
       style={{
         minHeight: SIZE.tapTarget,
         minWidth: SIZE.tapTarget,
+        // Very large letters: it breaks its words inside, never past the screen.
+        maxWidth: '100%',
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: SIZE.space,
         borderRadius: ESQUINA.chip,
         borderWidth: 1,
-        borderColor: on ? PALETTE.accion : PALETTE.linea,
-        backgroundColor: on ? PALETTE.accionSuave : PALETTE.superficie,
+        borderColor: on ? colores.tinta : PALETTE.linea,
+        backgroundColor: on ? colores.fondo : PALETTE.superficie,
       }}
     >
-      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: on ? '700' : '600', color: on ? PALETTE.accion : PALETTE.tinta }}>{texto}</Text>
+      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: on ? '700' : '600', color: on ? colores.tinta : PALETTE.tinta }}>{texto}</Text>
     </Pressable>
   );
 }

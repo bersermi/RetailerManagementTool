@@ -62,7 +62,8 @@ const CADA_MEDIO_MINUTO = 30_000;
 
 export default function ApartadoAbierto() {
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `desde`: *Pedidos* opened it (card 138), and goes back there.
+  const { id, desde } = useLocalSearchParams<{ id: string; desde?: string }>();
   const kitchen = useKitchen();
   const apartados = useApartados(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
@@ -77,7 +78,7 @@ export default function ApartadoAbierto() {
 
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/apartados'));
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
-  const banda = <Banda titulo={ES.apartados.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.apartado.volver, onPress: volver }} />;
+  const banda = <Banda titulo={ES.apartados.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: desde === 'pedidos' ? ES.pedidos.titulo : ES.apartado.volver, onPress: volver }} />;
 
   if (kitchen === null || apartados.data === undefined) {
     return (
@@ -145,7 +146,7 @@ export default function ApartadoAbierto() {
       {banda}
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 3 + insets.bottom, gap: SIZE.space }}>
         <Llega i={0} style={{ gap: SIZE.rowGap }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SIZE.rowGap }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: SIZE.rowGap }}>
             <Text style={{ ...TITULO, fontSize: 40, letterSpacing: 1, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{orden.codigo}</Text>
             <Marca texto={marcaTexto(orden, ahora)} fondo={colores.fondo} tinta={colores.tinta} punto={ESPERAN_PULGAR.includes(marca)} />
           </View>
@@ -172,7 +173,7 @@ export default function ApartadoAbierto() {
           {orden.vecino !== null && (
             <View style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
               <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ES.apartado.vecina}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
                 <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{nombreTexto(orden.vecino)}</Text>
                 <Calificacion texto={calificacionTexto(orden.vecino)} nueva={orden.vecino.calificacion === null} />
               </View>

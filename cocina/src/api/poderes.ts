@@ -52,6 +52,11 @@ export function seDibuja(poderes: Poderes | undefined, cosa: Cosa, aDomicilio = 
   return puede === 'domicilio' ? aDomicilio : puede !== 'no';
 }
 
+/** Whether to offer it. ⚠️ Not read, it is offered: the database decides, and what it refuses is said. */
+export function sePuede(poderes: Poderes | undefined, cosa: Cosa, aDomicilio = false): boolean {
+  return poderes === undefined || seDibuja(poderes, cosa, aDomicilio);
+}
+
 // ----------------------------------------------------------------------------
 // What is the owner's, and what she lets her manager do
 // ----------------------------------------------------------------------------

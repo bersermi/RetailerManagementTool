@@ -329,6 +329,12 @@ select public.chk('5.4 back once whom it was joined to is gone, it is on its own
 select concat_ws(' ', public._sienta(:mari, 'x', :'ws', 7, public._ts(1)), public._sienta(:cook, 'x', :'ws', 8, public._ts(1), public._hace('3 hours')), public._cambia(:cook, 'x', :'ws', 8, 32, 'liberar', public._hace('2 hours'))) as t55 \gset
 select public.chk('5.5 ⚠️ a phone that was away and sends an old sitting and its freeing does not empty the table of who is there now', :'t55' = 'ok ok ok' and (select joined_into is null and freed_at is null from servicio.sitting where id = public._id('s', 7)) and (public._s(8)).freed_at < now() - interval '1 hour', :'t55');
 
+-- Freed on a phone whose charge had not been sent: others sat down there before it arrived.
+select concat_ws(' ', public._sienta(:mari, 'x', :'ws', 50, public._ts(5), public._hace('90 minutes')), public._sienta(:mari, 'x', :'ws', 51, public._ts(5), public._hace('80 minutes')), public._sienta(:cook, 'x', :'ws', 52, public._ts(5), public._hace('10 minutes')),
+  public._cambia(:mari, 'x', :'ws', 50, 50, 'liberar', public._hace('20 minutes'))) as t56 \gset
+select public.chk('5.6 ⚠️ freed late, it takes along who was joined by then, and nobody who sat down after', :'t56' = 'ok ok ok ok' and (public._s(51)).freed_at is not null
+  and (select freed_at is null and joined_into is null and not joined_alone from servicio.sitting where id = public._id('s', 52)), :'t56');
+
 
 -- ---- 6. it stays written -----------------------------------------------------------------------
 create function public._toca(p_sql text) returns text language plpgsql as $$
@@ -355,8 +361,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 25 then
-    raise exception 'expected 25 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 26 then
+    raise exception 'expected 26 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

@@ -30,7 +30,7 @@ export function aireBajoLaHoja(alto: number): number {
 const COLUMNA = { pestana: 900, lectura: 680, mostrador: 1240, comandas: 1900 } as const;
 const PESTANAS: readonly string[] = ['/', '/apartados', '/mi-cocina'];
 /** The rooms drawn in columns in a wide window. */
-const MOSTRADOR: readonly string[] = ['/platillos', '/traer-menu', '/equipo', '/plano', '/mesas'];
+const MOSTRADOR: readonly string[] = ['/platillos', '/traer-menu', '/pedidos', '/vender', '/caja', '/equipo', '/plano', '/mesas'];
 
 /** The widest a screen is drawn: her three tabs a little more than what is read or filled in. */
 export function columnaDe(ruta: string): number {

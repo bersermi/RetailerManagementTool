@@ -107,7 +107,7 @@ const esDia = (v: unknown): v is string => typeof v === 'string' && DIA.test(v);
 const dias = (v: unknown): string[] => (Array.isArray(v) ? v.filter(esDia) : []);
 const primera = (v: unknown): Primera | null => (v === 'cero' || v === 'hecha' ? v : null);
 const PENDIENTES_DE_PAGINA: readonly Pendiente[] = ['nombreGiro', 'direccion', 'frase', 'oferta', 'portada'];
-const ELEGIBLES: readonly Elegible[] = ['tarjeta', 'promociones', 'numeros'];
+const ELEGIBLES: readonly Elegible[] = ['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos'];
 
 /** A record read back — anything it cannot read is left out, never an error. */
 export function memoriaDe(texto: string | null): Memoria {
@@ -155,13 +155,25 @@ export function cambiarMemoria(store: DeviceStore | undefined, kitchenId: string
   return despues;
 }
 
-/** A kitchen's record for a screen: read once, and changed through `cambiarMemoria`. */
+/**
+ * A kitchen's record for a screen: read once, and changed through `cambiarMemoria`. ⚠️ Read again when the kitchen
+ * changes: a page opened or reloaded on its own address first draws before the app knows which kitchen it is, and the
+ * record of no kitchen would bring back a strip she already closed.
+ */
 export function useMemoria(kitchenId: string): readonly [Memoria, (cambio: (m: Memoria) => Memoria) => void] {
-  const [memoria, setMemoria] = useState(() => leerMemoria(deviceStore(), kitchenId));
+  const [leida, setLeida] = useState(() => ({ de: kitchenId, memoria: leerMemoria(deviceStore(), kitchenId) }));
+  let suya = leida;
+  if (leida.de !== kitchenId) {
+    suya = { de: kitchenId, memoria: leerMemoria(deviceStore(), kitchenId) };
+    setLeida(suya);
+  }
+  const { memoria } = suya;
   const cambiar = useCallback(
     (cambio: (m: Memoria) => Memoria) => {
       const nueva = cambiarMemoria(deviceStore(), kitchenId, cambio);
-      setMemoria((vieja) => (JSON.stringify(vieja) === JSON.stringify(nueva) ? vieja : nueva));
+      setLeida((vieja) =>
+        vieja.de === kitchenId && JSON.stringify(vieja.memoria) === JSON.stringify(nueva) ? vieja : { de: kitchenId, memoria: nueva },
+      );
     },
     [kitchenId],
   );
