@@ -159,7 +159,11 @@ describe('Archivo titles, headings and the big number — Wera’s files and cod
   });
 
   it('a tab’s head may take two lines — at the iPhone’s largest text Archivo cut *Cerca de ti* held to one (`11.5-ii`)', () => {
-    expect(code('ui/Cabeza.tsx')).toMatch(/numberOfLines=\{2\}\s*style=\{\{ flex: 1, \.\.\.letraTitulo\(SIZE\)/);
+    expect(code('ui/Cabeza.tsx')).toMatch(/numberOfLines=\{2\}\s*style=\{\{ flexGrow: 1, flexShrink: 1, minWidth: '50%', \.\.\.letraTitulo\(SIZE\)/);
+  });
+
+  it('what is at the name’s right goes under it when it would leave the name under half the line (it read *Ce.*)', () => {
+    expect(code('ui/Cabeza.tsx')).toMatch(/flexWrap: 'wrap'/);
   });
 });
 
