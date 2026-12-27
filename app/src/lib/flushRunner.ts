@@ -65,6 +65,7 @@ export function flusher(): Flusher {
         return data;
       },
       report: reportFailedWrite,
+      now: () => Date.now(),
     });
     const prices = createPriceFlusher({
       read: () => readPrices(outboxDb()),
