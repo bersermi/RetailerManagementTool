@@ -283,6 +283,8 @@ declare
   v_sent   timestamptz;
   v_moment timestamptz;
   v_sum    numeric := 0;
+  v_came   boolean;
+  v_now    jsonb;
 begin
   if auth.uid() is null or p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
     raise exception 'save_purchase: that kitchen is not one of yours' using errcode = '42501';
@@ -368,14 +370,17 @@ begin
 
     if v_l.supply_id is not null then
       v_moment := v_b.bought_at;
+      v_came   := false;
       -- ⚠️ Measured otherwise since (kilos then, pieces now), the purchase stands and says nothing of how much there is.
       if v_l.quantity is not null and v_l.base_code = (select u.base_code from public.unit u where u.code = v_i.unit_code) then
         perform public.mark_supply(p_workspace_id, jsonb_build_object('id', v_l.id, 'supply_id', v_l.supply_id, 'location_id', v_b.location_id, 'kind', 'entrada',
           'quantity', v_e -> 'quantity', 'unit', v_l.unit_code, 'reason', 'Compra', 'at', p_purchase -> 'at', 'sent', p_purchase -> 'sent'), p_turn);
+        v_came := true;
         v_moment := (select k.marked_at from servicio.supply_mark k where k.workspace_id = p_workspace_id and k.id = v_l.id);
       end if;
-      -- Where a count says how much there is, that is enough; anywhere else, there is some.
-      if servicio.supply_now(v_i, v_b.location_id, v_moment + interval '1 microsecond') ->> 'quantity' is null then
+      v_now := servicio.supply_now(v_i, v_b.location_id, v_moment + interval '1 microsecond');
+      -- Where a count says how much there is, that is enough. ⚠️ Bought without saying how much, what was low or gone is there again.
+      if v_now ->> 'quantity' is null or (not v_came and v_now ->> 'state' <> 'hay') then
         insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, state, reason, marked_at, tapped_at, by_user)
         values (p_workspace_id, gen_random_uuid(), v_l.supply_id, v_b.location_id, 'estado', 'hay', 'Compra', v_moment, v_said, auth.uid());
       end if;
@@ -487,3 +492,36 @@ grant execute on function public.kitchen_purchases(uuid, timestamptz, uuid) to a
 grant execute on function public.save_purchase(uuid, jsonb, uuid)           to authenticated;
 grant execute on function public.cancel_purchase(uuid, uuid, uuid)          to authenticated;
 grant execute on function public.save_supplier(uuid, jsonb, uuid)           to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- 4. `0137`'s, which says whether purchases are offered: her phone knows it with no signal
+-- ----------------------------------------------------------------------------
+create or replace function public.kitchen_supplies(p_workspace_id uuid, p_turn uuid default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_used jsonb;
+begin
+  if auth.uid() is null or p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
+    raise exception 'kitchen_supplies: that kitchen is not one of yours' using errcode = '42501';
+  end if;
+  select coalesce(jsonb_object_agg(l.id, servicio.supplies_used_now(p_workspace_id, l.id)), '{}'::jsonb) into v_used
+    from public.location l where l.workspace_id = p_workspace_id and l.is_active and l.id in (select public.my_locations());
+  return jsonb_build_object(
+    'offered', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'insumos'), false),
+    'changes', servicio.may_read(p_workspace_id, p_turn, 'menu'),
+    'buys', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'compras'), false),
+    'supplies', (select coalesce(jsonb_agg(servicio.supply_answer(i, v_used) order by public.normalize_name(i.name), i.id), '[]'::jsonb)
+                   from servicio.supply i where i.workspace_id = p_workspace_id));
+end;
+$$;
+comment on function public.kitchen_supplies(uuid, uuid) is
+  'Any member: {offered, changes: whether she changes the list, buys: whether purchases are offered (`0141`), supplies: [{id, name, unit, by_quantity, away, used_in: [{kind: platillo, tamano or opcion, of}], '
+  'places: [{location_id, state: hay, poco, no_hay or null, at, by; kept by quantity: minimum, quantity, real (below nothing, something was not written), '
+  'needs_count, counted_at, before, sold and wasted (what the orders took since it was counted, wasted what was made and cancelled)}]}]}. '
+  'Quantities as text, in the supply''s unit. 42501. 0131, 0137, 0141.';

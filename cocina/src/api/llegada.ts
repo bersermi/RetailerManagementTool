@@ -29,13 +29,15 @@ import type { Comanda } from '@/lib/comandas';
 import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } from '@/api/mesas';
 import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
 import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { comprasKey, type Compra } from '@/api/compras';
 import { insumosKey, type Insumo, type Insumos } from '@/api/insumos';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
 import { unir } from '@/lib/apartados';
 import { conCaja } from '@/lib/caja';
-import { conInsumo } from '@/lib/insumos';
+import { conCompra, type ComprasLeidas } from '@/lib/compras';
+import { conInsumo, insumosConCola } from '@/lib/insumos';
 import { conPedido } from '@/lib/pedidos';
 
 /** `rateNeighbour`'s answer, read by `@/api/calls` into a `Pulgar`. */
@@ -70,6 +72,16 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     client.setQueryData<Mesas>(key, (mesas) => conSentada(mesas === undefined || !guardada.hecho ? mesas : mesasConCola(mesas, [envio]), guardada), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
+    return;
+  }
+  if (envio.tipo === 'compra') {
+    const suyas = comprasKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: suyas });
+    client.setQueryData<ComprasLeidas>(suyas, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, respuesta as Compra)), { updatedAt: client.getQueryState(suyas)?.dataUpdatedAt });
+    // What came in, as her list drew it while it waited: the database's own is read right after.
+    const key = insumosKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Insumos>(key, (leidos) => (leidos === undefined ? undefined : insumosConCola(leidos, [envio])), { updatedAt: client.getQueryState(key)?.dataUpdatedAt });
     return;
   }
   if (envio.tipo === 'insumo') {

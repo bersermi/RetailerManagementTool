@@ -191,6 +191,12 @@ select public.chk('3.1 what is counted goes up by what was bought; what is not i
 select concat_ws(' ', public._buy(:mari, 'x', :'ws', :'loc', 5, jsonb_build_array(public._ln(9, 4, 'Queso', '{"quantity": "3", "unit": "pza", "paid": "90"}'))), public._read(:mari, 'hay2', :'ws')) as t32 \gset
 select public.chk('3.2 ⚠️ measured otherwise than it is counted, the purchase stands and moves no quantity', :'t32' = 'ok ok' and public._now('hay2', 4, :'loc') = public._now('hay', 4, :'loc'), :'t32' || public._now('hay2', 4, :'loc'));
 
+select concat_ws(' ', public._save(:mari, 'x', :'ws', jsonb_build_array(public._sup(5, 'Pollo', '{"unit": "kg", "by_quantity": true}'))), public._mark(:mari, 'x', :'ws', :'loc', 3, 5, public._son('0'), '2 hours')) as p3 \gset
+update servicio.supply set quantity_since = now() - interval '20 days' where id = public._id('s', 5);
+select concat_ws(' ', :'p3', public._read(:mari, 'antes', :'ws'), public._buy(:mari, 'x', :'ws', :'loc', 20, jsonb_build_array(public._ln(20, 5, 'Pollo')), '{}', '1 hour'), public._read(:mari, 'luego', :'ws')) as t33 \gset
+select public.chk('3.3 ⚠️ gone, and bought without saying how much: there is again, and it wants a count', :'t33' = 'ok ok ok ok ok' and public._now('antes', 5, :'loc') like 'no_hay 0 %' and public._now('luego', 5, :'loc') like 'hay - - true%'
+  and public._body('luego') ->> 'buys' = 'true', :'t33' || public._now('luego', 5, :'loc'));
+
 -- ---- 4. who is told the amounts --------------------------------------------------------
 select concat_ws(' ', public._buy(:cook, 'suya', :'ws', :'loc', 6, jsonb_build_array(public._ln(10, 1, 'Masa', '{"quantity": "10", "unit": "kg", "paid": "150"}'))), public._all(:cook, 'cook', :'ws'), public._all(:mari, 'mari', :'ws'), public._all(:otro, 'otro', :'ws')) as t41 \gset
 select public.chk('4.1 ⚠️ a helper reads what was bought and not for how much, but for her own that day; elsewhere she reads none', :'t41' = 'ok ok ok ok' and public._pesos(public._one('cook', 6)) = '150.00 150.00 -' and public._pesos(public._one('cook', 1)) = 'x x x'
@@ -265,8 +271,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 19 then
-    raise exception 'expected 19 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 20 then
+    raise exception 'expected 20 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

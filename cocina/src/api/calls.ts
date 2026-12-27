@@ -142,6 +142,22 @@ import {
   type TakeOrderArgs,
 } from '@/api/pedidos';
 import {
+  CANCEL_PURCHASE,
+  KITCHEN_PURCHASES,
+  SAVE_PURCHASE,
+  SAVE_SUPPLIER,
+  compraFrom,
+  comprasFrom,
+  proveedoresFrom,
+  type CancelPurchaseArgs,
+  type Compra,
+  type KitchenPurchasesArgs,
+  type PaginaDeCompras,
+  type Proveedor,
+  type SavePurchaseArgs,
+  type SaveSupplierArgs,
+} from '@/api/compras';
+import {
   KITCHEN_SUPPLIES,
   MARK_SUPPLY,
   SAVE_SUPPLIES,
@@ -893,6 +909,11 @@ export const markSupply = (args: MarkSupplyArgs): Promise<Insumo> => deInsumos(M
 /** Card 206: what each dish takes (`0137`), whoever runs the kitchen. */
 export const kitchenRecipes = (kitchenId: string): Promise<Recetas> => deInsumos(KITCHEN_RECIPES, kitchenRecipesArgs(kitchenId), recetasFrom);
 export const saveRecipes = (args: SaveRecipesArgs): Promise<Recetas> => deInsumos(SAVE_RECIPES, args, recetasFrom);
+/** Card 185: what was bought, a page at a time; one written, one taken back, and a supplier's name (`0141`). */
+export const kitchenPurchases = (args: KitchenPurchasesArgs): Promise<PaginaDeCompras> => deInsumos(KITCHEN_PURCHASES, args, comprasFrom);
+export const savePurchase = (args: SavePurchaseArgs): Promise<Compra> => deInsumos(SAVE_PURCHASE, args, compraFrom);
+export const cancelPurchase = (args: CancelPurchaseArgs): Promise<Compra> => deInsumos(CANCEL_PURCHASE, args, compraFrom);
+export const saveSupplier = (args: SaveSupplierArgs): Promise<readonly Proveedor[]> => deInsumos(SAVE_SUPPLIER, args, proveedoresFrom);
 export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deInsumos(SUPPLY_MARKS, args, anotadoFrom);
 
 /**

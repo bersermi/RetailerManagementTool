@@ -1090,7 +1090,7 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0, mesas = 0, comandas = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0, insumos = 0, mesas = 0, comandas = 0, compras = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
@@ -1102,6 +1102,7 @@ export const ES = {
       if (pedidos > 0) partes.push(pedidos === 1 ? '1 pedido' : `${pedidos} pedidos`);
       if (caja > 0) partes.push(caja === 1 ? '1 registro de la caja' : `${caja} registros de la caja`);
       if (insumos > 0) partes.push(insumos === 1 ? '1 insumo anotado' : `${insumos} insumos anotados`);
+      if (compras > 0) partes.push(compras === 1 ? '1 compra' : `${compras} compras`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -3192,6 +3193,91 @@ export const ES = {
     noSeOfrece: 'Esto no está disponible por ahora.',
     soloQuienLleva: 'Solo quien lleva la cocina puede escribirlo.',
     salirTexto: 'Se pierde lo que escribiste de sus insumos.',
+  },
+  compras: {
+    titulo: 'Compras',
+    volver: 'Volver',
+    /** Its row in *Insumos*. */
+    entrada: 'Anota lo que compraste y cuánto pagaste',
+    leyendo: 'Leyendo tus compras…',
+    sinLeer: 'No pudimos leer tus compras. Revisa tu conexión a internet.',
+    noSeOfrece: 'Las compras no están disponibles por ahora.',
+    noEsLoTuyo: 'Quien lleva la cocina decide quién anota las compras.',
+    /** Written. */
+    nueva: 'Anotar una compra',
+    otra: 'Anotar otra compra',
+    faltaba: '¿Compraste algo de lo que falta?',
+    queCompraste: '¿Qué compraste?',
+    otraCosa: 'Busca o escribe otra cosa',
+    deTuLista: 'Toca lo que compraste',
+    suelto: (nombre: string) => `Agregar «${nombre}»`,
+    siQuieres: 'Cuánto y a qué precio, solo si lo sabes.',
+    quitarla: (nombre: string) => `Quitar ${nombre}`,
+    ponerCuanto: 'Poner cuánto y precio',
+    ponerCuantoDe: (nombre: string) => `Poner cuánto y precio de ${nombre}`,
+    cambiarDe: (nombre: string) => `Cambiar cuánto y precio de ${nombre}`,
+    listo: 'Listo',
+    cuanto: '¿Cuánto?',
+    cuantoDe: (nombre: string) => `Cuánto ${nombre}`,
+    enQueDe: (nombre: string) => `En qué se mide ${nombre}`,
+    pagaste: '¿Cuánto pagaste?',
+    pagasteDe: (nombre: string) => `Cuánto pagaste por ${nombre}`,
+    porPaquete: 'Venía en cajas o paquetes',
+    sinPaquete: 'No venía en paquetes',
+    cuantosPaquetes: '¿Cuántos paquetes?',
+    cadaUno: '¿Cuánto trae cada uno?',
+    enBultos: (cuanto: string, n: number) => `${cuanto}, en ${n === 1 ? '1 paquete' : `${n} paquetes`}`,
+    aQuien: '¿A quién le compraste? (si quieres)',
+    aQuienEjemplo: 'La Paloma, el mercado…',
+    total: 'Total del ticket (si quieres)',
+    ponerIva: 'El ticket dice el IVA',
+    iva: 'IVA que dice el ticket',
+    guardar: 'Guardar compra',
+    guardarDe: (monto: string) => `Guardar compra · ${monto}`,
+    guardada: 'Compra guardada',
+    /** What is not right. */
+    faltaQue: 'Toca o escribe qué compraste.',
+    faltaCuanto: (nombre: string) => `Escribe cuánto de ${nombre}, como 2 o 2.5.`,
+    faltaUnidad: (nombre: string) => `Di en qué se mide ${nombre}.`,
+    faltaPrecio: (nombre: string) => `Escribe cuánto pagaste por ${nombre}, como 80 o 80.50.`,
+    faltanBultos: (nombre: string) => `Escribe cuántos paquetes de ${nombre}.`,
+    faltaCadaUno: (nombre: string) => `Escribe cuánto trae cada paquete de ${nombre}.`,
+    faltaTotal: 'Escribe el total, como 400 o 400.50.',
+    totalMenor: (suma: string) => `Lo que anotaste suma ${suma}. El total no puede ser menos.`,
+    faltaIva: 'Escribe el IVA, como 16 o 16.50.',
+    ivaMayor: 'El IVA no puede ser más que lo que pagaste.',
+    sinTelefono: 'Escribe solo su nombre, sin teléfono.',
+    sonMuchos: (n: number) => `Caben ${n} cosas en una compra.`,
+    /** Bought before. */
+    verAntes: 'Ver compras anteriores',
+    antes: 'Compras anteriores',
+    vacia: 'Todavía no has anotado ninguna compra.',
+    porEnviar: 'Por enviar',
+    quitada: 'Quitada',
+    verMas: 'Ver más',
+    una: 'Compra',
+    abrir: (que: string) => `Ver la compra: ${que}`,
+    totalFue: (monto: string) => `Total ${monto}`,
+    totalNoDicho: 'No se anotó el total',
+    ivaFue: (monto: string) => `IVA del ticket ${monto}`,
+    sinMontos: 'Lo que se pagó lo ve quien lleva los números.',
+    quitar: 'Quitar esta compra',
+    quitarTitulo: '¿Quitar esta compra?',
+    quitarTexto: 'Lo que entró a tus insumos con esta compra se descuenta. En la lista se queda como quitada.',
+    quitarEsperaTexto: 'Todavía no se envía. Si la quitas, es como si no la hubieras anotado.',
+    quitando: 'Quitando…',
+    mejorNo: 'Mejor no',
+    laQuito: (quien: string | null, cuando: string) => (quien === null ? `Se quitó · ${cuando}` : `La quitó ${quien} · ${cuando}`),
+    /** From whom. */
+    proveedores: 'A quién le compras',
+    cambiarProveedor: 'Cambiar nombre',
+    nombre: 'Nombre',
+    faltaNombre: 'Escribe su nombre.',
+    guardarProveedor: 'Guardar',
+    guardando: 'Guardando…',
+    quitarProveedor: 'Quitar de la lista',
+    proveedorAyuda: 'Lo que ya le compraste se queda anotado.',
+    yaHayProveedor: 'Ya tienes a alguien con ese nombre.',
   },
   insumos: {
     titulo: 'Insumos',

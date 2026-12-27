@@ -1,4 +1,5 @@
-import type { InsumoEnCola, Rechazo } from '@/api/cola';
+import type { CompraEnCola, InsumoEnCola, Rechazo } from '@/api/cola';
+import type { RenglonDeCompra } from '@/api/compras';
 import { UNIDADES, type Anotado, type Dicho, type EnLugar, type EstadoDeInsumo, type Insumo, type InsumoNuevo, type Insumos, type Unidad } from '@/api/insumos';
 import type { Platillos, QueNoHay } from '@/api/platillos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
@@ -45,19 +46,32 @@ export function enUnidad(cantidad: number, de: Unidad, a: Unidad): number | null
   return MEDIDA[de].base === MEDIDA[a].base ? redondo((cantidad * MEDIDA[de].por) / MEDIDA[a].por) : null;
 }
 
-export function insumosConCola(leidos: Insumos, envios: readonly InsumoEnCola[]): Insumos {
+/** What was said of them, and what was bought: each in its turn. */
+export function insumosConCola(leidos: Insumos, envios: readonly (InsumoEnCola | CompraEnCola)[]): Insumos {
   if (envios.length === 0) return leidos;
   return {
     ...leidos,
     insumos: leidos.insumos.map((i) => {
-      const suyos = envios.filter((e) => e.marca.insumo === i.id);
-      return suyos.length === 0 ? i : { ...i, lugares: suyos.reduce((lugares, e) => conMarca(i, lugares, e), i.lugares) };
+      const suyos = envios.filter((e) => (e.tipo === 'insumo' ? e.marca.insumo === i.id : e.compra.renglones.some((r) => r.insumo === i.id)));
+      return suyos.length === 0 ? i : { ...i, lugares: suyos.reduce((lugares, e) => (e.tipo === 'insumo' ? conMarca(i, lugares, e) : conLoComprado(i, lugares, e)), i.lugares) };
     }),
   };
 }
 
 function conMarca(i: Insumo, lugares: readonly EnLugar[], { marca, en }: InsumoEnCola): readonly EnLugar[] {
   return lugares.map((l) => (l.lugar === marca.lugar ? { ...conDicho(i, l, marca.dicho), en: new Date(en), quien: null } : l));
+}
+
+function conLoComprado(i: Insumo, lugares: readonly EnLugar[], { compra, en }: CompraEnCola): readonly EnLugar[] {
+  const suyos = compra.renglones.filter((r) => r.insumo === i.id);
+  return lugares.map((l) => (l.lugar === compra.lugar ? { ...suyos.reduce((x, r) => conRenglon(i, x, r), l), en: new Date(en), quien: null } : l));
+}
+
+/** As `0141` will: it adds to what was counted; and where nobody counted, or it is not said how much of what was low, there is. */
+function conRenglon(i: Insumo, l: EnLugar, r: RenglonDeCompra): EnLugar {
+  const cuanto = i.unidad === null || r.cantidad === null || r.unidad === null ? null : enUnidad(r.cantidad, r.unidad, i.unidad);
+  if (cuanto !== null && l.real !== null) return conCantidad(l, l.real + cuanto);
+  return l.cantidad !== null && l.estado === 'hay' ? l : conDicho(i, l, { que: 'estado', estado: 'hay' });
 }
 
 /** As `0131`'s `supply_now` will say it once this lands. */

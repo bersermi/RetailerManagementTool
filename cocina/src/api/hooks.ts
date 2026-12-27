@@ -102,6 +102,7 @@ import {
   type Promos,
 } from '@/api/promos';
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
+import { YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasKey, kitchenPurchasesArgs, saveSupplierArgs, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor } from '@/api/compras';
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
@@ -191,8 +192,11 @@ import {
   setAppCommission,
   myTills,
   kitchenRecipes,
+  cancelPurchase,
+  kitchenPurchases,
   kitchenSupplies,
   saveRecipes,
+  saveSupplier,
   saveSupplies,
   supplyMarks,
   kitchenOrders,
@@ -224,7 +228,7 @@ import {
   setKitchenMenu,
   kitchenChoices,
 } from '@/api/calls';
-import { agotadosEnCola, cajaEnCola, comandasEnCola, deLaCocina, insumosEnCola, mesasEnCola, pedidosEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, cajaEnCola, comandasEnCola, comprasEnCola, deLaCocina, insumosEnCola, mesasEnCola, pedidosEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -267,6 +271,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
+import { comprasConCola, conCompra, type ComprasLeidas } from '@/lib/compras';
 import { insumosConCola } from '@/lib/insumos';
 import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
@@ -861,7 +866,7 @@ export function useInsumos(kitchenId: string | null, { activa }: { activa: boole
   });
   const cola = useCola();
   const { data } = lectura;
-  const conCola = useMemo(() => (data === undefined ? undefined : insumosConCola(data, insumosEnCola(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
+  const conCola = useMemo(() => (data === undefined ? undefined : insumosConCola(data, deLaCocina(cola, userId, kitchenId).filter((e) => e.tipo === 'insumo' || e.tipo === 'compra'))), [data, cola, userId, kitchenId]);
   return { ...lectura, data: conCola };
 }
 
@@ -904,6 +909,72 @@ export function useGuardarInsumos(kitchenId: string | null) {
     }
   }
   return { guardar, busy: mutation.isPending };
+}
+
+/** Card 185: what was bought, thirty at a time, with what waits on this phone first. ⚠️ Never kept on the phone. */
+export function useCompras(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lectura = useInfiniteQuery({
+    queryKey: comprasKey(userId, kitchenId),
+    queryFn: ({ pageParam }) => kitchenPurchases(kitchenPurchasesArgs(kitchenId as string, pageParam)),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima: PaginaDeCompras) => ultima.sigue,
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
+  const cola = useCola();
+  const { data } = lectura;
+  const compras = useMemo(() => comprasConCola(data?.pages, comprasEnCola(deLaCocina(cola, userId, kitchenId))), [data, cola, userId, kitchenId]);
+  return { ...lectura, compras };
+}
+
+/** Card 185: she bought something: on the phone before this returns, then sent. */
+export function useComprar(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useCallback(
+    (compra: CompraNueva): void => {
+      if (userId === null || kitchenId === null) return;
+      encolarEnvio({ usuario: userId, cocina: kitchenId, tipo: 'compra', reserva: `${compra.id}:compra`, en: new Date(), compra });
+    },
+    [userId, kitchenId],
+  );
+}
+
+/** Card 185: one taken back, and a supplier's name. Each answers `null`, or why not. ⚠️ They need signal. */
+export function useCambiarCompras(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = comprasKey(session?.user.id ?? null, kitchenId);
+  const mutation = useMutation({
+    mutationFn: async (que: { readonly quita: string } | { readonly proveedor: Proveedor; readonly guardado: boolean }) => {
+      if ('quita' in que) {
+        const quitada: Compra = await cancelPurchase(cancelPurchaseArgs(kitchenId as string, que.quita));
+        await queries.cancelQueries({ queryKey: key });
+        queries.setQueryData<ComprasLeidas>(key, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, quitada)));
+        void queries.invalidateQueries({ queryKey: INSUMOS_KEY });
+        return;
+      }
+      await saveSupplier(saveSupplierArgs(kitchenId as string, que.proveedor, que.guardado));
+      // Its name is on what was bought from it too.
+      void queries.invalidateQueries({ queryKey: key });
+    },
+  });
+  async function hacer(que: Parameters<typeof mutation.mutateAsync>[0]): Promise<string | null> {
+    if (kitchenId === null) return apiErrorMessage(null);
+    try {
+      await mutation.mutateAsync(que);
+      return null;
+    } catch (thrown) {
+      return (thrown as { code?: unknown } | null)?.code === YA_HAY_PROVEEDOR ? ES.compras.yaHayProveedor : servicioErrorMessage(thrown);
+    }
+  }
+  return {
+    quitar: (compra: string) => hacer({ quita: compra }),
+    cambiarProveedor: (proveedor: Proveedor, guardado: boolean) => hacer({ proveedor, guardado }),
+    busy: mutation.isPending,
+  };
 }
 
 /** Card 206: what each dish takes. ⚠️ Not kept on the phone: only whoever runs the kitchen reads it, and changing it needs signal. */
