@@ -8,6 +8,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 
 // ============================================================================
 // *ASÍ FUNCIONA* — THREE PICTURES, THE FIRST TIME SHE OPENS A FEATURE (the family-shell page's
@@ -51,7 +52,7 @@ export function AsiFunciona({ servicio, onCerrar }: { servicio: Elegible; onCerr
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.accion }}>
+        <Text style={{ ...letraEncabezado(SIZE), flex: 1, color: PALETTE.accion }} maxFontSizeMultiplier={TITULO_HASTA}>
           {ES.asiFunciona.titulo}
         </Text>
         <Pressable
@@ -90,7 +91,7 @@ export function AsiFunciona({ servicio, onCerrar }: { servicio: Elegible; onCerr
                 backgroundColor: PALETTE.accion,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '800', color: PALETTE.sobreAccion }}>{n + 1}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: PALETTE.sobreAccion }} maxFontSizeMultiplier={1}>{n + 1}</Text>
             </View>
           </View>
           <Text style={{ flex: 1, fontSize: SIZE.bodySize - 1, lineHeight: 20, color: PALETTE.tinta }}>{texto}</Text>

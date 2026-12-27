@@ -15,15 +15,18 @@ import {
 } from '@/api/hooks';
 import { checkCredential, classifyCredential } from '@/api/redeem';
 import { principalDe, toggledInOrder } from '@/api/emblema';
-import { choiceFrom } from '@/api/starterCatalog';
+import { choiceFrom, importCount, offeredGroups, toggled } from '@/api/starterCatalog';
 import { checkShopName } from '@/api/workspace';
 import { useAuth } from '@/auth/AuthProvider';
 import { readPuerta, writePuerta, type Puerta } from '@/auth/puerta';
 import { whatsappChooseUrl } from '@/auth/support';
 import { deviceStore } from '@/lib/store';
+import { TusProductos } from '@/computadora/TusProductos';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { HOJA_ANCHO } from '@/theme/ventana';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
@@ -158,7 +161,10 @@ export default function Bienvenida() {
   // user picks is the 'Main' giro, marked with a star."* `@/api/emblema`.
   const [orden, setOrden] = useState<readonly string[]>([]);
   const giros: ReadonlySet<string> = new Set(orden);
-  const excluded = NOTHING_EXCLUDED;
+  const ancha = useAncha();
+  // The list is the computer's: a phone asks only for the giro (the owner's ruling of 2026-10-14).
+  const [quitados, setQuitados] = useState(NOTHING_EXCLUDED);
+  const excluded = ancha ? quitados : NOTHING_EXCLUDED;
 
   const [credential, setCredential] = useState('');
   const [joinProblem, setJoinProblem] = useState<string | null>(null);
@@ -328,10 +334,12 @@ export default function Bienvenida() {
 
   const back = pending === null ? { label: ES.cuenta.back, onPress: () => choose(null) } : null;
 
+  const solo = ancha ? ({ width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' } as const) : null;
+
   // An account that came by neither door: the doors again, signed in.
   if (half === null) {
     return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, ...solo }}>
         <Banda titulo={ES.hola.choose} />
         {page(<Puertas onAbrir={() => choose('abrir')} onInvitada={() => choose('invitada')} />)}
       </View>
@@ -339,53 +347,60 @@ export default function Bienvenida() {
   }
 
   if (half === 'abrir') {
+    const grupos = ancha && starter.template !== null ? offeredGroups(starter.template, giros, starter.holding) : [];
+    const cuantos = importCount(grupos, excluded);
     return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-        <Banda titulo={ES.onboarding.title} antetitulo={ES.cuenta.door.abrir} volver={back} />
-        {page(
-          <>
-            <Campo
-              label={ES.onboarding.nameLabel}
-              value={name}
-              onChangeText={setName}
-              autoCapitalize="words"
-              autoCorrect={false}
-              returnKeyType="done"
-              editable={!busy}
-            />
+      <View style={{ flex: 1, flexDirection: ancha ? 'row' : 'column', backgroundColor: PALETTE.fondo }}>
+        <View style={{ flex: 1 }}>
+          <Banda titulo={ES.onboarding.title} antetitulo={ES.cuenta.door.abrir} volver={back} />
+          {page(
+            <>
+              <Campo
+                label={ES.onboarding.nameLabel}
+                value={name}
+                onChangeText={setName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="done"
+                editable={!busy}
+              />
 
-            <View style={{ marginTop: scale.rowGap }}>
-              {starter.template !== null ? (
-                <SelectorCatalogo
-                  template={starter.template}
-                  holding={starter.holding}
-                  chosen={giros}
-                  excluded={excluded}
-                  onToggleGiro={(code) => setOrden((now) => toggledInOrder(now, code))}
-                  principal={principalDe(orden)}
-                  onToggleProduct={() => {}}
-                  products={false}
-                />
-              ) : (
-                <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
-                  {starter.failed !== null ? ES.starter.needsSignal : ES.starter.loading}
-                </Text>
+              <View style={{ marginTop: scale.rowGap }}>
+                {starter.template !== null ? (
+                  <SelectorCatalogo
+                    template={starter.template}
+                    holding={starter.holding}
+                    chosen={giros}
+                    excluded={excluded}
+                    onToggleGiro={(code) => setOrden((now) => toggledInOrder(now, code))}
+                    principal={principalDe(orden)}
+                    onToggleProduct={() => {}}
+                    products={false}
+                  />
+                ) : (
+                  <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+                    {starter.failed !== null ? ES.starter.needsSignal : ES.starter.loading}
+                  </Text>
+                )}
+              </View>
+
+              {problem !== null && (
+                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>{problem}</Text>
               )}
-            </View>
 
-            {problem !== null && (
-              <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>{problem}</Text>
-            )}
-
-            <BotonLleno variante="principal" label={ES.onboarding.create} busy={busy} onPress={() => void submit()} />
-          </>,
-        )}
+              <BotonLleno variante="principal" label={cuantos > 0 ? ES.inicioAncho.abrirCon(cuantos) : ES.onboarding.create} busy={busy} onPress={() => void submit()} />
+            </>,
+          )}
+        </View>
+        {ancha ? (
+          <TusProductos grupos={grupos} quitados={excluded} onToggle={(code) => setQuitados((now) => toggled(now, code))} />
+        ) : null}
       </View>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+    <View style={{ flex: 1, backgroundColor: PALETTE.fondo, ...solo }}>
       <Banda titulo={ES.join.title} antetitulo={ES.cuenta.door.invitada} volver={back} />
       {page(
         <>

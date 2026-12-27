@@ -41,6 +41,7 @@ export function PorAutorizar({
   menos,
   suyos = [],
   pide = false,
+  nota,
 }: {
   kitchenId: string;
   /** Only what is about this order or till. */
@@ -52,6 +53,8 @@ export function PorAutorizar({
   /** Her orders as drawn, for the number each is called by and what each already has off. */
   suyos?: readonly Pedido[];
   pide?: boolean;
+  /** Said in each card, under what it is for. */
+  nota?: string;
 }) {
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
@@ -95,6 +98,7 @@ export function PorAutorizar({
           </Text>
           {comoVuelveTexto(p) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{comoVuelveTexto(p)}</Text>}
           {otroDescuentoTexto(p, suyos) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{otroDescuentoTexto(p, suyos)}</Text>}
+          {nota !== undefined && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{nota}</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             <Enlace texto={ES.permiso.ponerlo} onPress={() => void pedir(p)} />
             <Enlace apagado texto={ES.permiso.mejorNo} onPress={() => soltarEnvios(p.envios)} />

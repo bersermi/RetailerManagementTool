@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -81,8 +81,9 @@ import { aislesOf } from '@/api/productPage';
 import { TECLAS, baseDe, fichasDe, teclear, tecladoDe, textoDe } from '@/cart/bascula';
 import { qtySent, reviewOf, stepOf, type Review, type ReviewRow } from '@/cart/cart';
 import { porOrden } from '@/cart/orden';
-import { qtyShown, shownUnitOf } from '@/cart/quantity';
+import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
+import { leerCaptura, primeroElQueEmpieza } from '@/cart/captura';
 import { conMenos, pasilloAlEscribir, toqueDeTirar, vitrinaDe, type Toque } from '@/cart/vitrina';
 import { takePhoto } from '@/capture/photo';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
@@ -95,6 +96,7 @@ import {
   formatExpiryDay,
   weekdayInitials,
 } from '@/format/date';
+import { useAtajos } from '@/lib/atajos';
 import { commitToQueue } from '@/lib/commitRunner';
 import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
@@ -141,7 +143,7 @@ import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Rotulo } from '@/ui/Rotulo';
 import { ESQUINA } from '@/theme/density';
-import { useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
+import { useAncha, useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
 
@@ -341,7 +343,9 @@ export default function Desperdicio() {
   // ⚠️ `5R-p` (2026-11-22): while paused, *Próximamente*'s doors for an owner or
   // an Encargado (`mermaPuertas`) — a role not yet read gets Tirar meanwhile.
   const puertas = mermaPuertas(PROXIMAMENTE, TE_LO_COMPRO, role);
-  const shown: Modo = puertas === null ? 'tirar' : modo;
+  // On a computer the doors that are not open yet would be one more press before every write-off.
+  const ancha = useAncha();
+  const shown: Modo = puertas === null || (ancha && puertas === 'proximamente') ? 'tirar' : modo;
 
   // ⚠️ `5R-p`, HIS LOOK OF 2026-11-22: *"gates when opening Merma"* — so every
   // time Merma is opened with nothing counted, it opens on *Próximamente*'s doors
@@ -722,7 +726,11 @@ function Tirar() {
     [entries, orden],
   );
   const [aisle, setAisle] = useState<string | null>(null);
-  const shown = vitrinaDe(ordered, typed, aisle);
+  const ancha = useAncha();
+  // Card wera-mx/pendientes#68: `2*cilantro` and Enter, as in Vender.
+  const { cuanto, busca } = ancha ? leerCaptura(typed) : { cuanto: null, busca: typed };
+  const found = vitrinaDe(ordered, busca, aisle);
+  const shown = ancha ? primeroElQueEmpieza(found, busca) : found;
   const columns = useColumnas(mode);
   // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
   const lugar = useLugarDelCarrito();
@@ -760,6 +768,7 @@ function Tirar() {
   const openReason = useCartStore((state) => state.openReason);
   const setWasteDay = useCartStore((state) => state.setWasteDay);
   const setLine = useCartStore((state) => state.setQty);
+  const bump = useCartStore((state) => state.step);
   const clear = useCartStore((state) => state.clear);
 
   // ⚠️ THE GUARD IS THE WHOLE POINT: `openShop(null)` on a restored store means
@@ -787,6 +796,8 @@ function Tirar() {
   const openCart = useCallback(() => setCartOpen(true), []);
 
   const [asking, setAsking] = useState(false);
+  // The cart's calendar or its causes are open over the counter.
+  const [encima, setEncima] = useState(false);
   const [emptied, setEmptied] = useState(false);
   const [recorded, setRecorded] = useState(false);
   // ⚠️ §5's readings (plan `5P-a`) — a no-op on any build made without
@@ -869,14 +880,50 @@ function Tirar() {
     // today's order drawn if it was set meanwhile.
     setTyped('');
     setAisle(null);
-    box.current?.blur();
+    if (ancha) box.current?.focus();
+    else box.current?.blur();
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
     alGuardar(done.write.id, () => setRecorded(true));
-  }, [basketful, clear, openReason, setWasteDay, pilot, day, tomar]);
+  }, [basketful, clear, openReason, setWasteDay, pilot, day, tomar, ancha]);
 
   const canRecord = basketful !== null && canCommit(basketful);
+
+  // The basket she has asked to record: a line, a cause or a day changed after that asks again.
+  const [pedido, setPedido] = useState<{ readonly cart: typeof cart; readonly reason: WasteReason; readonly day: WasteDay } | null>(null);
+  const confirmando = canRecord && pedido !== null && pedido.cart === cart && pedido.reason === reason && pedido.day === day;
+
+  function conEnter() {
+    const entry = busca.trim() === '' ? undefined : shown[0];
+    if (entry === undefined) return;
+    const unit = shownUnitOf(entry);
+    const base = cuanto === null ? null : baseFromShown(cuanto, unit, factors);
+    if (cuanto !== null && base === null) return;
+    const by = stepOf(entry.priceUnit, factors);
+    if (base !== null) setLine('waste', entry.id, base);
+    else if (toqueDeTirar(unit) === 'pesar') {
+      openPad(entry);
+      box.current?.blur();
+    } else if (by !== null) bump('waste', entry.id, by, 1);
+    setTyped('');
+  }
+
+  useAtajos(ancha && pesando === null && !asking && !emptied && !encima, box, ({ key, donde, conTab }) => {
+    if (key === 'F12') {
+      if (canRecord) setPedido({ cart, reason, day });
+      return true;
+    }
+    if (!confirmando) return false;
+    if (key === 'Escape') {
+      setPedido(null);
+      box.current?.focus();
+      return true;
+    }
+    if (key !== 'Enter' || donde === 'otra' || conTab || (donde === 'buscador' && typed.trim() !== '')) return false;
+    commit();
+    return true;
+  });
 
   return (
     <View style={[{ flex: 1 }, lugar]} onTouchStart={pilot.onTouchStart}>
@@ -885,7 +932,7 @@ function Tirar() {
           <Corrigiendo line={correctingLine('waste', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
+      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} />
       <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.desperdicio} />
 
       <Vitrina
@@ -940,6 +987,8 @@ function Tirar() {
         onEmpty={() => setAsking(true)}
         correcting={correcting}
         canRecord={canRecord}
+        cobro={ancha ? { abierto: confirmando, onAbrir: () => setPedido({ cart, reason, day }), onRegresar: () => setPedido(null), confirmar: ES.waste.confirmar } : null}
+        onEncima={setEncima}
         asking={asking}
         emptied={emptied}
         bloom={bloom}
@@ -1442,6 +1491,8 @@ function Carrito({
   onEmpty,
   correcting,
   canRecord,
+  cobro,
+  onEncima,
   asking,
   emptied,
   bloom,
@@ -1466,6 +1517,9 @@ function Carrito({
   /** `8g`: the document a correction re-keys, or `null` — the *Vaciar* box's words. */
   correcting: string | null;
   canRecord: boolean;
+  /** On a computer: the button in two steps, and every cause in sight. */
+  cobro: ComponentProps<typeof CierreCarrito>['cobro'];
+  onEncima: (encima: boolean) => void;
   asking: boolean;
   emptied: boolean;
   bloom: Animated.Value;
@@ -1480,12 +1534,16 @@ function Carrito({
   const rows = review === null ? [] : review.rows;
   // ⚠️ TWO CAUSES ON THE FOOT AND THE OTHER THREE BEHIND *OTRO* — the owner's
   // drawing. A cause chosen from the window shows its own name on that chip.
-  const elsewhere = !FOOT_REASONS.includes(reason);
+  const ancha = cobro !== null;
+  const causas = ancha ? WASTE_REASONS : FOOT_REASONS;
+  const elsewhere = !causas.includes(reason);
   const [dating, setDating] = useState<string | null>(null);
   // ⚠️ THE FIVE CAUSES OPEN FROM THIS SHEET'S FOOT, so their window is drawn
   // inside this sheet's `Modal` (`over`) — a sibling `Modal` is two iOS
   // presentations animating against each other (`HojaCarrito`'s header).
   const [picking, setPicking] = useState(false);
+  const encima = dating !== null || picking;
+  useEffect(() => onEncima(encima), [encima, onEncima]);
   const datingExpiry = useCartStore((state) => (dating === null ? null : (state.expiries[dating] ?? null)));
   const setExpiry = useCartStore((state) => state.setExpiry);
 
@@ -1503,15 +1561,17 @@ function Carrito({
               ))}
             </Pregunta>
             <Pregunta title={ES.waste.reasonTitle}>
-              {FOOT_REASONS.map((r) => (
+              {causas.map((r) => (
                 <Opcion key={r} label={reasonLabel(r)} on={r === reason} onPress={() => onReason(r)} />
               ))}
-              <Opcion
-                label={elsewhere ? reasonLabel(reason) : ES.waste.otherReason}
-                on={elsewhere}
-                drop
-                onPress={() => setPicking(true)}
-              />
+              {ancha ? null : (
+                <Opcion
+                  label={elsewhere ? reasonLabel(reason) : ES.waste.otherReason}
+                  on={elsewhere}
+                  drop
+                  onPress={() => setPicking(true)}
+                />
+              )}
             </Pregunta>
             <CierreCarrito
               onEmpty={onEmpty}
@@ -1519,6 +1579,7 @@ function Carrito({
               label={ES.waste.slide.labelInCart}
               onCommit={onCommit}
               canCommit={canRecord}
+              cobro={cobro}
               compact
             />
           </View>
@@ -1577,7 +1638,7 @@ function Carrito({
           />
         )}
         ItemSeparatorComponent={Separador}
-        ListEmptyComponent={<Vacio line={ES.counter.emptyCart} />}
+        ListEmptyComponent={<Vacio line={ancha ? ES.waste.vacio : ES.counter.emptyCart} />}
         keyboardShouldPersistTaps="handled"
       />
     </HojaCarrito>
@@ -2622,10 +2683,11 @@ function Tarjeta({ children }: { children: ReactNode }) {
 /** A heading and its chips, wrapped. */
 function Pregunta({ title, children }: { title: string; children: ReactNode }) {
   const { scale } = useDensity();
+  const ancha = useAncha();
   return (
     <View style={{ gap: scale.rowGap / 2 }}>
-      <Rotulo text={title} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale.rowGap }}>{children}</View>
+      {ancha ? <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}>{title}</Text> : <Rotulo text={title} />}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: ancha ? scale.rowGap * 0.75 : scale.rowGap }}>{children}</View>
     </View>
   );
 }
@@ -2651,6 +2713,8 @@ function Opcion({
   inert?: boolean;
 }) {
   const { scale } = useDensity();
+  // A mouse needs less than a thumb, and the cart keeps room for its lines.
+  const ancha = useAncha();
   return (
     <Pressable
       accessibilityRole="button"
@@ -2665,8 +2729,8 @@ function Opcion({
         alignItems: 'center',
         justifyContent: 'center',
         gap: scale.rowGap / 4,
-        minHeight: scale.tapTarget,
-        paddingHorizontal: grow ? scale.rowGap / 2 : scale.space,
+        minHeight: ancha ? scale.tapTarget * 0.75 : scale.tapTarget,
+        paddingHorizontal: grow ? scale.rowGap / 2 : ancha ? scale.rowGap : scale.space,
         borderRadius: ESQUINA.chip,
         borderWidth: on ? 2 : 1,
         borderColor: on ? PALETTE.desperdicio : PALETTE.linea,
