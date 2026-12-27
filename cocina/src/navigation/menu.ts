@@ -33,6 +33,8 @@ const PALABRA: Readonly<Record<Elegible, string>> = {
   pedidos: ES.pedidos.titulo,
   caja: ES.caja.titulo,
   insumos: ES.insumos.titulo,
+  mesas: ES.sala.titulo,
+  comandas: ES.comandas.titulo,
 };
 
 function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
@@ -88,6 +90,8 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
   '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/descuentos', '/desechable', '/direccion', '/giro', '/quien-hizo-que', '/ubicacion', '/ventas', '/equipo', '/persona'],
+  '/mesas': ['/plano'],
+  '/comandas': ['/estaciones'],
 };
 
 /** A room the menu opens itself: it needs no *Volver* beside the menu. */

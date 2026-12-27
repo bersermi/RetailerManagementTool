@@ -130,6 +130,8 @@ async function ventana(ancho, sesion) {
       return ruta.abort().catch(() => {});
     }
   });
+  // The live line (card 172) opens and says nothing: here there is no Realtime, and a screen must not need it.
+  await contexto.routeWebSocket((url) => url.href.startsWith(BASE.replace('https', 'wss')), () => {});
   const pagina = await contexto.newPage();
   const errores = [];
   pagina.on('pageerror', (error) => errores.push(`exception: ${error.message}`));

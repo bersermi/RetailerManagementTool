@@ -64,9 +64,9 @@ const TODO: Pantallas = { tarjeta: '/', promociones: '/', numeros: '/', pedidos:
 
 describe('what this build carries — the card since `10.9e-ii`, her numbers since `10.9f`, promotions since `10.9g-ii`, so the first run is three steps', () => {
   it('the card’s screen and its setup; her numbers’ and promotions’ screens, with no setup (`10.9f`, `10.9g-ii`)', () => {
-    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos' });
+    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas' });
     expect(PREPARAR).toEqual({ tarjeta: '/preparar-tarjeta' });
-    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos']);
+    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas']);
   });
 
   it('the count is the build’s: 3 with a feature built, 2 with none — never the menu, which is Próximamente', () => {
@@ -242,6 +242,8 @@ describe('the words — the ruled ones, and the drawing’s', () => {
       ['Que no se te pase un pedido', 'Pedidos'],
       ['Que te cuadre el dinero', 'Caja'],
       ['Que no te falte nada', 'Insumos'],
+      ['Saber qué debe cada mesa', 'Mesas'],
+      ['Que la cocina sepa qué sigue', 'Comandas'],
     ]);
     expect(ES.queMas.titulo).toBe('¿Qué más quieres usar?');
     expect(ES.loQueUsas).toMatchObject({ titulo: 'Lo que usas', activar: 'Activar', listo: 'Listo, ya está en tu Hoy', meInteresa: 'Me interesa', proximamente: 'Próximamente' });
@@ -305,11 +307,13 @@ describe('`10.9a-iii`: *Hoy*’s tiles — one per feature she uses that this bu
       pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
       caja: ['Tu caja, cuadrada', 'Ábrela con el dinero que ya tiene'],
       insumos: ['Haz tu lista de insumos', 'Marca lo que se acaba'],
+      mesas: ['Pon tus mesas', 'Dinos cuántas tienes y listo'],
+      comandas: ['Lo que hay que preparar', 'En la pantalla de tu cocina'],
     });
     const tile = code('ui/Mosaicos.tsx');
     expect(tile).toMatch(/onPress=\{\(\) => router\.push\(mosaico\.abre\)\}/);
     expect(tile).toMatch(/borderStyle: primera \? 'dashed' : 'solid'/);
-    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, cajasLeidas\.data, \{ leidos: insumosLeidos\.data, lugar: place\.data\?\.id \?\? null \}, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), lleva\)/);
+    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, cajasLeidas\.data, \{ leidos: insumosLeidos\.data, lugar: place\.data\?\.id \?\? null \}, salaLeida\.data, comandasLeidas\.data, sinEnviar, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), lleva\)/);
   });
 });
 

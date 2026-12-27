@@ -24,6 +24,9 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
+import { comandasKey, conComanda, type Comandas } from '@/api/comandas';
+import type { Comanda } from '@/lib/comandas';
+import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } from '@/api/mesas';
 import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
 import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { insumosKey, type Insumo, type Insumos } from '@/api/insumos';
@@ -49,6 +52,22 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
     const noHay = (respuesta as NoHay | null)?.noHay ?? null;
     client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+      updatedAt: client.getQueryState(key)?.dataUpdatedAt,
+    });
+    return;
+  }
+  if (envio.tipo === 'comanda') {
+    const key = comandasKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Comandas>(key, (comandas) => conComanda(comandas, respuesta as Comanda), { updatedAt: client.getQueryState(key)?.dataUpdatedAt });
+    return;
+  }
+  if (envio.tipo === 'mesa') {
+    const key = mesasKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    // The tap first, for those who go along with it; then hers, as the database keeps them now.
+    const guardada = respuesta as MesaGuardada;
+    client.setQueryData<Mesas>(key, (mesas) => conSentada(mesas === undefined || !guardada.hecho ? mesas : mesasConCola(mesas, [envio]), guardada), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;
