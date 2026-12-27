@@ -24,8 +24,8 @@ export function esAncha(ventana: number): boolean {
   return ventana >= MENU_DESDE;
 }
 
-/** A tablet's shorter side, Android's own line between a phone and a tablet. */
-const TABLETA_DESDE = 600;
+/** A tablet's shorter side, Android's own line between a phone and a tablet. ⚠️ `modules/giro`, which lets it turn, holds the same. */
+export const TABLETA_DESDE = 600;
 
 /** On a device: wide, and not a phone lying down. */
 export function tabletaAncha(ancho: number, alto: number): boolean {
