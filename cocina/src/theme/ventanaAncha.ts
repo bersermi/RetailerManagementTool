@@ -30,7 +30,7 @@ export function aireBajoLaHoja(alto: number): number {
 /** The window that faces the customers: whole, with no menu (`(cocina)/para-tus-clientes`). */
 export const PARA_CLIENTES = '/para-tus-clientes';
 
-const COLUMNA = { comandas: 1900, mostrador: 1240, lectura: 680 } as const;
+const COLUMNA = { mostrador: 1240, lectura: 680, comandas: 1900 } as const;
 /** The two that hold the code's box beside them (`@/ui/CajaDeEntrega`), and the rooms in columns (`@/ui/DosLados`, `@/ui/Rejilla`). */
 const MOSTRADOR: readonly string[] = [
   '/',
