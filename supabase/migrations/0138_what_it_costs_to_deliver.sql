@@ -11,6 +11,7 @@
 --   2. `servicio.order_delivery`: what an order was charged for it, apart from its dishes.
 --   3. `kitchen_delivery`, `save_delivery`, `set_order_delivery`; `take_order` with a `delivery`.
 --      `kitchen_sales_detail` says what was asked for delivering, apart.
+--      An order's answer says the names of its table, which are not lost when it is freed.
 --   4. `domicilio` among what a kitchen chooses to use (`0081`); it needs `pedidos`.
 --
 -- ⚠️ NOBODY'S ADDRESS IS HERE, nor a point on a map: that is another card's. By distance, whoever takes the
@@ -205,7 +206,11 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'id', p_order.id, 'location_id', p_order.location_id, 'day', p_order.day, 'folio', p_order.folio,
-    'sitting_id', p_order.sitting_id, 'channel', p_order.channel, 'eat', p_order.eat, 'label', p_order.label, 'note', p_order.note,
+    'sitting_id', p_order.sitting_id,
+    'sitting_tables', (select jsonb_agg(d.name order by d.position, d.name) from servicio.sitting s
+                         join servicio.dining_table d on d.workspace_id = s.workspace_id and d.id = any (s.tables)
+                        where s.workspace_id = p_order.workspace_id and s.id = p_order.sitting_id),
+    'channel', p_order.channel, 'eat', p_order.eat, 'label', p_order.label, 'note', p_order.note,
     'state', servicio.order_state(p_order),
     'due_at', p_order.due_at, 'taken_at', p_order.taken_at, 'preparing_at', p_order.preparing_at,
     'ready_at', p_order.ready_at, 'delivered_at', p_order.delivered_at,
@@ -280,7 +285,7 @@ as $$
   select jsonb_build_object(
     'source', 'apartado', 'apartado', s.state,
     'id', r.id, 'location_id', r.location_id, 'day', r.pickup_day, 'folio', r.code::text,
-    'sitting_id', null, 'channel', 'wera', 'eat', r.eat, 'label', null, 'note', null,
+    'sitting_id', null, 'sitting_tables', null, 'channel', 'wera', 'eat', r.eat, 'label', null, 'note', null,
     'state', case s.state when 'apartado' then 'tomado' when 'recogido' then 'entregado' else 'cancelado' end,
     'due_at', r.pickup_at, 'taken_at', r.created_at, 'preparing_at', null, 'ready_at', null,
     'delivered_at', coalesce(r.handed_over_at, r.picked_up_at), 'taken_by', null, 'taken_how', null,

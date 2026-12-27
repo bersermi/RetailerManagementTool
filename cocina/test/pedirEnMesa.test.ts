@@ -5,7 +5,7 @@ import { pedidoFrom, pedidoNuevoOf, takeOrderArgs, type MesaDePedido, type PagoN
 import { enUso, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { elegibles, filasDe } from '@/lib/loQueUsas';
 import { pedidoTomado, tituloDe } from '@/lib/pedidos';
-import { conPedidos, deMesas, gruposDe, salaCon } from '@/lib/sala';
+import { mesaDePedido, conPedidos, deMesas, gruposDe, salaCon } from '@/lib/sala';
 import { COMO_VA, pedidoDe, renglonSuelto, repartir } from '@/lib/vender';
 
 // ============================================================================
@@ -53,6 +53,13 @@ describe('an order for a table', () => {
     const fila = { id: 'p1', day: '2026-12-27', folio: '7', channel: 'mesa', eat: 'aqui', label: null, note: null, state: 'tomado', due_at: null, taken_at: en.toISOString(), ready_at: null, delivered_at: null, taken_by: null, total: '0.00', lines: [] };
     expect(pedidoFrom({ ...fila, sitting_id: 's1' })?.sentada).toBe('s1');
     expect(pedidoFrom(fila)?.sentada).toBeNull();
+  });
+  it('once they left it still says whose table it was; while they sit, where they sit now', () => {
+    const fila = { id: 'p1', day: '2026-12-27', folio: '7', channel: 'mesa', eat: 'aqui', label: null, note: null, state: 'tomado', due_at: null, taken_at: en.toISOString(), ready_at: null, delivered_at: null, taken_by: null, total: '0.00', lines: [] };
+    const dicha = (de: object, ahora = new Map<string, string>()) => mesaDePedido(pedidoFrom({ ...fila, ...de })!, ahora);
+    expect(dicha({ sitting_id: 's1', sitting_tables: ['4', '5'] })).toBe('Mesa 4 y Mesa 5');
+    expect(dicha({ sitting_id: 's1', sitting_tables: ['4'] }, new Map([['s1', 'Mesa 9']]))).toBe('Mesa 9');
+    expect([dicha({ sitting_id: 's1' }), dicha({ sitting_id: null, sitting_tables: null })]).toEqual([null, null]);
   });
 });
 

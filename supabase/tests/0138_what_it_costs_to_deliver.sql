@@ -218,6 +218,17 @@ select public.chk('8.1 what was asked for delivering, one cancelled or for nothi
   and (public._body('num') #>> '{delivery,fees}')::numeric >= 57.50, public._body('num') ->> 'delivery');
 select public._as(:tere, 'nada', format('select public.kitchen_sales_detail(%L, %L, %L)', :'casa', current_date - 2, current_date + 2));
 select public.chk('8.2 with none, it says none', public._body('nada') -> 'delivery' = '{"orders": 0, "fees": "0.00"}');
+-- A table freed: what it owed still says whose it was.
+insert into servicio.table_area (workspace_id, id, location_id, name, position)
+  select :'ws', public._id('z', 1), l.id, 'Salón', 1 from public.location l where l.workspace_id = :'ws' limit 1;
+insert into servicio.dining_table (workspace_id, id, area_id, name, position)
+  values (:'ws', public._id('m', 4), public._id('z', 1), '4', 1), (:'ws', public._id('m', 5), public._id('z', 1), '5', 2);
+insert into servicio.sitting (workspace_id, id, location_id, tables, opened_at, freed_at, freed_with, by_user)
+  select :'ws', public._id('s', 1), a.location_id, array[public._id('m', 5), public._id('m', 4)], now(), now(), public._id('x', 1), :mari from servicio.table_area a where a.workspace_id = :'ws';
+update servicio.kitchen_order set sitting_id = public._id('s', 1) where workspace_id = :'ws' and id = public._id('o', 3);
+select public.chk('9.1 an order says the names of its table once it is freed, and with none, none',
+  (select servicio.order_answer(o) -> 'sitting_tables' from servicio.kitchen_order o where o.workspace_id = :'ws' and o.id = public._id('o', 3)) = '["4", "5"]'
+  and public._body('o2') -> 'sitting_tables' = 'null');
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Fonda 0138')) as borrada \gset
 select public.chk('7.3 and goes with its kitchen', :'borrada' = 'ok' and not exists (select 1 from servicio.order_delivery) and not exists (select 1 from servicio.delivery_setting));
 
@@ -232,8 +243,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 36 then
-    raise exception 'expected 36 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 37 then
+    raise exception 'expected 37 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

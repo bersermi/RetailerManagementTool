@@ -155,6 +155,8 @@ export interface Pedido {
   readonly envio?: EnvioDePedido | null;
   /** The people of a table it hangs from (`0134`); a database before it does not say. */
   readonly sentada?: string | null;
+  /** The names of its tables, theirs even once they left (`0138`). */
+  readonly mesas?: readonly string[];
   readonly renglones: readonly RenglonDePedido[];
 }
 
@@ -659,6 +661,8 @@ function pedido(v: unknown): Pedido {
     canal: texto(o.channel),
     comer: texto(o.eat),
     sentada: oNada(o.sitting_id ?? null, texto),
+    // ⚠️ Absent from an answer older than `0138`.
+    mesas: o.sitting_tables === undefined || o.sitting_tables === null ? [] : lista(o.sitting_tables).map(texto),
     nombre: oNada(o.label, texto),
     nota: oNada(o.note, texto),
     estado: estadoDe(o.state),

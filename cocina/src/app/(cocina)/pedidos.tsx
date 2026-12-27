@@ -34,7 +34,7 @@ import {
   type Canal,
   type Fila,
 } from '@/lib/pedidos';
-import { nombresDeSentadas } from '@/lib/sala';
+import { mesaDePedido, nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
@@ -273,7 +273,7 @@ function decirFila({ de }: Fila, hoy: string, ahora: Date, mesas: ReadonlyMap<st
     return { ...dicho, ayuda: [ES.pedidos.abrirApartado(de.apartado.codigo), de.apartado.vecino?.nombre?.replace(/\.$/, '')].filter(Boolean).join('. '), marca: marca.texto };
   }
   const p = de.pedido;
-  const mesa = p.sentada == null ? null : (mesas.get(p.sentada) ?? null);
+  const mesa = mesaDePedido(p, mesas);
   return {
     titulo: tituloDe(p, mesa),
     ayuda: `${ES.pedidos.abrirAyuda(p.folio)}. ${p.nombre ?? mesa ?? canalTexto(p.canal)}`,

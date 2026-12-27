@@ -12,7 +12,7 @@ import { colaAhora, useCola } from '@/lib/cola';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { devolucionesDe, loYaPedido, metodosDe, platillosDe, porDevolver, quitarDe, seLleva, usaDomicilio } from '@/lib/pedidos';
-import { nombresDeSentadas } from '@/lib/sala';
+import { mesaDePedido, nombresDeSentadas } from '@/lib/sala';
 import { cobradoTexto, descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -44,7 +44,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   useAtras(donde === 'pedido' ? null : alPedido);
   const debe = p.debe ?? 0;
   const sala = useSala(kitchenId, { activa: p.sentada != null }).data;
-  const mesa = p.sentada == null ? null : (nombresDeSentadas(sala).get(p.sentada) ?? null);
+  const mesa = mesaDePedido(p, nombresDeSentadas(sala));
   const poderes = usePoderes(kitchenId);
   // Off an order with money in it, taking something off is giving back.
   const pagado = p.total > debe;
