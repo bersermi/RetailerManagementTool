@@ -71,6 +71,7 @@ import { SCALE, formatDecimal, parseDecimal } from '@tienda/money';
 import { searchKey, type CatalogEntry, type PackWord } from '@/api/catalog';
 import { CATALOG_WRITE_REFUSALS } from '@/api/catalogWrite';
 import { apiErrorMessage } from '@/api/errors';
+import { sinComas } from '@/format/escrita';
 import { ES } from '@/strings';
 
 // ----------------------------------------------------------------------------
@@ -221,8 +222,8 @@ export const UPDATE_RETURNING = 'id';
  * is what declines to send a column nobody typed into.
  */
 export function parseTaxRate(typed: string): string | null {
-  const figure = typed.replace(/[\s%]/g, '');
-  if (figure === '') return null;
+  const figure = sinComas(typed.replace(/%/g, ''), 2);
+  if (figure === null || figure === '') return null;
   try {
     const hundredths = parseDecimal(figure, PERCENT_SCALE);
     if (hundredths < 0 || hundredths >= RATE_CEILING) return null;
@@ -252,8 +253,8 @@ const RATE_CEILING = 10_000;
  * the shopkeeper chose.
  */
 export function parsePackSize(typed: string): string | null {
-  const figure = typed.replace(/[\s,]/g, '');
-  if (figure === '') return null;
+  const figure = sinComas(typed, 3);
+  if (figure === null || figure === '') return null;
   try {
     const thousandths = parseDecimal(figure, SCALE.quantity);
     if (thousandths <= 0) return null;
@@ -498,7 +499,7 @@ export function checkEdit(
   if (edit.taxPercent.replace(/[\s%]/g, '') !== '' && parseTaxRate(edit.taxPercent) === null) {
     return 'taxUnreadable';
   }
-  if (edit.packSize.replace(/[\s,]/g, '') !== '' && parsePackSize(edit.packSize) === null) {
+  if (edit.packSize.trim() !== '' && parsePackSize(edit.packSize) === null) {
     return 'packUnreadable';
   }
   return null;

@@ -18,6 +18,7 @@ import {
   type PriceInsert,
   type VariantInsert,
 } from '@/api/catalogWrite';
+import { sinComas } from '@/format/escrita';
 
 /** One line of hers. `precio` is `null` when it has none, and `''` when it has one nobody can read. */
 export interface Renglon {
@@ -57,10 +58,10 @@ function unidadDe(text: string): string | null {
 
 /** *$1,250.00*, *19,50* and *24* as `parsePesos` reads them; `null` when it is no number. */
 export function precioEscrito(text: string): string | null {
-  const limpio = text.replace(/[$\s]|mxn/gi, '');
+  const limpio = text.replace(/[$\s]|mxn/gi, '').replace(/,$/, '');
   if (!/^\d[\d.,]*$/.test(limpio)) return null;
-  const conPunto = /^\d+,\d{1,2}$/.test(limpio) ? limpio.replace(',', '.') : limpio.replace(/,/g, '');
-  if (!/^\d+(\.\d*)?$/.test(conPunto) || conPunto.split('.')[0].length > PRECIO_MAX_CIFRAS) return null;
+  const conPunto = sinComas(limpio, 2);
+  if (conPunto === null || !/^\d+(\.\d*)?$/.test(conPunto) || conPunto.split('.')[0].length > PRECIO_MAX_CIFRAS) return null;
   return conPunto;
 }
 

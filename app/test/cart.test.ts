@@ -280,7 +280,9 @@ describe('the keypad counts base units, and refuses what the column cannot hold'
   });
 
   it('takes a comma, because a Mexican keypad offers one', () => {
-    expect(keyedBase('2,050')).toBe(2_050);
+    expect(keyedBase('2,5')).toBe(2_500);
+    // Pieces and grams: with no unit that weighs in thousandths it is two thousand and fifty (`cantidadSinComas`).
+    expect(keyedBase('2,050')).toBe(2_050_000);
   });
 });
 

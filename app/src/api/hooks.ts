@@ -2087,6 +2087,11 @@ export function useSuLista() {
     () => Promise.all([CATALOG_KEY, TAKEN_NAMES_KEY].map((queryKey) => queries.invalidateQueries({ queryKey }))),
     [queries],
   );
+  // ⚠️ THE CATALOG IS READ AGAIN AS THE SHEET OPENS: one up to five minutes old does not have what another phone just added, and a
+  // name written without its accent would make a second product the database takes.
+  useEffect(() => {
+    void queries.invalidateQueries({ queryKey: CATALOG_KEY });
+  }, [queries]);
   return { shopId, factors, bases, taken: taken.data ?? null, failed: taken.error, crear: crear.mutateAsync, busy: crear.isPending, refrescar };
 }
 
