@@ -3203,6 +3203,7 @@ export const ES = {
       leyendo: 'Haciendo las cuentas…',
       porque: {
         ya: 'Alguien ya las había juntado desde otro teléfono.',
+        separadas: 'Alguien ya las separó desde otro teléfono.',
         no_a_la_vez: 'No estuvieron abiertas al mismo tiempo, así que son dos cajas.',
         hace_mucho: 'Una se cerró hace más de 7 días. Ya no se pueden juntar.',
         no: 'No se pudieron juntar.',

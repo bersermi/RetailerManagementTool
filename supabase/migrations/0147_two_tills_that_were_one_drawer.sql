@@ -51,6 +51,11 @@ comment on table servicio.till_join is
   'Two tills that were one drawer: till_id is read with joined_id inside it, from float. Never edited nor deleted: it is taken back (cancelled_at). 0147.';
 revoke all on servicio.till_join from public, anon, authenticated;
 
+-- A closing that arrived after its till was joined, of when the other went on: a count, and the drawer is not closed by it.
+alter table servicio.till_count add column gave_way boolean not null default false;
+alter table servicio.till_count add constraint till_count_gave_way check (not (gave_way and closes));
+comment on column servicio.till_count.gave_way is 'It was sent as a closing, and arrived once its till was joined with one that went on: it is a count more. 0147.';
+
 create function servicio.till_join_is_kept()
 returns trigger
 language plpgsql
@@ -181,6 +186,51 @@ revoke all on function servicio.till_float(uuid, uuid)     from public, anon, au
 revoke all on function servicio.till_not_apart(servicio.till_join) from public, anon, authenticated;
 
 
+-- ⚠️ Cash charged there while two of a drawer's tills were open and no other, by a phone that had not said which: it went to neither
+-- (`till_of_payment`), and it is in the drawer. Nothing is written on it, so taken apart it is in none again.
+create function servicio.till_loose(p_workspace_id uuid, p_till_id uuid)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with p as materialized (select x.id from servicio.till_parts(p_workspace_id, p_till_id) x),
+  s as materialized (
+    select t.opened_at, coalesce(c.counted_at, 'infinity'::timestamptz) as shut_at, t.id in (select p.id from p) as is_mine, t.location_id
+      from servicio.till t left join servicio.till_count c on c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes
+     where t.workspace_id = p_workspace_id and t.location_id = (select r.location_id from servicio.till r where r.workspace_id = p_workspace_id and r.id = p_till_id)
+  )
+  select y.id
+    from servicio.kitchen_payment y
+    left join servicio.kitchen_order o on o.workspace_id = y.workspace_id and o.id = y.order_id
+    left join public.reservation r on r.workspace_id = y.workspace_id and r.id = y.reservation_id
+   where (select count(*) from p) > 1 and y.workspace_id = p_workspace_id and y.method = 'efectivo' and y.till_id is null
+     and y.taken_at >= (select min(s.opened_at) from s where s.is_mine)
+     and coalesce(o.location_id, r.location_id) = (select min(s.location_id::text)::uuid from s)
+     and (select count(*) filter (where s.is_mine) > 1 and count(*) filter (where not s.is_mine) = 0
+            from s where s.opened_at <= y.taken_at and s.shut_at >= y.taken_at)
+$$;
+comment on function servicio.till_loose(uuid, uuid) is
+  'The cash charged with no till while only those of one drawer were open, and more than one: it is in that drawer. Granted to nobody. 0147.';
+revoke all on function servicio.till_loose(uuid, uuid) from public, anon, authenticated;
+
+-- A closing of nothing in one of two that were a drawer is no count of it: the app told her to put 0 there.
+create function servicio.till_count_was_nothing(p_count servicio.till_count)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_count.counted = 0 and case when p_count.gave_way then (servicio.till_last_join(p_count.workspace_id, p_count.till_id)).id is not null
+                                      else p_count.closes and servicio.till_is_joined(p_count.workspace_id, p_count.till_id) end
+$$;
+comment on function servicio.till_count_was_nothing(servicio.till_count) is
+  'Whether a count is the 0 put in one of two tills that were one drawer: nothing is missing by it. Granted to nobody. 0147.';
+revoke all on function servicio.till_count_was_nothing(servicio.till_count) from public, anon, authenticated;
+
+
 -- ----------------------------------------------------------------------------
 -- 2. What `0124` and `0126` answer, over all of them. With none joined, as before
 -- ----------------------------------------------------------------------------
@@ -201,7 +251,8 @@ as $$
   -- The tip is in the drawer with the rest.
   select case y.kind when 'devolucion' then 'devuelto' else 'cobrado' end,
          case y.kind when 'devolucion' then - (y.amount + y.tip) else y.amount + y.tip end, y.taken_at, y.created_at
-    from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.till_id in (select p.id from p) and y.method = 'efectivo'
+    from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.method = 'efectivo'
+     and (y.till_id in (select p.id from p) or y.id in (select l from servicio.till_loose(p_workspace_id, p_till_id) l))
 $$;
 comment on function servicio.till_cash(uuid, uuid) is
   'Every movement of cash of a till, and of those joined with it, with its sign: fondo, entrada, retiro, cobrado, devuelto. Granted to nobody. 0124, 0147.';
@@ -227,8 +278,8 @@ as $$
          -- ⚠️ `closes`, only what closed this one. `closed_other`: it closed one joined with it, and is a count more.
          'counts', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'closes', c.closes and c.till_id = p_till.id, 'counted', c.counted::text, 'note', c.note, 'at', c.counted_at,
                                  'by', servicio.signed(c.workspace_id, c.by_user, c.by_person), 'how', servicio.signed_how(c.workspace_id, c.by_user, c.by_turn))
-                               || case when c.closes and c.till_id <> p_till.id then jsonb_build_object('closed_other', true) else '{}'::jsonb end
-                               || case when not p_sees then '{}'::jsonb else jsonb_build_object(
+                               || case when (c.closes and c.till_id <> p_till.id) or (c.gave_way and (servicio.till_last_join(c.workspace_id, c.till_id)).id is not null) then jsonb_build_object('closed_other', true) else '{}'::jsonb end
+                               || case when not p_sees or servicio.till_count_was_nothing(c) then '{}'::jsonb else jsonb_build_object(
                                     'expected', e.expected::text, 'difference', (c.counted - e.expected)::text,
                                     -- What reached the database after it was counted, of what was there by then.
                                     'late', (select coalesce(sum(k.amount), 0)::numeric(12,2) from servicio.till_cash(c.workspace_id, c.till_id) k
@@ -390,7 +441,7 @@ begin
   v_c.counted_at := least(coalesce(servicio.order_moment(p_count, 'at'), now()), now());
   select c.* into v_old from servicio.till_count c where c.workspace_id = p_workspace_id and c.id = v_c.id;
   if found then
-    if v_old.till_id not in (p_till_id, v_t.id) or (v_old.counted, v_old.closes) is distinct from (v_c.counted, v_c.closes) then
+    if v_old.till_id not in (p_till_id, v_t.id) or (v_old.counted, v_old.closes) is distinct from (v_c.counted, v_c.closes and not v_old.gave_way) then
       raise exception 'count_till: another count has that id' using errcode = '22023';
     end if;
     return jsonb_build_object('counted', true, 'till', servicio.till_said(v_t, p_turn));
@@ -400,11 +451,25 @@ begin
   if v_t.id <> p_till_id and v_c.counted_at < (select j.joined_at from servicio.till_join j where j.workspace_id = p_workspace_id and j.joined_id = p_till_id and j.cancelled_at is null) then
     v_to := p_till_id;
   end if;
+  -- ⚠️ And of the one that stayed: had it been there when they were joined, `join_tills` would have asked this of it. A closing of nothing, or
+  -- of before the other went on, closes no drawer.
+  if v_c.closes and v_t.id = p_till_id and exists (
+       select 1 from servicio.till_join j
+        where j.workspace_id = p_workspace_id and j.till_id = v_t.id and j.cancelled_at is null and v_c.counted_at < j.joined_at
+          and (v_c.counted = 0
+               or exists (select 1 from servicio.till_parts(p_workspace_id, v_t.id) q
+                           where q.id <> v_t.id
+                             and (exists (select 1 from servicio.kitchen_payment y where y.workspace_id = p_workspace_id and y.till_id = q.id and y.method = 'efectivo' and y.taken_at > v_c.counted_at)
+                                  or exists (select 1 from servicio.till_movement m where m.workspace_id = p_workspace_id and m.till_id = q.id and m.moved_at > v_c.counted_at)
+                                  or exists (select 1 from servicio.till_count k where k.workspace_id = p_workspace_id and k.till_id = q.id and k.counted_at > v_c.counted_at))))) then
+    v_c.closes   := false;
+    v_c.gave_way := true;
+  end if;
   if exists (select 1 from servicio.till_count c where c.workspace_id = p_workspace_id and c.till_id = v_to and c.closes) then
     return jsonb_build_object('counted', false, 'why', 'cerrada', 'till', servicio.till_said(v_t, p_turn));
   end if;
-  insert into servicio.till_count (workspace_id, id, till_id, closes, counted, note, counted_at, by_user)
-  values (p_workspace_id, v_c.id, v_to, v_c.closes, v_c.counted, v_c.note,
+  insert into servicio.till_count (workspace_id, id, till_id, closes, gave_way, counted, note, counted_at, by_user)
+  values (p_workspace_id, v_c.id, v_to, v_c.closes, coalesce(v_c.gave_way, false), v_c.counted, v_c.note,
           greatest(v_c.counted_at, (select t.opened_at from servicio.till t where t.workspace_id = p_workspace_id and t.id = v_to)), auth.uid());
   return jsonb_build_object('counted', true, 'till', servicio.till_said(v_t, p_turn));
 end;
@@ -419,7 +484,7 @@ set search_path = ''
 as $$
   with p as materialized (select x.id from servicio.till_parts(p_workspace_id, p_till_id) x)
   select y.id, y.kind, y.method, y.amount, y.tip, y.by_user, y.by_person, coalesce(y.order_id, y.reservation_id), t.location_id,
-         coalesce(y.till_id in (select p.id from p), false)
+         coalesce(y.till_id in (select p.id from p), false) or y.id in (select l from servicio.till_loose(p_workspace_id, p_till_id) l)
     from servicio.till t
     left join servicio.till_count c on c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes
     join servicio.kitchen_payment y on y.workspace_id = t.workspace_id and y.taken_at <= coalesce(c.counted_at, now())
@@ -495,6 +560,9 @@ begin
       ('public',   'open_till',  'and lower(t.name) = lower(v_t.name)', 'and lower(t.name) = lower(v_t.name) and not servicio.till_is_joined(t.workspace_id, t.id)'),
       ('public',   'my_tills',   E'from servicio.till t\n               where t.workspace_id = p_workspace_id',
                                  E'from servicio.till t\n               where not servicio.till_is_joined(t.workspace_id, t.id) and t.workspace_id = p_workspace_id'),
+      ('public',   'my_tills',   E'and y.method = ''efectivo''\n            and not exists',
+                                 E'and y.method = ''efectivo''\n            and y.id not in (select l from servicio.till_join j, servicio.till_loose(j.workspace_id, j.till_id) l where j.workspace_id = p_workspace_id and j.cancelled_at is null)\n            and not exists'),
+      ('servicio', 'history_of', 'and c.counted <> e.expected', 'and c.counted <> e.expected and not servicio.till_count_was_nothing(c)'),
       ('public',   'kitchen_sales', 'and c.till_id = t.id and c.closes', 'and c.till_id = t.id and c.closes and not servicio.till_is_joined(t.workspace_id, t.id)'),
       ('servicio', 'signatures', $a$('till_count', 'by', 'by_user')$a$, $a$('till_count', 'by', 'by_user'),
          ('till_join', 'by', 'by_user'), ('till_join', 'cancelled_by', 'cancelled_by')$a$),
@@ -533,6 +601,7 @@ set search_path = ''
 as $$
 declare
   v_j       servicio.till_join%rowtype;
+  v_was     servicio.till_join%rowtype;
   v_a       servicio.till%rowtype;
   v_b       servicio.till%rowtype;
   v_x       servicio.till%rowtype;
@@ -562,9 +631,14 @@ begin
   if v_a.location_id <> v_b.location_id then
     raise exception 'join_tills: two of one place' using errcode = '22023';
   end if;
-  if exists (select 1 from servicio.till_join j where j.workspace_id = p_workspace_id and j.id = v_j.id) then
-    if not exists (select 1 from servicio.till_join j where j.workspace_id = p_workspace_id and j.id = v_j.id and j.float = v_j.float) then
+  select j.* into v_was from servicio.till_join j where j.workspace_id = p_workspace_id and j.id = v_j.id;
+  if found then
+    if v_was.float <> v_j.float or (v_was.cancelled_at is null and v_a.id <> v_b.id) then
       raise exception 'join_tills: another joining has that id' using errcode = '22023';
+    end if;
+    -- ⚠️ Sent again once somebody took them apart: they are two.
+    if v_was.cancelled_at is not null then
+      return jsonb_build_object('joined', false, 'why', 'separadas', 'before', jsonb_build_array(servicio.till_said(v_a, p_turn), servicio.till_said(v_b, p_turn)));
     end if;
     return jsonb_build_object('joined', true, 'till', servicio.till_said(v_a, p_turn));
   end if;
@@ -669,7 +743,7 @@ $$;
 comment on function public.join_tills(uuid, jsonb, uuid) is
   'Whoever may see what should be in a till: two tills of one place that were one drawer, read as one from here on. p_join is {id, till_id, other_id, '
   'float: what the drawer started with, preview: true to be told and write nothing}. Answers {joined: true, till, before: the two as they were, two_counts: '
-  'each was closed with money in it} or {joined: false, why: solo_ver (the preview: till, before, two_counts), ya, no_a_la_vez or hace_mucho}. The same id again answers the same. 42501, TD024, 22023. 0147.';
+  'each was closed with money in it} or {joined: false, why: solo_ver (the preview: till, before, two_counts), ya, separadas (that same joining, taken apart since), no_a_la_vez or hace_mucho}. The same id again answers the same. 42501, TD024, 22023. 0147.';
 comment on function public.split_tills(uuid, uuid, uuid) is
   'Whoever may see what should be in a till: takes back the last joining of one, and each is as it was. Answers {split: true, tills: the two} or '
   '{split: false, why: otra (one after it), contada (counted since) or hace_mucho, tills}. 42501. 0147.';

@@ -9,7 +9,7 @@ import { useCajas, useElegirServicios, useKitchen, useMoverCaja, usePlace, usePo
 import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
-import { abiertas, cerradasHoy, cierreDe, cualesTexto, deAqui, desdeTexto, diferenciaTexto, esSuya, guardarDeAqui, nombreDeCaja, parejas, rechazoTexto, repetidas, sucesosDe, usaCaja, type Suceso } from '@/lib/caja';
+import { abiertas, cerradasHoy, cierreDe, cualesTexto, deAqui, desdeTexto, diferenciaTexto, esSuya, laDeAqui, guardarDeAqui, nombreDeCaja, parejas, rechazoTexto, repetidas, sucesosDe, usaCaja, type Suceso } from '@/lib/caja';
 import { tieneHistorial } from '@/lib/historial';
 import { useCola } from '@/lib/cola';
 import { useNota } from '@/lib/NotaProvider';
@@ -141,7 +141,7 @@ export default function PantallaCaja() {
           que={donde.que}
           onAtras={alaCaja}
           onListo={(m) => {
-            mover.mover(caja.id, m);
+            mover.mover(laDeAqui(caja, elegida ?? guardada), m);
             setDonde(AQUI);
           }}
           marco={marco}
