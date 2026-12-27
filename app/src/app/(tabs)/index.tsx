@@ -28,6 +28,7 @@ import {
 import { showsTakings, takingsLine } from '@/api/today';
 import { formatMXN } from '@/format/mxn';
 import { bloquesDe, doorsFor, loQueRegistro, type InicioBlock, type InicioDoor } from '@/navigation/inicio';
+import { enElMenu } from '@/navigation/menu';
 import { useAuth } from '@/auth/AuthProvider';
 import { TE_LO_COMPRO, veTeLoCompro } from '@/navigation/pausa';
 import { DeadLetterBanner } from '@/offline/DeadLetterBanner';
@@ -36,12 +37,14 @@ import { useTakingsWithUnsent, useUnsent } from '@/offline/useUnsent';
 import { recorrer, useReduceMotion } from '@/lib/movimiento';
 import { useRecorridoPorSiSolo } from '@/navigation/useRecorrido';
 import { historiaVista, marcarHistoria } from '@/offline/ensenar';
+import { InicioAncho } from '@/computadora/InicioAncho';
 import { deviceStore, readKey, writeKey } from '@/lib/store';
 import { WEEK_SEEN_KEY, lastWeek, offersWeek, weekRange } from '@/api/semana';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
 import { Hecho } from '@/ui/Hecho';
 import { Rotulo } from '@/ui/Rotulo';
 import { ESQUINA } from '@/theme/density';
@@ -139,6 +142,7 @@ export default function Inicio() {
   useRecorridoPorSiSolo(false);
   // ⚠️ `5R-n`: WHICH INICIO — the shop's, or the Empleado's.
   const role = useMyRole();
+  const ancha = useAncha();
   const [burst, setBurst] = useState(0);
   const [cheer, setCheer] = useState<string | null>(null);
   const celebrate = useCallback((word: string) => {
@@ -155,9 +159,16 @@ export default function Inicio() {
         refreshControl={<Jalar {...refresh} />}
       >
         {/* ⚠️ THE ORDER IS THE TABLE'S AND NOT THIS FILE'S — see the header. */}
-        {bloquesDe(role).map((block) => (
-          <Bloque key={block} block={block} focused={focused} onCelebrate={celebrate} />
-        ))}
+        {ancha ? (
+          <InicioAncho
+            role={role}
+            bloque={(block) => <Bloque key={block} block={block} focused={focused} onCelebrate={celebrate} />}
+          />
+        ) : (
+          bloquesDe(role).map((block) => (
+            <Bloque key={block} block={block} focused={focused} onCelebrate={celebrate} />
+          ))
+        )}
       </ScrollView>
       <Confeti burst={burst} />
       <Hecho shown={cheer !== null} word={cheer ?? ''} onDone={() => setCheer(null)} />
@@ -653,6 +664,7 @@ function Puertas() {
  */
 function Ultimo({ focused }: { focused: boolean }) {
   const { scale } = useDensity();
+  const ancha = useAncha();
   // ⚠️ `5R-n`: AN EMPLEADO'S ARE THE SALES SHE RANG UP (`loQueRegistro`), and the
   // notes still on her phone are hers already.
   const role = useMyRole();
@@ -663,7 +675,7 @@ function Ultimo({ focused }: { focused: boolean }) {
   // what the server answered — the offline report's C. No mark: *Lo último*
   // itself is where *Sin enviar* is said.
   const unsent = useUnsent('sale', documents).documents;
-  const rows = useHeldWhileHidden(latestSales([...unsent, ...documents]), focused);
+  const rows = useHeldWhileHidden(latestSales([...unsent, ...documents], ancha ? renglonesDeHoy([...unsent, ...documents]) : undefined), focused);
   // ⚠️ Round 3: with no row, the week's read never answered and no signal is
   // *Se ve cuando haya señal* — never *no sales* (`feedLine`).
   const empty = feedLine(rows.length, state, online);
@@ -708,6 +720,13 @@ function Ultimo({ focused }: { focused: boolean }) {
       <Dientes />
     </View>
   );
+}
+
+/** The computer's receipt is longer, but only with today's: a row says its hour and never its day. */
+function renglonesDeHoy(docs: readonly { readonly at: string }[]): number {
+  const hoy = new Date().toDateString();
+  const suyas = docs.filter((doc) => new Date(doc.at).toDateString() === hoy).length;
+  return Math.max(3, Math.min(7, suyas));
 }
 
 /** The receipt's last feed: how many times it has fed, and how many rows came out that time. */
@@ -1072,7 +1091,12 @@ function Mas() {
   const role = useMyRole();
   const queue = usePendingRequests();
   // ⚠️ `5R-n`: AN EMPLEADO'S *MÁS* IS LO ÚLTIMO AND AJUSTES (`doorsFor`).
-  const doors = doorsFor('mas', role).filter((d) => !d.ownerOnly || (role === 'owner' && queue.visible));
+  const ancha = useAncha();
+  const doors = doorsFor('mas', role)
+    .filter((d) => !d.ownerOnly || (role === 'owner' && queue.visible))
+    // On a computer the menu at the left is always in view: only what it does not hold is drawn.
+    .filter((d) => !ancha || !enElMenu(d.key));
+  if (doors.length === 0) return null;
   const rows: (InicioDoor | null)[][] = [];
   for (let i = 0; i < doors.length; i += 3) {
     const row: (InicioDoor | null)[] = doors.slice(i, i + 3);

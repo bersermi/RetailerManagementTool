@@ -49,6 +49,7 @@ export function BotonLleno({
   hug = false,
   variante = 'suave',
   off = false,
+  tecla = null,
 }: {
   label: string;
   onPress: () => void;
@@ -62,6 +63,8 @@ export function BotonLleno({
    * thumb must answer first. `busy` is the other inert state, and spins.
    */
   off?: boolean;
+  /** The key that does the same on a computer, at the button's end. */
+  tecla?: string | null;
 }) {
   const { scale } = useDensity();
   const ground =
@@ -106,6 +109,21 @@ export function BotonLleno({
       >
         {label}
       </Text>
+      {tecla === null ? null : (
+        <Text
+          style={{
+            paddingHorizontal: scale.rowGap / 2,
+            borderWidth: 1,
+            borderColor: ink,
+            borderRadius: ESQUINA.chip,
+            fontSize: scale.smallSize,
+            fontWeight: '600',
+            color: ink,
+          }}
+        >
+          {tecla}
+        </Text>
+      )}
     </Pressable>
   );
 }

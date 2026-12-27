@@ -79,6 +79,7 @@ const SCOPED = [
   'shopMagnitude',
   'shopProviders',
   'storeAddresses',
+  'takenNames',
   'todaySales',
   'workspaceInvites',
   'workspaceLocations',
@@ -90,7 +91,7 @@ const SCOPED = [
  * `shopSales` since `12.2` (`daily_sales`, `0095`: one json answer, which no
  * `max_rows` truncates). No `.from(`, so the assertions over `shopRows` cannot
  * see it; it is held below to hand the open shop over by name, and its hook to
- * the same three rules as the fifteen. That the function reads only that shop is
+ * the same three rules as the sixteen. That the function reads only that shop is
  * the database's: `docs/checks/7a-sales-contract.sh` and
  * `supabase/tests/0095_sales_in_one_answer.sql`.
  */
@@ -128,7 +129,7 @@ describe('every read in `@/api/calls` of a business’s rows starts at `shopRows
     expect(calls.get('shopRows')).toMatch(/\.eq\(SHOP_COLUMN, shopId\)/);
   });
 
-  it('scopes exactly the fifteen reads of a shop’s rows', () => {
+  it('scopes exactly the sixteen reads of a shop’s rows', () => {
     const scoped = [...calls].filter(([, body]) => /\bshopRows\(/.test(body)).map(([name]) => name);
     expect(scoped.filter((name) => name !== 'shopRows').sort()).toEqual(SCOPED);
   });
@@ -179,8 +180,8 @@ describe('every hook over those reads asks for the open shop, and keys on it', (
     }),
   );
 
-  it('finds every one of the eighteen called, so nothing below can pass vacuously', () => {
-    expect(READS).toHaveLength(18);
+  it('finds every one of the nineteen called, so nothing below can pass vacuously', () => {
+    expect(READS).toHaveLength(19);
     expect(new Set(sites.map((site) => site.name)).size).toBe(READS.length);
     expect(sites.length).toBeGreaterThanOrEqual(READS.length);
   });
