@@ -15,6 +15,7 @@ import { LIMITES, pesosTexto, type CategoriaAGuardar, type Platillo, type Platil
 import { formatMXN } from '@/format/mxn';
 import { plano, valorDe, type Cambio, type Campo, type Nuevos, type Valor } from '@/lib/cambiosDeMenu';
 import { cifra, palabra, type Celda, type Fila, type Hoja, type HojaNueva } from '@/lib/libroDeExcel';
+import { mismoNombre } from '@/lib/traerMenu';
 import { ES } from '@/strings';
 
 const X = ES.menuEnExcel;
@@ -95,6 +96,14 @@ function columnasEn(cabeza: Fila | undefined): Map<Columna, number> {
 
 function renglonDe(fila: Fila, columnas: ReadonlyMap<Columna, number>): Renglon {
   return Object.fromEntries(COLUMNAS.map(({ cual }) => [cual, columnas.has(cual) ? (fila[columnas.get(cual) as number] ?? palabra('')) : null])) as unknown as Renglon;
+}
+
+/** Those of that name. Two may be told apart by an accent alone: written just as one of them, it is that one. */
+function lasDe<T extends { readonly nombre: string }>(nombre: string, todas: readonly T[]): readonly T[] {
+  const llano = (texto: string) => texto.normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-MX');
+  const iguales = todas.filter((una) => mismoNombre(una.nombre) === mismoNombre(nombre));
+  const exactas = iguales.filter((una) => llano(una.nombre) === llano(nombre));
+  return exactas.length > 0 ? exactas : iguales;
 }
 
 const dice = (celda: Celda | null): string => (celda?.texto ?? '').replace(/\s+/g, ' ').trim();
@@ -213,10 +222,10 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
 
   /** The part of that name: hers, or one this file makes. */
   function parteDe(nombre: string): string {
-    const suya = [...menu.categorias, ...categorias].find((c) => plano(c.nombre) === plano(nombre));
+    const [suya] = lasDe(nombre, [...menu.categorias, ...categorias]);
     if (suya !== undefined) return suya.id;
     const orden = Math.min(9999, [...menu.categorias, ...categorias].reduce((mayor, c) => Math.max(mayor, c.orden + 1), 0));
-    const nueva = { id: idDe(`parte:${plano(nombre)}`), nombre, orden };
+    const nueva = { id: idDe(`parte:${mismoNombre(nombre)}`), nombre, orden };
     categorias.push(nueva);
     return nueva.id;
   }
@@ -249,8 +258,8 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
   const seParece = (r: FilaLeida, clave: string): boolean => {
     const { p, t } = enMenu(clave) as { p: Platillo; t: Platillo['tamanos'][number] | null };
     const era = antes?.get(clave);
-    const nombres = [p.nombre, dice(era?.platillo ?? null)].map(plano);
-    return nombres.includes(plano(dice(r.platillo))) && (t === null || [t.nombre, dice(era?.tamano ?? null)].map(plano).includes(plano(dice(r.tamano))));
+    const nombres = [p.nombre, dice(era?.platillo ?? null)].map(mismoNombre);
+    return nombres.includes(mismoNombre(dice(r.platillo))) && (t === null || [t.nombre, dice(era?.tamano ?? null)].map(mismoNombre).includes(mismoNombre(dice(r.tamano))));
   };
   for (const r of filas) {
     const clave = dice(r.clave);
@@ -270,18 +279,18 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
   }
   const porNombre = new Map<string, FilaLeida[]>();
   for (const r of sinClave.sort((a, b) => a.n - b.n)) {
-    const nombre = plano(dice(r.platillo));
+    const nombre = mismoNombre(dice(r.platillo));
     if (nombre === '') {
       de(`fila:${r.n}`, X.renglon(r.n)).problemas.push(X.falta.nombre);
       continue;
     }
-    const iguales = menu.platillos.filter((p) => plano(p.nombre) === nombre);
+    const iguales = lasDe(dice(r.platillo), menu.platillos);
     if (iguales.length === 0) {
       porNombre.set(nombre, [...(porNombre.get(nombre) ?? []), r]);
       continue;
     }
     // No key and the name of one she has: that one, if there is only one and the file does not bring it already.
-    const claves = iguales.flatMap((p) => (p.precio !== null ? (dice(r.tamano) === '' ? [p.id] : []) : p.tamanos.filter((t) => plano(t.nombre) === plano(dice(r.tamano))).map((t) => `${p.id}/${t.id}`)));
+    const claves = iguales.flatMap((p) => (p.precio !== null ? (dice(r.tamano) === '' ? [p.id] : []) : lasDe(dice(r.tamano), p.tamanos).map((t) => `${p.id}/${t.id}`)));
     const [clave] = claves;
     if (claves.length === 1 && clave !== undefined && !suyas.has(clave)) {
       suyas.set(clave, r);
@@ -358,7 +367,7 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
       else {
         const hay = nombreDeParte(p.categoria);
         // The same part with another accent or capital is the same part.
-        const quiere = plano(parte.quiere) === plano(hay) ? hay : plano(parte.quiere) === plano(parte.era) ? parte.era : parte.quiere;
+        const quiere = mismoNombre(parte.quiere) === mismoNombre(hay) ? hay : mismoNombre(parte.quiere) === mismoNombre(parte.era) ? parte.era : parte.quiere;
         comparar('parte', null, hay, parte.era, quiere, () => (quiere === '' ? null : parteDe(quiere)));
       }
     }
@@ -383,7 +392,7 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
     const sale = de(`nuevo:${nombre}`, dice(primera.platillo), true);
     const antesDe = sale.problemas.length;
     const conTamanos = renglones.some((r) => dice(r.tamano) !== '');
-    const nombres = renglones.map((r) => plano(dice(r.tamano)));
+    const nombres = renglones.map((r) => mismoNombre(dice(r.tamano)));
     if ([...sale.nombre].length > LIMITES.nombre) sale.problemas.push(X.falta.largo(X.columnas.platillo, LIMITES.nombre));
     if (new Set(nombres).size < nombres.length) sale.problemas.push(X.falta.repetido);
     else if (conTamanos && (nombres.includes('') || renglones.length > LIMITES.tamanosPorPlatillo || renglones.some((r) => [...dice(r.tamano)].length > LIMITES.tamano))) sale.problemas.push(X.falta.tamano(LIMITES.tamano));
@@ -414,7 +423,7 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
       activo: vende === '' || SI.includes(plano(vende)),
       orden: Math.min(9999, orden),
       noHay: null,
-      tamanos: conTamanos ? renglones.map((r, i) => ({ id: idDe(`tamano:${nombre}|${plano(dice(r.tamano))}`), nombre: dice(r.tamano), precio: precios[i] as number, noHay: null })) : [],
+      tamanos: conTamanos ? renglones.map((r, i) => ({ id: idDe(`tamano:${nombre}|${mismoNombre(dice(r.tamano))}`), nombre: dice(r.tamano), precio: precios[i] as number, noHay: null })) : [],
       grupos: [],
     });
     orden += 1;

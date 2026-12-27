@@ -180,6 +180,15 @@ describe('which row is which dish', () => {
     expect(await revisar((f) => [...f, fila('Agua', 'Jarra', cifra('80'))])).toMatchObject({ nuevos: { platillos: [] }, platillos: [{ problemas: [expect.stringContaining('otro tamaño')] }] });
   });
 
+  it('⚠️ with no key, an accent makes no second dish, a ñ does, and two told apart by an accent alone are not guessed', async () => {
+    const menu: Platillos = { ...MENU, platillos: [...MENU.platillos, { ...PASTOR, id: 'd4', nombre: 'Atún' }, { ...PASTOR, id: 'd5', nombre: 'Caña' }, { ...PASTOR, id: 'd6', nombre: 'Papa' }, { ...PASTOR, id: 'd7', nombre: 'Papá' }] };
+    const r = await revisar((f) => [f[0] as Celda[], fila('atun', '', cifra('21')), fila('Cana', '', cifra('22')), fila('PAPÁ', '', cifra('23')), fila('Pápa', '', cifra('24')), fila('Mole', '', cifra('25'), 'BEBIDÁS')], menu, {}, true);
+    expect(r.cambios.map((c) => [c.platillo, c.a])).toEqual([['d4', 2100], ['d7', 2300]]);
+    expect(r.nuevos.platillos.map((p) => p.nombre)).toEqual(['Cana', 'Mole']);
+    expect(r.nuevos.categorias).toEqual([]);
+    expect(r.platillos.filter((p) => p.problemas.length > 0).map((p) => p.nombre)).toEqual(['Pápa']);
+  });
+
   it('a key that is no longer in her menu is said, never made again', async () => {
     const r = await revisar(undefined, { ...MENU, platillos: [PASTOR, RARO] });
     expect(r).toMatchObject({ cambios: [], nuevos: { platillos: [] } });
