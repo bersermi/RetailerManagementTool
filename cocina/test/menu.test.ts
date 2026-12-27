@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LoQueUsa, Servicio } from '@/api/servicios';
+import { NADA_LLEVA } from '@/api/poderes';
 import { AL_PIE, estaEn, esPestana, menuDe, sinMenu } from '@/navigation/menu';
 
 const usa = (desde: Partial<Record<Servicio, string>>): LoQueUsa => ({
@@ -11,7 +12,8 @@ const usa = (desde: Partial<Record<Servicio, string>>): LoQueUsa => ({
   proximamente: false,
   pedidosDeMenu: 0,
 });
-const rutas = (duena: boolean, loQueUsa?: LoQueUsa) => menuDe(duena, loQueUsa).map((fila) => fila.ruta);
+const DUENA = { duena: true, promociones: true, numeros: true };
+const rutas = (duena: boolean, loQueUsa?: LoQueUsa) => menuDe(duena ? DUENA : NADA_LLEVA, loQueUsa).map((fila) => fila.ruta);
 
 // The menu of a computer's screen (`@/navigation/menu`).
 describe('the menu', () => {
@@ -32,10 +34,10 @@ describe('the menu', () => {
   });
 
   it('says where she is from a room’s inner screens', () => {
-    const apartados = menuDe(true, undefined).find((fila) => fila.ruta === '/apartados');
+    const apartados = menuDe(DUENA, undefined).find((fila) => fila.ruta === '/apartados');
     expect(apartados && estaEn(apartados, '/entregar')).toBe(true);
     expect(apartados && estaEn(apartados, '/')).toBe(false);
-    const pagina = menuDe(true, undefined).find((fila) => fila.ruta === '/pagina');
+    const pagina = menuDe(DUENA, undefined).find((fila) => fila.ruta === '/pagina');
     expect(pagina && estaEn(pagina, '/menu')).toBe(true);
     expect(esPestana('/mi-cocina')).toBe(true);
     expect(esPestana('/ofertas')).toBe(false);

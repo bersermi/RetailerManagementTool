@@ -76,6 +76,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
+import { TODO_SI, llevaDe, poderesKey, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
@@ -116,6 +117,8 @@ import {
   kitchenTeam,
   setPersonPin,
   setManagerRule,
+  allowOnce,
+  myPowers,
   savePerson,
   removePerson,
   managerRules,
@@ -1486,6 +1489,46 @@ export function useReglas(kitchenId: string | null, hace: boolean) {
     busy: cambio.isPending,
     problema: cambio.isError ? personaErrorMessage(cambio.error) : null,
   };
+}
+
+/** Card 153: what is the owner's here, and what she lets her manager do. ⚠️ The owner's phone asks nothing more. */
+export function useLleva(kitchenId: string | null): Lleva | undefined {
+  const rol = useSuRol(kitchenId).data;
+  const { reglas, fallo } = useReglas(kitchenId, rol === 'manager');
+  return llevaDe(rol, reglas, fallo);
+}
+
+/**
+ * Card 153: what the post of who signs may do; `undefined` while unread. ⚠️ Kept on the phone: a till works
+ * with no signal. The owner on her own phone may do everything, and asks nothing.
+ */
+export function usePoderes(kitchenId: string | null, turno: string | null = null): Poderes | undefined {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const rol = useSuRol(kitchenId).data;
+  const duena = rol === 'owner' && turno === null;
+  const { data } = useQuery<Poderes>({
+    queryKey: poderesKey(userId, kitchenId, turno),
+    queryFn: () => myPowers(kitchenId as string, turno),
+    enabled: ready && userId !== null && kitchenId !== null && rol !== undefined && rol !== null && !duena,
+  });
+  return duena ? TODO_SI : data;
+}
+
+/** Card 153: one permission with a PIN. Answers what the database said, or the sentence of what failed. */
+export function useAutorizar(kitchenId: string | null) {
+  const envio = useMutation({
+    mutationFn: ({ permiso, personaId, pin }: { permiso: Permiso; personaId: string; pin: string }) => allowOnce(kitchenId as string, permiso, personaId, pin),
+  });
+  const { mutateAsync, isPending } = envio;
+  const autorizar = async (permiso: Permiso, personaId: string, pin: string): Promise<RespuestaDePermiso | string> => {
+    try {
+      return await mutateAsync({ permiso, personaId, pin });
+    } catch (thrown) {
+      return personaErrorMessage(thrown);
+    }
+  };
+  return { autorizar, busy: isPending };
 }
 
 /**

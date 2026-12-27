@@ -529,17 +529,17 @@ describe('whose they are', () => {
 });
 
 describe('the wiring, read as text', () => {
-  it('the screen asks only as the owner, sends a helper to *Hoy*, and turns them off with one choice and *Deshacer*', () => {
+  it('the screen asks only as whoever may see them, sends a helper to *Hoy*, and turns them off with one choice and *Deshacer*', () => {
     const pantalla = code('app/(cocina)/numeros.tsx');
-    expect(pantalla).toContain('const numeros = useNumeros(kitchenId, { activa: duena });');
-    expect(pantalla).toContain("if (rol !== undefined && !duena) return <Redirect href=\"/\" />;");
+    expect(pantalla).toContain('const numeros = useNumeros(kitchenId, { activa: lleva === true });');
+    expect(pantalla).toContain("if (lleva === false) return <Redirect href=\"/\" />;");
     expect(pantalla).toContain("const fallo = await elegir({ numeros: 'off' });");
     expect(pantalla).toContain("avisar(ES.numeros.dejados, () => elegir({ numeros: 'on' }),");
     expect(pantalla).toContain('<AsiFunciona servicio="numeros" onCerrar={asi.cerrar} />');
     // `10.9l`: the card's section only while her kitchen uses the card, its link to `10.9k`'s setup.
     expect(pantalla).toContain('{usaTarjeta && (');
     expect(pantalla).toContain("onCambiar={r.cambiar ? () => router.push('/preparar-tarjeta') : undefined}");
-    expect(pantalla).toContain('const tarjeta = useTarjeta(kitchenId, { activa: duena && usaTarjeta });');
+    expect(pantalla).toContain('const tarjeta = useTarjeta(kitchenId, { activa: lleva === true && usaTarjeta });');
   });
 
   it('⚠️ a read from another day is read again — and not while one failed or waits for a signal, which would ask for ever', () => {

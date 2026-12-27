@@ -5,8 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { esDuena } from '@/api/equipo';
-import { useKitchen, useLogoDelCartel, usePage, usePlace, useSuRol, useTarjeta } from '@/api/hooks';
+import { useKitchen, useLogoDelCartel, usePage, usePlace, useLleva, useTarjeta } from '@/api/hooks';
 import { colorOf, kitchenInitials } from '@/api/pagina';
 import { calcomaniaHtml, cartelHtml, direccionDeCocina, mesaHtml, type DatosDelCartel } from '@/lib/cartel';
 import { deviceStore } from '@/lib/store';
@@ -55,7 +54,7 @@ export default function Cartel() {
   const place = usePlace(kitchenId);
   const tarjeta = useTarjeta(kitchenId);
   const logo = useLogoDelCartel(kitchenId, page.data?.logo ?? null);
-  const rol = useSuRol(kitchenId).data;
+  const lleva = useLleva(kitchenId)?.promociones;
   const [haciendo, setHaciendo] = useState<'imprimir' | 'compartir' | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const [formato, setFormato] = useState<Formato>('cartel');
@@ -68,7 +67,7 @@ export default function Cartel() {
   const banda = <Banda titulo={ES.cartel.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.cartel.volver, onPress: volver }} />;
 
   // ⚠️ Nothing of the owner's is drawn until her role is read (the review of `10.9e-ii`).
-  if (kitchen === null || page.data === undefined || rol === undefined) {
+  if (kitchen === null || page.data === undefined || lleva === undefined) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {banda}
@@ -81,7 +80,7 @@ export default function Cartel() {
   }
 
   // The owner's (G18): a helper has no door here, and is told whose it is if she arrives.
-  if (!esDuena(rol)) {
+  if (!lleva) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {banda}

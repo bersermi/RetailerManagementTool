@@ -1,4 +1,5 @@
 import { enUso, type LoQueUsa } from '@/api/servicios';
+import type { Lleva } from '@/api/poderes';
 import { construidos, type Elegible, type Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 
@@ -27,9 +28,17 @@ export const DEL_AYUDANTE: readonly Elegible[] = ['tarjeta'];
 /**
  * *Hoy*'s tiles for this role: every one for the owner; the card's alone for a helper — ⚠️ `10.9e-ii`: and
  * only once it is set up (the page's `fLive`), since its first-time state opens a setup that is the owner's.
+ * Card 153: and what the owner lets her manager do.
  */
-export function mosaicosPara(mosaicos: readonly Mosaico[], duena: boolean): Mosaico[] {
-  return duena ? [...mosaicos] : mosaicos.filter((m) => DEL_AYUDANTE.includes(m.servicio) && m.vivo !== null);
+export function mosaicosPara(mosaicos: readonly Mosaico[], lleva: Lleva): Mosaico[] {
+  return mosaicos.filter((m) => loLleva(lleva, m.servicio) || (DEL_AYUDANTE.includes(m.servicio) && m.vivo !== null));
+}
+
+/** Whether a service is hers to set up and end. The card goes with promotions (`0121`). */
+export function loLleva(lleva: Lleva, servicio: Mosaico['servicio']): boolean {
+  if (lleva.duena) return true;
+  if (servicio === 'numeros') return lleva.numeros;
+  return (servicio === 'promociones' || servicio === 'tarjeta') && lleva.promociones;
 }
 
 /** Her kitchen uses the card AND this build carries it — unread, no. */

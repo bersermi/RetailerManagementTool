@@ -1,6 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
 
-import { esDuena } from '@/api/equipo';
 import {
   useApartadosAlDia,
   useKitchen,
@@ -9,7 +8,8 @@ import {
   usePlace,
   useServicios,
   useSiYaNoEstaAqui,
-  useSuRol,
+  useLleva,
+  usePoderes,
 } from '@/api/hooks';
 import { ordenesDe, porCalificar } from '@/lib/apartados';
 import { RecordatorioProvider } from '@/lib/RecordatorioProvider';
@@ -18,7 +18,7 @@ import { veSusNumeros } from '@/lib/numeros';
 import { useFestejos } from '@/lib/useFestejos';
 import { useAhora } from '@/lib/useAhora';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
-import { EN_USO } from '@/navigation/pestanas';
+import { EN_USO, pestanasPara } from '@/navigation/pestanas';
 import { Pestanas } from '@/ui/Pestanas';
 
 // ============================================================================
@@ -77,13 +77,15 @@ export default function TabsDeCocina() {
   // neighbour's ticket is checked at the counter with no signal (J2).
   useLlavesDeSello(kitchen?.id ?? null);
   const servicios = useServicios(kitchen?.id ?? null);
-  const duena = esDuena(useSuRol(kitchen?.id ?? null).data);
-  useFestejos(kitchen?.id ?? null, apartados.data?.reservas, veSusNumeros(servicios.data, duena));
+  const lleva = useLleva(kitchen?.id ?? null);
+  useFestejos(kitchen?.id ?? null, apartados.data?.reservas, veSusNumeros(servicios.data, lleva?.numeros === true));
   const listings = useListings(kitchen?.id ?? null);
   useAvisosDelTelefono((listings.data?.length ?? 0) > 0);
+  // Card 153: the tabs of her post.
+  const visibles = pestanasPara(usePoderes(kitchen?.id ?? null));
   return (
     <RecordatorioProvider kitchenId={kitchen?.id ?? null}>
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <Pestanas {...props} cuentas={cuentas} />}>
+      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <Pestanas {...props} cuentas={cuentas} visibles={visibles} />}>
         {EN_USO.map((pestana) => (
           <Tabs.Screen key={pestana.ruta} name={pestana.ruta} options={{ title: pestana.label }} />
         ))}

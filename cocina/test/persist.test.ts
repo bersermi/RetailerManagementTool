@@ -85,6 +85,9 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'sello'],
       // Card 131: her dishes, so *Hoy ya no hay* is tapped with no signal after a restart.
       ['cocina', 'platillos'],
+      // Card 153: what her post may do, and what the owner lets her manager do.
+      ['cocina', 'reglas'],
+      ['cocina', 'poderes'],
     ]);
     // `10.9j-ii-b`: her kitchen's sealing secrets — her ticket checked at the counter with no signal (J2).
     expect(shouldPersistKey(selloKey('u1', 'k1'))).toBe(true);

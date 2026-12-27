@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { esDuena } from '@/api/equipo';
 import { newPicturePath, NINGUNA, porSubir } from '@/api/fotos';
 import {
   useAnunciarPromocion,
@@ -15,7 +14,7 @@ import {
   usePlace,
   usePromociones,
   useSeguidores,
-  useSuRol,
+  useLleva,
 } from '@/api/hooks';
 import { CONDICIONES_MAX, DIAS, LO_QUE_MAX, MAS_MAX, createArgs, type Dia, type Tipo } from '@/api/promociones';
 import { avisarDespues, detalleDelAviso } from '@/lib/avisoDePromocion';
@@ -100,12 +99,12 @@ export default function NuevaPromocion() {
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
   const place = usePlace(kitchenId);
-  const rol = useSuRol(kitchenId).data;
+  const lleva = useLleva(kitchenId)?.promociones;
   const promociones = usePromociones(kitchenId);
   const { crear, busy } = useCrearPromocion(kitchenId);
   const deshacer = useDeshacerPromocion();
   const anunciar = useAnunciarPromocion();
-  const ofrecido = useAvisoOfrecido(kitchenId, { activa: rol !== undefined && esDuena(rol) });
+  const ofrecido = useAvisoOfrecido(kitchenId, { activa: lleva === true });
   const seguidores = useSeguidores(kitchenId, { activa: ofrecido.data === true });
   const { avisar } = useNota();
   const ahora = useAhora(60_000);
@@ -137,7 +136,7 @@ export default function NuevaPromocion() {
     />
   );
 
-  if (kitchen === null || borrador === null || row === undefined || place.data === undefined || rol === undefined) {
+  if (kitchen === null || borrador === null || row === undefined || place.data === undefined || lleva === undefined) {
     const fallo = promociones.isError || promociones.fetchStatus === 'paused';
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
@@ -156,7 +155,7 @@ export default function NuevaPromocion() {
     );
   }
 
-  if (!esDuena(rol)) {
+  if (!lleva) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         {banda}

@@ -1270,6 +1270,31 @@ export const ES = {
    * page's *Ayudante*, round 7). ⚠️ *Ayudas aquí* says what is true today (`@/lib/ayudante`): stamps
    * and rewards only once her kitchen uses the card this build carries.
    */
+  /** Card 153: the PIN of whoever runs the kitchen, for one thing. */
+  permiso: {
+    titulo: {
+      devolver: (monto: string | null) => (monto === null ? 'Autorizar la cancelación' : `Autorizar devolver ${monto}`),
+      descuento: (monto: string | null) => (monto === null ? 'Autorizar el descuento' : `Autorizar ${monto} de descuento`),
+      movimiento: (monto: string | null) => (monto === null ? 'Autorizar el movimiento' : `Autorizar mover ${monto} de la caja`),
+      cajon: () => 'Autorizar abrir el cajón',
+    },
+    quien: '¿Quién autoriza? Toca su nombre y que ponga su PIN.',
+    pon: (nombre: string) => `Que ${nombre} ponga su PIN aquí. Sirve solo para esto.`,
+    puntos: (n: number) => (n === 1 ? '1 número escrito' : `${n} números escritos`),
+    autorizar: 'Autorizar',
+    autorizando: 'Revisando…',
+    cancelar: 'Cancelar',
+    otraVez: 'Intentar de nuevo',
+    faltaQuien: 'Toca quién autoriza.',
+    faltaPin: 'El PIN lleva de 4 a 6 números.',
+    pinMal: 'Ese PIN no es. Intenta de nuevo.',
+    quedan: (n: number) => (n <= 1 ? 'Ese PIN no es. Queda 1 intento.' : `Ese PIN no es. Quedan ${n} intentos.`),
+    noPuede: (nombre: string) => `${nombre} ya no puede autorizar esto.`,
+    sinPin: (nombre: string) => `${nombre} no tiene PIN. Se le pone en Mi cocina › Equipo.`,
+    cerrado: (nombre: string) => `El PIN de ${nombre} está detenido por varios intentos. Prueba en unos minutos.`,
+    nadie: 'Quien lleva la cocina todavía no tiene PIN. Se pone en Mi cocina › Equipo, y luego autoriza aquí.',
+    noEsTuyo: 'Eso no lo hace tu puesto. Pídeselo a quien lleva la cocina.',
+  },
   /** Card 150: *Mi cocina* › *Equipo*. */
   personas: {
     titulo: 'Equipo',

@@ -123,6 +123,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
+import { ALLOW_ONCE, permisoPayload, poderesFrom, respuestaFrom, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/vecinos/dishes';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
 import { KITCHEN_NUMBERS, numbersArgs, numerosFrom, type Numeros } from '@/api/numeros';
@@ -834,6 +835,24 @@ export async function setManagerRule(kitchenId: string, regla: Regla, puede: boo
   const reglas = reglasFrom({ manager: data });
   if (reglas === undefined) throw new TypeError(`${SET_MANAGER_RULES}: an answer this build cannot read`);
   return reglas;
+}
+
+/** Card 153: what the post of who signs may do (`my_powers`, `0121`) — any member. */
+export async function myPowers(kitchenId: string, turno: string | null): Promise<Poderes> {
+  const { data, error } = await supabase.rpc(MY_POWERS, { p_workspace_id: kitchenId, p_turn: turno });
+  if (error) throw error;
+  const poderes = poderesFrom(data);
+  if (poderes === undefined) throw new TypeError(`${MY_POWERS}: an answer this build cannot read`);
+  return poderes;
+}
+
+/** Whoever runs the kitchen allows one thing with her PIN (`allow_once`, `0121`). */
+export async function allowOnce(kitchenId: string, permiso: Permiso, personId: string, pin: string): Promise<RespuestaDePermiso> {
+  const { data, error } = await supabase.rpc(ALLOW_ONCE, { p_workspace_id: kitchenId, p_permit: permisoPayload(permiso, personId, pin) });
+  if (error) throw error;
+  const respuesta = respuestaFrom(data);
+  if (respuesta === undefined) throw new TypeError(`${ALLOW_ONCE}: an answer this build cannot read`);
+  return respuesta;
 }
 
 /** *Salir de esta cocina* (`leave_kitchen`, `0082`): her own membership ended; `TD025` for an owner. */
