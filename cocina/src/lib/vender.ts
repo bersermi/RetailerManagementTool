@@ -260,10 +260,11 @@ export function cobroDe(debe: number, c: Cobrando): { readonly monto: number; re
 }
 
 /**
- * Why it cannot be charged as it stands, in words, or `null`. `escrito`: what she typed and is no figure.
+ * Why it cannot be charged as it stands, in words, or `null`. `escrito`: what she typed and is no figure, and `sinCaja`, that no till is said for the cash.
  * ⚠️ THE DATABASE TAKES UP TO `LO_MAS` IN EACH AMOUNT, the tip and what she was handed too: past it the charge would never be kept.
  */
-export function noSeCobra(debe: number, c: Cobrando, escrito: { readonly parteMal: boolean; readonly montoMal: boolean }): string | null {
+export function noSeCobra(debe: number, c: Cobrando, escrito: { readonly parteMal: boolean; readonly montoMal: boolean; readonly sinCaja: boolean }): string | null {
+  if (escrito.sinCaja && c.metodo === 'efectivo') return ES.cobrar.faltaCualCaja;
   const tope = Math.min(debe, LO_MAS);
   if (escrito.parteMal || (c.parte !== null && c.parte > tope)) return ES.cobrar.parteMal(formatMXN(tope));
   if (escrito.montoMal) return ES.cobrar.monto;

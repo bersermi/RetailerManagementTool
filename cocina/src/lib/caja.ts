@@ -274,3 +274,6 @@ export function paraCobrar(cajas: Cajas | undefined, elegida: string | null): st
  * apart gives each its own.
  */
 export const laDeAqui = (c: Caja, elegida: string | null): string => (elegida !== null && esSuya(c, elegida) ? elegida : c.id);
+
+/** More than one is open and none is said: cash charged now would be of neither, and both counts would be off. */
+export const faltaCual = (cajas: Cajas, elegida: string | null): boolean => abiertas(cajas).length > 1 && paraCobrar(cajas, elegida) === undefined;

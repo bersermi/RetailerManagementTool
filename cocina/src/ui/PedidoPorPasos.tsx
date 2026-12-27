@@ -68,6 +68,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   if (donde === 'cobrar' && debe > 0) {
     return (
       <Cobro
+        kitchenId={kitchenId}
         debe={debe}
         pedidos={[p]}
         personas={sala?.sentadas?.find((s) => s.id === p.sentada)?.personas ?? null}

@@ -13,6 +13,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { CualCaja, useFaltaCualCaja } from '@/ui/AvisoDeCaja';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Cuantos } from '@/ui/Cuantos';
@@ -35,6 +36,7 @@ const MODOS = ['iguales', 'platillo', 'cantidad'] as const satisfies readonly Di
 const cifra = (texto: string) => (texto.trim() === '' ? null : parsePesos(texto));
 
 interface LoQueCobra {
+  readonly kitchenId: string;
   readonly debe: number;
   /** What `debe` is owed on, the oldest first. */
   readonly pedidos: readonly Pedido[];
@@ -67,7 +69,7 @@ export function Cobro(props: LoQueCobra) {
   );
 }
 
-function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: pedida, pagaron, onDivision, onCobrar, onAtras, marco }: LoQueCobra & { division: Division | null; pagaron: number; onDivision: (d: Division | null) => void }) {
+function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS, division: pedida, pagaron, onDivision, onCobrar, onAtras, marco }: LoQueCobra & { division: Division | null; pagaron: number; onDivision: (d: Division | null) => void }) {
   const [c, setC] = useState<Omit<Cobrando, 'parte'>>({ metodo: metodos[0] ?? 'efectivo', recibido: null, propina: 0 });
   const [otroBillete, setOtroBillete] = useState<string | null>(null);
   const [conPropina, setConPropina] = useState(false);
@@ -76,6 +78,8 @@ function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: 
   const [elegidos, setElegidos] = useState<Elegidos>({});
   const [problema, setProblema] = useState<string | null>(null);
   const grande = useLetraGrande();
+  // ⚠️ Asked where it is charged: a waiter's phone charges a table without ever opening *Vender*, and the cash was of no till.
+  const sinCaja = useFaltaCualCaja(kitchenId);
   const poner = (algo: Partial<Cobrando>) => {
     setProblema(null);
     setC((antes) => ({ ...antes, ...algo }));
@@ -108,7 +112,7 @@ function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: 
   function cobrar() {
     if (mal && division?.modo === 'platillo') return setProblema(ES.cobrar.tocaPlatillos);
     const montoMal = (c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null);
-    const porque = noSeCobra(debe, { ...c, parte: division === null ? null : parte }, { parteMal: mal, montoMal });
+    const porque = noSeCobra(debe, { ...c, parte: division === null ? null : parte }, { parteMal: mal, montoMal, sinCaja });
     if (porque !== null || cobro.cambio === null) return setProblema(porque);
     const pago = { id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null };
     onCobrar(de?.length === 1 ? { ...pago, lineas: de[0]?.lineas } : pago, cobro.cambio, de);
@@ -188,6 +192,7 @@ function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: 
         ES.cobrar.como,
         metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
       )}
+      {sinCaja && c.metodo === 'efectivo' && <CualCaja kitchenId={kitchenId} />}
       {c.metodo === 'efectivo' ? (
         <>
           {varias(
@@ -304,7 +309,7 @@ function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: 
   );
   const pie = (
     <>
-      {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
+      {problema !== null && (sinCaja || problema !== ES.cobrar.faltaCualCaja) && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       <BotonLleno variante="principal" label={mal ? ES.cobrar.titulo : ES.cobrar.cobrar(formatMXN(cobro.total))} onPress={cobrar} />
     </>
   );
