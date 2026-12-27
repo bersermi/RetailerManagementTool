@@ -153,7 +153,7 @@ on:
       - "docs/checks/127-dishes-contract-falsify.sh"
       - "docs/checks/lib/127-dishes-contract.mjs"
       # ⚠️ Card 133, WHICH GUISADO: both apps' `guisados.ts` (under `cocina/src/api/**` and `itacate/src/api/**`)
-      # name `0124`'s five, and two real connections ask for the last one. Its own job, `choosing`, below.
+      # name `0123`'s five, and two real connections ask for the last one. Its own job, `choosing`, below.
       - "docs/checks/133-choosing-contract.sh"
       - "docs/checks/133-choosing-contract-falsify.sh"
       - "docs/checks/lib/133-choosing-contract.mjs"
@@ -2803,7 +2803,7 @@ jobs:
         run: supabase stop --no-backup
 
   # ===========================================================================
-  # WHICH GUISADO (card 133, `0124`): both apps' own `guisados.ts` run against a real PostgREST, and the last
+  # WHICH GUISADO (card 133, `0123`): both apps' own `guisados.ts` run against a real PostgREST, and the last
   # of one asked for by two connections at once, which no suite in one transaction can show.
   # ===========================================================================
   choosing:
@@ -2829,7 +2829,7 @@ jobs:
       - name: Apply migrations from scratch
         run: supabase db reset
 
-      - name: Contract — do both apps choose a guisado by the names 0124 answers (card 133)
+      - name: Contract — do both apps choose a guisado by the names 0123 answers (card 133)
         run: bash docs/checks/133-choosing-contract.sh
 
       - name: Contract — can the choosing check still fail (its own fixtures; the runner counts them)

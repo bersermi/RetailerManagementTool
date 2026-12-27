@@ -431,7 +431,7 @@ export async function myReservations(kitchenId: string, desde: string, antes: st
 }
 
 /**
- * Card 133: what each offer asks, and what each reservation chose (`0124`). ⚠️ REFUSED BY THE DATABASE, NOTHING IS
+ * Card 133: what each offer asks, and what each reservation chose (`0123`). ⚠️ REFUSED BY THE DATABASE, NOTHING IS
  * CHOSEN, and her orders are read as they always were — one that does not have the function yet, the first. With no
  * signal the whole read fails, and the phone keeps the one it had.
  */

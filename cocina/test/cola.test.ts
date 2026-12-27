@@ -223,8 +223,12 @@ describe('when a send fails — which failures wait, and which are the database�
   it('the pattern is the migrations’ text: both functions, as the database runs them, refuse with it', () => {
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
     for (const fn of ['hand_over_reservation', 'rate_neighbour']) {
-      const pattern = new RegExp(`create (or replace )?function public\\.${fn}\\(`, 'i');
-      const last = files.filter((f) => pattern.test(readFileSync(join(MIGRATIONS, f), 'utf8'))).pop() as string;
+      // The rule itself: `0120` moved the handover's to `servicio` and wrote a public one that calls it.
+      const pattern = new RegExp(`create (or replace )?function (public|servicio)\\.${fn}\\(`, 'i');
+      const last = files.filter((f) => {
+        const sql = readFileSync(join(MIGRATIONS, f), 'utf8');
+        return pattern.test(sql) && !sql.includes(`alter function public.${fn}(`);
+      }).pop() as string;
       const text = readFileSync(join(MIGRATIONS, last), 'utf8');
       const body = text.slice(text.search(pattern), text.indexOf('$$;', text.search(pattern)));
       expect(body, fn).toMatch(new RegExp(`'${fn}: that ${NO_ES_DE_SU_COCINA.source}'\\s*using errcode = '42501'`));
