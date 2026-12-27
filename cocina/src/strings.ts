@@ -1049,13 +1049,14 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, mesas = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
       if (sellos > 0) partes.push(sellos === 1 ? '1 sello' : `${sellos} sellos`);
       if (premios > 0) partes.push(premios === 1 ? '1 premio' : `${premios} premios`);
       if (cambios > 0) partes.push(cambios === 1 ? '1 cambio del menú' : `${cambios} cambios del menú`);
+      if (mesas > 0) partes.push(mesas === 1 ? '1 cambio en tus mesas' : `${mesas} cambios en tus mesas`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -1298,6 +1299,74 @@ export const ES = {
   },
   /** Card 150: *Mi cocina* › *Equipo*. */
   /** Card 196: her tables, drawn once. */
+  /** Card 197: the tables of the day. */
+  sala: {
+    titulo: 'Mesas',
+    volver: 'Volver',
+    sinDatos: 'Sin señal. Tus mesas aparecen aquí en cuanto vuelva.',
+    ninguna: 'Aún no hay mesas. Dinos cuántas tienes y quedan listas para usarse.',
+    ningunaAyudante: 'Aún no hay mesas. Quien lleva la cocina puede ponerlas.',
+    ponerlas: 'Poner mis mesas',
+    acomodar: 'Cambiar mis mesas',
+    resumen: (ocupadas: number, mesas: number) => (ocupadas === 0 ? (mesas === 1 ? 'Tu mesa está libre' : `Las ${mesas} mesas están libres`) : `${ocupadas} de ${mesas} ${ocupadas === 1 ? 'ocupada' : 'ocupadas'}`),
+    porCobrar: (monto: string) => `${monto} por cobrar`,
+    ahora: 'Ahora',
+    minutos: (n: number) => `${n} min`,
+    horas: (h: number, m: string) => `${h} h ${m}`,
+    hace: (tiempo: string) => `Hace ${tiempo}`,
+    acaban: 'Acaban de sentarse',
+    desde: (hora: string) => `desde las ${hora}`,
+    desdeOtroDia: (cuando: string) => `desde ${cuando}`,
+    libre: 'Libre',
+    ocupada: 'Ocupada',
+    debe: (monto: string) => `Por cobrar: ${monto}`,
+    devolver: (monto: string) => `Por devolver: ${monto}`,
+    nadaPorCobrar: 'Nada por cobrar',
+    sinPedir: 'Aún no piden nada',
+    pedidos: (n: number, esperan: number) => {
+      const van = n === 1 ? '1 pedido' : `${n} pedidos`;
+      return esperan === 0 ? van : `${van}, ${esperan} sin entregar`;
+    },
+    personas: (n: number) => (n === 1 ? '1 persona' : `${n} personas`),
+    cuantas: '¿Cuántas personas son?',
+    sonMas: 'Más',
+    sinDecir: 'Abrir sin decir cuántas',
+    abrir: (n: number) => (n === 1 ? 'Abrir para 1 persona' : `Abrir para ${n} personas`),
+    cambiarPersonas: 'Cambiar cuántas son',
+    guardarPersonas: 'Guardar',
+    abierta: (mesa: string) => `${mesa}: ya está abierta`,
+    dosVeces: 'Se abrió desde dos teléfonos. Si son personas distintas, sepáralas.',
+    liberar: 'Liberar mesa',
+    liberada: (mesa: string) => `${mesa}: quedó libre`,
+    liberarTitulo: (mesa: string) => `¿Liberar ${mesa}?`,
+    liberarTexto: (monto: string) => `Aún hay ${monto} por cobrar. La cuenta no se pierde: se queda en tus pedidos por cobrar.`,
+    siLiberar: 'Sí, liberar',
+    noLiberar: 'No, dejarla',
+    mover: 'Cambiar de mesa',
+    juntar: 'Juntar con otra mesa',
+    separar: (mesa: string) => `Separar ${mesa}`,
+    separarOtras: (cuantas: string) => `Separar a ${cuantas}`,
+    separarSinDecir: 'Separar a los que llegaron después',
+    quitarMesa: (mesa: string) => `Ya no usan ${mesa}`,
+    aDonde: 'Toca la mesa libre a la que se cambian.',
+    conCual: 'Toca la mesa con la que se juntan.',
+    aDondeSeparar: 'Toca la mesa libre a la que se van.',
+    dejarlas: 'Dejarlas como están',
+    movidas: (mesa: string) => `Ahora están en ${mesa}`,
+    juntas: (mesas: string) => `Quedaron juntas: ${mesas}`,
+    separadas: 'Quedaron separadas',
+    deshecho: 'Quedó como estaba',
+    eligeUna: 'Toca una mesa libre para abrirla, o una ocupada para ver cómo va.',
+    sinLugar: 'Su mesa ya no está en tu local',
+    noSeHizo: {
+      ocupada: 'Lo último no se guardó: otra persona ya había ocupado esa mesa. Revisa cómo quedaron.',
+      libre: 'Lo último no se guardó: esa mesa ya se había liberado desde otro teléfono.',
+      otro: 'Lo último no se guardó. Revisa cómo quedaron tus mesas.',
+    },
+    listo: 'Listo',
+    y: ' y ',
+  },
+
   plano: {
     titulo: 'Tus mesas',
     volver: 'Volver',

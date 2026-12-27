@@ -56,6 +56,7 @@ export function Cuadro({
   dice,
   elegida = false,
   hueco = false,
+  ocupada = false,
   disabled = false,
   onPress,
   children,
@@ -64,6 +65,8 @@ export function Cuadro({
   dice: string;
   elegida?: boolean;
   hueco?: boolean;
+  /** There are people at it: ⚠️ never the colour alone, the square says since when. */
+  ocupada?: boolean;
   disabled?: boolean;
   onPress: () => void;
   children: ReactNode;
@@ -83,8 +86,9 @@ export function Cuadro({
         borderRadius: ESQUINA.chip,
         borderWidth: elegida ? 2 : 1,
         borderStyle: hueco ? 'dashed' : 'solid',
-        borderColor: elegida ? PALETTE.accion : PALETTE.linea,
-        backgroundColor: elegida || pressed ? PALETTE.accionSuave : hueco ? 'transparent' : PALETTE.superficie,
+        borderColor: elegida ? PALETTE.accion : ocupada ? PALETTE.marca : PALETTE.linea,
+        opacity: disabled ? 0.45 : 1,
+        backgroundColor: ocupada ? PALETTE.marcaSuave : elegida || pressed ? PALETTE.accionSuave : hueco ? 'transparent' : PALETTE.superficie,
       })}
     >
       {children}

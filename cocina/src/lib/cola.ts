@@ -16,7 +16,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { giveReward, giveStamp, handOverReservation, rateNeighbour, setDishOut } from '@/api/calls';
+import { changeSitting, giveReward, giveStamp, handOverReservation, openSitting, rateNeighbour, setDishOut } from '@/api/calls';
 import {
   crearDrenaje,
   encolar,
@@ -104,6 +104,11 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
           // Card 131: *Hoy ya no hay*, at the moment she tapped.
           case 'agotado':
             return setDishOut(llamada.args);
+          // Card 197: her tables, each tap at its moment.
+          case 'abreMesa':
+            return openSitting(llamada.args);
+          case 'cambiaMesa':
+            return changeSitting(llamada.args);
         }
       },
       llego: (envio, respuesta) => alLlegar?.(envio, respuesta),

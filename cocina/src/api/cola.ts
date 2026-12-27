@@ -71,6 +71,8 @@ import {
   type Reserva,
   type SobreElVecino,
 } from '@/api/apartados';
+import { changeSittingArgs, openSittingArgs, pasoOf, type ChangeSittingArgs, type MesaGuardada, type OpenSittingArgs } from '@/api/mesas';
+import type { PasoDeMesa } from '@/lib/sala';
 import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
 import { setDishOutArgs, type QueNoHay, type SetDishOutArgs } from '@/api/platillos';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
@@ -142,7 +144,23 @@ export interface AgotadoEnCola extends EnvioBase {
   readonly noHay: boolean;
 }
 
-export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola;
+/**
+ * Card 197: one tap on her tables. ⚠️ ALWAYS through here, so a table is opened and freed with no signal. Each is made
+ * once and has its own id: `reserva` is the sitting's id, `:`, and the tap's. ⚠️ They are sent in the order she tapped
+ * them, all of a kitchen's (`temaDe`): one that waits holds back the rest, or two would be moved over each other.
+ */
+export interface MesaEnCola extends EnvioBase {
+  readonly tipo: 'mesa';
+  readonly paso: PasoDeMesa;
+}
+
+export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | MesaEnCola;
+
+/** What a send waits behind. */
+export const temaDe = (e: Envio): string => (e.tipo === 'mesa' ? `mesas:${e.cocina}` : e.reserva);
+
+/** The identity of a tap on her tables. */
+export const reservaDePaso = (paso: PasoDeMesa): string => `${paso.sentada}:${paso.que === 'abrir' ? 'abrir' : paso.id}`;
 
 /** Whether a send is the card's — about a scan, not an order. */
 export const esDeTarjeta = (e: { readonly tipo: Envio['tipo'] }): boolean => e.tipo === 'sello' || e.tipo === 'premio';
@@ -176,6 +194,7 @@ export const VACIA: EstadoDeCola = { envios: [], rechazos: [] };
 
 /** What a screen asks to queue. */
 export type Nuevo =
+  | { readonly tipo: 'mesa'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly paso: PasoDeMesa }
   | { readonly tipo: 'entrega'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date }
   | {
       readonly tipo: 'agotado';
@@ -244,6 +263,12 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
         : { tipo: 'premio', ...base, codigo: nuevo.codigo, llave: nuevo.llave, premio: nuevo.premio };
     return { envios: [...estado.envios, envio], rechazos };
   }
+  if (nuevo.tipo === 'mesa') {
+    // What was refused of her tables is no longer drawn: she saw it, and goes on.
+    const otros = rechazos.filter((r) => !(r.tipo === 'mesa' && r.usuario === nuevo.usuario && r.cocina === nuevo.cocina));
+    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos: otros };
+    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: otros };
+  }
   if (nuevo.tipo === 'agotado') {
     const antes = estado.envios.find((e) => mismo(e, nuevo));
     const { usuario, cocina, reserva, que, cosa, noHay } = nuevo;
@@ -290,10 +315,16 @@ export type Llamada =
   | { readonly tipo: 'pulgar'; readonly args: RateNeighbourArgs }
   | { readonly tipo: 'sello'; readonly args: StampArgs }
   | { readonly tipo: 'premio'; readonly args: RewardArgs }
-  | { readonly tipo: 'agotado'; readonly args: SetDishOutArgs };
+  | { readonly tipo: 'agotado'; readonly args: SetDishOutArgs }
+  | { readonly tipo: 'abreMesa'; readonly args: OpenSittingArgs }
+  | { readonly tipo: 'cambiaMesa'; readonly args: ChangeSittingArgs };
 
 export function llamadaDe(envio: Envio): Llamada {
   const at = new Date(envio.en);
+  if (envio.tipo === 'mesa') {
+    const { paso } = envio;
+    return paso.que === 'abrir' ? { tipo: 'abreMesa', args: openSittingArgs(envio.cocina, paso, envio.en) } : { tipo: 'cambiaMesa', args: changeSittingArgs(envio.cocina, paso, envio.en) };
+  }
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
   if (envio.tipo === 'sello') {
     return { tipo: 'sello', args: stampArgs(envio.cocina, envio.codigo, envio.llave, envio.en, envio.dada) };
@@ -353,7 +384,7 @@ export function vecinosConCola(
 ): Record<string, SobreElVecino> {
   const out: Record<string, SobreElVecino> = { ...vecinos };
   for (const e of envios) {
-    if (e.tipo === 'sello' || e.tipo === 'premio' || e.tipo === 'agotado') continue;
+    if (e.tipo !== 'entrega' && e.tipo !== 'pulgar') continue;
     const sobre = out[e.reserva];
     if (e.tipo === 'entrega') {
       if (sobre === undefined) continue;
@@ -409,6 +440,16 @@ export function agotadosEnCola(envios: readonly Envio[]): readonly AgotadoEnCola
   return envios.filter((e): e is AgotadoEnCola => e.tipo === 'agotado');
 }
 
+/** Card 197: what she did with her tables that has not been sent. */
+export function mesasEnCola(envios: readonly Envio[]): readonly MesaEnCola[] {
+  return envios.filter((e): e is MesaEnCola => e.tipo === 'mesa');
+}
+
+/** The last of it that was not kept: somebody else got there first. */
+export function rechazoDeMesas(estado: EstadoDeCola, usuario: string | null, cocina: string | null, now: Date): Rechazo | undefined {
+  return estado.rechazos.filter((r) => r.tipo === 'mesa' && r.usuario === usuario && r.cocina === cocina && now.getTime() - new Date(r.en).getTime() < RECHAZO_MS).at(-1);
+}
+
 /** Whether her handover of this order is still on the phone. */
 export function entregaEsperando(envios: readonly Envio[], reserva: string): boolean {
   return envios.some((e) => e.tipo === 'entrega' && e.reserva === reserva);
@@ -437,6 +478,9 @@ export const NO_ES_DE_SU_COCINA = /reservation is not at one of your kitchens/;
  */
 export const NO_ES_SU_COCINA_DE_TARJETA = /that kitchen is not one of yours/;
 
+/** `0127`'s own `42501` about a table: hers no longer, or she does not work at that place. */
+export const NO_ES_SU_MESA = /that sitting is not at one of your kitchens|you do not work at that place/;
+
 /** The codes PostgREST answers when the token itself was refused — her sign-in, not the send. */
 export const CODIGOS_DE_SESION: readonly string[] = ['PGRST301', 'PGRST302', 'PGRST303'];
 
@@ -453,6 +497,8 @@ export const FINALES: Readonly<Record<string, Falla>> = {
   TD024: 'otra',
   TD013: 'otra',
   TD027: 'otra',
+  // Card 197: her post does not take orders any more.
+  TD040: 'otra',
 };
 
 /**
@@ -465,6 +511,12 @@ export const DIO: readonly string[] = ['primer', 'sello', 'gano', 'cobrado'];
 
 /** A card's landed answer that gave nothing — her result and name — or `null` when it gave (or is not the card's). */
 export function noDio(envio: Envio, respuesta: unknown): { readonly resultado: string; readonly nombre: string | null } | null {
+  if (envio.tipo === 'mesa') {
+    const { hecho, porque } = respuesta as MesaGuardada;
+    // Freed twice, reopened twice, separated twice: it is as she wanted.
+    if (hecho || porque === 'abierta' || porque === 'sola' || (porque === 'libre' && envio.paso.que === 'liberar')) return null;
+    return { resultado: porque ?? 'otro', nombre: null };
+  }
   if (!esDeTarjeta(envio)) return null;
   const card = cardFrom(respuesta);
   if (card === null || DIO.includes(card.result)) return null;
@@ -492,7 +544,7 @@ export function desenlaceDe(error: unknown): Desenlace {
   const message = (error as { message?: unknown }).message;
   if (typeof code === 'string' && CODIGOS_DE_SESION.includes(code)) return { tipo: 'sesion' };
   if (code === '42501') {
-    const suya = typeof message === 'string' && (NO_ES_DE_SU_COCINA.test(message) || NO_ES_SU_COCINA_DE_TARJETA.test(message));
+    const suya = typeof message === 'string' && (NO_ES_DE_SU_COCINA.test(message) || NO_ES_SU_COCINA_DE_TARJETA.test(message) || NO_ES_SU_MESA.test(message));
     return suya ? { tipo: 'final', falla: 'sesion' } : { tipo: 'sesion' };
   }
   if (typeof code === 'string' && code in FINALES) return { tipo: 'final', falla: FINALES[code] };
@@ -519,6 +571,10 @@ function envioOf(v: unknown): Envio | null {
   if (e.tipo === 'agotado' && (e.que === 'platillo' || e.que === 'tamano' || e.que === 'opcion') && texto(e.cosa) && typeof e.noHay === 'boolean') {
     return { tipo: 'agotado', ...base, que: e.que, cosa: e.cosa, noHay: e.noHay };
   }
+  if (e.tipo === 'mesa') {
+    const paso = pasoOf(e.paso);
+    return paso === null ? null : { tipo: 'mesa', ...base, paso };
+  }
   if (e.tipo === 'pulgar' && typeof e.arriba === 'boolean' && Array.isArray(e.etiquetas)) {
     return { tipo: 'pulgar', ...base, arriba: e.arriba, etiquetas: etiquetasDe(e.arriba, e.etiquetas.filter(texto)) };
   }
@@ -538,7 +594,7 @@ function rechazoOf(v: unknown): Rechazo | null {
   if (typeof v !== 'object' || v === null) return null;
   const r = v as Record<string, unknown>;
   if (!texto(r.usuario) || !texto(r.cocina) || !texto(r.reserva) || !momento(r.en)) return null;
-  if (r.tipo !== 'entrega' && r.tipo !== 'pulgar' && r.tipo !== 'sello' && r.tipo !== 'premio' && r.tipo !== 'agotado') return null;
+  if (r.tipo !== 'entrega' && r.tipo !== 'pulgar' && r.tipo !== 'sello' && r.tipo !== 'premio' && r.tipo !== 'agotado' && r.tipo !== 'mesa') return null;
   if (typeof r.falla !== 'string' || !(FALLAS as readonly string[]).includes(r.falla)) return null;
   const base: Rechazo = { usuario: r.usuario, cocina: r.cocina, reserva: r.reserva, tipo: r.tipo, falla: r.falla as Falla, en: r.en };
   return {
@@ -653,7 +709,7 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         if (puertos.usuario() !== usuario) break;
         const envio = puertos
           .leer()
-          .envios.find((e) => e.usuario === usuario && !detenidas.has(e.reserva) && intentados.get(clave(e)) !== e.version);
+          .envios.find((e) => e.usuario === usuario && !detenidas.has(temaDe(e)) && intentados.get(clave(e)) !== e.version);
         if (envio === undefined) break;
         intentados.set(clave(envio), envio.version);
         let respuesta: unknown;
@@ -663,7 +719,7 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
           const desenlace = desenlaceDe(error);
           if (desenlace.tipo === 'senal' || desenlace.tipo === 'sesion') break;
           if (desenlace.tipo === 'esperar') {
-            detenidas.add(envio.reserva);
+            detenidas.add(temaDe(envio));
             continue;
           }
           const ahora = puertos.leer();

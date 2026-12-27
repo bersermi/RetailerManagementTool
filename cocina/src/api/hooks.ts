@@ -64,7 +64,7 @@ import {
   type MemberRow,
   type Rol,
 } from '@/api/equipo';
-import { conPlano, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
+import { conPlano, mesasConCola, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
 import type { Plano } from '@/lib/plano';
 import {
   PERSONAS_KEY,
@@ -183,7 +183,7 @@ import {
   setKitchenMenu,
   kitchenChoices,
 } from '@/api/calls';
-import { agotadosEnCola, deLaCocina, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, deLaCocina, mesasEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -235,6 +235,7 @@ import { usaPlatillos } from '@/lib/platillos';
 import { deviceStore } from '@/lib/store';
 import { servicioErrorMessage } from '@/lib/loQueUsas';
 import { noSeUne, promocionErrorMessage } from '@/lib/promociones';
+import type { PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
@@ -1502,6 +1503,30 @@ export function useMesas(kitchenId: string | null) {
     queryFn: () => kitchenTables(kitchenId as string),
     enabled: ready && userId !== null && kitchenId !== null,
   });
+}
+
+/** Card 197: her tables and who is at them, with what waits on this phone laid over the read, and one tap more. */
+export function useSala(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const cola = useCola();
+  const lectura = useQuery<Mesas>({
+    queryKey: mesasKey(userId, kitchenId),
+    queryFn: () => kitchenTables(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+    refetchInterval: APARTADOS_CADA_MS,
+  });
+  const { data } = lectura;
+  const porEnviar = useMemo(() => mesasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
+  const mesas = useMemo(() => (data === undefined ? undefined : mesasConCola(data, porEnviar)), [data, porEnviar]);
+  const hacer = useCallback(
+    (paso: PasoDeMesa) => {
+      if (userId === null || kitchenId === null) return;
+      encolarEnvio({ tipo: 'mesa', usuario: userId, cocina: kitchenId, reserva: reservaDePaso(paso), en: new Date(), paso });
+    },
+    [userId, kitchenId],
+  );
+  return { ...lectura, data: mesas, porEnviar, rechazo: rechazoDeMesas(cola, userId, kitchenId, new Date()), hacer };
 }
 
 /** Her plan, saved whole: `cambio` is somebody else's, come back instead of being written over. */

@@ -108,7 +108,21 @@ import {
   type Platillos,
   type SetDishOutArgs,
 } from '@/api/platillos';
-import { KITCHEN_TABLES, SAVE_TABLES, mesasFrom, planoGuardadoFrom, planoPayload, type Mesas, type PlanoGuardado } from '@/api/mesas';
+import {
+  CHANGE_SITTING,
+  KITCHEN_TABLES,
+  OPEN_SITTING,
+  SAVE_TABLES,
+  mesaGuardadaFrom,
+  mesasFrom,
+  planoGuardadoFrom,
+  planoPayload,
+  type ChangeSittingArgs,
+  type MesaGuardada,
+  type Mesas,
+  type OpenSittingArgs,
+  type PlanoGuardado,
+} from '@/api/mesas';
 import type { Plano } from '@/lib/plano';
 import {
   MY_POWERS,
@@ -849,6 +863,25 @@ export async function kitchenTables(kitchenId: string): Promise<Mesas> {
   const mesas = mesasFrom(data);
   if (mesas === undefined) throw new TypeError(`${KITCHEN_TABLES}: an answer this build cannot read`);
   return mesas;
+}
+
+/** Card 197: people sat down, or one thing done to them (`0127`). ⚠️ Each id is the app's, so one sent twice is one. */
+export async function openSitting(args: OpenSittingArgs): Promise<MesaGuardada> {
+  const { data, error } = await supabase.rpc(OPEN_SITTING, args);
+  if (error) throw error;
+  return mesaGuardadaOrThrow(OPEN_SITTING, data);
+}
+
+export async function changeSitting(args: ChangeSittingArgs): Promise<MesaGuardada> {
+  const { data, error } = await supabase.rpc(CHANGE_SITTING, args);
+  if (error) throw error;
+  return mesaGuardadaOrThrow(CHANGE_SITTING, data);
+}
+
+function mesaGuardadaOrThrow(name: string, data: unknown): MesaGuardada {
+  const guardada = mesaGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return guardada;
 }
 
 /** A place's plan, whole. ⚠️ Every id is the app's, so the same one sent twice is one plan. */

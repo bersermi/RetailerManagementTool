@@ -25,6 +25,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
 import { esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } from '@/api/mesas';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
 import { unir } from '@/lib/apartados';
@@ -43,6 +44,16 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
     const noHay = (respuesta as NoHay | null)?.noHay ?? null;
     client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+      updatedAt: client.getQueryState(key)?.dataUpdatedAt,
+    });
+    return;
+  }
+  if (envio.tipo === 'mesa') {
+    const key = mesasKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    // The tap first, for those who go along with it; then hers, as the database keeps them now.
+    const guardada = respuesta as MesaGuardada;
+    client.setQueryData<Mesas>(key, (mesas) => conSentada(mesas === undefined || !guardada.hecho ? mesas : mesasConCola(mesas, [envio]), guardada), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;
