@@ -498,7 +498,7 @@ begin
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
   if (select count(*) from public._verify) <> 34 then
-    raise exception 'expected 34 checks, % recorded — one was lost, not passed',
+    raise exception 'expected 35 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
