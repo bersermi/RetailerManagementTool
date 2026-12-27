@@ -21,12 +21,10 @@
 #
 #   * `P8`  narrows `provider_select` to manager-and-above — the cashier's
 #           header picker goes empty and Comprar has no provider to buy from.
-#   * `P9`  ⚠️⚠️ INVERTED BY `0040` (2026-09-25). It used to WIDEN both
-#           `purchase_select` and `purchase_line_select`; that widening is now the
-#           SHIPPED STATE, on the decision maker's instruction, so the fixture
-#           NARROWS them back to `0003`'s manager-and-above instead. The cashier's
-#           memory goes empty, Comprar starts asking her to type a price the app
-#           already knows, and nothing else anywhere would notice.
+#   * `P9`  ⚠️⚠️ INVERTED TWICE: by `0040`, and by `0115` (card wera-mx/pendientes#51), which made the
+#           NARROW state the shipped one. The fixture WIDENS `purchase_select` and
+#           `purchase_line_select` back to every member: the cashier reads what
+#           everybody bought, and nothing else anywhere would notice.
 #   * `P10` renames the seeded generic provider — the word `0039` settled. It
 #           proves the check is really reading the NAME off the wire rather than
 #           carrying its own copy of it.
@@ -277,40 +275,26 @@ SQL
 expect P8 'cashier asymmetry has changed|providers  200 / 0' "$SOURCE"
 restore_provider_policy
 
-# ⚠️⚠️ P9 IS THE SUBTLER HALF, IT IS THE ONE `5g` SPLIT OVER, AND IT CHANGED
-# DIRECTION ON 2026-09-25. It used to WIDEN the fence and expect the check to
-# notice; `0040` made that widening the shipped state on the decision maker's
-# instruction — *"Empleada should be able to see the both the purchase records and
-# the prices."* **So the mutation is now the NARROWING**, which is the migration
-# being undone, and that is the thing nothing else in this repository would see.
+# ⚠️⚠️ P9 IS THE SUBTLER HALF, AND THE ONE `5g` SPLIT OVER. Since `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26)
+# an Empleado reads only the deliveries she recorded, so the mutation is that wall
+# taken down: a policy that allows more breaks no other test here.
 #
-# ⚠️ WHAT GOES WRONG WHEN IT IS UNDONE, in the shop rather than in the schema: the
-# cashier's `provider_price_memory` read returns 200 and an empty array, Comprar
-# draws §2.8's *new pairing* on every row — the CORRECT rendering of an empty
-# memory — and **asks her to type a cost the app already knows.** A policy that
-# allows less breaks no other test here.
-#
-# ⚠️⚠️ AND IT TAKES BOTH POLICIES, WHICH THIS FIXTURE LEARNED ON ITS FIRST RUN AND
-# IS STILL WORTH KEEPING NOW THE DIRECTION IS REVERSED: `provider_price_memory`
-# JOINS `purchase_line` to `purchase` and the view is `security_invoker`, so BOTH
-# tables apply their own policy. **Narrowing either one alone empties the join** —
-# which is why `0040` had to widen both, and why this fixture still touches both.
+# ⚠️ IT TAKES BOTH POLICIES: `provider_price_memory` joins `purchase_line` to
+# `purchase` and is `security_invoker`, so each table applies its own.
 line_policy_restored=no
 sql <<'SQL'
 drop policy if exists purchase_line_select on public.purchase_line;
 create policy purchase_line_select on public.purchase_line
   for select to authenticated
   using (workspace_id in (select public.my_workspaces())
-     and location_id  in (select public.my_locations())
-     and public.has_role(workspace_id, 'manager'));
+     and location_id  in (select public.my_locations()));
 drop policy if exists purchase_select on public.purchase;
 create policy purchase_select on public.purchase
   for select to authenticated
   using (workspace_id in (select public.my_workspaces())
-     and location_id  in (select public.my_locations())
-     and public.has_role(workspace_id, 'manager'));
+     and location_id  in (select public.my_locations()));
 SQL
-expect P9 'what a cashier reads has changed|memory     200 / 0' "$SOURCE"
+expect P9 'memory     200 / [1-9]' "$SOURCE"
 restore_line_policy
 
 # ⚠️⚠️ P10 — THE NAME. It was the owner's open question when this fixture was

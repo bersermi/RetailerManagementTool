@@ -64,18 +64,15 @@
 // argument passed and no new rule.
 //
 // ----------------------------------------------------------------------------
-// ⚠️⚠️ `0040` IS WHAT MAKES THIS GUARD REACH THE PERSON IT IS WRITTEN FOR, AND
-// IT LANDED HOURS BEFORE THIS FILE
+// ⚠️⚠️ AN EMPLEADO GETS THE MEDIANS AND NOT THE DELIVERIES — `0115`
 // ----------------------------------------------------------------------------
-// §2.8's paragraph is about **a cashier**. Until 2026-09-25 `purchase_line_select`
-// carried `has_role(…, 'manager')` (`0003:564`), so an Empleada's read was
-// **200 and an empty array** — never a 403 — every median would have been absent,
-// every call to `outsized` would have answered `none`, and the guard would have
-// been silently dead for the only role the ADR names. **Nothing would have gone
-// red.** `0040` dropped the role gate on both purchase policies and kept the
-// location wall, on the decision maker's instruction; that is why there is no
-// `canRead…` predicate in this file, and `docs/checks/5f.5-magnitude-contract.sh`
-// asserts the Empleada read rather than trusting this comment.
+// §2.8's paragraph is about **a cashier**. Since `0115` (card
+// wera-mx/pendientes#51, the owner's yes of 2026-12-26) the database answers her
+// only the deliveries she recorded, so `typicalFrom` over her own rows would be a
+// guard with almost no history. `usual_purchases` hands her this file's own
+// answer, already taken over the shop's last `MAGNITUDE_LIMIT` lines; `usualFrom`
+// reads it. An Encargado and the Dueño keep the read above.
+// `docs/checks/5f.5-magnitude-contract.sh` asserts both.
 //
 // ----------------------------------------------------------------------------
 // ⚠️ EVERY FIGURE IS AN INTEGER AND EVERY WIRE FIELD IS CAST — `R5`
@@ -309,6 +306,40 @@ export function typicalFrom(rows: readonly MagnitudeRow[] | null | undefined): T
       perBase: medianOf(costs),
       deliveries: samples.length,
     };
+  }
+  return typicals;
+}
+
+/** What an Empleado asks instead of the table: `0115`'s function. */
+export const USUAL_FUNCTION = 'usual_purchases';
+
+/** Its one argument, the open shop. */
+export function usualArgs(shopId: string): { readonly p_workspace_id: string } {
+  return { p_workspace_id: shopId };
+}
+
+/** One product of its answer: `Typical`, with both figures as decimal strings (`R5`). */
+export interface UsualRow {
+  readonly variant_id: string;
+  readonly qty_base: string;
+  readonly unit_price_net_per_base: string;
+  readonly deliveries: number;
+}
+
+/** `usual_purchases`' answer as `Typicals`. A row this phone cannot read is dropped, as above. */
+export function usualFrom(rows: readonly UsualRow[] | null | undefined): Typicals {
+  if (!Array.isArray(rows)) return NOTHING_TYPICAL;
+  const typicals: Record<string, Typical> = {};
+  for (const row of rows as readonly UsualRow[]) {
+    try {
+      typicals[row.variant_id] = {
+        base: parseDecimal(row.qty_base, SCALE.quantity),
+        perBase: parseDecimal(row.unit_price_net_per_base, SCALE.unitPrice),
+        deliveries: row.deliveries,
+      };
+    } catch {
+      continue;
+    }
   }
   return typicals;
 }

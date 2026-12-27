@@ -620,18 +620,14 @@ import json, sys
 rows = json.load(open(sys.argv[1]))
 if not isinstance(rows, list):
     print('the cashier`s read came back as an error: %r' % (rows,)); raise SystemExit
-if len(rows) == 0:
-    print('an Empleada read ZERO deliveries. `0040` dropped the manager clause from '
-          'purchase_select and purchase_line_select on the owner`s ruling of '
-          '2026-09-25; if the fence is back, `Costos` draws her an empty chart in a '
-          'state indistinguishable from a product nobody has bought — and '
-          '`canReadMemory` in @/api/providers is now lying too')
+# ⚠️ REVERSED BY `0115` (card wera-mx/pendientes#51): every delivery here is the owner's.
+if rows:
+    print('an Empleada read %d deliveries somebody else recorded. `0115` narrowed purchase_select and '
+          'purchase_line_select to what she recorded; in a browser anyone reads what the server answers' % len(rows))
     raise SystemExit
-if not all(isinstance(r['unit_price_net_per_base'], str) for r in rows):
-    print('the cashier got the price as something other than a string'); raise SystemExit
-print('ok — an Empleada reads %d deliveries and their prices' % len(rows))
+print('ok — an Empleada reads no delivery somebody else recorded')
 PY
-  verdict "any role may read what the shop paid (0040)" "$SCRATCH/staff.py" "$STAFF_FILE"
+  verdict "an Empleada does not read what the shop paid for somebody else's delivery (0115)" "$SCRATCH/staff.py" "$STAFF_FILE"
 fi
 
 # --- 10. another shop reads none of it -------------------------------------

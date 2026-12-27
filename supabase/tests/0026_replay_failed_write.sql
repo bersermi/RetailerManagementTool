@@ -1643,10 +1643,10 @@ commit;
 begin;
 select set_config('request.jwt.claims', :jwt_cashier, true);
 set local role authenticated;
-select chk('14.2 ⚠️ …but a CASHIER reads the MARKER on sales they may see. The '
-           'boundary the FK does not move: a cashier learns that a sale was '
-           'recovered, never what was in the dead letter',
-           (select count(*) > 0 from public.sale s
+-- ⚠️⚠️ REVERSED BY `0115` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are not hers.
+select chk('14.2 a CASHIER reads neither the marker on sales somebody else recorded (0115) '
+           'nor the dead letter',
+           (select count(*) = 0 from public.sale s
              where s.replay_of_failed_write_id is not null)
            and (select count(*) = 0 from public.failed_write),
            format('marked sales=%s deadletters visible=%s',

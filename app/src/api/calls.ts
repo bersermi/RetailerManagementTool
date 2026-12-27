@@ -258,10 +258,15 @@ import {
   MAGNITUDE_ORDER,
   MAGNITUDE_ORDER_ASCENDING,
   MAGNITUDE_TABLE,
+  USUAL_FUNCTION,
   type MagnitudeRow,
+  type UsualRow,
+  usualArgs,
 } from '@/api/magnitude';
 import {
   MEMORY_COLUMNS,
+  MEMORY_FUNCTION,
+  memoryArgs,
   MEMORY_PROVIDER_COLUMN,
   MEMORY_TABLE,
   PROVIDER_COLUMNS,
@@ -1187,11 +1192,8 @@ export async function shopProviders(shopId: string): Promise<ProviderRow[]> {
  * phone, one refactor away from prefilling with one of them. **The row that must
  * never reach this screen does not leave the database.**
  *
- * ⚠️ A CASHIER GETS 200 AND ZERO ROWS RATHER THAN A 403. The view is
- * `security_invoker` and `purchase_line_select` is manager-and-above, so an
- * empty array here means EITHER *never bought from them* or *you may not see
- * this* — measured on 2026-09-24, and the reason `memoryState` exists in
- * `@/api/providers` instead of a screen reading `length === 0`.
+ * ⚠️ THE ENCARGADO'S AND THE DUEÑO'S READ. The view is `security_invoker`, so since
+ * `0115` it answers an Empleado her own deliveries alone: she asks `rememberedCosts`.
  */
 export async function providerMemory(providerId: string): Promise<MemoryRow[]> {
   const { data, error } = await supabase
@@ -1200,6 +1202,18 @@ export async function providerMemory(providerId: string): Promise<MemoryRow[]> {
     .eq(MEMORY_PROVIDER_COLUMN, providerId);
   if (error) throw reported(error);
   return (data ?? []) as unknown as MemoryRow[];
+}
+
+/**
+ * The same memory for an EMPLEADO (`0115`, card wera-mx/pendientes#51): what the provider last
+ * charged per product, without the deliveries behind it, so Comprar still offers her a price
+ * the shop knows.
+ */
+export async function rememberedCosts(shopId: string, providerId: string): Promise<MemoryRow[]> {
+  const { data, error } = await supabase.rpc(MEMORY_FUNCTION, memoryArgs(shopId, providerId));
+  if (error) throw reported(error);
+  if (!Array.isArray(data)) throw new Error(`${MEMORY_FUNCTION} answered something that is not a list`);
+  return data as MemoryRow[];
 }
 
 /**
@@ -1277,10 +1291,9 @@ export async function variantCosts(variantId: string): Promise<CostLineRow[]> {
  * means): the function reads only `p_workspace_id`'s rows, and
  * `app/test/api-shop-scope.test.ts` holds this read to the open shop.
  *
- * ⚠️ NO LOCATION FILTER AND NO ROLE, `variantCosts`' reason: `sale_line_select`
- * keeps `my_locations()` and carries no `has_role` (`0003`), and the function is
- * `security invoker`, so a cashier reads her own stores' sales by policy — which
- * is what the owner ruled on 2026-09-28.
+ * ⚠️ NO LOCATION FILTER AND NO ROLE HERE: the function answers for who asks. Since `0115` an
+ * Empleado gets how many times each product sold, which is Vender's order, and only her own
+ * quantities and pesos.
  *
  * ⚠️ AN ANSWER THAT IS NOT A LIST IS A FAILURE, NOT *NO SALES*: the screen says
  * the read failed and can be tried again, rather than drawing an empty six months.
@@ -1499,9 +1512,9 @@ export async function monthStatement(shopId: string, month: string): Promise<Sta
  * `docs/checks/5f.5-magnitude-contract.sh` for the round trip that proves the
  * two compose.
  *
- * ⚠️ NO LOCATION FILTER, for `variantCosts`' reason: `0040` kept
- * `my_locations()` on both purchase policies, so a cashier's typical figures are
- * her own store's by policy rather than by a setting anyone can get wrong.
+ * ⚠️ NO LOCATION FILTER, for `variantCosts`' reason: the policies keep
+ * `my_locations()`. The Encargado's and the Dueño's read; an Empleado asks
+ * `usualPurchases`.
  */
 export async function shopMagnitude(shopId: string): Promise<MagnitudeRow[]> {
   const { data, error } = await shopRows(MAGNITUDE_TABLE, MAGNITUDE_COLUMNS, shopId)
@@ -1511,6 +1524,14 @@ export async function shopMagnitude(shopId: string): Promise<MagnitudeRow[]> {
     .limit(MAGNITUDE_LIMIT);
   if (error) throw reported(error);
   return (data ?? []) as unknown as MagnitudeRow[];
+}
+
+/** The same guard for an EMPLEADO: the medians, and no delivery (`0115`; `@/api/magnitude`'s header). */
+export async function usualPurchases(shopId: string): Promise<UsualRow[]> {
+  const { data, error } = await supabase.rpc(USUAL_FUNCTION, usualArgs(shopId));
+  if (error) throw reported(error);
+  if (!Array.isArray(data)) throw new Error(`${USUAL_FUNCTION} answered something that is not a list`);
+  return data as UsualRow[];
 }
 
 /**

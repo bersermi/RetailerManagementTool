@@ -69,14 +69,14 @@ policy_def() { # table policy -> a create-policy statement
         where schemaname = 'public' and tablename = '$1' and policyname = '$2';"
 }
 
-ORIGINAL_LINE_POLICY="$(policy_def purchase_line purchase_line_select)"
-case "$ORIGINAL_LINE_POLICY" in
-  "create policy purchase_line_select on public."*"using ("*) ;;
-  *) echo "FAIL: could not read purchase_line_select out of pg_policies, so the one"
+ORIGINAL_PURCHASE_POLICY="$(policy_def purchase purchase_select)"
+case "$ORIGINAL_PURCHASE_POLICY" in
+  "create policy purchase_select on public."*"using ("*) ;;
+  *) echo "FAIL: could not read purchase_select out of pg_policies, so the one"
      echo "      database fixture below could not be put back. Refusing to mutate a"
      echo "      policy this harness cannot restore — an empty restore is a \`drop"
      echo "      policy\` with no \`create\` after it, which reads as a total outage."
-     echo "      got: ${ORIGINAL_LINE_POLICY:-<empty>}"
+     echo "      got: ${ORIGINAL_PURCHASE_POLICY:-<empty>}"
      exit 1 ;;
 esac
 
@@ -84,11 +84,11 @@ policies_restored=yes
 restore_policies() {
   [[ "$policies_restored" == yes ]] && return 0
   sql <<SQL
-drop policy if exists purchase_line_select on public.purchase_line;
-$ORIGINAL_LINE_POLICY
+drop policy if exists purchase_select on public.purchase;
+$ORIGINAL_PURCHASE_POLICY
 SQL
   policies_restored=yes
-  echo "        (purchase_line_select restored from the applied catalog)"
+  echo "        (purchase_select restored from the applied catalog)"
 }
 
 TMP="$(mktemp -d)"
@@ -220,24 +220,20 @@ expect "F8  the limit narrowed to one" \
 echo
 echo "== the database, broken once =="
 
-# ⚠️⚠️ F9 — `0040` PUT BACK. Until 2026-09-25 `purchase_line_select` carried
-# `has_role(…, 'manager')`, so an Empleada's read was **200 and an EMPTY ARRAY** —
-# never a 403. On this screen that is every delivery present and every one of them
-# apparently empty, which reads as data loss rather than as a fence. **The one
-# person who keys the deliveries is the one who needs this list.**
+# ⚠️⚠️ F9 — THE WALL `0115` PUT UP, TAKEN DOWN (card wera-mx/pendientes#51, the owner's yes of
+# 2026-12-26): an Empleada reads only what she recorded, and this gives her everybody's deliveries again.
 sql <<SQL
-drop policy if exists purchase_line_select on public.purchase_line;
-create policy purchase_line_select on public.purchase_line
+drop policy if exists purchase_select on public.purchase;
+create policy purchase_select on public.purchase
   for select to authenticated
   using (
     workspace_id in (select public.my_workspaces())
     and location_id in (select public.my_locations())
-    and public.has_role(workspace_id, 'manager')
   );
 SQL
 policies_restored=no
-expect "F9  0040 reverted — the manager gate back on purchase_line_select" \
-  'delivery with no lines|read [0-9]+ of the' \
+expect "F9  0115 reverted — purchase_select open to every member" \
+  'read deliveries somebody else recorded' \
   "$SOURCE"
 restore_policies
 

@@ -89,9 +89,10 @@ restore_policies() {
   sql <<SQL
 drop policy if exists purchase_line_select on public.purchase_line;
 $ORIGINAL_LINE_POLICY
+alter function public.usual_purchases(uuid) security definer;
 SQL
   policies_restored=yes
-  echo "        (purchase_line_select restored from the applied catalog)"
+  echo "        (purchase_line_select restored from the applied catalog, usual_purchases a definer again)"
 }
 
 TMP="$(mktemp -d)"
@@ -204,23 +205,17 @@ expect "F6  the limit narrowed to one" \
 echo
 echo "== the database, broken one way =="
 
-# ⚠️⚠️ F7 — `0040` PUT BACK THE WAY IT WAS, WHICH IS THE FIXTURE THAT KEEPS §2.8's
-# OWN PARAGRAPH TRUE. The ADR's error is *a cashier* mistyping. With the role gate
-# restored her read is **200 and an EMPTY ARRAY** — never a 403 — so every median
-# is absent, every comparison answers `none`, and the guard is silently dead for
-# exactly the person it was written for. **Nothing else in this repository would
-# go red.**
+# ⚠️⚠️ F7 — `usual_purchases` STOPS ANSWERING HER, WHICH IS THE FIXTURE THAT KEEPS
+# §2.8's OWN PARAGRAPH TRUE. The ADR's error is *a cashier* mistyping. Since
+# `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) she reads no
+# delivery of anybody else's, so the medians are this answer or nothing: without it
+# every comparison says `none` and the guard is silently dead for exactly her.
 policies_restored=no
 sql <<'SQL'
-drop policy if exists purchase_line_select on public.purchase_line;
-create policy purchase_line_select on public.purchase_line
-  for select to authenticated
-  using (workspace_id in (select public.my_workspaces())
-     and location_id  in (select public.my_locations())
-     and public.has_role(workspace_id, 'manager'));
+alter function public.usual_purchases(uuid) security invoker;
 SQL
-expect "F7  the manager gate put back on purchase_line_select" \
-  'the Empleada read 0 of the six lines' \
+expect "F7  usual_purchases reading as her and not as the shop" \
+  'usual_purchases answered her' \
   "$SOURCE"
 restore_policies
 

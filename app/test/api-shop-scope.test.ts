@@ -96,6 +96,8 @@ const SCOPED = [
  */
 const SCOPED_BY_ARGUMENT: Readonly<Record<string, RegExp>> = {
   shopSales: /supabase\.rpc\(SALES_FUNCTION, salesArgs\(shopId, /,
+  // An Empleado's medians, since `0115`. Her `rememberedCosts` is one supplier's prices, by its id.
+  usualPurchases: /supabase\.rpc\(USUAL_FUNCTION, usualArgs\(shopId\)/,
   // `0112`: a month added up, for the PDF statement; `supabase/tests/0112_a_month_added_up.sql`.
   monthStatement: /supabase\.rpc\(STATEMENT_FUNCTION, statementArgs\(shopId, /,
 };
@@ -177,8 +179,8 @@ describe('every hook over those reads asks for the open shop, and keys on it', (
     }),
   );
 
-  it('finds every one of the seventeen called, so nothing below can pass vacuously', () => {
-    expect(READS).toHaveLength(17);
+  it('finds every one of the eighteen called, so nothing below can pass vacuously', () => {
+    expect(READS).toHaveLength(18);
     expect(new Set(sites.map((site) => site.name)).size).toBe(READS.length);
     expect(sites.length).toBeGreaterThanOrEqual(READS.length);
   });

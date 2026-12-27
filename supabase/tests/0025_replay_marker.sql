@@ -1282,12 +1282,10 @@ commit;
 begin;
 select set_config('request.jwt.claims', :jwt_cashier, true);
 set local role authenticated;
-select chk('10.3 ⚠️ …and a CASHIER of workspace A reads the marker on sales they '
-           'may see, because `failed_write` is owner-only but the MARKER is a '
-           'column on a document, not a read of the dead letter. This is the '
-           'boundary the FK does NOT move, and it is worth stating: a cashier '
-           'learns that a sale was recovered, never what was in the dead letter',
-           (select count(*) > 0 from public.sale s
+-- ⚠️⚠️ REVERSED BY `0115` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are not hers.
+select chk('10.3 a CASHIER of workspace A reads neither the marker on sales somebody '
+           'else recorded (0115) nor the dead letter (owner-only)',
+           (select count(*) = 0 from public.sale s
              where s.replay_of_failed_write_id is not null)
            and (select count(*) = 0 from public.failed_write),
            format('sales=%s deadletters=%s',

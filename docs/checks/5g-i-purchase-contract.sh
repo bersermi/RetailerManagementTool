@@ -425,6 +425,10 @@ fi
 # back, and a migration that narrowed these two policies would otherwise show up as
 # a screen quietly asking her to type a price the app already knows.
 #
+# ⚠️⚠️ AND IT CHANGED SIDES AGAIN: `0115`, on the owner's yes of 2026-12-26 (card wera-mx/pendientes#51),
+# answers an Empleado only the deliveries she recorded. The price memory reaches her through
+# `remembered_costs`, so Comprar still never asks her for a price the app knows.
+#
 # ⚠️ THE LOCATION WALL IS STILL ASSERTED THROUGH HER: she is invited to ONE location,
 # so what she reads is her store's deliveries and not the workspace's.
 STAFF_EMAIL="purchase-staff-$STAMP@example.com"
@@ -441,28 +445,32 @@ api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_TOKEN_STR\"}" > /dev/
 TOKEN="$STAFF_TOKEN"
 STAFF_PROVIDERS="$(api GET "$PROVIDERS_PATH")"
 STAFF_MEMORY="$(api GET "$MEMORY_PATH")"
+STAFF_COSTS="$(api POST /rest/v1/rpc/remembered_costs "{\"p_workspace_id\":\"$WORKSPACE_ID\",\"p_provider_id\":\"$GENERIC_ID\"}")"
 STAFF_BUY="$(buy "$GENERIC_ID" "$NET")"
 STAFF_PURCHASES="$(api GET '/rest/v1/purchase?select=id')"
 
 note
 SP_N="$(python3 -c "import sys,json;r=json.load(sys.stdin);print(len(r) if isinstance(r,list) else -1)" <<< "$(body "$STAFF_PROVIDERS")" 2>/dev/null)"
 SM_N="$(python3 -c "import sys,json;r=json.load(sys.stdin);print(len(r) if isinstance(r,list) else -1)" <<< "$(body "$STAFF_MEMORY")" 2>/dev/null)"
+SC_N="$(python3 -c "import sys,json;r=json.load(sys.stdin);print(len(r) if isinstance(r,list) else -1)" <<< "$(body "$STAFF_COSTS")" 2>/dev/null)"
 SQ_N="$(python3 -c "import sys,json;r=json.load(sys.stdin);print(len(r) if isinstance(r,list) else -1)" <<< "$(body "$STAFF_PURCHASES")" 2>/dev/null)"
-if [[ "$(status "$STAFF_MEMORY")" == "200" && "$SM_N" -ge 1 \
+if [[ "$(status "$STAFF_MEMORY")" == "200" && "$SM_N" == "0" \
+      && "$(status "$STAFF_COSTS")" == "200" && "$SC_N" -ge 1 \
       && "$SP_N" == "2" \
       && "$(status "$STAFF_BUY")" == "200" \
-      && "$(status "$STAFF_PURCHASES")" == "200" && "$SQ_N" -ge 1 ]]; then
-  ok "a cashier reads 2 providers, $SM_N memory row(s), WRITES a delivery and reads $SQ_N back (0040)"
+      && "$(status "$STAFF_PURCHASES")" == "200" && "$SQ_N" == "1" ]]; then
+  ok "a cashier reads 2 providers, no delivery of anybody else's, $SC_N remembered cost(s), WRITES a delivery and reads that one back (0115)"
 else
   fail "what a cashier reads has changed, and Comprar's design rests on it:"
   echo "      providers  $(status "$STAFF_PROVIDERS") / $SP_N rows  (expected 200 / 2)"
-  echo "      memory     $(status "$STAFF_MEMORY") / $SM_N rows  (expected 200 / at least 1"
-  echo "                 since 0040 — ZERO here means the role gate is back on"
-  echo "                 purchase_select or purchase_line_select, and Comprar would ask"
-  echo "                 her to type a price the app already knows)"
+  echo "      memory     $(status "$STAFF_MEMORY") / $SM_N rows  (expected 200 / 0: the deliveries so"
+  echo "                 far are the owner's, and since 0115 she reads what she recorded)"
+  echo "      costs      $(status "$STAFF_COSTS") / $SC_N rows  (expected 200 / at least 1, from"
+  echo "                 remembered_costs — ZERO here and Comprar asks her to type a price"
+  echo "                 the app already knows)"
   echo "      record     $(status "$STAFF_BUY")              (expected 200 — no role fence)"
-  echo "      purchases  $(status "$STAFF_PURCHASES") / $SQ_N rows  (expected 200 / at least 1"
-  echo "                 since 0040 — she may now read back what she recorded)"
+  echo "      purchases  $(status "$STAFF_PURCHASES") / $SQ_N rows  (expected 200 / 1:"
+  echo "                 the one she has just recorded)"
   echo "      If a migration has fenced record_purchase itself, canReadMemory and 5g-ii's"
   echo "      empty price box need re-deciding rather than repairing."
 fi
