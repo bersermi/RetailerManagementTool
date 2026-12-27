@@ -41,7 +41,7 @@ export function Marco({ children }: { children: ReactNode }) {
     <View style={{ flex: 1 }}>
       <View ref={debajo} style={{ flex: 1 }}>
         <ConQuien lista={conCola}>
-          <MarcoAncho alPie={<Instalar />} pie={mostrador === null ? null : <PieDelMostrador estado={mostrador.estado} />}>
+          <MarcoAncho alPie={<Instalar />} enVezDeMiCocina={mostrador === null ? null : <PieDelMostrador estado={mostrador.estado} />}>
             {children}
           </MarcoAncho>
         </ConQuien>

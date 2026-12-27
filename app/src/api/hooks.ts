@@ -806,9 +806,11 @@ export function useRoster(): {
 // ============================================================================
 
 const NO_COUNTERS: readonly CounterRow[] = [];
+/** While the list is on screen: what a computer has just sold is said without leaving and coming back. */
+const COUNTERS_EVERY_MS = 15_000;
 
-/** The shop's open computers, for whoever sees its people. A read that failed is none: the list of people still says them. */
-export function useCounters(): readonly CounterRow[] {
+/** The shop's open computers, for whoever sees its people; `alDia` while they are looked at. A read that failed is none: the list of people still says them. */
+export function useCounters(alDia = false): readonly CounterRow[] {
   const { session, ready } = useAuth();
   const shopId = useShopId();
   const visible = canSeeRoster(useMyRole());
@@ -816,6 +818,7 @@ export function useCounters(): readonly CounterRow[] {
     queryKey: shopKey(COUNTERS_KEY, shopId),
     queryFn: () => countersOf(shopId as string),
     enabled: ready && session !== null && visible && shopId !== null,
+    refetchInterval: alDia ? COUNTERS_EVERY_MS : false,
   });
   return data ?? NO_COUNTERS;
 }

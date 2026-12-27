@@ -14,7 +14,7 @@ export function Marco({ children }: { children: ReactNode }) {
   const mostrador = useMostrador(true);
   return (
     <ConQuien>
-      {Platform.OS === 'android' ? <MarcoAncho pie={mostrador === null ? null : <PieDelMostrador estado={mostrador.estado} />}>{children}</MarcoAncho> : children}
+      {Platform.OS === 'android' ? <MarcoAncho enVezDeMiCocina={mostrador === null ? null : <PieDelMostrador estado={mostrador.estado} />}>{children}</MarcoAncho> : children}
     </ConQuien>
   );
 }

@@ -24,6 +24,8 @@ export const MI_MOSTRADOR_KEY = ['cocina', 'mostrador'] as const;
 /** How often the computer asks: while its number waits, and while it is open. */
 export const ESPERA_MS = 3_000;
 export const ABIERTA_MS = 60_000;
+/** How often the phone reads the open ones while their rows are on screen: what one just sold is said at once. */
+export const COMPUTADORAS_CADA_MS = 15_000;
 
 export type EstadoMostrador =
   | { readonly estado: 'espera'; readonly numero: string }

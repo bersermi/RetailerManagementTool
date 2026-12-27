@@ -115,8 +115,8 @@ export default function Mostrador() {
           )}
           {mal === null ? null : <Text style={{ ...texto, fontWeight: '600', color: PALETTE.error }}>{mal}</Text>}
           {sinEnviar === 0 ? null : (
-            <View style={{ backgroundColor: PALETTE.accionSuave, borderRadius: ESQUINA.boton, padding: SIZE.space }}>
-              <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.accion }}>{words.sinEnviar(sinEnviar)}</Text>
+            <View style={{ backgroundColor: PALETTE.marcaSuave, borderRadius: ESQUINA.boton, padding: SIZE.space }}>
+              <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.marca }}>{words.sinEnviar(sinEnviar)}</Text>
             </View>
           )}
           {/* ⚠️ Closed, the drawing leaves only the number; this is the way in for whoever has an account. */}

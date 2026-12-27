@@ -53,6 +53,7 @@ import {
 } from '@/api/apartados';
 import {
   ABIERTA_MS,
+  COMPUTADORAS_CADA_MS,
   COMPUTADORAS_KEY,
   abreComputadoras,
   ESPERA_MS,
@@ -1874,14 +1875,15 @@ export function useQuitar(kitchenId: string | null) {
 
 const NINGUNA_COMPUTADORA: readonly ComputadoraRow[] = [];
 
-/** Her kitchen's open computers, on the OWNER's phone alone. A read that failed is none: the list of people still says them. */
-export function useComputadoras(kitchenId: string | null, rol: Rol | null | undefined): readonly ComputadoraRow[] {
+/** Her kitchen's open computers, for whoever runs it; `alDia` while their rows are on screen. A read that failed is none: the list of people still says them. */
+export function useComputadoras(kitchenId: string | null, rol: Rol | null | undefined, alDia = false): readonly ComputadoraRow[] {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const { data } = useQuery({
     queryKey: [...COMPUTADORAS_KEY, userId ?? '', kitchenId ?? ''],
     queryFn: () => countersOf(kitchenId as string),
     enabled: ready && userId !== null && kitchenId !== null && abreComputadoras(rol),
+    refetchInterval: alDia ? COMPUTADORAS_CADA_MS : false,
   });
   return data ?? NINGUNA_COMPUTADORA;
 }

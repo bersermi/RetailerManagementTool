@@ -67,7 +67,7 @@ export function Campo({
             paddingRight: mostrable ? scale.tapTarget + scale.space / 2 : scale.space,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,
-            ...(cifra ? { ...letraNumero(scale), fontSize: scale.moneySize * 1.4, textAlign: 'center' } : null),
+            ...(cifra ? { ...letraNumero(scale), fontSize: scale.moneySize * 1.4, lineHeight: (scale.moneySize * 1.4 * scale.numeroLine) / scale.numeroSize, textAlign: 'center' } : null),
           }}
         />
         {mostrable ? (
