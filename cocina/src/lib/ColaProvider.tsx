@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 
 import { APARTADOS_KEY } from '@/api/apartados';
 import { NUMEROS_KEY } from '@/api/numeros';
+import { PLATILLOS_KEY } from '@/api/platillos';
 import { TARJETA_KEY } from '@/api/tarjeta';
 import { dibujarLlegada } from '@/api/llegada';
 import { guardarYa } from '@/api/persist';
@@ -45,6 +46,8 @@ export function ColaProvider({ children }: { children: ReactNode }) {
         // ⚠️ `10.9f`: and her numbers — a plate handed over, a stamp given — so *Hoy*'s tile is not left
         // saying *Empiezan con tu primera entrega* beside *¡Tu primera entrega! Tus números empiezan hoy*.
         void client.invalidateQueries({ queryKey: NUMEROS_KEY });
+        // Card 131: and what there is none of today.
+        void client.invalidateQueries({ queryKey: PLATILLOS_KEY });
       }
     });
     const parar = start(drenarCola);

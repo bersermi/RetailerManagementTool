@@ -572,3 +572,30 @@ describe('⚠️ `10.9e-ii`: the card’s two kinds — a scan the phone could n
     expect(text('api/llegada.ts')).toContain('if (esDeTarjeta(envio)) return;');
   });
 });
+
+describe('card 131: *Hoy ya no hay*, tapped with or without signal', () => {
+  const agotado = (cosa: string, noHay: boolean, min = 0): Nuevo =>
+    ({ tipo: 'agotado', usuario: 'u1', cocina: 'k1', reserva: `opcion:${cosa}`, en: at(min), que: 'opcion', cosa, noHay });
+
+  it('one waits per thing: the last tap, with its own moment, replaces the one before', () => {
+    const c = cola(agotado('mole', true), agotado('tinga', true, 1), agotado('mole', false, 2));
+    expect(c.envios.map((e) => [e.reserva, e.en, e.version, 'noHay' in e && e.noHay])).toEqual([
+      ['opcion:mole', at(2).toISOString(), 2, false],
+      ['opcion:tinga', at(1).toISOString(), 1, true],
+    ]);
+  });
+
+  it('goes as `set_dish_out`, at the moment she tapped, and is kept across a restart', () => {
+    const c = cola(agotado('mole', true, 3));
+    expect(llamadaDe(c.envios[0]!)).toEqual({ tipo: 'agotado', args: { p_workspace_id: 'k1', p_what: 'opcion', p_id: 'mole', p_out: true, p_at: at(3).toISOString() } });
+    const store = memoria();
+    escribirCola(store, c, at(4));
+    expect(leerCola(store).envios).toEqual(c.envios);
+  });
+
+  it('touches no order, and is said in the counter’s line', () => {
+    const { envios } = cola(entrega('r1'), agotado('mole', true), agotado('tinga', true));
+    expect(porEnviarTexto(envios)).toBe('1 entrega y 2 cambios del menú por enviar');
+    expect(vecinosConCola({}, envios.slice(1), [])).toEqual({});
+  });
+});

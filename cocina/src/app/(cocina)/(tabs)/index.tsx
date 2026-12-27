@@ -29,6 +29,7 @@ import { mosaicosPara } from '@/lib/ayudante';
 import { cerrarServicio, useMemoria, verHoy, type Linea } from '@/lib/empujones';
 import { chipDe, diaDe, estadoDe, ICONO_DE_PENDIENTE, nombreDe, repetibles } from '@/lib/hoy';
 import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, type Elegible, type EnVivo } from '@/lib/loQueUsas';
+import { cuantosNoHay, hoyDe } from '@/lib/agotados';
 import { useNota } from '@/lib/NotaProvider';
 import { usaPlatillos } from '@/lib/platillos';
 import { enVivoDe as numerosEnVivo, leidoHoy, veSusNumeros } from '@/lib/numeros';
@@ -245,6 +246,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
 
   // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'.
   const platillos = usePlatillos(kitchen.id).data;
+  const noHay = platillos === undefined ? 0 : cuantosNoHay(platillos, hoyDe(platillos, ahora));
   const conMenu =
     platillos !== undefined && usaPlatillos(platillos)
       ? [
@@ -252,7 +254,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
           {
             servicio: 'menu' as const,
             abre: '/platillos' as const,
-            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: ES.platillos.enHoy, porHacer: false },
+            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? ES.platillos.enHoy : ES.platillos.hoyNoHay(noHay), porHacer: false },
           },
         ]
       : mosaicos;

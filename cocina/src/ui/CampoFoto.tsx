@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ratioOf, type Forma, type Foto as Slot } from '@/api/fotos';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Foto } from '@/ui/Foto';
 
@@ -88,10 +89,12 @@ export function CampoFoto({
 }) {
   const width = forma === 'portada' ? 112 : 64;
   const round = forma === 'logo';
+  // Very large letters: the buttons go under the picture, or *Tomar foto* leaves the screen.
+  const grande = useLetraGrande();
   return (
     <View style={{ gap: SIZE.rowGap / 2 }}>
       <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
+      <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: SIZE.space }}>
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -108,7 +111,7 @@ export function CampoFoto({
           {defecto}
           <Foto foto={foto} />
         </View>
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
+        <View style={{ flex: grande ? undefined : 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
           <Boton icon="camera-outline" label={ES.pagina.tomar} onPress={onTomar} disabled={busy} />
           <Boton icon="image-outline" label={ES.pagina.elegir} onPress={onElegir} disabled={busy} />
           {onAcomodar !== undefined && (
