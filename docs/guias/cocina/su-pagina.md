@@ -73,6 +73,12 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   taking back. Saving is all or nothing and asks; *Deshacer* takes back the rest and names what stayed. ⚠️ `save_dishes` refuses the whole save
   if a dish moved after the read, so nothing fits between the two. *Deshacer* is the last save's, half a day, on that computer, until she signs out;
   what she has not saved is the tab's. ⚠️ **No *Quitar* for many**: a dish erased leaves its sales with no dish in her numbers.
+- **Her menu in Excel** (*Bajar en Excel*, *Traer mi Excel*, in that table; `@/lib/menuEnExcel` on `@/lib/libroDeExcel`, which has no library): the file
+  carries each row's *Clave* and, in *Así estaba*, the menu as it left with its kitchen and `FORMATO`. ⚠️ Only a cell she changed is a change; changed in
+  both places, or a price that may be two (*1,250* as a word), she is asked. Another kitchen's file stops before anything is compared; a row erased erases
+  nothing; what is wrong is said and the rest is saved. `@/ui/RevisarExcel` shows it all before *Guardar*, which is the table's own save, with its *Deshacer*.
+  ⚠️ The headings are a format, since people keep these files: renaming one raises `FORMATO` and the old name is still read. The file is read on the
+  computer and never uploaded. Photos, days and lists of options do not travel in it.
 - ***Traer mi menú escrito*** (card 128, `/traer-menu`; opened from *Menú*, by the owner or a manager, only while
   `platillos` is offered): the text she already sends, read into dishes she corrects and saves. The rules are `@/lib/traerMenu`'s, pure
   (`test/traerMenu.test.ts`); the pieces, `@/ui/PorRevisar`; the save and its *Deshacer*, `@/api/useImportar`. ⚠️ **Nothing in doubt is saved,

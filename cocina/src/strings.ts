@@ -3290,6 +3290,69 @@ export const ES = {
     },
   },
 
+  /**
+   * Her menu in an Excel file. ⚠️ `hoja`, `columnas`, `si` and `no` are the file's FORMAT (`@/lib/menuEnExcel`): people keep these files.
+   * Renaming one raises `FORMATO`, and the old name is still read.
+   */
+  menuEnExcel: {
+    hoja: 'Menú',
+    hojaDeAntes: 'Así estaba',
+    noTocar: 'Esta hoja la usa Wera para saber qué cambiaste. Déjala como está.',
+    columnas: { platillo: 'Platillo', tamano: 'Tamaño', precio: 'Precio', parte: 'Parte', descripcion: 'Descripción', seVende: 'Se vende', clave: 'Clave (no la cambies)' },
+    si: 'sí',
+    no: 'no',
+    bajar: 'Bajar en Excel',
+    traer: 'Traer mi Excel',
+    archivo: (cocina: string, dia: string) => `Menú ${cocina} ${dia}`,
+    bajado: 'Listo: está en tus descargas. Cambia lo que quieras, guárdalo y tráelo aquí.',
+    noBajo: 'No se pudo bajar el archivo. Intenta de nuevo.',
+    porqueNo: {
+      ilegible: 'No pudimos abrir ese archivo. Guárdalo como Excel (.xlsx) y tráelo otra vez.',
+      noEsMenu: 'Ese archivo no tiene las columnas Platillo y Precio. Baja tu menú en Excel y cambia ese.',
+      otraCocina: 'Ese archivo es del menú de otra cocina. No cambiamos nada.',
+      masNuevo: 'Ese archivo se hizo con una versión más nueva de Wera. Actualiza esta página y tráelo otra vez.',
+    },
+    titulo: 'Revisa antes de guardar',
+    nada: 'Ese archivo dice lo mismo que tu menú. No hay nada que guardar.',
+    resumen: (cambian: number, nuevos: number) =>
+      [cambian === 0 ? null : cambian === 1 ? 'Cambia 1 platillo' : `Cambian ${cambian} platillos`, nuevos === 0 ? null : nuevos === 1 ? '1 platillo nuevo' : `${nuevos} platillos nuevos`]
+        .filter((x) => x !== null)
+        .join(' y '),
+    nadaTodavia: 'Todavía no hay nada que guardar',
+    porResponder: (n: number) => (n === 1 ? '1 pregunta sin responder no se guarda.' : `${n} preguntas sin responder no se guardan.`),
+    ausentes: (n: number) => (n === 1 ? '1 platillo de tu menú no viene en el archivo: se queda como está.' : `${n} platillos de tu menú no vienen en el archivo: se quedan como están.`),
+    nuevo: 'Nuevo',
+    sinNombre: 'Sin nombre',
+    grande: 'Cambio grande',
+    deA: (que: string, antes: string, ahora: string, grande: boolean) => `${que}: era ${antes === '' ? 'nada' : antes}, queda ${ahora === '' ? 'nada' : ahora}${grande ? '. Cambio grande' : ''}`,
+    antesGuarda: 'Guarda primero lo que cambiaste en la tabla, o toca No guardar.',
+    vacio: 'nada',
+    campos: { precio: 'Precio', parte: 'Parte', activo: 'Se vende', nombre: 'Nombre', descripcion: 'Descripción', tamano: 'Tamaño' },
+    duda: (escrito: string) => `Dice ${escrito}. ¿Cuánto es?`,
+    ambos: (campo: string, tamano: string | null) => `${campo}${tamano === null ? '' : ` de ${tamano}`}: cambió en Wera después de que bajaste el archivo. ¿Cuál dejas?`,
+    delArchivo: (que: string) => `El del archivo: ${que === '' ? 'nada' : que}`,
+    elDeAhora: (que: string) => `El de Wera: ${que === '' ? 'nada' : que}`,
+    renglon: (n: number) => `Renglón ${n}`,
+    cambio: 'Alguien cambió tu menú hace un momento. No se guardó nada: revisa otra vez.',
+    noCabe: 'No caben tantos en un menú: hasta 400 platillos.',
+    cancelar: 'Cancelar',
+    cerrar: 'Cerrar',
+    guardar: 'Guardar',
+    /** Why something of a row is not saved; the rest is. */
+    falta: {
+      nombre: 'Falta el nombre.',
+      precio: (tamano: string) => (tamano === '' ? 'Falta el precio.' : `Falta el precio de ${tamano}.`),
+      precioRaro: (escrito: string) => `«${escrito}» no es un precio. Escribe solo números, como 75 o 75.50.`,
+      tamano: (max: number) => `Cada tamaño necesita su nombre, de hasta ${max} letras.`,
+      tamanoNuevo: 'Ya tienes un platillo con ese nombre. Para ponerle otro tamaño, ábrelo en tu menú.',
+      largo: (columna: string, max: number) => `${columna}: es muy largo, hasta ${max} letras.`,
+      seVende: (escrito: string) => `Se vende dice «${escrito}». Escribe sí o no.`,
+      dosCosas: (columna: string) => `${columna} dice cosas distintas en sus renglones.`,
+      repetido: 'Está dos veces en el archivo.',
+      yaNoEsta: 'Ya no está en tu menú. Si lo quieres otra vez, borra su clave y tráelo como nuevo.',
+    },
+  },
+
   /** Card 133: which guisado, on her offer and on what was reserved. */
   guisados: {
     /** *Eliges: Mole, Tinga o Rajas* — on *Así la ven*, as the neighbour's page says it. */

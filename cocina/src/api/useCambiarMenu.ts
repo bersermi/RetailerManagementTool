@@ -3,9 +3,9 @@ import { useRef, useState } from 'react';
 
 import { kitchenDishes, saveDishes } from '@/api/calls';
 import { SERVICIOS_KEY } from '@/api/servicios';
-import { CAMBIO_EN_OTRO, platillosKey, type Platillos } from '@/api/platillos';
+import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
-import { aplicar, alReves, type Cambio, type Choque } from '@/lib/cambiosDeMenu';
+import { NADA_NUEVO, aplicar, deshacerDe, hechoDe, vacio, type Cambio, type Choque, type Hecho, type Nuevos } from '@/lib/cambiosDeMenu';
 import { servicioErrorMessage } from '@/lib/loQueUsas';
 
 // ============================================================================
@@ -17,9 +17,10 @@ import { servicioErrorMessage } from '@/lib/loQueUsas';
 // ============================================================================
 
 export type Cambiado =
-  | { readonly tipo: 'hecho'; readonly hechos: readonly Cambio[]; readonly chocan: readonly Choque[] }
+  | { readonly tipo: 'hecho'; readonly hecho: Hecho }
   | { readonly tipo: 'chocan'; readonly chocan: readonly Choque[] }
   | { readonly tipo: 'problema'; readonly texto: string };
+export type Deshecho = { readonly tipo: 'deshecho'; readonly quedan: readonly string[] } | { readonly tipo: 'problema'; readonly texto: string };
 
 const INTENTOS = 3;
 
@@ -34,32 +35,58 @@ export function useCambiarMenu(kitchenId: string) {
   // What was sent and never answered: it may be in, and then it is hers to take back.
   const enCamino = useRef<readonly Cambio[]>([]);
 
-  async function llevar(cambios: readonly Cambio[], todoONada: boolean): Promise<Cambiado> {
+  /** Read, worked out over what was read, and sent; again while somebody else gets in first. `pensar` answers `null` to send nothing. */
+  async function llevar<T>(pensar: (ahora: Platillos) => { readonly sale: T; readonly guardado: Guardado | null }): Promise<{ readonly sale: T; readonly menu: Platillos }> {
+    for (let vez = 1; ; vez += 1) {
+      const ahora = await kitchenDishes(kitchenId);
+      queries.setQueryData<Platillos>(key, ahora);
+      const { sale, guardado } = pensar(ahora);
+      if (guardado === null || vacio(guardado)) return { sale, menu: ahora };
+      try {
+        const menu = await saveDishes(kitchenId, guardado);
+        // A read that had started before it would write the menu back as it was.
+        await queries.cancelQueries({ queryKey: key });
+        queries.setQueryData<Platillos>(key, menu);
+        void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });
+        return { sale, menu };
+      } catch (thrown) {
+        if (codigoDe(thrown) !== CAMBIO_EN_OTRO || vez === INTENTOS) throw thrown;
+      }
+    }
+  }
+
+  async function guardar(cambios: readonly Cambio[], nuevos: Nuevos = NADA_NUEVO): Promise<Cambiado> {
+    setOcupado(true);
+    const perdidos = enCamino.current;
+    try {
+      const { sale, menu } = await llevar((ahora) => {
+        const { guardado, hechos, chocan } = aplicar(cambios, ahora, nuevos);
+        const choca = chocan.length > 0;
+        const yaLlegaron = cambios.filter((c) => perdidos.some((p) => mismo(p, c)) && !hechos.includes(c) && !chocan.some((x) => x.cambio === c));
+        if (!choca) enCamino.current = cambios;
+        return { sale: { hechos: [...yaLlegaron, ...hechos], chocan }, guardado: choca ? null : guardado };
+      });
+      if (sale.chocan.length > 0) return { tipo: 'chocan', chocan: sale.chocan };
+      enCamino.current = [];
+      return { tipo: 'hecho', hecho: hechoDe(sale.hechos, nuevos, menu) };
+    } catch (thrown) {
+      const codigo = codigoDe(thrown);
+      // The database answered no: nothing of it is in.
+      if (typeof codigo === 'string' && codigo !== '') enCamino.current = perdidos;
+      return { tipo: 'problema', texto: servicioErrorMessage(thrown) };
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function deshacer(hecho: Hecho): Promise<Deshecho> {
     setOcupado(true);
     try {
-      for (let vez = 1; ; vez += 1) {
-        const ahora = await kitchenDishes(kitchenId);
-        queries.setQueryData<Platillos>(key, ahora);
-        const perdidos = enCamino.current;
-        const { guardado, hechos, chocan } = aplicar(cambios, ahora);
-        const yaLlegaron = cambios.filter((c) => perdidos.some((p) => mismo(p, c)) && !hechos.includes(c) && !chocan.some((x) => x.cambio === c));
-        if (todoONada && chocan.length > 0) return { tipo: 'chocan', chocan };
-        if (hechos.length === 0) return { tipo: 'hecho', hechos: yaLlegaron, chocan };
-        enCamino.current = cambios;
-        try {
-          const menu = await saveDishes(kitchenId, guardado);
-          enCamino.current = [];
-          // A read that had started before it would write the menu back as it was.
-          await queries.cancelQueries({ queryKey: key });
-          queries.setQueryData<Platillos>(key, menu);
-          void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });
-          return { tipo: 'hecho', hechos: [...yaLlegaron, ...hechos], chocan };
-        } catch (thrown) {
-          // The database answered no: nothing of it is in.
-          if (typeof codigoDe(thrown) === 'string' && codigoDe(thrown) !== '') enCamino.current = perdidos;
-          if (codigoDe(thrown) !== CAMBIO_EN_OTRO || vez === INTENTOS) throw thrown;
-        }
-      }
+      const { sale } = await llevar((ahora) => {
+        const { guardado, quedan } = deshacerDe(hecho, ahora);
+        return { sale: quedan, guardado };
+      });
+      return { tipo: 'deshecho', quedan: sale };
     } catch (thrown) {
       return { tipo: 'problema', texto: servicioErrorMessage(thrown) };
     } finally {
@@ -67,9 +94,5 @@ export function useCambiarMenu(kitchenId: string) {
     }
   }
 
-  return {
-    ocupado,
-    guardar: (cambios: readonly Cambio[]) => llevar(cambios, true),
-    deshacer: (hechos: readonly Cambio[]) => llevar(alReves(hechos), false),
-  };
+  return { ocupado, guardar, deshacer };
 }

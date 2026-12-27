@@ -7,8 +7,10 @@ import type { Platillo, Platillos } from '@/api/platillos';
 import { useCambiarMenu } from '@/api/useCambiarMenu';
 import { formatMXN } from '@/format/mxn';
 import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
+import { bajarArchivo, elegirArchivo } from '@/lib/archivos';
 import {
   claveDe,
+  cuantosDe,
   cuantosPlatillos,
   dejarDeshacer,
   escribir,
@@ -18,12 +20,15 @@ import {
   loQueSeDeshace,
   porGuardar,
   trasElChoque,
-  type Cambio,
   type Choque,
   type Escrito,
   type Escritos,
   type FilaDeMenu,
+  type Hecho,
 } from '@/lib/cambiosDeMenu';
+import { escribirLibro, leerCsv, leerLibro } from '@/lib/libroDeExcel';
+import { abrirMenu, hojasDelMenu, type Archivo } from '@/lib/menuEnExcel';
+import { nombreDeArchivo } from '@/lib/nombreDeArchivo';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -34,6 +39,7 @@ import { CambioEnGrupo } from '@/ui/CambioEnGrupo';
 import { Ficha } from '@/ui/Ficha';
 import { DibujoDeInterruptor } from '@/ui/FilaInterruptor';
 import { Icono } from '@/ui/Icono';
+import { RevisarExcel } from '@/ui/RevisarExcel';
 
 // ============================================================================
 // HER MENU IN A TABLE, in a wide window alone: a row a dish, or one of its sizes; prices typed one under another, or many
@@ -42,10 +48,12 @@ import { Icono } from '@/ui/Icono';
 // ⚠️ NOTHING HERE IS SAVED UNTIL *GUARDAR*. What she wrote is kept in this tab (`@/lib/aMedias`): another room, or the browser
 // reloaded, and it is still there.
 // ⚠️ THE FOOT SAYS ONE THING AT A TIME: what is wrong, what waits to be saved, or what may be taken back.
-// Name, words, photo and sizes are changed in the dish itself, which its name opens. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
+// Photo, days and lists of options are changed in the dish itself, which its name opens; names and words, there or in Excel. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
 // ============================================================================
 
 const T = ES.tablaMenu;
+const X = ES.menuEnExcel;
+const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const COLUMNA = { elegir: 44, parte: 170, precio: 200, seVende: 110 } as const;
 /** A price's box. */
 const CAJA = 92;
@@ -63,6 +71,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
   const [chocaron, setChocaron] = useState<readonly Choque[]>([]);
   const [dicho, setDicho] = useState<{ readonly texto: string; readonly mal: boolean } | null>(null);
   const [atras, setAtras] = useState(() => loQueSeDeshace(kitchen.id, new Date()));
+  const [excel, setExcel] = useState<{ readonly archivo: Archivo; readonly nombre: string } | null>(null);
   const { ocupado, guardar, deshacer } = useCambiarMenu(kitchen.id);
 
   const cambiar = useCallback((next: (antes: Escritos) => Escritos) => {
@@ -116,23 +125,40 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
     setChocaron([]);
     ponerEscritos({});
     setElegidos(new Set());
-    recordar(salio.hechos);
+    recordar(salio.hecho);
   }
 
-  function recordar(hechos: readonly Cambio[]) {
-    const van = hechos.length === 0 ? null : hechos;
+  function recordar(hecho: Hecho | null) {
+    const van = hecho === null || cuantosDe(hecho) === 0 ? null : hecho;
     dejarDeshacer(kitchen.id, van, new Date());
-    setAtras(van === null ? null : { hechos: van, en: new Date() });
+    setAtras(van === null ? null : { hecho: van, en: new Date() });
   }
 
   async function deshacerlo() {
     if (ocupado || atras === null) return;
     setDicho(null);
-    const salio = await deshacer(atras.hechos);
-    if (salio.tipo !== 'hecho') return setDicho({ texto: salio.tipo === 'problema' ? T.noSeDeshizo(salio.texto) : '', mal: true });
-    recordar([]);
-    const quedan = [...new Set(salio.chocan.map((c) => c.nombre).filter((n) => n !== ''))];
-    setDicho({ texto: quedan.length === 0 ? T.deshecho : T.quedaron(quedan.join(', ')), mal: false });
+    const salio = await deshacer(atras.hecho);
+    if (salio.tipo === 'problema') return setDicho({ texto: T.noSeDeshizo(salio.texto), mal: true });
+    recordar(null);
+    setDicho({ texto: salio.quedan.length === 0 ? T.deshecho : T.quedaron(salio.quedan.join(', ')), mal: false });
+  }
+
+  // ⚠️ The file is her menu as it is saved: with something still on the table, she would think it went along.
+  const conLaMesaLimpia = (hacer: () => void) => () => (cuantos > 0 ? setDicho({ texto: X.antesGuarda, mal: true }) : hacer());
+
+  function bajarExcel() {
+    const bajo = bajarArchivo(escribirLibro(hojasDelMenu(menu, kitchen.id, new Date())), nombreDeArchivo(X.archivo(kitchen.displayName, menu.hoy), 'xlsx'), TIPO_EXCEL);
+    setDicho({ texto: bajo ? X.bajado : X.noBajo, mal: !bajo });
+  }
+
+  async function traerExcel() {
+    setDicho(null);
+    const elegido = await elegirArchivo('.xlsx,.csv');
+    if (elegido === null) return;
+    const { nombre, bytes } = elegido;
+    const abierto = abrirMenu(/\.csv$/i.test(nombre) ? [leerCsv(bytes)] : await leerLibro(bytes), kitchen.id, menu);
+    if (typeof abierto === 'string') setDicho({ texto: X.porqueNo[abierto], mal: true });
+    else setExcel({ archivo: abierto, nombre });
   }
 
   const partes = [
@@ -142,6 +168,23 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
   ];
   const nombreDeParte = useMemo(() => new Map(menu.categorias.map((c) => [c.id, c.nombre])), [menu.categorias]);
   const todosElegidos = vistos.length > 0 && vistos.every((p) => elegidos.has(p.id));
+
+  if (excel !== null) {
+    return (
+      <RevisarExcel
+        archivo={excel.archivo}
+        nombre={excel.nombre}
+        menu={menu}
+        ocupado={ocupado}
+        guardar={guardar}
+        onCancelar={() => setExcel(null)}
+        onHecho={(hecho) => {
+          setExcel(null);
+          recordar(hecho);
+        }}
+      />
+    );
+  }
 
   return (
     <View style={{ flex: 1, paddingHorizontal: SIZE.space * 1.5, gap: SIZE.space }}>
@@ -156,6 +199,10 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
             ))}
           </View>
         )}
+        <View style={{ flexDirection: 'row', gap: SIZE.rowGap, marginLeft: 'auto' }}>
+          <BotonLleno variante="discreto" label={X.bajar} onPress={conLaMesaLimpia(bajarExcel)} />
+          <BotonLleno variante="discreto" label={X.traer} onPress={conLaMesaLimpia(() => void traerExcel())} />
+        </View>
       </View>
 
       <View style={{ flex: 1, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -207,7 +254,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
 
       <View accessibilityLiveRegion="polite" style={{ minHeight: SIZE.tapTarget + SIZE.space, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.space, paddingBottom: SIZE.space }}>
         <Text style={{ flex: 1, fontSize: SIZE.bodySize, fontWeight: '600', color: malos.size > 0 || dicho?.mal === true ? PALETTE.error : PALETTE.tinta }}>
-          {malos.size > 0 ? T.malos(malos.size) : dicho !== null ? dicho.texto : cuantos > 0 ? T.cambiaste(cuantos) : atras !== null ? T.guardaste(cuantosPlatillos(atras.hechos), clockOf(atras.en)) : T.como}
+          {malos.size > 0 ? T.malos(malos.size) : dicho !== null ? dicho.texto : cuantos > 0 ? T.cambiaste(cuantos) : atras !== null ? T.guardaste(cuantosDe(atras.hecho), clockOf(atras.en)) : T.como}
         </Text>
         {cuantos > 0 ? (
           <>
@@ -281,7 +328,7 @@ const Fila = memo(function Fila({
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
           {primera && (
             <Pressable accessibilityRole="button" accessibilityLabel={ES.platillos.editarAyuda(p.nombre)} onPress={() => onAbrir(p)} style={{ flexShrink: 1, minHeight: SIZE.tapTarget, justifyContent: 'center' }}>
-              <Text numberOfLines={1} style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: vende ? PALETTE.tinta : PALETTE.tintaApagada }}>
+              <Text numberOfLines={2} style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: vende ? PALETTE.tinta : PALETTE.tintaApagada }}>
                 {p.nombre}
               </Text>
             </Pressable>

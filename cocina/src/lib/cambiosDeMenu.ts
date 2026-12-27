@@ -4,23 +4,24 @@
 // ⚠️ A CHANGE IS ONE FIELD OF ONE DISH, WITH WHAT IT WAS AND WHAT IT BECOMES. `save_dishes` takes a dish whole, so it is
 // put over the menu read the moment before: what somebody else changed in the same dish meanwhile goes back as she left it.
 // ⚠️ SAVING AND *DESHACER* ARE ONE RULE (`aplicar`): a field that still says `de` becomes `a`. One that says something
-// else was changed by somebody, and it is never written over: it is named (`chocan`).
+// else was changed by somebody, and it is never written over: it is named (`chocan`). A dish it added goes only if nobody touched it since.
 // ⚠️ *DESHACER* IS KEPT ON THIS COMPUTER HALF A DAY (`dejarDeshacer`), the last save's alone; it is not a history. Orders taken keep their price.
 // ============================================================================
 
 import { divRoundHalfUpAwayFromZero } from '@tienda/money';
 
 import { parsePesos, pesosText } from '@/api/listing';
-import { LIMITES, type Guardado, type Platillo, type Platillos } from '@/api/platillos';
+import { LIMITES, type CategoriaAGuardar, type Guardado, type Platillo, type PlatilloAGuardar, type Platillos } from '@/api/platillos';
 import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
 import { deviceStore } from '@/lib/store';
 
-export type Campo = 'precio' | 'parte' | 'activo';
+/** `tamano`: a size's name. */
+export type Campo = 'precio' | 'parte' | 'activo' | 'nombre' | 'descripcion' | 'tamano';
 export type Valor = number | string | boolean | null;
 
 export interface Cambio {
   readonly platillo: string;
-  /** The size whose price it is, or `null` for the dish's own. */
+  /** The size whose price or name it is, or `null` for the dish's own. */
   readonly tamano: string | null;
   readonly campo: Campo;
   readonly de: Valor;
@@ -39,6 +40,9 @@ export function valorDe(p: Platillo | undefined, tamano: string | null, campo: C
   if (p === undefined) return undefined;
   if (campo === 'parte') return p.categoria;
   if (campo === 'activo') return p.activo;
+  if (campo === 'nombre') return p.nombre;
+  if (campo === 'descripcion') return p.descripcion;
+  if (campo === 'tamano') return p.tamanos.find((t) => t.id === tamano)?.nombre;
   if (tamano !== null) return p.tamanos.find((t) => t.id === tamano)?.precio;
   return p.precio ?? undefined;
 }
@@ -46,9 +50,19 @@ export function valorDe(p: Platillo | undefined, tamano: string | null, campo: C
 function con(p: Platillo, { tamano, campo, a }: Cambio): Platillo {
   if (campo === 'parte') return { ...p, categoria: a as string | null };
   if (campo === 'activo') return { ...p, activo: a as boolean };
+  if (campo === 'nombre') return { ...p, nombre: a as string };
+  if (campo === 'descripcion') return { ...p, descripcion: a as string | null };
+  if (campo === 'tamano') return { ...p, tamanos: p.tamanos.map((t) => (t.id === tamano ? { ...t, nombre: a as string } : t)) };
   if (tamano === null) return { ...p, precio: a as number };
   return { ...p, tamanos: p.tamanos.map((t) => (t.id === tamano ? { ...t, precio: a as number } : t)) };
 }
+
+/** Dishes and parts she adds in the same save, with the ids they will have. */
+export interface Nuevos {
+  readonly categorias: readonly CategoriaAGuardar[];
+  readonly platillos: readonly PlatilloAGuardar[];
+}
+export const NADA_NUEVO: Nuevos = { categorias: [], platillos: [] };
 
 export interface Aplicado {
   readonly guardado: Guardado;
@@ -57,16 +71,17 @@ export interface Aplicado {
   readonly chocan: readonly Choque[];
 }
 
-/** The changes put over the menu as it is now. A field that already says `a` is left alone. */
-export function aplicar(cambios: readonly Cambio[], ahora: Platillos): Aplicado {
+/** The changes put over the menu as it is now. A field that already says `a` is left alone, and so is a new dish that is already in. */
+export function aplicar(cambios: readonly Cambio[], ahora: Platillos, nuevos: Nuevos = NADA_NUEVO): Aplicado {
   const quedan = new Map<string, Platillo>();
   const hechos: Cambio[] = [];
   const chocan: Choque[] = [];
+  const partes = new Set([...ahora.categorias, ...nuevos.categorias].map((c) => c.id));
   for (const cambio of cambios) {
     const p = quedan.get(cambio.platillo) ?? ahora.platillos.find((uno) => uno.id === cambio.platillo);
     const hay = valorDe(p, cambio.tamano, cambio.campo);
     if (p !== undefined && hay === cambio.a) continue;
-    const sinParte = cambio.campo === 'parte' && cambio.a !== null && !ahora.categorias.some((c) => c.id === cambio.a);
+    const sinParte = cambio.campo === 'parte' && cambio.a !== null && !partes.has(cambio.a as string);
     if (p === undefined || hay !== cambio.de || sinParte) {
       chocan.push({ cambio, nombre: p?.nombre ?? '', hay });
       continue;
@@ -74,7 +89,48 @@ export function aplicar(cambios: readonly Cambio[], ahora: Platillos): Aplicado 
     quedan.set(p.id, con(p, cambio));
     hechos.push(cambio);
   }
-  return { guardado: { platillos: [...quedan.values()] }, hechos, chocan };
+  return {
+    guardado: {
+      categorias: nuevos.categorias.filter((c) => !ahora.categorias.some((ya) => ya.id === c.id)),
+      platillos: [...quedan.values(), ...nuevos.platillos.filter((n) => !ahora.platillos.some((ya) => ya.id === n.id))],
+    },
+    hechos,
+    chocan,
+  };
+}
+
+export const vacio = ({ categorias = [], platillos = [], quitar }: Guardado): boolean =>
+  categorias.length + platillos.length + (quitar?.platillos?.length ?? 0) + (quitar?.categorias?.length ?? 0) === 0;
+
+/** One save, as *Deshacer* needs it. */
+export interface Hecho {
+  readonly cambios: readonly Cambio[];
+  /** What it added, with the version it was left at. */
+  readonly platillos: readonly { readonly id: string; readonly version: number }[];
+  readonly categorias: readonly { readonly id: string; readonly version: number }[];
+}
+
+export function hechoDe(cambios: readonly Cambio[], nuevos: Nuevos, guardado: Platillos): Hecho {
+  const con = (unos: readonly { readonly id: string }[], de: readonly { readonly id: string; readonly version: number }[]) =>
+    unos.flatMap(({ id }) => de.filter((uno) => uno.id === id).map(({ version }) => ({ id, version })));
+  return { cambios, platillos: con(nuevos.platillos, guardado.platillos), categorias: con(nuevos.categorias, guardado.categorias) };
+}
+
+export const cuantosDe = (hecho: Hecho): number => cuantosPlatillos(hecho.cambios) + hecho.platillos.length;
+
+/** That save taken back: each field that still says what it left, and each thing it added that nobody has touched. `quedan`: the names of the rest. */
+export function deshacerDe(hecho: Hecho, ahora: Platillos): { readonly guardado: Guardado; readonly quedan: readonly string[] } {
+  const { guardado, chocan } = aplicar(alReves(hecho.cambios), ahora);
+  const igual = (de: readonly { readonly id: string; readonly version: number }[]) => (uno: { readonly id: string; readonly version: number }) =>
+    de.some((hoy) => hoy.id === uno.id && hoy.version === uno.version);
+  const seVan = hecho.platillos.filter(igual(ahora.platillos)).map((p) => p.id);
+  const tocados = ahora.platillos.filter((p) => !seVan.includes(p.id) && hecho.platillos.some((n) => n.id === p.id)).map((p) => p.nombre);
+  const siguen = ahora.platillos.filter((p) => !seVan.includes(p.id)).map((p) => guardado.platillos?.find((g) => g.id === p.id) ?? p);
+  const partes = hecho.categorias.filter(igual(ahora.categorias)).map((c) => c.id).filter((id) => !siguen.some((p) => p.categoria === id));
+  return {
+    guardado: { platillos: guardado.platillos, quitar: { platillos: seVan, categorias: partes } },
+    quedan: [...new Set([...chocan.map((c) => c.nombre).filter((n) => n !== ''), ...tocados])],
+  };
 }
 
 export function alReves(cambios: readonly Cambio[]): Cambio[] {
@@ -200,17 +256,21 @@ export function ponerATodos(escritos: Escritos, platillos: readonly Platillo[], 
 const cual = (kitchenId: string): string => `menu.${kitchenId}`;
 
 /** ⚠️ In this computer's store and not the tab's: closing the window does not lose the way back. `null` forgets it. */
-export function dejarDeshacer(kitchenId: string, hechos: readonly Cambio[] | null, ahora: Date, store = deviceStore()): void {
-  guardarAMedias(cual(kitchenId), hechos, ahora, store);
+export function dejarDeshacer(kitchenId: string, hecho: Hecho | null, ahora: Date, store = deviceStore()): void {
+  guardarAMedias(cual(kitchenId), hecho, ahora, store);
 }
 
-const CAMPOS: readonly unknown[] = ['precio', 'parte', 'activo'];
+const CAMPOS: readonly unknown[] = ['precio', 'parte', 'activo', 'nombre', 'descripcion', 'tamano'];
 
-export function loQueSeDeshace(kitchenId: string, ahora: Date, store = deviceStore()): { readonly hechos: readonly Cambio[]; readonly en: Date } | null {
+export function loQueSeDeshace(kitchenId: string, ahora: Date, store = deviceStore()): { readonly hecho: Hecho; readonly en: Date } | null {
   const dejado = leerAMedias(cual(kitchenId), ahora, store);
-  if (dejado === null || !Array.isArray(dejado.que) || dejado.que.length === 0) return null;
-  const bueno = (x: unknown): x is Cambio => typeof x === 'object' && x !== null && CAMPOS.includes((x as Cambio).campo) && typeof (x as Cambio).platillo === 'string';
-  return dejado.que.every(bueno) ? { hechos: dejado.que, en: dejado.en } : null;
+  const que = dejado?.que as Partial<Hecho> | null | undefined;
+  if (dejado === null || typeof que !== 'object' || que === null) return null;
+  const { cambios, platillos, categorias } = que;
+  if (!Array.isArray(cambios) || !Array.isArray(platillos) || !Array.isArray(categorias)) return null;
+  const bueno = (x: Partial<Cambio> | null) => typeof x === 'object' && x !== null && CAMPOS.includes(x.campo) && typeof x.platillo === 'string';
+  const conId = (x: { id?: unknown; version?: unknown } | null) => typeof x?.id === 'string' && typeof x.version === 'number';
+  return cambios.every(bueno) && platillos.every(conId) && categorias.every(conId) ? { hecho: { cambios, platillos, categorias }, en: dejado.en } : null;
 }
 
 /** What she wrote and did not save, as this tab kept it. */
@@ -223,7 +283,8 @@ export function escritosDe(que: unknown): Escritos {
   return Object.fromEntries(suyos) as Escritos;
 }
 
-const plano = (texto: string): string => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+/** A name to compare: without accents, capitals or doubled spaces. */
+export const plano = (texto: string): string => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Those whose name, or a size's, holds what she typed, with or without accents. */
 export function filtrados(platillos: readonly Platillo[], busca: string): readonly Platillo[] {

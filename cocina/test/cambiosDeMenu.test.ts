@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Platillo, Platillos } from '@/api/platillos';
 import {
-  alReves, aplicar, claveDe, cuantosPlatillos, dejarDeshacer, escribir, escritosDe, filasDe, filtrados, loQueSeDeshace, moverPrecios, ponerATodos, porGuardar,
+  NADA_NUEVO, alReves, aplicar, claveDe, cuantosPlatillos, dejarDeshacer, deshacerDe, escribir, escritosDe, filasDe, filtrados, hechoDe, loQueSeDeshace, moverPrecios, ponerATodos, porGuardar,
   trasElChoque, type Cambio, type Escritos,
 } from '@/lib/cambiosDeMenu';
 import { forgetCache } from '@/api/persist';
@@ -86,6 +86,26 @@ describe('somebody else changed the menu meanwhile', () => {
   });
 });
 
+describe('what a save adds', () => {
+  const nuevos = {
+    categorias: [{ id: 'c9', nombre: 'Postres', orden: 2 }],
+    platillos: [{ ...PASTOR, id: 'n1', nombre: 'Flan', categoria: 'c9', version: undefined }],
+  };
+  const entra: Platillos = { ...MENU, categorias: [...MENU.categorias, { id: 'c9', nombre: 'Postres', orden: 2, version: 1 }], platillos: [PASTOR, { ...AGUA, categoria: 'c9' }, { ...PASTOR, id: 'n1', nombre: 'Flan', categoria: 'c9', version: 1 }] };
+  const cambios: Cambio[] = [{ platillo: 'd2', tamano: null, campo: 'parte', de: null, a: 'c9' }];
+
+  it('goes in once, though the answer to it was lost', () => {
+    expect(aplicar(cambios, MENU, nuevos).guardado).toMatchObject({ categorias: [{ id: 'c9' }], platillos: [{ id: 'd2', categoria: 'c9' }, { id: 'n1' }] });
+    expect(aplicar(cambios, entra, nuevos)).toMatchObject({ guardado: { categorias: [], platillos: [] }, chocan: [] });
+  });
+
+  it('is taken off with its part if nobody touched it, and stays with its part if somebody did', () => {
+    const hecho = hechoDe(cambios, nuevos, entra);
+    expect(deshacerDe(hecho, entra)).toMatchObject({ guardado: { platillos: [{ id: 'd2', categoria: null }], quitar: { platillos: ['n1'], categorias: ['c9'] } }, quedan: [] });
+    expect(deshacerDe(hecho, con('n1', { version: 2 }, entra))).toMatchObject({ guardado: { quitar: { platillos: [], categorias: [] } }, quedan: ['Flan'] });
+  });
+});
+
 describe('the part and what is sold', () => {
   it('many dishes to one part or off sale, with their prices, in the same save', () => {
     const escritos = ponerATodos(ponerATodos(moverPrecios({}, filasDe([PASTOR]), 'subir', 'pesos', '2'), MENU.platillos, 'activo', false), MENU.platillos, 'parte', 'c1');
@@ -101,13 +121,14 @@ describe('the part and what is sold', () => {
 describe('what this computer keeps', () => {
   const m = new Map<string, string>();
   const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  const HECHO = hechoDe(subidos, NADA_NUEVO, MENU);
   const las = (h: number) => new Date(2026, 11, 27, h);
 
   it('the last save, for half a day, for that kitchen, until she signs out', () => {
-    dejarDeshacer('k1', subidos, las(9), store);
-    expect(loQueSeDeshace('k1', las(12), store)).toEqual({ hechos: subidos, en: las(9) });
+    dejarDeshacer('k1', HECHO, las(9), store);
+    expect(loQueSeDeshace('k1', las(12), store)).toEqual({ hecho: HECHO, en: las(9) });
     expect([loQueSeDeshace('k2', las(12), store), loQueSeDeshace('k1', las(22), store)]).toEqual([null, null]);
-    dejarDeshacer('k1', subidos, las(9), store);
+    dejarDeshacer('k1', HECHO, las(9), store);
     forgetCache(store);
     expect(m.size).toBe(0);
   });
