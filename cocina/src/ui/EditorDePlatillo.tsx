@@ -5,17 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NINGUNA, newPicturePath, pathOf, porSubir } from '@/api/fotos';
 import { useGuardarPlatillos } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
-import type { Platillo, Platillos } from '@/api/platillos';
+import type { Grupo as ListaGuardada, Platillo, Platillos } from '@/api/platillos';
 import { elegirFoto, tomarFoto } from '@/lib/foto';
 import { newId } from '@/lib/ids';
+import type { Clase } from '@/lib/opciones';
 import { useNota } from '@/lib/NotaProvider';
 import {
   borradorDe,
   cambio,
+  conLista,
   conOtroTamano,
   guardadoDe,
   nuevo,
   revisar,
+  sinLista,
   sinTamano,
   tieneMas,
   trasOtroTelefono,
@@ -29,11 +32,14 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
+import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
+import { HojaDeOpciones, type QuePaso } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
+import { SusOpciones } from '@/ui/SusOpciones';
 
 // ============================================================================
 // ONE DISH, WRITTEN OR CHANGED. Card 129 of the board, on `0113`. Two boxes, its name and its price;
@@ -77,6 +83,7 @@ export function EditorDePlatillo({
   const [problema, setProblema] = useState<string | null>(null);
   const [notaFoto, setNotaFoto] = useState<string | null>(null);
   const [abierta, setAbierta] = useState(false);
+  const [lista, setLista] = useState<ListaGuardada | Clase | null>(null);
   const [quitando, setQuitando] = useState(false);
   const cajaDePrecio = useRef<TextInput>(null);
 
@@ -124,7 +131,7 @@ export function EditorDePlatillo({
     const respuesta = await guardar(cambios, porSubir([b.foto]), deAntes !== null && deAntes !== pathOf(b.foto) ? [deAntes] : []);
     if (respuesta.kind === 'fallo') return setProblema(respuesta.problema);
     if (respuesta.kind === 'otro') {
-      const { borrador, aviso } = trasOtroTelefono(b, respuesta.menu);
+      const { borrador, aviso } = trasOtroTelefono(b, inicial, respuesta.menu);
       setB(borrador);
       return setProblema(aviso);
     }
@@ -143,6 +150,14 @@ export function EditorDePlatillo({
     onCambio(false);
     onListo(null);
     return null;
+  }
+
+  /** ⚠️ A list just written is ticked in the dish she was writing; one taken off leaves it. */
+  function trasLista({ kind, id, menu: ahora }: QuePaso) {
+    setLista(null);
+    if (kind === 'guardada') return poner({ grupos: b.grupos.includes(id) ? b.grupos : [...b.grupos, id] });
+    setB(sinLista(b, id, ahora));
+    setInicial(sinLista(inicial, id, ahora));
   }
 
   const campos = (
@@ -283,6 +298,8 @@ export function EditorDePlatillo({
             </Pressable>
           </View>
 
+          <SusOpciones menu={menu} puestas={b.grupos} busy={busy} onPoner={(id, puesta) => poner(conLista(b, id, puesta))} onAbrir={setLista} />
+
           {!esNuevo && (
             <>
               <Grupo>
@@ -323,6 +340,8 @@ export function EditorDePlatillo({
   );
 
   const hoja = (
+    <>
+    {lista !== null && <HojaDeOpciones kitchenId={kitchen.id} menu={menu} abre={lista} onCerrar={() => setLista(null)} onListo={trasLista} />}
     <HojaConfirmar
       visible={quitando}
       titulo={ES.platillos.quitarTitulo(inicial.nombre)}
@@ -334,6 +353,7 @@ export function EditorDePlatillo({
       onConfirmar={quitar}
       onCerrar={() => setQuitando(false)}
     />
+    </>
   );
 
   if (enCaja) {
@@ -395,28 +415,5 @@ function Partes({ menu, b, busy, poner }: { menu: Platillos; b: Borrador; busy: 
       </View>
       {nombrando && caja(ES.platillos.parteNueva)}
     </View>
-  );
-}
-
-function Ficha({ texto, on, disabled, onPress }: { texto: string; on: boolean; disabled: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={texto}
-      accessibilityState={{ checked: on, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={{
-        minHeight: SIZE.tapTarget,
-        justifyContent: 'center',
-        paddingHorizontal: SIZE.space,
-        borderRadius: ESQUINA.chip,
-        borderWidth: 1,
-        borderColor: on ? PALETTE.accion : PALETTE.linea,
-        backgroundColor: on ? PALETTE.accionSuave : PALETTE.superficie,
-      }}
-    >
-      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: on ? '700' : '600', color: on ? PALETTE.accion : PALETTE.tinta }}>{texto}</Text>
-    </Pressable>
   );
 }

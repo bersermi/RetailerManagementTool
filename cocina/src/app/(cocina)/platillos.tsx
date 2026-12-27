@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guardada } from '@/api/fotos';
 import { useKitchen, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
 import { seOfrece } from '@/api/menu';
-import type { Platillo } from '@/api/platillos';
+import type { Grupo as Lista, Platillo } from '@/api/platillos';
+import { useNota } from '@/lib/NotaProvider';
+import { enCuantos, opcionesTexto, reglaTexto } from '@/lib/opciones';
 import { partesDe, precioTexto } from '@/lib/platillos';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -21,6 +23,7 @@ import { Fila } from '@/ui/Fila';
 import { Foto } from '@/ui/Foto';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
+import { HojaDeOpciones } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
 
 // ============================================================================
@@ -50,6 +53,8 @@ export default function Menu() {
   const rol = useSuRol(kitchenId).data;
   const conTexto = seOfrece(useServicios(kitchenId).data);
   const [abierto, setAbierto] = useState<Abierto | null>(null);
+  const { avisar } = useNota();
+  const [opciones, setOpciones] = useState<Lista | null>(null);
   const [sucio, setSucio] = useState(false);
   // Where she was going when something was still unsaved; `volver` leaves the room.
   const [pendiente, setPendiente] = useState<Abierto | 'volver' | null>(null);
@@ -110,11 +115,24 @@ export default function Menu() {
             )}
             <Grupo sinIconos>
               {parte.platillos.map((p) => (
-                <Renglon key={p.id} platillo={p} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
+                <Renglon key={p.id} platillo={p} pide={menu.grupos.filter((g) => p.grupos.includes(g.id)).map((g) => g.nombre)} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
               ))}
             </Grupo>
           </View>
         ))
+      )}
+      {/* ⚠️ Only once she has written one: a kitchen of three dishes never meets the word. */}
+      {menu.grupos.length > 0 && (
+        <View style={{ gap: SIZE.rowGap }}>
+          <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+            {ES.opciones.titulo}
+          </Text>
+          <Grupo sinIconos>
+            {menu.grupos.map((g) => (
+              <RenglonDeOpciones key={g.id} lista={g} platillos={enCuantos(menu, g.id)} onPress={puede ? () => setOpciones(g) : undefined} />
+            ))}
+          </Grupo>
+        </View>
       )}
       {rol !== undefined && !puede && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.soloMirar}</Text>}
       {puede && conTexto && (
@@ -123,6 +141,18 @@ export default function Menu() {
         </Grupo>
       )}
     </>
+  );
+  const hoja = opciones !== null && (
+    <HojaDeOpciones
+      kitchenId={kitchen.id}
+      menu={menu}
+      abre={opciones}
+      onCerrar={() => setOpciones(null)}
+      onListo={({ kind, nombre }) => {
+        setOpciones(null);
+        avisar(kind === 'guardada' ? ES.opciones.guardaste(nombre) : ES.platillos.quitaste(nombre));
+      }}
+    />
   );
   const agregar = puede ? <BotonLleno variante="principal" icon="plus" label={ES.platillos.agregar} onPress={() => abrir(null)} /> : null;
 
@@ -154,6 +184,7 @@ export default function Menu() {
             )
           }
         />
+        {hoja}
         <HojaConfirmar
           visible={pendiente !== null}
           titulo={ES.platillos.salirTitulo}
@@ -185,13 +216,14 @@ export default function Menu() {
           {agregar}
         </View>
       )}
+      {hoja}
     </View>
   );
 }
 
 const LADO_DE_FOTO = 44;
 
-function Renglon({ platillo: p, elegido, onPress }: { platillo: Platillo; elegido: boolean; onPress?: () => void }) {
+function Renglon({ platillo: p, pide, elegido, onPress }: { platillo: Platillo; pide: readonly string[]; elegido: boolean; onPress?: () => void }) {
   const precio = precioTexto(p);
   const apagado = p.activo ? null : ES.platillos.noSeVende;
   const contenido = (
@@ -208,6 +240,7 @@ function Renglon({ platillo: p, elegido, onPress }: { platillo: Platillo; elegid
             {p.descripcion}
           </Text>
         )}
+        {pide.length > 0 && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{pide.join(' · ')}</Text>}
         {p.tamanos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tinta }}>{precio}</Text>}
         {apagado !== null && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{apagado}</Text>}
       </View>
@@ -233,6 +266,37 @@ function Renglon({ platillo: p, elegido, onPress }: { platillo: Platillo; elegid
       style={({ pressed }) => [fila, { backgroundColor: elegido ? PALETTE.accionSuave : pressed ? PALETTE.fondo : PALETTE.superficie }]}
     >
       {contenido}
+    </Pressable>
+  );
+}
+
+/** One of her lists: its name, what is in it and in how many dishes. */
+function RenglonDeOpciones({ lista, platillos, onPress }: { lista: Lista; platillos: number; onPress?: () => void }) {
+  const detalle = `${reglaTexto(lista)} · ${ES.opciones.enUso(platillos)}`;
+  return (
+    <Pressable
+      accessibilityRole={onPress === undefined ? undefined : 'button'}
+      accessibilityLabel={`${lista.nombre}. ${opcionesTexto(lista)}. ${detalle}`}
+      disabled={onPress === undefined}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: SIZE.tapTarget + SIZE.rowGap,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SIZE.space,
+        paddingHorizontal: SIZE.space,
+        paddingVertical: SIZE.rowGap,
+        backgroundColor: pressed ? PALETTE.fondo : PALETTE.superficie,
+      })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{lista.nombre}</Text>
+        <Text numberOfLines={2} style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tinta }}>
+          {opcionesTexto(lista)}
+        </Text>
+        <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{detalle}</Text>
+      </View>
+      {onPress !== undefined && <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />}
     </Pressable>
   );
 }
