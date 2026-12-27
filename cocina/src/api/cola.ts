@@ -910,6 +910,12 @@ export function porEnviarSolos(envios: readonly Envio[]): readonly Envio[] {
 export const losQueNoEntran = (envios: readonly Envio[]): readonly (TomaEnCola | CobroEnCola)[] =>
   envios.filter((e): e is TomaEnCola | CobroEnCola => e.noEntra === true && (e.tipo === 'toma' || e.tipo === 'cobro'));
 
+/** What of this order the database would not take: the order itself, and nothing of it is kept; or only a charge of it. ⚠️ Neither is said as charged. */
+export function noEntroDe(envios: readonly Envio[], pedido: string): 'toma' | 'cobro' | null {
+  const suyos = losQueNoEntran(envios).filter((e) => temaDe(e) === pedido);
+  return suyos.length === 0 ? null : suyos.some((e) => e.tipo === 'toma') ? 'toma' : 'cobro';
+}
+
 /** Cards 156 and 157: what she did with her tills that has not been sent. */
 export function cajaEnCola(envios: readonly Envio[]): readonly DeUnaCaja[] {
   return envios.filter((e): e is DeUnaCaja => esDeCaja(e) && e.pidePin !== true);
