@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { INSUMOS_MAXIMO, NOMBRE_MAXIMO, type CambiosDeInsumos, type Dicho, type EnLugar, type EstadoDeInsumo, type Insumo, type Insumos, type Unidad } from '@/api/insumos';
 import { useAnotado } from '@/api/hooks';
+import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
 import { pareceCuenta } from '@/lib/caja';
 import { compartirTexto, seCopia } from '@/lib/compartirTexto';
@@ -196,7 +197,7 @@ export function CuantoDeInsumo({ insumo: i, unidad, que, onListo, onAtras, marco
         value={escrito}
         autoFocus
         {...numeros}
-        onSubmitEditing={listo}
+        onSubmitEditing={conEnter(listo)}
         onChangeText={(t) => {
           setEscrito(t);
           setProblema(null);

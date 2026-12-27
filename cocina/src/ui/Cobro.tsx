@@ -4,12 +4,14 @@ import { Text, View } from 'react-native';
 import { parsePesos } from '@/api/listing';
 import { METODOS, type Metodo, type PagoNuevo } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
+import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
 import { PROPINAS, billetesPara, cobroDe, propinaDe, type Cobrando } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
@@ -31,6 +33,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
   const [otraPropina, setOtraPropina] = useState<string | null>(null);
   const [parte, setParte] = useState<string | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
+  const grande = useLetraGrande();
   const poner = (algo: Partial<Cobrando>) => {
     setProblema(null);
     setC((antes) => ({ ...antes, ...algo }));
@@ -60,6 +63,17 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
     if (cobro.cambio === null) return setProblema(ES.cobrar.noAlcanza);
     onCobrar({ id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null }, cobro.cambio);
   }
+
+  const cambio = (
+    <View
+      accessible
+      accessibilityLiveRegion="polite"
+      style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: c.recibido === null ? PALETTE.superficie : cobro.cambio === null ? PALETTE.errorSuave : PALETTE.accionSuave }}
+    >
+      <Text style={{ ...quieto, color: PALETTE.tinta }}>{cobro.cambio === null ? ES.cobrar.noAlcanza : ES.cobrar.cambio}</Text>
+      {cobro.cambio !== null && <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(cobro.cambio)}</Text>}
+    </View>
+  );
 
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
@@ -122,27 +136,24 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
               />
             </>,
           )}
-          {otroBillete !== null && (
-            <Campo
-              label={ES.cobrar.otraCantidad}
-              autoFocus
-              value={otroBillete}
-              {...numeros}
-              onSubmitEditing={cobrar}
-              onChangeText={(texto) => {
-                setOtroBillete(texto);
-                poner({ recibido: cifra(texto) });
-              }}
-            />
-          )}
-          {c.recibido !== null && (
-            <View
-              accessible
-              accessibilityLiveRegion="polite"
-              style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: cobro.cambio === null ? PALETTE.errorSuave : PALETTE.accionSuave }}
-            >
-              <Text style={{ ...quieto, color: PALETTE.tinta }}>{cobro.cambio === null ? ES.cobrar.noAlcanza : ES.cobrar.cambio}</Text>
-              {cobro.cambio !== null && <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(cobro.cambio)}</Text>}
+          {/* ⚠️ Her change is beside what she types, or over it with very large letters: under it, the keyboard hid it. */}
+          {otroBillete === null ? (
+            c.recibido !== null && cambio
+          ) : (
+            <View style={{ flexDirection: grande ? 'column-reverse' : 'row', alignItems: grande ? 'stretch' : 'flex-start', gap: SIZE.rowGap }}>
+              <Campo
+                grows={!grande}
+                label={ES.cobrar.otraCantidad}
+                autoFocus
+                value={otroBillete}
+                {...numeros}
+                onSubmitEditing={conEnter(cobrar)}
+                onChangeText={(texto) => {
+                  setOtroBillete(texto);
+                  poner({ recibido: cifra(texto) });
+                }}
+              />
+              <View style={grande ? null : { flex: 1 }}>{cambio}</View>
             </View>
           )}
         </>

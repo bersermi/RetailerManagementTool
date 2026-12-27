@@ -20,6 +20,7 @@ import {
   type Equipo,
   type Miembro,
 } from '@/api/personas';
+import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { useSenal } from '@/lib/useSenal';
@@ -149,7 +150,7 @@ export function EditorDePersona({
           autoComplete="off"
           autoFocus={esNueva}
           editable={!busy}
-          onSubmitEditing={() => void enviar()}
+          onSubmitEditing={conEnter(() => void enviar())}
           onChangeText={(nombre) => poner({ nombre })}
         />
       ) : (
@@ -171,7 +172,7 @@ export function EditorDePersona({
           inputMode="numeric"
           autoComplete="off"
           editable={!busy}
-          onSubmitEditing={() => void enviar()}
+          onSubmitEditing={conEnter(() => void enviar())}
           onChangeText={(escrito) => poner({ pin: soloDigitos(escrito) })}
         />
         <Text style={nota}>{miembro?.yo === true ? t.pinTuyo : miembro?.conPin === true && aviso === null ? t.pinYa : miembro?.conCuenta === true ? t.pinOpcional : t.pinDetalle}</Text>
