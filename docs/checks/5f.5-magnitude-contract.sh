@@ -426,7 +426,9 @@ print('ok — the newest two, in order, and the { referencedTable } spelling did
 PY
 verdict "the order and the limit compose — *trailing* is real" "$SCRATCH/slice.py" "$SLICE_FILE" "$WRONG_FILE"
 
-# --- 8. an Empleada reads all of it ----------------------------------------
+# --- 8. an Empleada reads none of it, and the guard still works for her -----
+# ⚠️⚠️ SINCE `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) she reads only the
+# deliveries she recorded, and the medians reach her as an answer: `usual_purchases`.
 # ⚠️⚠️ THIS IS THE ASSERTION THAT KEEPS §2.8's PARAGRAPH TRUE. The ADR's error is
 # *a cashier* mistyping; before `0040` her read was 200-and-empty, so every median
 # was absent and the guard was silently dead for exactly her.
@@ -458,22 +460,23 @@ else
 fi
 
 STAFF_FILE="$(stash staff "$(api GET "$READ_PATH")")"
+USUAL_FILE="$(stash usual "$(api POST /rest/v1/rpc/usual_purchases "{\"p_workspace_id\":\"$WORKSPACE_ID\"}")")"
 cat > "$SCRATCH/staff.py" <<'PY'
 import json, sys
-rows = json.load(open(sys.argv[1]))
-if not isinstance(rows, list):
-    print('the Empleada read came back as an error: %r — note that an RLS SELECT '
-          'refusal is 200 and an EMPTY ARRAY, never a 403' % (rows,)); raise SystemExit
-if len(rows) != 6:
-    print('the Empleada read %d of the six lines her shop recorded. `0040` dropped the '
-          "role gate from purchase_line_select and kept my_locations(); if it has been "
-          'narrowed again, §2.8\'s guard is silently dead for the one role the ADR names '
-          '— *"a cashier meaning 1.5 kg who types 15"* — with nothing going red'
-          % len(rows))
-    raise SystemExit
-print('ok — all six, which is what makes this guard reach the person §2.8 is about')
+rows, usual = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+if rows != []:
+    print('the Empleada read %r of the lines the owner recorded; `0122` narrowed them to her own' % (rows,)); raise SystemExit
+if not isinstance(usual, list) or not usual:
+    print('usual_purchases answered her %r: §2.8\'s guard is silently dead for the one role the ADR '
+          'names — *"a cashier meaning 1.5 kg who types 15"*' % (usual,)); raise SystemExit
+for row in usual:
+    if set(row) != {'variant_id', 'qty_base', 'unit_price_net_per_base', 'deliveries'} \
+       or not isinstance(row['qty_base'], str) or not isinstance(row['unit_price_net_per_base'], str) \
+       or not isinstance(row['deliveries'], int):
+        print('usual_purchases answered a row the app does not read: %r' % (row,)); raise SystemExit
+print('ok — no line of anybody else\'s, and the usual of %d product(s)' % len(usual))
 PY
-verdict "an Empleada reads the whole history the guard is built on (0040)" "$SCRATCH/staff.py" "$STAFF_FILE"
+verdict "an Empleada gets the guard's medians and none of the history (0122)" "$SCRATCH/staff.py" "$STAFF_FILE" "$USUAL_FILE"
 
 # --- 9. another shop reads none of it --------------------------------------
 signup "mag-stranger-$STAMP@example.com"

@@ -810,6 +810,17 @@ select b.workspace_id, b.location_id,
 grant select on public._waste_half_gated to authenticated;
 
 begin;
+-- ⚠️⚠️ SINCE `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) A CASHIER READS THE
+-- DELIVERIES SHE RECORDED AND NO OTHERS, and the seed's cashier recorded none. So the danger below is
+-- still real, but only for one who receives deliveries: her store's are hers for the length of this
+-- block, and given back before it commits. A delivery is immutable, so its trigger rests meanwhile.
+create temp table _hers on commit drop as
+  select p.id, p.created_by from purchase p
+   where p.location_id = (select ml.location_id from member_location ml
+                            join workspace_member wm on wm.id = ml.member_id
+                           where wm.user_id = :'staff_id');
+alter table purchase disable trigger purchase_immutable_trg;
+update purchase p set created_by = :'staff_id' from _hers h where h.id = p.id;
 select set_config('request.jwt.claims',
        format('{"sub":"%s","role":"authenticated"}', :'staff_id'), true);
 set local role authenticated;
@@ -862,6 +873,10 @@ select chk('falsified: gate only ONE side and the same cashier is told the shop 
                  || 'ZERO NUMERATOR over a real denominator — "bought $"'
                  || (select round(sum(purchases_net), 2) from public._waste_half_gated)
                  || ', wasted nothing"' from public._waste_half_gated));
+
+reset role;
+update purchase p set created_by = h.created_by from _hers h where h.id = p.id;
+alter table purchase enable trigger purchase_immutable_trg;
 commit;
 
 begin;

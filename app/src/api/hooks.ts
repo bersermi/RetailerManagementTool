@@ -62,6 +62,7 @@ import {
   MAGNITUDE_KEY,
   NOTHING_TYPICAL,
   typicalFrom,
+  usualFrom,
   type Typicals,
 } from '@/api/magnitude';
 import {
@@ -179,6 +180,7 @@ import {
   pilotReadingsSince,
   providerDetail,
   providerMemory,
+  rememberedCosts,
   purchaseLinesSince,
   recentDocuments,
   redeemInvite,
@@ -186,6 +188,7 @@ import {
   setMyDisplayName,
   shopMagnitude,
   shopSales,
+  usualPurchases,
   documentsBetween,
   purchasePricesSince,
   supplierLines,
@@ -1753,6 +1756,9 @@ export function useProviders(providerId: string | null = null): {
   const shopId = useShopId();
   const enabled = ready && session !== null;
 
+  const role = useMyRole();
+  const empleado = role === 'staff';
+
   const list = useQuery({
     queryKey: shopKey(PROVIDERS_KEY, shopId),
     queryFn: () => shopProviders(shopId as string),
@@ -1760,9 +1766,15 @@ export function useProviders(providerId: string | null = null): {
     staleTime: 5 * 60_000,
   });
   const memory = useQuery({
-    queryKey: memoryKey(providerId),
-    queryFn: () => providerMemory(providerId as string),
-    enabled: enabled && providerId !== null && providerId !== '',
+    // ⚠️ AN EMPLEADO ASKS A FUNCTION AND NOT THE VIEW (`0122`): the deliveries are not hers to
+    // read. The role goes last in the key, so every sweep of `memoryKey(id)` still finds it, and
+    // the read waits for the role rather than caching her own few rows as the shop's memory.
+    queryKey: [...memoryKey(providerId), ...(empleado ? ['staff'] : [])],
+    queryFn: () =>
+      empleado
+        ? rememberedCosts(shopId as string, providerId as string)
+        : providerMemory(providerId as string),
+    enabled: enabled && role !== null && shopId !== null && providerId !== null && providerId !== '',
     staleTime: 60_000,
   });
 
@@ -2192,13 +2204,19 @@ export function useCosts(variantId: string | null): Costs & {
 export function useMagnitude(): Typicals {
   const { session, ready } = useAuth();
   const shopId = useShopId();
-  const rows = useQuery({
-    queryKey: shopKey(MAGNITUDE_KEY, shopId),
-    queryFn: () => shopMagnitude(shopId as string),
-    enabled: ready && session !== null && shopId !== null,
+  // An Empleado asks for the medians themselves, since the deliveries are not hers (`0122`).
+  const role = useMyRole();
+  const empleado = role === 'staff';
+  const typical = useQuery({
+    queryKey: shopKey(empleado ? [...MAGNITUDE_KEY, 'staff'] : MAGNITUDE_KEY, shopId),
+    queryFn: async () =>
+      empleado
+        ? usualFrom(await usualPurchases(shopId as string))
+        : typicalFrom(await shopMagnitude(shopId as string)),
+    enabled: ready && session !== null && shopId !== null && role !== null,
     staleTime: 5 * 60_000,
   });
-  return rows.data === undefined ? NOTHING_TYPICAL : typicalFrom(rows.data);
+  return typical.data ?? NOTHING_TYPICAL;
 }
 
 // ============================================================================

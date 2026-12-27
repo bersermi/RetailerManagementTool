@@ -6,6 +6,8 @@
 // window narrower never unmounts what she was typing.
 // ============================================================================
 
+import '@/lib/lectores.web';
+
 import { router, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
