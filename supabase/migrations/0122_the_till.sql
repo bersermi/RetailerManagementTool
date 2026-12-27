@@ -18,6 +18,7 @@
 --      TIME IT IS ASKED, AND WRITTEN NOWHERE. A payment that arrives late, from a phone with no
 --      signal, moves it, and `late` says by how much.
 --   4. `open_till`, `move_till`, `count_till`, `my_tills`.
+--   5. `caja` among what a kitchen chooses to use (`0081`), offered while the switch is on.
 --
 -- ⚠️ A BLIND COUNT IS HELD HERE, NOT BY THE SCREEN: what should be there, the difference and
 -- the cash charged are in no answer to who may not see it (`ver_esperado`: whoever runs the
@@ -622,3 +623,142 @@ grant execute on function public.open_till(uuid, jsonb, uuid)          to authen
 grant execute on function public.move_till(uuid, uuid, jsonb, uuid)    to authenticated;
 grant execute on function public.count_till(uuid, uuid, jsonb, uuid)   to authenticated;
 grant execute on function public.my_tills(uuid, date, uuid)            to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- 5. Each kitchen's own choice: `0114`'s two functions, with one name more
+-- ----------------------------------------------------------------------------
+-- ⚠️ HER CHOICE HIDES, IT CLOSES NOTHING: who sells from home never chooses it and never meets a
+-- till; turned off with one open, that one is still counted and closed. Neighbours are told
+-- nothing of it: `on_offer_now` does not name it.
+alter table servicio.kitchen_feature drop constraint kitchen_feature_known;
+alter table servicio.kitchen_feature add constraint kitchen_feature_known
+  check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja'));
+
+create or replace function public.my_kitchen_features(p_workspace_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'my_kitchen_features requires an authenticated caller' using errcode = '42501';
+  end if;
+  if p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
+    raise exception 'my_kitchen_features: that kitchen is not one of yours' using errcode = '42501';
+  end if;
+
+  return jsonb_build_object(
+    -- Her choices, in the family-shell page's fixed order; a feature she never
+    -- chose is not listed.
+    'features', (select coalesce(jsonb_agg(jsonb_build_object(
+                                    'feature', f.feature, 'state', f.state, 'since', f.changed_at)
+                                  order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja'], f.feature)),
+                                 '[]'::jsonb)
+                   from servicio.kitchen_feature f
+                  where f.workspace_id = p_workspace_id),
+    -- What Wera offers now, in the same order.
+    'available', (select coalesce(jsonb_agg(s.name
+                                   order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja'], s.name)),
+                                  '[]'::jsonb)
+                    from servicio.feature_switch s
+                   where s.is_on and s.name in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja')),
+    'proximamente', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'proximamente'), false),
+    'menu_requests', (select count(*)::integer from servicio.menu_request m where m.workspace_id = p_workspace_id)
+  );
+end;
+$$;
+
+comment on function public.my_kitchen_features(uuid) is
+  'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
+  'fixed order tarjeta, promociones, numeros, menu, pedidos, caja —, available: the features Wera '
+  'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0122.';
+
+create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_kind    text;
+  v_feature text;
+  v_value   jsonb;
+  v_before  text;
+begin
+  if auth.uid() is null then
+    raise exception 'set_kitchen_features requires an authenticated caller' using errcode = '42501';
+  end if;
+  if p_workspace_id is null or not public.has_role(p_workspace_id, 'owner') then
+    raise exception 'set_kitchen_features: only the owner of that kitchen chooses what it uses'
+      using errcode = '42501';
+  end if;
+
+  select w.kind into v_kind from public.workspace w where w.id = p_workspace_id;
+  if v_kind is distinct from 'cocina' then
+    raise exception 'set_kitchen_features: only a kitchen chooses what it uses' using errcode = 'TD013';
+  end if;
+
+  if p_choices is null or jsonb_typeof(p_choices) <> 'object' or p_choices = '{}'::jsonb then
+    raise exception 'set_kitchen_features: the choices are an object of feature to state'
+      using errcode = '22023';
+  end if;
+
+  -- Every choice checked first: a key it does not know is refused, never ignored
+  -- (`set_kitchen_page` ignores one, and a misspelt feature would be a 200 that
+  -- chose nothing).
+  for v_feature, v_value in select e.key, e.value from jsonb_each(p_choices) e loop
+    if v_feature not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja') then
+      raise exception 'set_kitchen_features: % is not a feature', v_feature using errcode = '22023';
+    end if;
+    if jsonb_typeof(v_value) is distinct from 'string'
+       or (v_value #>> '{}') not in ('on', 'off', 'interesada') then
+      raise exception 'set_kitchen_features: % is on, off or interesada', v_feature using errcode = '22023';
+    end if;
+    if (v_value #>> '{}') = 'on'
+       and not coalesce((select s.is_on from servicio.feature_switch s where s.name = v_feature), false) then
+      raise exception 'set_kitchen_features: % is not offered now', v_feature using errcode = 'TD024';
+    end if;
+  end loop;
+
+  for v_feature, v_value in select e.key, e.value from jsonb_each(p_choices) e
+                             order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja'], e.key) loop
+    select f.state into v_before
+      from servicio.kitchen_feature f
+     where f.workspace_id = p_workspace_id and f.feature = v_feature
+     for update;
+
+    insert into servicio.kitchen_feature (workspace_id, feature, state)
+    values (p_workspace_id, v_feature, v_value #>> '{}')
+    on conflict (workspace_id, feature) do update
+       set state = excluded.state, changed_at = now()
+     where servicio.kitchen_feature.state is distinct from excluded.state;
+
+    if (v_value #>> '{}') = 'interesada' and v_before is distinct from 'interesada' then
+      perform servicio.avisar_a_wera('🍽️ Una cocina quiere: ' ||
+        case v_feature
+          when 'tarjeta'     then 'Tarjeta de lealtad'
+          when 'promociones' then 'Promociones'
+          when 'numeros'     then 'Tus números'
+          when 'menu'        then 'Tu menú'
+          when 'pedidos'     then 'Pedidos'
+          when 'caja'        then 'Caja'
+        end || '.');
+    end if;
+  end loop;
+
+  return public.my_kitchen_features(p_workspace_id);
+end;
+$$;
+
+comment on function public.set_kitchen_features(uuid, jsonb) is
+  'The owner of a kitchen chooses what it uses: p_choices is {feature: state} — tarjeta, '
+  'promociones, numeros, menu, pedidos, caja; on, off or interesada — one or several, all checked '
+  'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
+  'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
+  'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
+  'switched off. 0081, plan 10.9a-i; 0114, 0122.';
