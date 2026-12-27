@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
-import { LO_MAS, cajaGuardadaFrom, cajaKey, cajasFrom, countTillArgs, moveTillArgs, openTillArgs, type Caja, type Cajas } from '@/api/caja';
+import { LO_MAS, cajaGuardadaFrom, joinTillsArgs, juntadasFrom, separadasFrom, cajaKey, cajasFrom, countTillArgs, moveTillArgs, openTillArgs, type Caja, type Cajas } from '@/api/caja';
 import { VACIA, cajaEnCola, crearDrenaje, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, noDio, rechazosDeCaja, type DeUnaCaja, type Nuevo } from '@/api/cola';
 import { dibujarLlegada } from '@/api/llegada';
 import type { LoQueUsa } from '@/api/servicios';
 import {
-  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, sucesosDe, sumaDe, usaCaja,
+  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, conteosTexto, esSuya, esperanPin, parejas, resultadoTexto, seSepara, sucesosDe, sumaDe, usaCaja,
 } from '@/lib/caja';
+import { porPedir } from '@/lib/porAutorizar';
 import type { DeviceStore } from '@/lib/store';
 
 const las = (h: number, min = 0, dia = 27) => new Date(2026, 11, dia, h, min);
@@ -37,6 +38,67 @@ function almacen(): DeviceStore {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } as unknown as DeviceStore;
 }
+
+describe('two tills that were one drawer (card 211)', () => {
+  const JUNTA = { id: 'j1', till_id: 't2', name: 'Caja', opened_at: las(9, 20).toISOString(), opened_by: 'Luis', opened_how: 'cuenta', float: '500.00', said: '500.00', floats_were: '1000.00', at: las(12).toISOString(), by: 'Mari', how: 'cuenta', apart: true };
+  const juntada = (cajasFrom({ ...RESPUESTA, tills: [{ ...FILA, joined: [JUNTA], counts: [{ ...FILA.counts[0], closed_other: true }] }] }) as Cajas).cajas[0]!;
+
+  it('read with what was joined; a copy kept before it has none', () => {
+    expect(juntada.juntas).toEqual([{ id: 'j1', caja: 't2', nombre: 'Caja', abiertaEn: las(9, 20), abrio: 'Luis', fondo: 50000, en: las(12), quien: 'Mari', seSepara: true }]);
+    expect([juntada.conteos[0]?.cerroLaOtra, seSepara(juntada)?.id, una('t1').juntas, una('t1').conteos[0]?.cerroLaOtra]).toEqual([true, 'j1', [], false]);
+  });
+
+  it('⚠️ asked of two of one place and one name, open at once, not closed a week ago; never of one opened after the other closed', () => {
+    const a = una('a', { abiertaEn: las(9) });
+    const b = una('b', { abiertaEn: las(10), nombre: ' caja ' });
+    const ids = (...c: Caja[]) => parejas(c, las(20)).map((p) => p.map((x) => x.id).join());
+    expect(ids(b, a)).toEqual(['a,b']);
+    expect(ids(a, { ...b, nombre: 'Barra' })).toEqual([]);
+    expect(ids(a, { ...b, lugar: 'l2' })).toEqual([]);
+    expect(ids({ ...a, cerradaEn: las(9, 30) }, b)).toEqual([]);
+    expect(ids({ ...a, cerradaEn: las(15) }, b)).toEqual(['a,b']);
+    expect(ids({ ...a, abiertaEn: las(9, 0, 1), cerradaEn: las(15, 0, 19) }, { ...b, abiertaEn: las(10, 0, 1) })).toEqual([]);
+    expect(ids(a, b, una('c', { abiertaEn: las(11) }))).toEqual(['a,b', 'a,c', 'b,c']);
+  });
+
+  it('⚠️ what waits on this phone for the one read inside the other is drawn on the one they are; one opened here is not drawn twice', () => {
+    const queda = cajasConCola(con(juntada), esperan(abre('t2'), saca('t2', 'm9', 2000, las(13)))).cajas;
+    expect(queda.map((c) => [c.id, c.movimientos.length, c.debe])).toEqual([['t1', 2, 123000]]);
+  });
+
+  it('⚠️ counted before they were joined, it closed its own and leaves the drawer open; counted after, it closes it', () => {
+    const cierra = (h: number) => cajasConCola(con(juntada), esperan(cuenta('t2', 'c9', 50000, true, las(h)))).cajas[0]!;
+    expect([cierra(11).cerradaEn, cierra(11).conteos.at(-1)?.cerroLaOtra]).toEqual([null, true]);
+    expect(cierra(18).cerradaEn).toEqual(las(18));
+  });
+
+  it('answered joined, the other one is gone from the list; and what this phone charged into goes on to the one', () => {
+    const queda = conCaja(con(una('t1'), una('t2'), una('t3')), juntada);
+    expect(queda.cajas.map((c) => c.id)).toEqual(['t1', 't3']);
+    expect([paraCobrar(queda, 't2'), paraCobrar(queda, null), esSuya(juntada, 't2')]).toEqual(['t1', undefined, true]);
+  });
+
+  it('what is asked, and what is answered', () => {
+    const j = { id: 'j', una: 'a', otra: 'b', fondo: 50000 };
+    expect([joinTillsArgs('k', j).p_join, joinTillsArgs('k', j, true).p_join.preview]).toEqual([{ id: 'j', till_id: 'a', other_id: 'b', float: '500.00' }, true]);
+    expect(juntadasFrom({ joined: false, why: 'solo_ver', before: [FILA, FILA], till: FILA, two_counts: true })).toMatchObject({ k: 'ver', dosConteos: true, antes: [{ id: 't1' }, { id: 't1' }] });
+    expect(juntadasFrom({ joined: true, till: FILA, before: [] })).toMatchObject({ k: 'juntas', caja: { id: 't1' } });
+    expect([juntadasFrom({ joined: false, why: 'hace_mucho' }), juntadasFrom({ joined: false, why: 'nuevo' }), juntadasFrom({ joined: false, why: 'solo_ver', till: FILA })]).toEqual([{ k: 'no', porque: 'hace_mucho' }, { k: 'no', porque: null }, undefined]);
+    expect([separadasFrom({ split: true, tills: [FILA, FILA] })?.cajas.length, separadasFrom({ split: false, why: 'contada', tills: [FILA] })?.hecho, separadasFrom({})]).toEqual([2, false, undefined]);
+  });
+
+  it('⚠️ what each comes to: closed, how far off it was; open, what should be there; and every count along the day', () => {
+    const cerrada = una('a', { cerradaEn: las(18), conteos: [{ ...una('a').conteos[0]!, cierra: true }] });
+    expect([resultadoTexto(cerrada), resultadoTexto(una('a')), resultadoTexto(una('a', { debe: null }))]).toEqual(['Faltan $20', 'Debe haber $1,250', 'Vas a ver si cuadra en cuanto se envíe.']);
+    expect([conteosTexto(una('a')), conteosTexto(cerrada), conteosTexto(juntada)]).toEqual([['Conteo de las 13:00 · Se contaron $900 · Faltan $20'], [], ['Cierre de la otra caja · Se contaron $900 · Faltan $20']]);
+  });
+
+  it('⚠️ money that waits for a PIN is said: moved in one of them, or given back out of one or out of nobody knows which', () => {
+    const devuelve = (id: string, caja?: string): Nuevo => ({ ...base, tipo: 'devuelve', reserva: `${id}:devuelve`, en: las(11), pedido: id, devolucion: { id, pago: 'y', metodo: 'efectivo', monto: 5000, propina: 0, porque: 'Frío' } as never, ...(caja === undefined ? null : { caja }) });
+    const espera = (n: Nuevo) => esperanPin(porPedir(enCola(n).envios.map((e) => ({ ...e, pidePin: true }) as never)), [una('t1'), una('t9')]).length;
+    expect([espera(saca('t1', 'm', 100)), espera(saca('t5', 'm', 100)), espera(devuelve('p1', 't9')), espera(devuelve('p1', 't5')), espera(devuelve('p1'))]).toEqual([1, 0, 1, 0, 1]);
+  });
+});
 
 describe('the answer read', () => {
   it('one till whole, its money in centavos', () => {

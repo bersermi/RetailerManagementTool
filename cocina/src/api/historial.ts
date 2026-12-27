@@ -12,14 +12,15 @@
 /** `0125`'s read: the owner and her manager. */
 export const KITCHEN_HISTORY = 'kitchen_history';
 
-export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'fuera_de_puesto'] as const;
+export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'caja_junta', 'caja_separa', 'fuera_de_puesto'] as const;
 export type QueHizo = (typeof QUE_HIZO)[number];
 
 export interface Hecho {
   readonly que: QueHizo;
   readonly id: string;
   readonly en: Date;
-  /** In centavos. ⚠️ Of a `corte`, how far off it was: below nothing, it was short. */
+  /** In centavos. ⚠️ Of a `corte`, how far off it was: below nothing, it was short. Of two tills joined or taken apart, what the two floats said over
+   * what the drawer started with. */
   readonly monto: number | null;
   readonly porque: string | null;
   /** The dish taken off, how it was given back, the till's name, or what was done against a post. */

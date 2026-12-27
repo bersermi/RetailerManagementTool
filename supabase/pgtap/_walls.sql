@@ -171,7 +171,7 @@ signed_in (proname) as (values
   ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
   -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
   -- in it is answered only to whoever runs the kitchen
-  ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
+  ('open_till'), ('move_till'), ('count_till'), ('my_tills'), ('join_tills'), ('split_tills'),
   -- who did what with the money (`0125`): whoever runs the kitchen
   ('kitchen_history'),
   -- what was charged, by whom and how (`0126`): whoever may see what should be in a till

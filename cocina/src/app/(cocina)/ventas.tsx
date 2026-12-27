@@ -2,9 +2,9 @@ import { Redirect, router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useDetalleDeVentas, useKitchen, usePlatillos, useServicios, useSuRol, useVentas } from '@/api/hooks';
+import { useCajas, useDetalleDeVentas, useKitchen, usePlatillos, useServicios, useSuRol, useVentas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
-import { usaCaja } from '@/lib/caja';
+import { abiertas, parejas, usaCaja } from '@/lib/caja';
 import { PLAZOS, diasDe, tieneHistorial, type Plazo } from '@/lib/historial';
 import { usaPedidos } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
@@ -25,6 +25,7 @@ import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { PudieronSerUna } from '@/ui/CajasJuntas';
 import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { Corte, CorteAlLado, TablaDeCortes } from '@/ui/CortesDeCaja';
 import { DosLados } from '@/ui/DosLados';
@@ -57,6 +58,8 @@ export default function VentasYCortes() {
   const [elegida, setElegida] = useState<string | null>(null);
   const dias = diasDe(plazo, ahora);
   const lectura = useVentas(kitchenId, { activa: suya, ...dias });
+  // One may have been closed last night and the other be open still.
+  const deHoy = useCajas(kitchenId, { activa: suya && usaCaja(servicios) }).data;
   const platillos = usePlatillos(suya ? kitchenId : null).data;
   const detalle = useDetalleDeVentas(kitchenId, { activa: suya && lectura.data !== undefined && lectura.data.ventas !== null && lectura.data.ventas.length > 0, ...dias }).data;
   if (rol !== undefined && servicios !== undefined && !suya) return <Redirect href="/" />;
@@ -118,12 +121,14 @@ export default function VentasYCortes() {
   const comision = kitchenId !== null && veNumeros && <ComisionDeApps kitchenId={kitchenId} {...dias} />;
   const estado = veNumeros && <EstadoDelMes ahora={ahora} />;
   const cocina = kitchen?.displayName ?? '';
+  const dobles = deHoy === undefined || deHoy.aCiegas ? [] : parejas([...leidas.cajas, ...abiertas(deHoy).filter((c) => !leidas.cajas.some((x) => x.id === c.id))], ahora);
   const cortes = (cajas: ReactNode) =>
     (usaCaja(servicios) || leidas.cajas.length > 0) && (
       <View style={{ gap: SIZE.rowGap }}>
         <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
           {ES.ventas.cortes}
         </Text>
+        <PudieronSerUna parejas={dobles} ahora={ahora} />
         {leidas.cajas.length === 0 ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.ventas.sinCortes}</Text> : cajas}
       </View>
     );

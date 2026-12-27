@@ -24,7 +24,7 @@
 // that landed would look stuck for as long as that read takes (Wera, `8g`).
 // ============================================================================
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AJUSTES_KEY, ajustesCon, ajustesKey, type Ajustes, type AjustesPatch } from '@/api/ajustes';
@@ -103,7 +103,7 @@ import {
 } from '@/api/promos';
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
-import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { cajaKey, hojaDeCajaKey, joinTillsArgs, juntasKey, splitTillsArgs, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Caja, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -183,6 +183,8 @@ import {
   kitchenSales,
   kitchenSalesDetail,
   tillSheet,
+  joinTills,
+  splitTills,
   appFees,
   correctAppFee,
   endPromo,
@@ -268,7 +270,7 @@ import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
 import { insumosConCola } from '@/lib/insumos';
-import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
+import { cajasConCola, conCaja, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
 import { folioSinSenal } from '@/lib/folio';
@@ -1017,6 +1019,68 @@ export function useHojaDeCaja(kitchenId: string | null, caja: string, { activa }
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });
+}
+
+/** Card 211: what two tills would come to joined, for what the drawer started with. ⚠️ Read each time: anything charged meanwhile moves it. */
+export function useVerJuntas(kitchenId: string | null, una: string, otra: string, fondo: number) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: juntasKey(userId, kitchenId, una, otra, fondo),
+    queryFn: () => joinTills(joinTillsArgs(kitchenId as string, { id: newId(), una, otra, fondo }, true)),
+    enabled: ready && userId !== null && kitchenId !== null && una !== '' && otra !== '',
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** Card 211: two tills joined, and taken apart. ⚠️ With signal only: what it moves is worked out over what every phone has sent. */
+export function useJuntarCajas(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = cajaKey(session?.user.id ?? null, kitchenId);
+  async function quedan(cajas: readonly Caja[]): Promise<void> {
+    // A read that had started before it would write them back as they were.
+    await queries.cancelQueries({ queryKey: key });
+    queries.setQueryData<Cajas>(key, (leidas) => (leidas === undefined ? leidas : cajas.reduce(conCaja, leidas)));
+    for (const queryKey of [key, ['cocina', 'ventas'], ['cocina', 'hoja-de-caja']]) void queries.invalidateQueries({ queryKey });
+  }
+  const mutation = useMutation({
+    mutationFn: async (j: { readonly id: string; readonly una: string; readonly otra: string; readonly fondo: number }) => {
+      const queda = await joinTills(joinTillsArgs(kitchenId as string, j));
+      if (queda.k === 'juntas') await quedan([queda.caja]);
+      return queda;
+    },
+  });
+  const aparte = useMutation({
+    mutationFn: async (junta: string) => {
+      const queda = await splitTills(splitTillsArgs(kitchenId as string, junta));
+      await quedan(queda.cajas);
+      return queda.hecho;
+    },
+  });
+  return {
+    busy: mutation.isPending || aparte.isPending,
+    /** `null`: joined; or why not. */
+    async juntar(j: { readonly id: string; readonly una: string; readonly otra: string; readonly fondo: number }): Promise<string | null> {
+      if (kitchenId === null) return apiErrorMessage(null);
+      try {
+        const queda = await mutation.mutateAsync(j);
+        return queda.k === 'juntas' ? null : ES.caja.juntar.porque[queda.k === 'no' ? (queda.porque ?? 'no') : 'no'];
+      } catch (thrown) {
+        return servicioErrorMessage(thrown);
+      }
+    },
+    async separar(junta: string): Promise<string | null> {
+      if (kitchenId === null) return apiErrorMessage(null);
+      try {
+        return (await aparte.mutateAsync(junta)) ? null : ES.caja.juntar.yaNoSeSepara;
+      } catch (thrown) {
+        return servicioErrorMessage(thrown);
+      }
+    },
+  };
 }
 
 /** The till this phone charges to, asked when she taps: one only while more than one is open and she chose it (`paraCobrar`). */

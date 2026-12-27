@@ -159,15 +159,23 @@ import {
 } from '@/api/insumos';
 import { KITCHEN_RECIPES, SAVE_RECIPES, kitchenRecipesArgs, recetasFrom, type Recetas, type SaveRecipesArgs } from '@/api/recetas';
 import {
+  JOIN_TILLS,
+  SPLIT_TILLS,
   COUNT_TILL,
   MOVE_TILL,
   MY_TILLS,
   OPEN_TILL,
+  juntadasFrom,
+  separadasFrom,
   cajaGuardadaFrom,
   cajasFrom,
   myTillsArgs,
   type CajaGuardada,
   type Cajas,
+  type JoinTillsArgs,
+  type Juntadas,
+  type Separadas,
+  type SplitTillsArgs,
   type CountTillArgs,
   type MoveTillArgs,
   type OpenTillArgs,
@@ -878,6 +886,22 @@ async function cajaDe(fn: string, args: object): Promise<CajaGuardada> {
 export const openTill = (args: OpenTillArgs): Promise<CajaGuardada> => cajaDe(OPEN_TILL, args);
 export const moveTill = (args: MoveTillArgs): Promise<CajaGuardada> => cajaDe(MOVE_TILL, args);
 export const countTill = (args: CountTillArgs): Promise<CajaGuardada> => cajaDe(COUNT_TILL, args);
+
+/** Card 211: two tills that were one drawer (`0147`), joined or only what it would leave; and each as it was again. */
+export async function joinTills(args: JoinTillsArgs): Promise<Juntadas> {
+  const { data, error } = await supabase.rpc(JOIN_TILLS, args);
+  if (error) throw error;
+  const juntadas = juntadasFrom(data);
+  if (juntadas === undefined) throw new TypeError(`${JOIN_TILLS}: an answer this build cannot read`);
+  return juntadas;
+}
+export async function splitTills(args: SplitTillsArgs): Promise<Separadas> {
+  const { data, error } = await supabase.rpc(SPLIT_TILLS, args);
+  if (error) throw error;
+  const separadas = separadasFrom(data);
+  if (separadas === undefined) throw new TypeError(`${SPLIT_TILLS}: an answer this build cannot read`);
+  return separadas;
+}
 
 /** Cards 203 and 204: her supplies, by one of the app's readers. ⚠️ An answer it cannot read is an error, never an empty list. */
 async function deInsumos<T>(fn: string, args: object, lee: (v: unknown) => T | undefined): Promise<T> {

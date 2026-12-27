@@ -56,6 +56,8 @@ describe('in words', () => {
     expect(dice({ ...deCaja, what: 'entrada', detail: 'Caja' })).toBe('Metió dinero a la caja');
     expect(dice({ ...deCaja, what: 'retiro', detail: 'Barra' })).toBe('Sacó dinero de la caja Barra');
     expect(dice({ ...deCaja, what: 'corte', detail: 'Caja' })).toBe('Contó la caja');
+    expect(dice({ ...deCaja, what: 'caja_junta', detail: 'Caja' })).toBe('Juntó dos cajas en una: la caja');
+    expect(dice({ ...deCaja, what: 'caja_separa', detail: 'Barra' })).toBe('Volvió a separar dos cajas: la caja Barra');
     expect(dice({ what: 'fuera_de_puesto', detail: 'pedido', amount: null })).toBe('Tomó el pedido 12, y no le toca');
     expect(dice({ what: 'fuera_de_puesto', detail: 'renglon', amount: null })).toBe('Agregó algo al pedido 12, y no le toca');
     expect(dice({ what: 'fuera_de_puesto', detail: 'pago', amount: null })).toBe('Cobró el pedido 12, y no le toca');

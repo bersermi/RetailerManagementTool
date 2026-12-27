@@ -268,6 +268,12 @@ select public.chk('5.3 ⚠️ both closed with money counted: said before anythi
   and (select string_agg(concat(e ->> 'closes', e ->> 'counted', e ->> 'closed_other'), ' ') from jsonb_array_elements(public._body('dos') -> 'till' -> 'counts') e) = 'false520.00true true40.00', public._body('dos')::text);
 select public.chk('5.4 and one of them with none in it is not two drawers; taken apart, all as it was', public._body('cero') @> '{"joined": true, "two_counts": false}' and public._foto(:'ws') = :'antes'::jsonb, public._body('cero')::text);
 
+select concat_ws(' ', public._par(:'ws', 32, 'Consejo'), public._cierra(:'ws', 32, 32, '1000', '2 hours'), public._cierra(:'ws', 33, 33, '0', '1 hour'), public._par(:'ws', 34, 'Vacia'), public._cierra(:'ws', 35, 35, '0', '2 hours')) as t55 \gset
+select concat_ws(' ', public._junta(:mari, 'consejo', :'ws', 24, 32, 33, '1000', '{"preview": true}'), public._junta(:mari, 'vacia', :'ws', 25, 34, 35, '500', '{"preview": true}')) as t55b \gset
+select public.chk('5.5 ⚠️ everything counted in one and 0 put in the other, as the app told her: the one with the money stays, and an open one before a closing of 0',
+  :'t55' || :'t55b' = 'okok ok ok okok okok ok' and (public._body('consejo') -> 'till' ->> 'id')::uuid = public._id('c', 32) and public._body('consejo') -> 'till' -> 'counts' -> 0 @> '{"closes": true, "difference": "0.00"}'
+  and (public._body('vacia') -> 'till' ->> 'id')::uuid = public._id('c', 34) and public._body('vacia') -> 'till' -> 'closed_at' = 'null', public._body('consejo')::text);
+
 -- ---- 6. what is refused ------------------------------------------------------------------------
 insert into public.location (id, workspace_id, name, timezone) select public._id('b', 1), :'ws', 'Otra', timezone from public.location where id = :'loc';
 select concat_ws(' ', public._abre(:mari, 'x', :'ws', 40, jsonb_build_object('name', 'Lejos', 'at', now() - interval '5 hours', 'location_id', public._id('b', 1))),
@@ -313,8 +319,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 24 then
-    raise exception 'expected 24 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
+  if (select count(*) from public._verify) <> 25 then
+    raise exception 'expected 25 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
 end;

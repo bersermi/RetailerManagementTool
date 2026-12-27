@@ -12,7 +12,8 @@
 -- ⚠️ WHAT WAS COUNTED WAS THE WHOLE DRAWER, so what there should have been at each count is worked out over both.
 --
 -- WHICH ONE STAYS, and with it whether what is left is open: of two open, the one opened first. Of one closed and one open, the closed
--- one, unless the open one had money or a count after that. Of two closed, the one closed last. The other's closing is then a count more.
+-- one, unless the open one had money or a count after that. Of two closed, the one closed last. A closing of 0 never
+-- stays before one with money, or an open one. The other's closing is then a count more.
 --
 -- TAKEN BACK until somebody counts it. Neither for a till closed more than seven days ago: its sheet was sent.
 -- ============================================================================
@@ -591,11 +592,12 @@ begin
   -- ⚠️ Two that were each closed with money in them look like two drawers.
   v_two_counts := coalesce(v_shut_a.counted > 0 and v_shut_b.counted > 0, false);
 
-  -- `v_a` is now the one that stays.
+  -- `v_a` is now the one that stays. ⚠️ A closing of nothing gives way: the app told her to count the drawer in one and put 0 in the other.
   if (case when v_shut_a.id is null and v_shut_b.id is null then false
-          when v_shut_a.id is not null and v_shut_b.id is not null then (v_shut_b.counted_at, v_b.id) > (v_shut_a.counted_at, v_a.id)
-          when v_shut_a.id is not null then servicio.till_went_on(p_workspace_id, v_b.id, v_shut_a.counted_at)
-          else not servicio.till_went_on(p_workspace_id, v_a.id, v_shut_b.counted_at) end) then
+          when v_shut_a.id is not null and v_shut_b.id is not null then
+            (v_shut_b.counted > 0, v_shut_b.counted_at, v_b.id) > (v_shut_a.counted > 0, v_shut_a.counted_at, v_a.id)
+          when v_shut_a.id is not null then v_shut_a.counted = 0 or servicio.till_went_on(p_workspace_id, v_b.id, v_shut_a.counted_at)
+          else v_shut_b.counted > 0 and not servicio.till_went_on(p_workspace_id, v_a.id, v_shut_b.counted_at) end) then
     v_x := v_a; v_a := v_b; v_b := v_x;
   end if;
 

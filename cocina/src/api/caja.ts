@@ -16,6 +16,9 @@ export const MY_TILLS = 'my_tills';
 export const OPEN_TILL = 'open_till';
 export const MOVE_TILL = 'move_till';
 export const COUNT_TILL = 'count_till';
+/** `0147`'s two: two tills that were one drawer, read as one, and each as it was again. Whoever may see what should be there. */
+export const JOIN_TILLS = 'join_tills';
+export const SPLIT_TILLS = 'split_tills';
 
 /** Money put in, or taken out. */
 export type QueMueve = 'entrada' | 'retiro';
@@ -42,6 +45,23 @@ export interface Conteo {
   readonly diferencia: number | null;
   /** Of that, what reached the database after the count: a phone with no signal. */
   readonly tarde: number | null;
+  /** It closed one that was joined with this, and is a count more of this one. */
+  readonly cerroLaOtra: boolean;
+}
+
+/** One joined with this till (`0147`): the same drawer, opened twice. */
+export interface CajaJunta {
+  /** The joining's, which is what is taken back. */
+  readonly id: string;
+  readonly caja: string;
+  readonly nombre: string;
+  readonly abiertaEn: Date;
+  readonly abrio: string | null;
+  /** What it said it started with. */
+  readonly fondo: number;
+  readonly en: Date;
+  readonly quien: string | null;
+  readonly seSepara: boolean;
 }
 
 export interface Caja {
@@ -57,6 +77,7 @@ export interface Caja {
   readonly conteos: readonly Conteo[];
   /** What should be there now. */
   readonly debe: number | null;
+  readonly juntas: readonly CajaJunta[];
 }
 
 export interface Cajas {
@@ -121,6 +142,20 @@ export interface CountTillArgs {
 export function countTillArgs(kitchenId: string, caja: string, c: ConteoNuevo, cuando: Date): CountTillArgs {
   return { p_workspace_id: kitchenId, p_till_id: caja, p_count: { id: c.id, counted: pesos(c.contado), closes: c.cierra, note: c.nota, at: cuando.toISOString() } };
 }
+
+export interface JoinTillsArgs {
+  readonly p_workspace_id: string;
+  readonly p_join: { readonly id: string; readonly till_id: string; readonly other_id: string; readonly float: string; readonly preview?: true };
+}
+/** `fondo`: what the drawer started with. `soloVer`: what it would leave, and nothing is written. */
+export function joinTillsArgs(kitchenId: string, j: { readonly id: string; readonly una: string; readonly otra: string; readonly fondo: number }, soloVer = false): JoinTillsArgs {
+  return { p_workspace_id: kitchenId, p_join: { id: j.id, till_id: j.una, other_id: j.otra, float: pesos(j.fondo), ...(soloVer ? { preview: true as const } : null) } };
+}
+export interface SplitTillsArgs {
+  readonly p_workspace_id: string;
+  readonly p_join_id: string;
+}
+export const splitTillsArgs = (kitchenId: string, junta: string): SplitTillsArgs => ({ p_workspace_id: kitchenId, p_join_id: junta });
 
 /** The most the database takes in one amount: 99,999.99. */
 export const LO_MAS = 9_999_999;
@@ -193,9 +228,25 @@ function caja(v: unknown): Caja {
         debia: siLoDice(c.expected),
         diferencia: siLoDice(c.difference),
         tarde: siLoDice(c.late),
+        cerroLaOtra: c.closed_other === true,
       };
     }),
     debe: siLoDice(t.expected),
+    // ⚠️ No key before `0147`, nor in a copy this phone kept.
+    juntas: (t.joined === undefined ? [] : lista(t.joined)).map((w) => {
+      const j = objeto(w);
+      return {
+        id: texto(j.id),
+        caja: texto(j.till_id),
+        nombre: texto(j.name),
+        abiertaEn: momento(j.opened_at),
+        abrio: dicho(j.opened_by),
+        fondo: dinero(j.float),
+        en: momento(j.at),
+        quien: dicho(j.by),
+        seSepara: siono(j.apart),
+      };
+    }),
   };
 }
 
@@ -226,6 +277,34 @@ export function cajaGuardadaFrom(v: unknown): CajaGuardada | undefined {
   return leido(() => {
     const o = objeto(v);
     return { hecho: siono(o.opened ?? o.moved ?? o.counted), caja: caja(o.till) };
+  });
+}
+
+/** Why two were not joined: another phone did it first, one was closed before the other was opened, or it was closed days ago. */
+export type NoSeJuntan = 'ya' | 'no_a_la_vez' | 'hace_mucho';
+/** What `join_tills` answers: joined, what it would leave (`soloVer`), or why not. */
+export type Juntadas =
+  | { readonly k: 'juntas'; readonly caja: Caja }
+  | { readonly k: 'ver'; readonly antes: readonly Caja[]; readonly caja: Caja; readonly dosConteos: boolean }
+  | { readonly k: 'no'; readonly porque: NoSeJuntan | null };
+export function juntadasFrom(v: unknown): Juntadas | undefined {
+  return leido((): Juntadas => {
+    const o = objeto(v);
+    if (siono(o.joined)) return { k: 'juntas', caja: caja(o.till) };
+    if (o.why === 'solo_ver') return { k: 'ver', antes: lista(o.before).map(caja), caja: caja(o.till), dosConteos: siono(o.two_counts) };
+    return { k: 'no', porque: o.why === 'ya' || o.why === 'no_a_la_vez' || o.why === 'hace_mucho' ? o.why : null };
+  });
+}
+
+/** What `split_tills` answers: the two as they were, or the one, and it was not taken apart. */
+export interface Separadas {
+  readonly hecho: boolean;
+  readonly cajas: readonly Caja[];
+}
+export function separadasFrom(v: unknown): Separadas | undefined {
+  return leido(() => {
+    const o = objeto(v);
+    return { hecho: siono(o.split), cajas: lista(o.tills).map(caja) };
   });
 }
 
@@ -389,6 +468,8 @@ export function hojaDeCajaFrom(v: unknown): HojaDeCaja | undefined {
   });
 }
 export const hojaDeCajaKey = (userId: string | null, kitchenId: string | null, caja: string) => ['cocina', 'hoja-de-caja', userId, kitchenId, caja] as const;
+
+export const juntasKey = (userId: string | null, kitchenId: string | null, una: string, otra: string, fondo: number) => ['cocina', 'juntar-cajas', userId, kitchenId, una, otra, fondo] as const;
 
 /** ⚠️ Not under `CAJA_KEY`, which the phone keeps: this names people. */
 export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'ventas', userId, kitchenId, desde, hasta] as const;

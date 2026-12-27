@@ -14,6 +14,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { cabeLaTabla } from '@/theme/ventanaAncha';
+import { EsDeDos } from '@/ui/CajasJuntas';
 import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Enlace } from '@/ui/Paso';
 
@@ -101,6 +102,7 @@ export function CorteAlLado({ kitchenId, caja, cocina, ahora }: { kitchenId: str
           )}
         </>
       )}
+      <EsDeDos kitchenId={kitchenId} caja={caja} puede={cierre.debia !== null} ahora={ahora} yaDicho={hoja !== null} />
       {dosDias !== null && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{dosDias}</Text>}
       {leida === undefined &&
         (lectura.isError || lectura.fetchStatus === 'paused' ? (
@@ -152,6 +154,7 @@ export function Corte({ kitchenId, caja, cocina, ahora }: { kitchenId: string | 
         {cierre.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${cierre.nota}»`}</Text>}
         {dosDias !== null && <Text style={quieto}>{dosDias}</Text>}
       </View>
+      <EsDeDos kitchenId={kitchenId} caja={caja} puede={cierre.debia !== null} ahora={ahora} />
       {!abierto ? (
         <Enlace texto={ES.ventas.verCorte} onPress={() => setAbierto(true)} />
       ) : lectura.isError || lectura.fetchStatus === 'paused' ? (
