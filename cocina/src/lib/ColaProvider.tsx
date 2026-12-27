@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 
 import { APARTADOS_KEY } from '@/api/apartados';
+import { COMANDAS_KEY } from '@/api/comandas';
+import { MESAS_KEY } from '@/api/mesas';
 import { CAJA_KEY } from '@/api/caja';
 import { ANOTADO_KEY, INSUMOS_KEY } from '@/api/insumos';
 import { NUMEROS_KEY } from '@/api/numeros';
@@ -51,6 +53,8 @@ export function ColaProvider({ children }: { children: ReactNode }) {
         void client.invalidateQueries({ queryKey: NUMEROS_KEY });
         // Card 131: and what there is none of today.
         void client.invalidateQueries({ queryKey: PLATILLOS_KEY });
+        void client.invalidateQueries({ queryKey: MESAS_KEY });
+        void client.invalidateQueries({ queryKey: COMANDAS_KEY });
         // Card 137: and her orders.
         void client.invalidateQueries({ queryKey: PEDIDOS_KEY });
         void client.invalidateQueries({ queryKey: PEDIDOS_DE_UN_DIA_KEY });

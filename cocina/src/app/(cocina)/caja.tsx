@@ -14,6 +14,7 @@ import { tieneHistorial } from '@/lib/historial';
 import { useCola } from '@/lib/cola';
 import { useNota } from '@/lib/NotaProvider';
 import { deviceStore } from '@/lib/store';
+import { useEnVivo } from '@/lib/enVivo';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { momentOf } from '@/lib/ventana';
@@ -67,6 +68,7 @@ export default function PantallaCaja() {
   const place = usePlace(usa ? kitchenId : null).data;
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
+  useEnVivo(usa ? kitchenId : null);
   const ahora = useAhora(60_000);
   const senal = useSenal();
   const asi = useAsiFunciona(kitchenId ?? '', 'caja');

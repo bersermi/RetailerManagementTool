@@ -41,7 +41,7 @@ describe('a helper’s Hoy', () => {
     expect(mosaicosPara([tile('tarjeta')], NADA_LLEVA)).toEqual([]);
     expect(mosaicosPara([tile('tarjeta')], DUENA)).toEqual([tile('tarjeta')]);
     // Cards 137 and 156: and the orders, which she takes and hands over, and the till she charges to.
-    expect(DEL_AYUDANTE).toEqual(['tarjeta', 'pedidos', 'caja', 'insumos']);
+    expect(DEL_AYUDANTE).toEqual(['tarjeta', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas']);
   });
 
   it('the screen asks her role, and draws the owner’s line, tiles, reminder and Cuéntanos for the owner alone', () => {
@@ -49,7 +49,7 @@ describe('a helper’s Hoy', () => {
     expect(hoy).toContain('const rol = useSuRol(kitchen.id).data;');
     expect(hoy).toContain('const duena = esDuena(rol);');
     expect(hoy).toContain('paginaCerrada: cerrada, ahora, duena }');
-    expect(hoy).toContain('const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, { leidos: insumosLeidos.data, lugar: place.data?.id ?? null }, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)');
+    expect(hoy).toContain('const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, { leidos: insumosLeidos.data, lugar: place.data?.id ?? null }, salaLeida.data, comandasLeidas.data, sinEnviar, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)');
     // `10.9g-ii`: promotions are read on the phone of whoever runs them, for the tile — a helper's *Hoy* never asks.
     expect(hoy).toContain('const promocionesLeidas = usePromociones(kitchen.id, { activa: lleva.promociones && seLeenPromociones(servicios.data) });');
     // `10.9f`: her numbers are read by the owner, and by her manager if she lets her — a helper's never asks.

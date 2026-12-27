@@ -31,7 +31,7 @@ export function Campo({
   ref?: Ref<TextInput>;
   grows?: boolean;
   mostrable?: boolean;
-  accion?: { readonly etiqueta: string; readonly onPress: () => void } | null;
+  accion?: { readonly etiqueta: string; readonly dice?: string; readonly onPress: () => void } | null;
   /** Card 75: how tall the box starts — a box for a whole menu; it still grows with what she writes. */
   alto?: number;
 }) {
@@ -44,7 +44,7 @@ export function Campo({
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.space }}>
           <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={accion.etiqueta} onPress={accion.onPress} hitSlop={SIZE.rowGap}>
+          <Pressable accessibilityRole="button" accessibilityLabel={accion.dice ?? accion.etiqueta} onPress={accion.onPress} hitSlop={SIZE.rowGap}>
             <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.accion }}>{accion.etiqueta}</Text>
           </Pressable>
         </View>

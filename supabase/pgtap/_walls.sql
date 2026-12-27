@@ -188,6 +188,12 @@ signed_in (proname) as (values
   -- choosing when reserving (`0123`): any member publishes with choices and reads what was chosen at
   -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
   ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
+  -- the tables (`0133`): any member reads and seats, as her post may; the plan is of whoever runs the kitchen
+  ('kitchen_tables'), ('open_sitting'), ('change_sitting'), ('save_tables'),
+  -- the bill of a table (`0134`): any member, as her post may
+  ('kitchen_sitting'), ('seat_order'),
+  -- the kitchen's screen (`0136`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
+  ('kitchen_tickets'), ('mark_lines'), ('save_stations'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

@@ -3,17 +3,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
-import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useServicios, useVender } from '@/api/hooks';
-import { PLATAFORMA, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
+import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { enCurso, guardarEnCurso } from '@/lib/carro';
 import { useCola } from '@/lib/cola';
+import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { usaPedidos } from '@/lib/pedidos';
 import { partesDe, precioTexto } from '@/lib/platillos';
+import { nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import {
@@ -96,18 +98,20 @@ interface Hecha {
 /** How many dishes are drawn at first: a whole menu at once is slow on a cheap phone. */
 const DE_GOLPE = 60;
 
-/** `?pedido=…&folio=…`: more dishes for an order already taken (card 136); without it, a sale. ⚠️ Keyed, so neither account is ever the other's. */
+/** `?pedido=…&folio=…`: more dishes for an order already taken (card 136); `?mesa=…`, an order for the people of a table
+ * (card 197); without either, a sale. ⚠️ Keyed, so no account is ever another's. */
 export default function Vender() {
-  const { pedido, folio } = useLocalSearchParams<{ pedido?: string; folio?: string }>();
+  const { pedido, folio, mesa } = useLocalSearchParams<{ pedido?: string; folio?: string; mesa?: string }>();
+  const sentada = mesa === undefined || mesa === '' ? null : mesa;
   const kitchenId = useKitchen()?.id ?? null;
   const userId = useAuth().session?.user.id ?? null;
   // ⚠️ KEYED BY WHOSE IT IS TOO: opened cold it draws before that is read, and an account begun by nobody would be
   // written over the one she left half made.
-  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${pedido ?? ''}`;
-  return <Mostrador key={cual} cual={cual} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
+  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${pedido ?? sentada ?? ''}`;
+  return <Mostrador key={cual} cual={cual} sentada={sentada} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
 }
 
-function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; readonly folio: string } | null }) {
+function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id: string; readonly folio: string } | null; sentada: string | null }) {
   const ancha = useAncha();
   const grande = useLetraGrande();
   const kitchen = useKitchen();
@@ -123,7 +127,15 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
   const ahora = useAhora(30_000);
   const senal = useSenal();
   const cola = useCola();
+  useEnVivo(usa ? kitchenId : null);
   const { avisar } = useNota();
+  // Whose table it is. ⚠️ Kept once known: freed from another phone while she writes, what she wrote is not lost.
+  const sala = useSala(kitchenId, { activa: sentada !== null });
+  const [mesa, setMesa] = useState<{ readonly dicha: string; readonly suya: MesaDePedido } | null>(null);
+  const seSento = sentada === null || mesa !== null ? undefined : sala.data?.sentadas?.find((s) => s.id === sentada);
+  if (seSento !== undefined) {
+    setMesa({ dicha: nombresDeSentadas(sala.data).get(seSento.id) ?? ES.sala.titulo, suya: { sentada: seSento.id, mesa: seSento.mesas[0] ?? null, desde: seSento.desde.toISOString() } });
+  }
 
   const [{ carro, como }, setCuenta] = useState(() => enCurso(cual));
   useEffect(() => guardarEnCurso(cual, { carro, como }), [cual, carro, como]);
@@ -136,7 +148,7 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
   const ponCarro = (c: Carro) => setCuenta((antes) => ({ ...antes, carro: c }));
   const ponComo = (c: ComoVa) => setCuenta((antes) => ({ ...antes, como: c }));
   const alosPlatillos = useCallback(() => setDonde({ k: 'platillos' }), []);
-  const salir = () => (router.canGoBack() ? router.back() : router.replace('/pedidos'));
+  const salir = () => (router.canGoBack() ? router.back() : router.replace(sentada === null ? '/pedidos' : '/mesas'));
   // Half charged and left: what is owed stays on the order, and the dishes say so.
   const dejarCobro = useCallback(() => {
     if (donde.k !== 'cobrar') return;
@@ -148,12 +160,14 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
 
   if (servicios !== undefined && !usa) return <Redirect href="/" />;
 
+  if (sentada !== null && mesa === null && seSento === undefined && sala.data !== undefined) return <Redirect href="/mesas" />;
+
   const menu = platillos.data;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   // More for an order already taken: what comes off it is that order's.
   const cuentas = cuentasDe(carro, como, para === null ? (promos.data?.promos ?? []) : [], ahora);
   const { total } = cuentas;
-  const titulo = para === null ? ES.vender.titulo : ES.vender.masPara(para.folio);
+  const titulo = para !== null ? ES.vender.masPara(para.folio) : sentada !== null ? (mesa?.dicha ?? ES.sala.titulo) : ES.vender.titulo;
   const van = cuantosVan(carro);
 
   function poner(r: RenglonNuevo) {
@@ -175,12 +189,17 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
   }
 
   function tomar(v: NonNullable<typeof vender>, { cuentas: c, en }: Vista): string {
-    return v.tomar(carro, como, c.promo === null ? null : { promo: c.promo.promo, en, descuento: c.descuento });
+    return v.tomar(carro, como, c.promo === null ? null : { promo: c.promo.promo, en, descuento: c.descuento }, mesa?.suya ?? null);
   }
 
   function anotar() {
     if (vender === null || carro.length === 0) return;
     const id = tomar(vender, { cuentas, en: ahora });
+    if (mesa !== null) {
+      guardarEnCurso(cual, { carro: [], como: COMO_VA });
+      salir();
+      return avisar(ES.vender.anotadoEn(mesa.dicha));
+    }
     // ⚠️ By an app it is paid already, and it is written down as the app's: it never counts as cash.
     const porApp = como.tipo === 'app';
     if (porApp && total > 0) vender.cobrar(id, { id: newId(), metodo: PLATAFORMA, monto: total, propina: 0, recibido: null });
@@ -284,6 +303,7 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
         onAnotar={anotar}
         onDescuento={(quita) => (quita ? ponComo({ ...como, descuento: null }) : setDonde({ k: 'descuento' }))}
         alPedido={para === null ? null : { texto: alPedidoTexto, onPress: alPedido }}
+        enMesa={sentada !== null}
         onAtras={ancha ? null : alosPlatillos}
         marco={marco}
       />
@@ -411,6 +431,7 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
       onPress={() => setDonde({ k: 'cuenta' })}
     />
   );
+  const deMesa = sentada !== null && total > 0 && !grande;
   return (
     <PantallaConPie
       banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />}
@@ -421,6 +442,11 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
           <>
             <BotonLleno variante="principal" label={alPedidoTexto} onPress={alPedido} />
             {!grande && <BotonLleno label={ES.vender.verNuevo(van)} onPress={() => setDonde({ k: 'cuenta' })} />}
+          </>
+        ) : deMesa ? (
+          <>
+            <BotonLleno variante="principal" label={ES.vender.anotarTotal(formatMXN(total))} onPress={anotar} />
+            {verla(false)}
           </>
         ) : soloSeAnota || total === 0 || grande ? (
           verla(true)

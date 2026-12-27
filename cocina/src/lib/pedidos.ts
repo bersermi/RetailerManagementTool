@@ -104,6 +104,7 @@ export function pedidoTomado(n: PedidoNuevo): Pedido {
     folio: n.folio ?? '',
     canal: n.canal,
     comer: n.comer,
+    sentada: n.mesa?.sentada ?? null,
     nombre: n.nombre,
     nota: n.nota,
     estado: 'tomado',
@@ -379,18 +380,18 @@ export function conDias(deHoy: number, viendoAyer: boolean): boolean {
 // What an order says
 // ----------------------------------------------------------------------------
 
-/** *38 · Ana*, or *38 · Mostrador* when it has no name. */
-export function tituloDe(p: Pedido): string {
-  return [p.folio, p.nombre ?? canalTexto(p.canal)].filter((x) => x !== '').join(' · ');
+/** *38 · Ana*, or *38 · Mostrador* when it has no name; `mesa`, its table's, while its people are there. */
+export function tituloDe(p: Pedido, mesa: string | null = null): string {
+  return [p.folio, p.nombre ?? mesa ?? canalTexto(p.canal)].filter((x) => x !== '').join(' · ');
 }
 
 /** *13:05 · Teléfono · para llevar · para las 14:30*; `hoy` names the day of one from before. */
-export function cuandoTexto(p: Pedido, hoy: string): string {
+export function cuandoTexto(p: Pedido, hoy: string, mesa: string | null = null): string {
   const hora = clockOf(p.tomadoEn);
   const comer = (ES.pedidos.comer as Readonly<Record<string, string>>)[p.comer];
   return [
     p.dia === hoy ? hora : ES.fechas.momento(diaCorto(p.dia, hoy), hora),
-    p.nombre === null ? null : canalTexto(p.canal),
+    p.nombre === null ? null : (mesa ?? canalTexto(p.canal)),
     comer ?? null,
     p.paraLas === null ? null : ES.pedidos.paraLas(clockOf(p.paraLas)),
   ]

@@ -47,6 +47,7 @@ export function Cuenta({
   onAnotar,
   onDescuento,
   alPedido,
+  enMesa = false,
   onAtras,
   marco,
 }: {
@@ -66,6 +67,8 @@ export function Cuenta({
   onDescuento: (quita: boolean) => void;
   /** These go to an order already taken: how it goes was said then, and there is one way out, with its words. */
   alPedido: { readonly texto: string; readonly onPress: () => void } | null;
+  /** For a table: they pay when they leave, so noting it is the button that stands out, and how it goes is known. */
+  enMesa?: boolean;
   onAtras: (() => void) | null;
   marco: Marco;
 }) {
@@ -77,14 +80,14 @@ export function Cuenta({
   const total = formatMXN(pagar);
   const comoVa = (
     <>
-      <View style={{ gap: SIZE.rowGap }}>
+      {!enMesa && <View style={{ gap: SIZE.rowGap }}>
         <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.como}</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.como} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
           {TIPOS_DE_VENTA.map((t) => (
             <Ficha key={t} texto={ES.vender.tipo[t]} on={como.tipo === t} disabled={false} onPress={() => onComo({ ...como, tipo: t })} />
           ))}
         </View>
-      </View>
+      </View>}
       {como.tipo === 'telefono' && <FilaDeRueda titulo={ES.vender.paraCuando} valor={horaDe(como.paraLas, ahora)} onPress={onHora} />}
       {como.tipo === 'app' && (
         <View style={{ gap: SIZE.rowGap }}>
@@ -166,8 +169,9 @@ export function Cuenta({
       </View>
     </View>
   );
-  const cobrar = <BotonLleno key="cobrar" variante={como.tipo === 'telefono' ? 'suave' : 'principal'} label={como.tipo === 'telefono' ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={onCobrar} />;
-  const anotar = <BotonLleno key="anotar" variante={como.tipo === 'telefono' ? 'principal' : 'suave'} label={como.tipo === 'telefono' ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
+  const seAnota = enMesa || como.tipo === 'telefono';
+  const cobrar = <BotonLleno key="cobrar" variante={seAnota ? 'suave' : 'principal'} label={seAnota ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={onCobrar} />;
+  const anotar = <BotonLleno key="anotar" variante={seAnota ? 'principal' : 'suave'} label={seAnota ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
   if (alPedido !== null) {
     return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={alPedido.texto} onPress={alPedido.onPress} />, atras: onAtras });
   }
@@ -186,7 +190,7 @@ export function Cuenta({
   }
   // A courtesy leaves nothing to charge.
   if (pagar === 0) return marco({ titulo: ES.vender.cuenta, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.anotar} onPress={onAnotar} />, atras: onAtras });
-  return marco({ titulo: ES.vender.cuenta, cuerpo, pie: como.tipo === 'telefono' ? [anotar, cobrar] : [cobrar, anotar], atras: onAtras });
+  return marco({ titulo: ES.vender.cuenta, cuerpo, pie: seAnota ? [anotar, cobrar] : [cobrar, anotar], atras: onAtras });
 }
 
 function Menos({ que, cuanto }: { que: string; cuanto: number }) {

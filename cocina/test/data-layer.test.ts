@@ -157,9 +157,10 @@ describe('the lines the wiring does not cross', () => {
     expect(callers.sort()).toEqual(['auth/AuthProvider.tsx', 'lib/supabase.ts']);
   });
 
-  it('the live client is imported by the data layer and the provider alone', () => {
+  // `lib/enVivo.ts` (card 172) listens on a channel with it: it reads nothing and writes nothing.
+  it('the live client is imported by the data layer, the provider and the live line alone', () => {
     const importers = files.filter((f) => /from '@\/lib\/supabase'/.test(f.text)).map((f) => f.name);
-    expect(importers.sort()).toEqual(['api/calls.ts', 'auth/AuthProvider.tsx']);
+    expect(importers.sort()).toEqual(['api/calls.ts', 'auth/AuthProvider.tsx', 'lib/enVivo.ts']);
   });
 
   it('a screen reaches the database through a hook, never `@/api/calls`', () => {

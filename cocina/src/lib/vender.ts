@@ -1,5 +1,5 @@
 import { pesosText } from '@/api/listing';
-import { totalDeRenglon, type AppDeReparto, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { totalDeRenglon, type AppDeReparto, type MesaDePedido, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
@@ -199,17 +199,18 @@ export function enPromo(carro: Carro, promo: Promo, en: Date): Carro {
   return carro.map((r) => (cuenta(promo, r.platillo, en) ? { ...r, enPromo: true } : r));
 }
 
-export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null }): PedidoNuevo {
+export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null }): PedidoNuevo {
   const nombre = como.nombre.trim();
   return {
     id: con.id,
     folio: con.folio,
-    canal: como.tipo === 'telefono' ? 'telefono' : como.tipo === 'app' && como.app !== null ? como.app : 'mostrador',
-    comer: como.tipo === 'aqui' ? 'aqui' : como.tipo === 'app' ? 'domicilio' : 'llevar',
+    canal: con.mesa ? 'mesa' : como.tipo === 'telefono' ? 'telefono' : como.tipo === 'app' && como.app !== null ? como.app : 'mostrador',
+    comer: con.mesa || como.tipo === 'aqui' ? 'aqui' : como.tipo === 'app' ? 'domicilio' : 'llevar',
     nombre: nombre === '' ? null : nombre,
     nota: null,
     paraLas: como.tipo === 'telefono' && como.paraLas !== null ? como.paraLas.toISOString() : null,
     en: con.en.toISOString(),
+    ...(con.mesa ? { mesa: con.mesa } : null),
     ...(con.promo
       ? { renglones: enPromo(carro, con.promo, con.en), promo: { id: con.promo.id, nombre: con.promo.nombre, regla: { tipo: con.promo.tipo, valor: con.promo.valor } } }
       : { renglones: carro }),
@@ -267,4 +268,27 @@ export const cobradoTexto = (pago: Pick<PagoNuevo, 'monto' | 'propina'>, cambio:
 export function otraCantidadDe(escrita: string | null, recibido: number | null, total: number): string | null {
   if (escrita !== null) return escrita;
   return recibido === null || billetesPara(total).includes(recibido) ? null : pesosText(recibido);
+}
+
+/**
+ * One payment over what several orders owe, the oldest first: each is paid on its own, so each can be given back on its
+ * own (`0134`). ⚠️ To the centavo: the parts are the whole. The tip, and what the bill had over, go with the last.
+ */
+export function repartir(pago: PagoNuevo, pedidos: readonly { readonly id: string; readonly debe: number }[], id: () => string): readonly { readonly pedido: string; readonly pago: PagoNuevo }[] {
+  const partes: { pedido: string; monto: number }[] = [];
+  let queda = pago.monto;
+  for (const p of pedidos) {
+    const monto = Math.min(queda, Math.max(p.debe, 0));
+    if (monto === 0) continue;
+    partes.push({ pedido: p.id, monto });
+    queda -= monto;
+  }
+  return partes.map(({ pedido, monto }, i) => {
+    const ultima = i === partes.length - 1;
+    const antes = partes.slice(0, i).reduce((n, x) => n + x.monto, 0);
+    return {
+      pedido,
+      pago: { id: i === 0 ? pago.id : id(), metodo: pago.metodo, monto, propina: ultima ? pago.propina : 0, recibido: pago.recibido === null ? null : ultima ? pago.recibido - antes : monto },
+    };
+  });
 }

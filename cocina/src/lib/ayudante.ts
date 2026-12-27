@@ -22,8 +22,8 @@ import { ES } from '@/strings';
 // `test/ayudante.test.ts` pins both.
 // ============================================================================
 
-/** The tiles a helper is shown: the card's (`10.9e` draws it with *Sellar*), the orders she takes and hands over (card 137), the till she charges to (card 156), and what there is in the kitchen (card 203). */
-export const DEL_AYUDANTE: readonly Elegible[] = ['tarjeta', 'pedidos', 'caja', 'insumos'];
+/** The tiles a helper is shown: the card's (`10.9e` draws it with *Sellar*), the orders she takes and hands over (card 137), the till she charges to (card 156), what there is in the kitchen (card 203), the tables and the kitchen's screen (cards 197 and 210). */
+export const DEL_AYUDANTE: readonly Elegible[] = ['tarjeta', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'];
 
 /**
  * *Hoy*'s tiles for this role: every one for the owner; `DEL_AYUDANTE`'s for a helper — ⚠️ `10.9e-ii`: and
