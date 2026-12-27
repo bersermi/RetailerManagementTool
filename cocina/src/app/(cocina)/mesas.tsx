@@ -20,6 +20,8 @@ import { SinSenal } from '@/ui/SinSenal';
 // ⚠️ KEPT ON THE PHONE (`PERSISTED_KEYS`): with no signal the room is there, and what she does waits.
 // ============================================================================
 
+const ESPERA_MS = 8_000;
+
 export default function Mesas() {
   const t = ES.sala;
   const kitchen = useKitchen();
@@ -71,6 +73,8 @@ export default function Mesas() {
   }
 
   const { rechazo } = sala;
+  // A phone may say it has a network and reach nothing: what has waited a while is said, whatever it says.
+  const espera = sala.porEnviar.some((e) => ESPERA_MS < ahora.getTime() - new Date(e.en).getTime());
   const porque = rechazo?.resultado === 'ocupada' ? t.noSeHizo.ocupada : rechazo?.resultado === 'libre' ? t.noSeHizo.libre : t.noSeHizo.otro;
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
@@ -79,7 +83,7 @@ export default function Mesas() {
         sentadas={mesas.sentadas ?? []}
         ahora={ahora}
         banda={banda}
-        aviso={senal === false ? <SinSenal sinSenal leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={sala.porEnviar} ahora={ahora} /> : null}
+        aviso={senal === false || espera ? <SinSenal sinSenal={senal === false} leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={sala.porEnviar} ahora={ahora} /> : null}
         arriba={
           rechazo !== undefined && (
             <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
