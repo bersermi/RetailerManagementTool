@@ -27,13 +27,15 @@ export function aireBajoLaHoja(alto: number): number {
   return Math.round(alto / 5);
 }
 
-const COLUMNA = { pestana: 900, lectura: 680, mostrador: 1240 } as const;
+const COLUMNA = { pestana: 900, lectura: 680, mostrador: 1240, comandas: 1900 } as const;
 const PESTANAS: readonly string[] = ['/', '/apartados', '/mi-cocina'];
 /** The rooms drawn in columns in a wide window. */
 const MOSTRADOR: readonly string[] = ['/platillos', '/traer-menu', '/equipo', '/plano', '/mesas'];
 
 /** The widest a screen is drawn: her three tabs a little more than what is read or filled in. */
 export function columnaDe(ruta: string): number {
+  // The kitchen's screen is read from far, and each column more is an order more in sight.
+  if (ruta === '/comandas') return COLUMNA.comandas;
   if (MOSTRADOR.includes(ruta)) return COLUMNA.mostrador;
   return PESTANAS.includes(ruta) ? COLUMNA.pestana : COLUMNA.lectura;
 }

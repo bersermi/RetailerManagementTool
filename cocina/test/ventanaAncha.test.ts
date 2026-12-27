@@ -11,5 +11,6 @@ describe('a wide window', () => {
 
   it('draws her tabs wider than what is read or filled in', () => {
     expect(columnaDe('/')).toBeGreaterThan(columnaDe('/publicar'));
+    expect(columnaDe('/comandas')).toBeGreaterThan(columnaDe('/mesas'));
   });
 });

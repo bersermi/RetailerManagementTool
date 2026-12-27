@@ -1,3 +1,4 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -25,6 +26,7 @@ import { TarjetaDeComanda } from '@/ui/TarjetaDeComanda';
 // ⚠️ off for everyone while Wera's switch `comandas` is off.
 // ⚠️ ONE UNDER THE OTHER ON A PHONE, AS MANY COLUMNS AS FIT on a tablet and a computer, read from left to right.
 // ⚠️ THE STATION IS THIS DEVICE'S (`estacionKey`): the one at the bar stays at the bar when it is opened again.
+// ⚠️ THE SCREEN DOES NOT GO DARK while this is open: nobody wakes it with dough on their hands.
 // ⚠️ A mark is drawn at once and sent after, with signal or without; the toast takes it back.
 // ⚠️ Whoever's post does not cook looks, and marks nothing.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
@@ -45,6 +47,7 @@ export default function Comandas() {
 
 function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string }) {
   const t = ES.comandas;
+  useKeepAwake();
   const lectura = useComandas(kitchenId);
   const rol = useSuRol(kitchenId).data;
   const poderes = usePoderes(kitchenId);

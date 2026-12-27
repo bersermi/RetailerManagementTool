@@ -1324,7 +1324,6 @@ export const ES = {
     lleva: (tiempo: string) => `Lleva ${tiempo}`,
     acaba: 'Acaba de llegar',
     listo: 'Listo',
-    listoDe: (quien: string) => `Listo: ${quien}`,
     regresar: 'Regresar a la cocina',
     marcada: (quien: string) => `${quien}: listo`,
     regresada: (quien: string) => `${quien}: otra vez por hacer`,
@@ -1332,7 +1331,6 @@ export const ES = {
     cancelada: 'Cancelado',
     yaNo: (porque: string | null) => (porque === null ? 'Ya no va' : `Ya no va: ${porque}`),
     nota: (nota: string) => `Nota: ${nota}`,
-    hecha: 'hecho',
   },
   estaciones: {
     titulo: 'Estaciones de cocina',

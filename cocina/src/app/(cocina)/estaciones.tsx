@@ -140,7 +140,7 @@ function Editor({ kitchenId, nombre, leidas, categorias }: { kitchenId: string; 
             value={e.nombre}
             maxLength={30}
             autoFocus={e.nombre === '' && sucio && i === estaciones.length - 1}
-            accion={{ etiqueta: t.quitarSin, onPress: () => cambiar(estaciones.filter((x) => x.id !== e.id)) }}
+            accion={{ etiqueta: t.quitarSin, dice: e.nombre.trim() === '' ? undefined : t.quitar(e.nombre.trim()), onPress: () => cambiar(estaciones.filter((x) => x.id !== e.id)) }}
             onChangeText={(n) => cambiar(estaciones.map((x) => (x.id === e.id ? { ...x, nombre: n } : x)))}
           />
         ))}

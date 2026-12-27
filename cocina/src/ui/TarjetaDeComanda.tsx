@@ -87,7 +87,8 @@ function Linea({ linea, tachada, porque, primera, onPress }: { linea: LineaDeCom
   const t = ES.comandas;
   const hecha = linea.hechaEn !== null && !tachada;
   const detalle = detalleDe(linea);
-  const raya = tachada || hecha ? ('line-through' as const) : ('none' as const);
+  // ⚠️ Struck through is only what no longer goes; what is made is its check, and paler.
+  const raya = tachada ? ('line-through' as const) : ('none' as const);
   const dice = [`${linea.cantidad} ${linea.nombre}`, detalle, linea.nota === null ? null : t.nota(linea.nota), tachada ? t.yaNo(porque ?? null) : null].filter((x) => x !== null).join('. ');
   return (
     <Pressable
