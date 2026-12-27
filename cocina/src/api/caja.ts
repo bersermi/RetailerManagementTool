@@ -277,7 +277,8 @@ export interface Venta {
 }
 
 export interface Ventas {
-  readonly ventas: readonly Venta[];
+  /** ⚠️ `null` to a manager the owner does not let see the numbers: she reads the tills alone. */
+  readonly ventas: readonly Venta[] | null;
   /** Those closed in those days, the latest first. */
   readonly cajas: readonly Caja[];
 }
@@ -286,7 +287,7 @@ export function ventasFrom(v: unknown): Ventas | undefined {
   return leido(() => {
     const o = objeto(v);
     return {
-      ventas: lista(o.sales).map((w) => {
+      ventas: o.sales === null ? null : lista(o.sales).map((w) => {
         const s = objeto(w);
         return {
           quien: dicho(s.by),
@@ -303,6 +304,49 @@ export function ventasFrom(v: unknown): Ventas | undefined {
     };
   });
 }
+
+export const TILL_SHEET = 'till_sheet';
+
+export interface SheetArgs {
+  readonly p_workspace_id: string;
+  readonly p_till_id: string;
+}
+export const sheetArgs = (kitchenId: string, caja: string): SheetArgs => ({ p_workspace_id: kitchenId, p_till_id: caja });
+
+/** What was charged in one way, or by one person: centavos, the tips apart, and what was given back (its tips in it). */
+export interface Cobrado {
+  readonly cobrado: number;
+  readonly propinas: number;
+  readonly devuelto: number;
+}
+
+/** A till's sheet (`0125`'s `till_sheet`), without what `my_tills` already says of it. */
+export interface HojaDeCaja {
+  readonly efectivo: Cobrado;
+  /** By card, transfer or an app at that place while it was open. ⚠️ Never in the drawer. */
+  readonly otras: readonly (Cobrado & { readonly metodo: string })[];
+  /** Cash charged there meanwhile that went to no till. */
+  readonly sinCaja: number;
+  /** Another till was open there meanwhile, so what is not cash is of both. */
+  readonly compartida: boolean;
+  readonly personas: readonly (Cobrado & { readonly quien: string | null })[];
+}
+
+const cobrado = (o: Record<string, unknown>): Cobrado => ({ cobrado: dinero(o.charged), propinas: dinero(o.tips), devuelto: dinero(o.refunded) });
+
+export function hojaDeCajaFrom(v: unknown): HojaDeCaja | undefined {
+  return leido(() => {
+    const o = objeto(v);
+    return {
+      efectivo: cobrado(objeto(o.cash)),
+      otras: lista(o.others).map(objeto).map((m) => ({ metodo: texto(m.method), ...cobrado(m) })),
+      sinCaja: dinero(o.outside),
+      compartida: o.shared === true,
+      personas: lista(o.people).map(objeto).map((p) => ({ quien: dicho(p.name), ...cobrado(p) })),
+    };
+  });
+}
+export const hojaDeCajaKey = (userId: string | null, kitchenId: string | null, caja: string) => ['cocina', 'hoja-de-caja', userId, kitchenId, caja] as const;
 
 /** ⚠️ Not under `CAJA_KEY`, which the phone keeps: this names people. */
 export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'ventas', userId, kitchenId, desde, hasta] as const;

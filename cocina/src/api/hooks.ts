@@ -83,7 +83,7 @@ import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
-import { cajaKey, salesArgs, ventasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -157,6 +157,7 @@ import {
   kitchenDishes,
   kitchenHistory,
   kitchenSales,
+  tillSheet,
   myTills,
   kitchenOrders,
   kitchenOrdersOwed,
@@ -744,6 +745,18 @@ export function useVentas(kitchenId: string | null, { activa, desde, hasta }: { 
   return useQuery({
     queryKey: ventasKey(userId, kitchenId, desde, hasta),
     queryFn: () => kitchenSales(salesArgs(kitchenId as string, desde, hasta)),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
+}
+
+/** Card E3-11: one till closed, whole, once she opens it. */
+export function useHojaDeCaja(kitchenId: string | null, caja: string, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: hojaDeCajaKey(userId, kitchenId, caja),
+    queryFn: () => tillSheet(sheetArgs(kitchenId as string, caja)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });

@@ -3,14 +3,14 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import type { Caja } from '@/api/caja';
-import { useKitchen, useServicios, useSuRol, useVentas } from '@/api/hooks';
+import { useHojaDeCaja, useKitchen, useServicios, useSuRol, useVentas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { cierreDe, diferenciaTexto, usaCaja } from '@/lib/caja';
 import { PLAZOS, diasDe, tieneHistorial, type Plazo } from '@/lib/historial';
 import { fecha, usaPedidos } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
 import { momentOf } from '@/lib/ventana';
-import { corteDe, porCanal, porMetodo, porPersona, totalDeVentas, type Parte } from '@/lib/ventas';
+import { conSigno, corteDe, porCanal, porMetodo, porPersona, restoDelCorte, totalDeVentas, type LineaDeCorte, type Parte } from '@/lib/ventas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado, letraNumero } from '@/theme/letra';
@@ -21,6 +21,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Enlace } from '@/ui/Paso';
 
 // ============================================================================
 // *VENTAS Y CORTES*: what was charged, how, from where and by whom; and each till closed, to send as a picture. Card
@@ -86,7 +87,7 @@ export default function VentasYCortes() {
               {personas.length > 1 && <Partes titulo={ES.ventas.quien} partes={personas} />}
             </>
           ) : (
-            usaPedidos(servicios) && <Text style={texto}>{ES.ventas.nada}</Text>
+            leidas?.ventas !== null && usaPedidos(servicios) && <Text style={texto}>{ES.ventas.nada}</Text>
           )}
           {(usaCaja(servicios) || leidas.cajas.length > 0) && (
             <View style={{ gap: SIZE.rowGap }}>
@@ -95,7 +96,7 @@ export default function VentasYCortes() {
               </Text>
               {leidas.cajas.length === 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.ventas.sinCortes}</Text>}
               {leidas.cajas.map((c) => (
-                <Corte key={c.id} caja={c} cocina={kitchen?.displayName ?? ''} ahora={ahora} />
+                <Corte key={c.id} kitchenId={kitchenId} caja={c} cocina={kitchen?.displayName ?? ''} ahora={ahora} />
               ))}
             </View>
           )}
@@ -135,12 +136,16 @@ function Partes({ titulo, partes }: { titulo: string; partes: readonly Parte[] }
 }
 
 /** One till closed: whether it squared, who counted it, and its sheet to send. */
-function Corte({ caja, cocina, ahora }: { caja: Caja; cocina: string; ahora: Date }) {
+function Corte({ kitchenId, caja, cocina, ahora }: { kitchenId: string | null; caja: Caja; cocina: string; ahora: Date }) {
+  const [abierto, setAbierto] = useState(false);
+  const lectura = useHojaDeCaja(kitchenId, caja.id, { activa: abierto });
   const cierre = cierreDe(caja);
   if (cierre === null) return null;
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const dice = diferenciaTexto(cierre);
-  const hoja = corteDe(cocina, caja);
+  const leida = lectura.data;
+  const resto = leida === undefined ? null : restoDelCorte(leida);
+  const hoja = leida === undefined ? null : corteDe(cocina, caja, leida);
   return (
     <View style={{ gap: 4, padding: SIZE.space, paddingBottom: 0, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
       <View accessible style={{ gap: 4 }}>
@@ -149,7 +154,42 @@ function Corte({ caja, cocina, ahora }: { caja: Caja; cocina: string; ahora: Dat
         {cierre.debia !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`${ES.caja.contaste(formatMXN(cierre.contado))} · ${ES.caja.debia(formatMXN(cierre.debia))}`}</Text>}
         {cierre.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${cierre.nota}»`}</Text>}
       </View>
-      {hoja === null ? <View style={{ height: SIZE.space }} /> : <CompartirImagen texto={ES.ventas.compartir} hoja={() => hoja} nombre={ES.ventas.archivo(fecha(cierre.en))} dice={ES.ventas} />}
+      {!abierto ? (
+        <Enlace texto={ES.ventas.verCorte} onPress={() => setAbierto(true)} />
+      ) : lectura.isError || lectura.fetchStatus === 'paused' ? (
+        <>
+          <Text accessibilityRole="alert" style={{ ...quieto, color: PALETTE.tinta }}>
+            {ES.ventas.sinLeer}
+          </Text>
+          <Enlace texto={ES.cocina.otraVez} onPress={() => void lectura.refetch()} />
+        </>
+      ) : (
+        resto === null && <Text style={{ ...quieto, paddingBottom: SIZE.space }}>{ES.ventas.leyendo}</Text>
+      )}
+      {resto !== null && (
+        <>
+          <Lineas titulo={ES.ventas.ademas} lineas={resto.otras} />
+          {resto.nota !== null && <Text style={quieto}>{resto.nota}</Text>}
+          <Lineas titulo={ES.ventas.quienConPropinas} lineas={resto.personas} />
+        </>
+      )}
+      {hoja === null ? resto !== null && <View style={{ height: SIZE.space }} /> : <CompartirImagen texto={ES.ventas.compartir} hoja={() => hoja} nombre={ES.ventas.archivo(fecha(cierre.en))} dice={ES.ventas} />}
+    </View>
+  );
+}
+
+function Lineas({ titulo, lineas }: { titulo: string; lineas: readonly LineaDeCorte[] }) {
+  const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tinta } as const;
+  if (lineas.length === 0) return null;
+  return (
+    <View style={{ gap: 2, paddingTop: SIZE.rowGap }}>
+      <Text style={{ ...quieto, fontWeight: '700' }}>{titulo}</Text>
+      {lineas.map((l) => (
+        <View key={l.texto} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: SIZE.space }}>
+          <Text style={quieto}>{l.texto}</Text>
+          <Text style={{ ...quieto, fontVariant: ['tabular-nums'] }}>{conSigno(l.monto)}</Text>
+        </View>
+      ))}
     </View>
   );
 }

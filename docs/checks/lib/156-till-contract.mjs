@@ -109,6 +109,10 @@ const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 
 const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1)), token);
 const suyas = read(C.KITCHEN_SALES, await ventas(), C.ventasFrom);
 if (suyas) same([suyas.ventas, suyas.cajas.map((c) => [c.id, c.conteos.find((x) => x.cierra)?.diferencia])], [[{ quien: 'fonda', canal: 'mostrador', metodo: 'efectivo', cobros: 3, cobrado: 11500, propinas: 0, devuelto: 0, propinasDevueltas: 0 }], [[nueva.id, 0]]]) ? ok('what was charged those days, by whom, from where and how; and the till closed in them, not the one still open') : fail(`what was charged read ${JSON.stringify(suyas)}`);
+const enteras = read(C.TILL_SHEET, await rpc(C.TILL_SHEET, C.sheetArgs(kitchen, nueva.id), fonda), C.hojaDeCajaFrom);
+if (enteras) enteras.efectivo.cobrado > 0 && enteras.otras.length === 0 && same(enteras.personas, [{ quien: 'fonda', ...enteras.efectivo }]) ? ok('one till whole: what was charged into it, and by whom, the same') : fail(`one till whole read ${JSON.stringify(enteras)}`);
+const ajenaEntera = await rpc(C.TILL_SHEET, C.sheetArgs(kitchen, nueva.id), vecina);
+ajenaEntera.body?.code === '42501' ? ok('a neighbour reads no till') : fail(`a neighbour reads a till: ${JSON.stringify(ajenaEntera.body).slice(0, 120)}`);
 const suya = await ventas(vecina);
 suya.body?.code === '42501' ? ok('a neighbour reads nothing of what was charged') : fail(`a neighbour reads what was charged: ${JSON.stringify(suya.body).slice(0, 120)}`);
 

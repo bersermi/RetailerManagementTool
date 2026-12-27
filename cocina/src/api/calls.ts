@@ -132,9 +132,13 @@ import {
   type CountTillArgs,
   type MoveTillArgs,
   type OpenTillArgs,
+  type HojaDeCaja,
   type SalesArgs,
+  type SheetArgs,
   type Ventas,
   KITCHEN_SALES,
+  TILL_SHEET,
+  hojaDeCajaFrom,
   ventasFrom,
 } from '@/api/caja';
 import { KITCHEN_HISTORY, paginaFrom, type HistoryArgs, type Pagina } from '@/api/historial';
@@ -743,6 +747,15 @@ export async function kitchenSales(args: SalesArgs): Promise<Ventas> {
   const ventas = ventasFrom(data);
   if (ventas === undefined) throw new TypeError(`${KITCHEN_SALES}: an answer this build cannot read`);
   return ventas;
+}
+
+/** Card E3-11: one till whole (`0125`), to be sent as a picture. */
+export async function tillSheet(args: SheetArgs): Promise<HojaDeCaja> {
+  const { data, error } = await supabase.rpc(TILL_SHEET, args);
+  if (error) throw error;
+  const hoja = hojaDeCajaFrom(data);
+  if (hoja === undefined) throw new TypeError(`${TILL_SHEET}: an answer this build cannot read`);
+  return hoja;
 }
 
 /** Card 156: today's tills and those still open (`0122`), any member. ⚠️ What should be in them only to who may see it. */

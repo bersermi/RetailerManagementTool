@@ -47,10 +47,13 @@ when and why. Card 154 of the board, on `0123`.
 What was charged, how, from where and by whom; and each till closed. Cards E2-12 and E3-11, on `0125`.
 
 - **Its doors** are a row in *Mi cocina* and the foot of *Caja*, for whoever runs the kitchen (`tieneHistorial`): the cash charged says what
-  should be in the till, so a helper has none and the database refuses her.
+  should be in the till, so a helper has none and the database refuses her. ⚠️ To a manager the owner has not let see the numbers, `sales` is
+  `null`: she reads the tills alone, and that is never drawn as *No se cobró nada*.
 - **The screen** (`/ventas`; pure in `@/lib/ventas`, `test/ventas.test.ts`): *Hoy*, *Ayer*, *7 días*, *30 días*. ⚠️ Every way of adding it up
   comes to the same: what was given back is off all of them, and the tips are said apart. *De dónde vino* and *Quién cobró* are drawn only with more than one.
 - ⚠️ **What a delivery's app charged is a line of its own**, never cash.
-- **A closed till is sent as a picture** (`corteDe`, drawn as the ticket is), and it always adds up: the float, the cash charged with its tips, each
-  movement, what there should have been, what was counted. To who was not told what there should have been there is no sheet.
+- **A closed till opens with *Ver el corte*** (`till_sheet`, one till at a time) and is sent as a picture (`corteDe`, drawn as the ticket is). It
+  always adds up: the float, the cash charged with its tips, each movement, what there should have been, what was counted. Under it, what was
+  charged some other way at that place while it was open, ⚠️ never in the drawer, and who charged when it was more than one: the two come to the
+  same (`restoDelCorte`). To who was not told what there should have been there is no sheet.
 - It is never kept on the phone, and `0125` stores no total: it adds up the payments each time.
