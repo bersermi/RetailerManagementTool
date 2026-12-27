@@ -633,15 +633,17 @@ export function usePlatillos(kitchenId: string | null) {
 export function useElecciones(kitchenId: string | null) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
-  const { data: menu, isError: sinMenu } = usePlatillos(kitchenId);
+  const { data: menu, error: sinMenu } = usePlatillos(kitchenId);
   const activa = usaPlatillos(menu);
   const { data, isError } = useQuery<Elecciones>({
     queryKey: eleccionesKey(userId, kitchenId),
     queryFn: () => kitchenChoices(kitchenId as string),
     enabled: ready && userId !== null && kitchenId !== null && activa,
   });
-  // ⚠️ `porLeer`: whether she uses dishes is not known yet, which is not that she does not.
-  return { activa, porLeer: menu === undefined && !sinMenu, elecciones: data, menu, isError };
+  // ⚠️ `porLeer`: whether she uses dishes is not known, which is not that she does not: it was not read yet, or could not be. A
+  // database from before there were dishes is an answer: she uses none.
+  const nadieUsa = (sinMenu as { code?: unknown } | null)?.code === 'PGRST202';
+  return { activa, porLeer: menu === undefined && !nadieUsa, noSeLeyo: sinMenu !== null, elecciones: data, menu, isError };
 }
 
 /** Card 131: *Hoy ya no hay* of one thing, or that there is again — on the phone before this returns, then sent. */
