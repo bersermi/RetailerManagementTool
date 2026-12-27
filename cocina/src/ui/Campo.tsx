@@ -13,7 +13,7 @@ import { Icono } from '@/ui/Icono';
 import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { seLeyo } from '@/format/escrita';
+import { seLeyo, type Mide } from '@/format/escrita';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -37,7 +37,7 @@ export function Campo({
   /** Card 75: how tall the box starts — a box for a whole menu; it still grows with what she writes. */
   alto?: number;
   /** What a box of figures holds. ⚠️ With a comma in it, its label says how it was read (`seLeyo`): *1,250* could be either. */
-  mide?: 'pesos' | 'cantidad';
+  mide?: Mide;
 }) {
   const [visible, setVisible] = useState(false);
   const secret = input.secureTextEntry === true && !(mostrable && visible);

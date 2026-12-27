@@ -238,8 +238,8 @@ describe('what she typed', () => {
   });
 
   it('a quantity the database takes, or nothing', () => {
-    expect(['2', '2.5', '0,250', ' 12 '].map(cuantoDice)).toEqual([2, 2.5, 0.25, 12]);
-    expect(['', '-1', '1.2345', 'dos', '1234567', '1.'].map(cuantoDice)).toEqual([null, null, null, null, null, null]);
+    expect(['2', '2.5', '0,250', ' 12 '].map((t) => cuantoDice(t, null))).toEqual([2, 2.5, 0.25, 12]);
+    expect(['', '-1', '1.2345', 'dos', '1234567', '1.'].map((t) => cuantoDice(t, null))).toEqual([null, null, null, null, null, null]);
   });
 });
 

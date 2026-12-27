@@ -275,9 +275,12 @@ export function paraAgregar(insumos: Insumos, nombresNuevos: readonly string[], 
   });
 }
 
+/** How a box of so many of this is read: *1,250* is 1.250 in kilos and litres, and a thousand of anything else. */
+export const mideDe = (unidad: Unidad | null): 'cantidad' | 'peso' => (unidad === 'kg' || unidad === 'l' ? 'peso' : 'cantidad');
+
 /** *1.5* or *1,5*, or `null`: not a quantity the database takes. */
-export function cuantoDice(escrito: string): number | null {
-  const partes = /^(\d{1,6})(?:\.(\d{1,3}))?$/.exec((/\d\s+\d|\$/.test(escrito) ? null : sinComas(escrito, 3)) ?? '');
+export function cuantoDice(escrito: string, unidad: Unidad | null): number | null {
+  const partes = /^(\d{1,6})(?:\.(\d{1,3}))?$/.exec((/\d\s+\d|\$/.test(escrito) ? null : sinComas(escrito, 3, mideDe(unidad) === 'peso')) ?? '');
   return partes === null ? null : Number(`${partes[1]}.${partes[2] ?? '0'}`);
 }
 
