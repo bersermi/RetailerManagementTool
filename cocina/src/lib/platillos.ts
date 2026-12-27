@@ -10,8 +10,7 @@ import { ES } from '@/strings';
 //
 // ⚠️ A NAME AND A PRICE ARE A DISH. Its part of the menu, its words, its photo and its sizes wait
 // under *Más*, and with one part alone no part is drawn anywhere (`partesDe`).
-// ⚠️ WHAT THIS SCREEN DOES NOT EDIT GOES BACK AS IT CAME (`resto`): its options, its days and its
-// hours. A dish is sent whole, so one left out would be taken off her menu.
+// ⚠️ WHAT THIS SCREEN DOES NOT EDIT GOES BACK AS IT CAME (`resto`): its days and its hours. A dish is sent whole, so one left out would be taken off her menu.
 // ============================================================================
 
 /** One heading of her menu and what is under it; `nombre` null draws no heading. */
@@ -66,7 +65,9 @@ export interface Borrador {
   /** A part she is naming now; it wins over `parte` once it has a name. */
   readonly parteNueva: { readonly id: string; readonly nombre: string } | null;
   readonly activo: boolean;
-  readonly resto: Pick<Platillo, 'dias' | 'desde' | 'hasta' | 'orden' | 'grupos'>;
+  /** The lists of options it asks for (`@/lib/opciones`), in order. */
+  readonly grupos: readonly string[];
+  readonly resto: Pick<Platillo, 'dias' | 'desde' | 'hasta' | 'orden'>;
 }
 
 /** A new dish: at the end of her menu, on sale, with nothing but its two boxes. */
@@ -83,7 +84,8 @@ export function nuevo(menu: Platillos, id: string): Borrador {
     parte: null,
     parteNueva: null,
     activo: true,
-    resto: { dias: null, desde: null, hasta: null, orden, grupos: [] },
+    grupos: [],
+    resto: { dias: null, desde: null, hasta: null, orden },
   };
 }
 
@@ -99,13 +101,14 @@ export function borradorDe(p: Platillo): Borrador {
     parte: p.categoria,
     parteNueva: null,
     activo: p.activo,
-    resto: { dias: p.dias, desde: p.desde, hasta: p.hasta, orden: p.orden, grupos: p.grupos },
+    grupos: p.grupos,
+    resto: { dias: p.dias, desde: p.desde, hasta: p.hasta, orden: p.orden },
   };
 }
 
 /** Does it carry anything that lives under *Más*? Then *Más* opens with it. */
 export function tieneMas(b: Borrador): boolean {
-  return b.tamanos.length > 0 || b.descripcion !== '' || b.foto.kind !== 'ninguna' || b.parte !== null || b.parteNueva !== null || !b.activo;
+  return b.tamanos.length > 0 || b.descripcion !== '' || b.foto.kind !== 'ninguna' || b.parte !== null || b.parteNueva !== null || b.grupos.length > 0 || !b.activo;
 }
 
 /** Did she change anything? What she would lose by leaving. */
@@ -161,6 +164,7 @@ export function revisar(b: Borrador): string | null {
     if (precioMalo(t.precio)) return T.precioRaroDe(letras(t.nombre));
   }
   if (largo(b.descripcion) > LIMITES.descripcion) return T.largo(LIMITES.descripcion);
+  if (b.grupos.length > LIMITES.gruposPorPlatillo) return T.muchasListas(LIMITES.gruposPorPlatillo);
   if (b.parteNueva !== null && largo(b.parteNueva.nombre) > LIMITES.categoria) return T.largo(LIMITES.categoria);
   return null;
 }
@@ -188,24 +192,40 @@ export function guardadoDe(b: Borrador, menu: Platillos): Guardado {
     orden: b.resto.orden,
     noHay: null,
     tamanos: b.tamanos.map((t) => ({ id: t.id, nombre: letras(t.nombre), precio: parsePesos(t.precio) as number, noHay: null })),
-    grupos: b.resto.grupos,
+    grupos: b.grupos,
   };
   return { ...(nueva === null ? {} : { categorias: [nueva] }), platillos: [platillo] };
 }
 
+/** A list of options ticked, or not: a new one goes last. */
+export function conLista(b: Borrador, id: string, puesta: boolean): Borrador {
+  const sin = b.grupos.filter((g) => g !== id);
+  return { ...b, grupos: puesta ? [...sin, id] : sin };
+}
+
 /**
- * Somebody changed it on another phone while she was writing: her words stay in the boxes, she is told how it
- * stands now, and *Guardar* again is hers knowingly. What this screen does not edit becomes the newer one's.
+ * She took a list off every dish from inside this one. ⚠️ The database moves the version of each dish that
+ * used it, so this phone's is moved too — by that one step and no more: a step further is another phone's.
  */
-export function trasOtroTelefono(b: Borrador, menu: Platillos): { readonly borrador: Borrador; readonly aviso: string } {
-  const parte = b.parte !== null && menu.categorias.some((c) => c.id === b.parte) ? b.parte : null;
+export function sinLista(b: Borrador, id: string, menu: Platillos): Borrador {
   const ahora = menu.platillos.find((p) => p.id === b.id);
-  if (ahora === undefined) {
-    const grupos = b.resto.grupos.filter((id) => menu.grupos.some((g) => g.id === id));
-    return { borrador: { ...b, parte, version: undefined, resto: { ...b.resto, grupos } }, aviso: ES.platillos.loQuitaron };
-  }
+  const propia = ahora !== undefined && b.version !== undefined && ahora.version === b.version + 1;
+  return { ...conLista(b, id, false), version: propia ? ahora.version : b.version };
+}
+
+/**
+ * Somebody changed it on another phone while she was writing (`antes` is how she opened it): her words stay in
+ * the boxes, she is told how it stands now, and *Guardar* again is hers knowingly. What this screen does not
+ * edit, and the lists of options if she touched none, become the newer one's.
+ */
+export function trasOtroTelefono(b: Borrador, antes: Borrador, menu: Platillos): { readonly borrador: Borrador; readonly aviso: string } {
+  const parte = b.parte !== null && menu.categorias.some((c) => c.id === b.parte) ? b.parte : null;
+  const quedan = b.grupos.filter((id) => menu.grupos.some((g) => g.id === id));
+  const ahora = menu.platillos.find((p) => p.id === b.id);
+  if (ahora === undefined) return { borrador: { ...b, parte, grupos: quedan, version: undefined }, aviso: ES.platillos.loQuitaron };
+  const toco = JSON.stringify(b.grupos) !== JSON.stringify(antes.grupos);
   return {
-    borrador: { ...b, parte, version: ahora.version, resto: borradorDe(ahora).resto },
+    borrador: { ...b, parte, grupos: toco ? quedan : ahora.grupos, version: ahora.version, resto: borradorDe(ahora).resto },
     aviso: ES.platillos.loCambiaron(ahora.nombre, precioTexto(ahora)),
   };
 }

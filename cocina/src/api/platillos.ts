@@ -32,6 +32,7 @@ export const LIMITES = {
   categoria: 60,
   grupo: 60,
   tamano: 40,
+  opcion: 80,
   platillos: 400,
   categorias: 60,
   grupos: 100,

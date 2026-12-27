@@ -77,6 +77,7 @@ describe('her dishes', () => {
     expect(sql.split(`servicio.menu_words(v_one, 'name', ${L.categoria}, true)`)).toHaveLength(3); // a category's and a group's
     expect(L.grupo).toBe(L.categoria);
     expect(sql).toContain(`servicio.menu_words(v_part, 'name', ${L.tamano}, true)`);
+    expect(sql).toContain(`servicio.menu_words(v_part, 'name', ${L.opcion}, true)`);
     expect(sql).toContain(`at most ${L.platillos} dishes, ${L.categorias} categories and ${L.grupos} groups`);
     expect(sql).toContain(`servicio.menu_list(v_one, 'sizes', ${L.tamanosPorPlatillo})`);
     expect(sql).toContain(`servicio.menu_list(v_one, 'groups', ${L.gruposPorPlatillo})`);

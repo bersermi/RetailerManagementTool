@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { LIMITES, type Platillo, type Platillos } from '@/api/platillos';
-import { borradorDe, cambio, conOtroTamano, guardadoDe, nuevo, partesDe, precioTexto, revisar, sinTamano, tieneMas, trasOtroTelefono, usaPlatillos } from '@/lib/platillos';
+import { borradorDe, cambio, conLista, conOtroTamano, guardadoDe, nuevo, partesDe, precioTexto, revisar, sinLista, sinTamano, tieneMas, trasOtroTelefono, usaPlatillos } from '@/lib/platillos';
 import { menuDe } from '@/navigation/menu';
 import { ES } from '@/strings';
 import { CAJA_ANCHO, columnaDe, columnasDe } from '@/theme/ventanaAncha';
@@ -108,17 +108,37 @@ describe('one dish', () => {
   });
 });
 
+describe('the lists of options it asks for', () => {
+  it('are ticked and unticked, the last ticked last', () => {
+    const b = conLista(conLista(borradorDe(CAFE), 'g2', true), 'g1', true);
+    expect(b.grupos).toEqual(['g2', 'g1']);
+    expect(conLista(b, 'g2', false).grupos).toEqual(['g1']);
+    expect(tieneMas(conLista(nuevo(MENU, 'n1'), 'g1', true))).toBe(true);
+    const doce = Array.from({ length: LIMITES.gruposPorPlatillo + 1 }, (_, i) => `x${i}`);
+    expect(revisar({ ...borradorDe(CAFE), grupos: doce })).toBe(ES.platillos.falta.muchasListas(LIMITES.gruposPorPlatillo));
+  });
+
+  it('one taken off from inside the dish moves its version by that step, and never past another phone', () => {
+    const tras = (version: number) => ({ ...MENU, grupos: [], platillos: [{ ...CAFE, version, grupos: [] }] });
+    expect(sinLista(borradorDe(CAFE), 'g1', tras(10))).toMatchObject({ grupos: [], version: 10 });
+    expect(sinLista(borradorDe(CAFE), 'g1', tras(11))).toMatchObject({ grupos: [], version: 9 });
+  });
+});
+
 describe('another phone changed it', () => {
   it('keeps her words, says how it stands, and the next save is over the newer one', () => {
     const b = { ...borradorDe(TAMAL), precio: '25' };
     const ahora = { ...MENU, platillos: [{ ...TAMAL, precio: 2200, version: 8, grupos: ['g1'] }] };
-    const { borrador, aviso } = trasOtroTelefono(b, ahora);
+    const { borrador, aviso } = trasOtroTelefono(b, borradorDe(TAMAL), ahora);
     expect(aviso).toContain('$22');
     expect(enviado(borrador, ahora)).toMatchObject({ precio: 2500, version: 8, grupos: ['g1'] });
+    // The lists of options are the newer one's only while she touched none.
+    const conOtra = trasOtroTelefono(conLista(b, 'g2', true), borradorDe(TAMAL), { ...ahora, grupos: [...MENU.grupos, { ...MENU.grupos[0]!, id: 'g2' }] });
+    expect(conOtra.borrador.grupos).toEqual(['g2']);
   });
 
   it('taken off there: it can be put back as a new one, without what is gone', () => {
-    const { borrador, aviso } = trasOtroTelefono(borradorDe(CAFE), VACIO);
+    const { borrador, aviso } = trasOtroTelefono(borradorDe(CAFE), borradorDe(CAFE), VACIO);
     expect(aviso).toBe(ES.platillos.loQuitaron);
     const vuelve = enviado(borrador, VACIO);
     expect(vuelve).toMatchObject({ categoria: null, grupos: [], nombre: 'Café' });
