@@ -72,7 +72,8 @@
   who took it. **Nothing of an order is deleted or edited** (`wera-mx/pendientes#136`, `0116`): a line changed is cancelled and
   names the one in its place, and a trigger refuses a delete from any role while the kitchen exists. **A payment is a row never
   edited** (`wera-mx/pendientes#142`, `0117`): a mistake is a second row that gives the money back, the tip is apart from the
-  amount, and money that changed hands is kept even when it is more than was owed. Evidence under §9:
+  amount, and money that changed hands is kept even when it is more than was owed. **An apartado's payment is written when it
+  is handed over** (`wera-mx/pendientes#138`, `0119`), only at a kitchen that turned Pedidos on. Evidence under §9:
   `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
