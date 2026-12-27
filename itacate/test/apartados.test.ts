@@ -184,7 +184,9 @@ describe('the seven functions, by their names — every one in the migrations’
     expect(definicion(CONFIRM_MY_PICKUP)).toContain("errcode = 'TD018'");
     // `10.5b-iii-b`: her stars refused once there is nothing to rate.
     expect(definicion(RATE_KITCHEN)).toContain("errcode = 'TD022'");
-    expect(Object.keys(POR_CODIGO).sort()).toEqual(['22023', '42501', 'PGRST301', 'TD015', 'TD016', 'TD017', 'TD018', 'TD020', 'TD021', 'TD022']);
+    // Card 133: the one she chose, gone.
+    expect(definicion('reserve_plate_choosing')).toContain("errcode = 'TD035'");
+    expect(Object.keys(POR_CODIGO).sort()).toEqual(['22023', '42501', 'PGRST301', 'TD015', 'TD016', 'TD017', 'TD018', 'TD020', 'TD021', 'TD022', 'TD035']);
   });
 
   it('the calls send these names, through the arguments’ builders', () => {

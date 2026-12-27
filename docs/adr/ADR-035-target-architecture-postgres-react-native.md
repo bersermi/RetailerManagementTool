@@ -60,6 +60,12 @@
   - **Internal:** §2.3 opens *"Nineteen tables"* (there are 22). §6 says `record_transfer`
     ships in `0004` (it is `0020`). §2.10 names `@rmt/money` (the package is `@tienda/money`).
     §8's checklist has every box unticked, among them the invites, built in `0027`–`0029`.
+- **Revised:** 2026-12-27 — **§2.2 and §2.7: choosing when reserving is a second door that calls the first** (card
+  `wera-mx/pendientes#133`, `0123`; switched off). `reserve_plate` and `publish_listing` are called by every build in the field
+  and are not re-made: `reserve_plate_choosing` and `publish_listing_choosing` call them and write the choice in the same
+  transaction, so the kitchen's lock, the limits and the refusals keep one home. What is left of a choice is one function
+  (`servicio.choice_left`), never more than what is left of its dish. Evidence under §9:
+  `supabase/tests/0123_choosing_when_reserving.sql` and, with two connections, `docs/checks/133-last-of-a-choice.sh`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's order is rows of its own, not a `sale`, and it holds amounts** (card
   `wera-mx/pendientes#135`, `0114`; switched off). A `sale` is written once and finished, its lines are a `product_variant` with
   units and stock, and writing it moves stock; an order lives for hours, its lines are a dish with a size, a guisado and a note,
@@ -1896,6 +1902,14 @@ answered the wide reading. **`0040` drops `has_role(workspace_id, 'manager')` fr
 `purchase_select` and `purchase_line_select` and keeps the location wall**, so a
 cashier reads the deliveries at **her own stores** and the price memory Comprar
 prefills from.
+
+⚠️⚠️ **AMENDED AGAIN 2026-12-26, ON THE DECISION MAKER'S YES (`0122`, card wera-mx/pendientes#51): the
+database answers an Empleado only the sales, purchases and write-offs she recorded**, and whatever cancels one of
+them, whoever did. It reverses, for that role, *a cashier may see revenue* (2026-09-14) and the paragraph above. The
+reason is the computer: in a browser anyone reads what the server answered, and until here only the screens hid it.
+What her counter needs of the shop reaches her as an answer and not as rows: Vender's order (`daily_sales`' `times_sold`;
+the pesos beside it are her own), Comprar's remembered costs (`remembered_costs`) and the usual delivery
+(`usual_purchases`, two medians). An Encargado and the Dueño read what they read.
 
 ⚠️ **THE PARAGRAPH ABOVE IS NOT WITHDRAWN AND IS NOT WRONG.** *"Separating it after
 the fact means rewriting every query"* is an argument about the cost of ADDING the

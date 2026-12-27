@@ -38,6 +38,8 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
+import { esSinSenal } from '@/lib/sinSenal';
+
 // ----------------------------------------------------------------------------
 // The read — her kitchen's reservations
 // ----------------------------------------------------------------------------
@@ -356,6 +358,8 @@ export interface Plato {
   readonly precioCentavos: number;
   /** The *desechable* charged with each — only when it is taken away and she charges for one. */
   readonly desechableCentavos: number | null;
+  /** Card 133: what she chose; `null` when the dish asks and she chooses at pickup; absent when it asks nothing. */
+  readonly elegido?: string | null;
 }
 
 /** One reservation at her kitchen. */
@@ -610,6 +614,6 @@ export function fallaDe(error: unknown): Falla {
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'sinSenal';
   const message = (error as { message?: unknown }).message;
-  if (typeof message === 'string' && /network request failed|fetch failed|aborted|timed out/i.test(message)) return 'sinSenal';
+  if (esSinSenal(message) || (typeof message === 'string' && /aborted|timed out/i.test(message))) return 'sinSenal';
   return 'otra';
 }

@@ -31,6 +31,15 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   open kitchen's id, newest first — her last 60 since `10.5-v-c-ii` (ten until then: four weeks at two a day, for her reminder and her page as neighbours see it), from which *Hoy*'s card, *Tus ofertas* and *Repetir* are drawn
   (`@/lib/hoy`, `10.5-v-c-i`).
 
+- **Which guisado** (card 133, `0123`; ⚠️ off while Wera's switch `guisados` is off): a dish may carry one list of her menu, *¿Eligen algo
+  al apartar?*, *No* until she touches it (`@/ui/EligeGuisado`, pure in `@/lib/guisados`, `test/guisados.test.ts`). Each option has its
+  own count or *los que haya*; what costs more on her menu or ran out today starts unticked, because the offer has one price. ⚠️ **With
+  nothing to choose the call is today's `publish_listing`, byte for byte**; with a list it is `publish_listing_choosing`
+  (`@/api/guisados`). ⚠️ `useElecciones` asks nothing for a kitchen with no menu. *Repetir*, the form's and the one tap's, keeps what each dish asked;
+  while that is unread, or all of it ran out, the form opens. **On her orders** `@/lib/apartados`' `queTexto` adds the name, or
+  *Elige al recoger* for one made by a Wera that does not ask; ⚠️ read after the reservations, never before (`conLoElegido`), and
+  kept on the phone with them.
+
 - **Her reminder** (`10.5-v-c-ii`, the owner's ruling of 2026-11-05 — the family-shell page's call 21 — and its drawing of round
   6): the middle of the moments she published over her last two weeks, rounded down to the half hour, on the weekdays she published
   on two different dates; asked once on *Hoy*, under the doors, after her third offer and only while the rule finds an hour and a day

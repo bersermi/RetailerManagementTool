@@ -10,6 +10,7 @@
 // `test/registro.test.ts` walks it.
 // ============================================================================
 
+import { esSinSenal } from '@/lib/sinSenal';
 import { ES } from '@/strings';
 
 /** The keys of the message table, so the map below cannot hold a sentence. */
@@ -45,7 +46,7 @@ export function apiErrorKey(error: unknown): ApiMessageKey {
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'offline';
   const message = (error as { message?: unknown }).message;
-  if (typeof message === 'string' && /network request failed|fetch failed/i.test(message)) return 'offline';
+  if (esSinSenal(message)) return 'offline';
   return 'unknown';
 }
 
