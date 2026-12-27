@@ -599,7 +599,7 @@ describe('the payload, and the queue that accepts it', () => {
       now: '2026-09-24T09:00:00.000Z',
     });
     if (!queued.ok) throw new Error(`the queue refused the draft: ${queued.why}`);
-    const args = sendArgs(queued.write);
+    const args = sendArgs(queued.write, Date.parse(queued.write.queuedAt));
     expect(args.p_occurred_at).toBe('2026-09-24T09:00:00.000Z');
     expect(args.p_location_id).toBe(LOCATION);
     expect(args.p_recorded_offline).toBe(false);
@@ -674,7 +674,7 @@ describe('the payload, and the queue that accepts it', () => {
       now: '2026-09-24T09:00:00.000Z',
     });
     if (!queued.ok) throw new Error(`the queue refused the draft: ${queued.why}`);
-    expect(sendArgs(queued.write).p_provider_id).toBe(PROVIDER);
+    expect(sendArgs(queued.write, Date.parse(queued.write.queuedAt)).p_provider_id).toBe(PROVIDER);
   });
 
   it('sends the NET key on a purchase and the GROSS key on a sale', () => {
@@ -998,7 +998,7 @@ describe('the cause rides on every line, and the screen asks once', () => {
     const queued = queueWrite(draft, { id: '77777777-7777-4777-8777-777777777777', now: '2026-09-27T12:00:00.000Z' });
     expect(queued.ok).toBe(true);
     if (!queued.ok) return;
-    const args = sendArgs(queued.write);
+    const args = sendArgs(queued.write, Date.parse(queued.write.queuedAt));
     expect(Object.keys(args).sort()).toEqual(
       ['p_id', 'p_lines', 'p_location_id', 'p_occurred_at', 'p_recorded_offline'].sort(),
     );
@@ -1290,7 +1290,7 @@ describe('8l — each line its expiry, the write-off its day', () => {
       now: '2026-10-16T15:00:00.000Z',
     });
     if (!queued.ok) throw new Error(`the queue refused the draft: ${queued.why}`);
-    const args = sendArgs(queued.write);
+    const args = sendArgs(queued.write, Date.parse(queued.write.queuedAt));
     expect(args.p_occurred_at).toBe('2026-10-15T15:00:00.000Z');
     expect('p_occurred_at' in args && !('p_occurred_at_' in args)).toBe(true);
   });
@@ -1389,7 +1389,7 @@ describe('8p — the re-keyed document names what it replaces', () => {
       now: '2026-10-19T13:09:00.000Z',
     });
     if (!queued.ok) throw new Error(`the queue refused the draft: ${queued.why}`);
-    const args = sendArgs(queued.write);
+    const args = sendArgs(queued.write, Date.parse(queued.write.queuedAt));
     expect(args.p_corrects).toBe(FRIDAY.id);
     expect(args.p_occurred_at).toBe(FRIDAY.at);
   });

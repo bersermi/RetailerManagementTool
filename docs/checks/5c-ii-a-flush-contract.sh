@@ -97,7 +97,7 @@ RPC_TRANSFER="$(sed -n "s/^  transfer: '\([a-z_]*\)',.*/\1/p" "$FLUSH" | head -1
 # file exists for is a name that CHANGED and now 404s in a shop.
 ARG_ID="$(sed -n 's/^.*= { \([a-z_]*\): write\.id };.*/\1/p' "$FLUSH" | head -1)"
 ARG_AT="$(sed -n 's/^  args\.\([a-z_]*\) = occurredAt(write);.*/\1/p' "$FLUSH" | head -1)"
-ARG_OFF="$(sed -n 's/^  args\.\([a-z_]*\) = recordedOffline(write);.*/\1/p' "$FLUSH" | head -1)"
+ARG_OFF="$(sed -n 's/^  args\.\([a-z_]*\) = recordedOffline(write, now);.*/\1/p' "$FLUSH" | head -1)"
 # ⚠️⚠️ THE PREFIX IS READ AS A SPELLING TOO, AND EVERY REQUEST BELOW IS BUILT
 # FROM IT. So a rename in `@/api/flush` makes this check SEND the new name and
 # meet the PGRST202 a shop would — rather than merely failing to find the old
