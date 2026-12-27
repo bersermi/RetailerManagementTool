@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0115 — a neighbour chooses her guisado when she reserves, and each runs out by itself
+-- 0124 — a neighbour chooses her guisado when she reserves, and each runs out by itself
 -- ============================================================================
 -- The card is `E1-7` of delivery 1 (the menu) of Wera Cocina.
 --
@@ -66,7 +66,7 @@ create index offer_choice_option on servicio.offer_choice (workspace_id, menu_op
 comment on table servicio.offer_choice is
   'What a neighbour may choose of one dish of an offer (asks: Guisado; name: Mole), with how many of it '
   'there are, or NULL: as many as the dish. The name is copied, so changing her menu never changes an '
-  'offer. No client role reaches it. 0115.';
+  'offer. No client role reaches it. 0124.';
 
 create table servicio.reservation_choice (
   reservation_id uuid primary key references public.reservation (id) on delete cascade,
@@ -78,7 +78,7 @@ create index reservation_choice_choice on servicio.reservation_choice (choice_id
 
 comment on table servicio.reservation_choice is
   'What a reservation chose, by its name then. None: a build that does not ask, and she chooses at '
-  'pickup. No client role reaches it. 0115.';
+  'pickup. No client role reaches it. 0124.';
 
 alter table servicio.offer_choice       enable row level security;
 alter table servicio.reservation_choice enable row level security;
@@ -106,7 +106,7 @@ as $$
 $$;
 
 comment on function servicio.choice_taken(uuid) is
-  'How many reservations hold a choice, counted as listing_line_taken counts a dish''s. Granted to nobody. 0115.';
+  'How many reservations hold a choice, counted as listing_line_taken counts a dish''s. Granted to nobody. 0124.';
 
 create function servicio.choice_out(p_choice_id uuid)
 returns boolean
@@ -124,7 +124,7 @@ as $$
 $$;
 
 comment on function servicio.choice_out(uuid) is
-  'Whether a choice''s option of her menu is Hoy ya no hay on the day of the pickup. Granted to nobody. 0115.';
+  'Whether a choice''s option of her menu is Hoy ya no hay on the day of the pickup. Granted to nobody. 0124.';
 
 create function servicio.choice_left(p_choice_id uuid)
 returns integer
@@ -143,7 +143,7 @@ $$;
 comment on function servicio.choice_left(uuid) is
   'How many of a choice can still be reserved: the least of what is left of its dish and of its own '
   'count, none while its option is Hoy ya no hay on the day of the pickup. The one definition. '
-  'Granted to nobody. 0115.';
+  'Granted to nobody. 0124.';
 
 
 -- ----------------------------------------------------------------------------
@@ -228,7 +228,7 @@ comment on function public.publish_listing_choosing(uuid, uuid, timestamptz, tim
   'publish_listing, and what a neighbour may choose of its dishes, both or neither. p_choices is '
   '[{line_no, asks, options: [{name, quantity, menu_option_id}]}], one entry a dish at most and none of a '
   'surprise; quantity null is as many as the dish. The same id again answers the publication it made. '
-  'Refuses what publish_listing refuses, 22023, and TD024 while switched off. 0115.';
+  'Refuses what publish_listing refuses, 22023, and TD024 while switched off. 0124.';
 
 
 -- ----------------------------------------------------------------------------
@@ -276,7 +276,7 @@ comment on function public.reserve_plate_choosing(uuid, uuid, integer, timestamp
   'reserve_plate, and what she chose of that dish (offer_choices'' id), both or neither. With no choice it '
   'is reserve_plate, and she chooses at pickup. Answers reserve_plate''s answer and choice, its name or '
   'null; the same id again answers the reservation it made. Refuses what reserve_plate refuses, 22023 for '
-  'a choice that is not of that dish, and TD035 when nothing is left of it. 0115.';
+  'a choice that is not of that dish, and TD035 when nothing is left of it. 0124.';
 
 
 -- ----------------------------------------------------------------------------
@@ -314,7 +314,7 @@ $$;
 comment on function public.offer_choices(uuid) is
   'A neighbour signed in reads what may be chosen of one offer on sale, as she opens it: [{line_no, asks, '
   'options: [{id, name, left}]}]. Empty when it asks for nothing, is not on sale, or Wera has choosing '
-  'switched off. No person. 0115.';
+  'switched off. No person. 0124.';
 
 create function public.kitchen_choices(p_workspace_id uuid, p_since timestamptz default null)
 returns jsonb
@@ -360,7 +360,7 @@ $$;
 comment on function public.kitchen_choices(uuid, timestamptz) is
   'Any member reads, of the windows that ended since p_since and never before the last 31 days: offers, what each asks to choose with how many are left; and '
   'chosen, what each reservation chose, by its id. A reservation of a dish that asks and is not in chosen '
-  'chooses at pickup. offered: whether Wera has choosing switched on. No person. 42501. 0115.';
+  'chooses at pickup. offered: whether Wera has choosing switched on. No person. 42501. 0124.';
 
 create function public.my_choices()
 returns jsonb
@@ -388,7 +388,7 @@ $$;
 
 comment on function public.my_choices() is
   'The caller''s own reservations of the last month whose dish asked her to choose: [{reservation_id, asks, '
-  'name}], name null when she chooses at pickup. Nobody else''s. 42501. 0115.';
+  'name}], name null when she chooses at pickup. Nobody else''s. 42501. 0124.';
 
 
 -- ----------------------------------------------------------------------------

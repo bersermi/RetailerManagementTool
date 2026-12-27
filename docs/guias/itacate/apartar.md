@@ -19,7 +19,7 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   on the kitchen's phone changes her limit. *Ya lo tengo* is a swipe (`@/ui/Deslizar`, `@/lib/deslizar`): how far is Wera's
   slide that sells (`app/src/cart/commit.ts`'s `COMMIT_AT`, read by `test/apartados.test.ts`). *Tú* shows her score from her
   third thumb, rounded down. Both reads are keyed on the login and held in memory only, as every read here.
-- **Which guisado** (card 133, `0115`; ⚠️ off while Wera's switch `guisados` is off): a dish that asks draws its list on *Apartar*
+- **Which guisado** (card 133, `0124`; ⚠️ off while Wera's switch `guisados` is off): a dish that asks draws its list on *Apartar*
   (`@/ui/EligeGuisado`), each with how many are left. `useSeElige` reads it as the dish's page opens, never with the list. ⚠️ **It never
   stands in her way**: unread, or with none left of any, she reserves as always and chooses at the kitchen. ⚠️ **The last one taken
   meanwhile is `TD035`**: nothing was reserved, the list is read again, and what she wanted is never changed for another

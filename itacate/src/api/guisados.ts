@@ -1,5 +1,5 @@
 // ============================================================================
-// WHICH GUISADO, WHEN SHE RESERVES — A CONTRACT WITH POSTGRES. Card 133 of the board, on `0115`: a dish
+// WHICH GUISADO, WHEN SHE RESERVES — A CONTRACT WITH POSTGRES. Card 133 of the board, on `0124`: a dish
 // on offer may ask her to choose (*Guisado*: mole, rajas), and each runs out by itself.
 //
 // ⚠️ A DISH THAT ASKS NOTHING IS RESERVED AS ALWAYS, by `reserve_plate`; this file's call is made only with

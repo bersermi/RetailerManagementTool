@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 133-last-of-a-choice — two neighbours reserve the last mole at once: does only one keep it?
 #
-# WHY THIS EXISTS. `supabase/tests/0115_…` runs in one transaction and cannot hold two people at once.
-# `reserve_plate_choosing` (`0115`) counts a choice under the lock `reserve_plate` takes on the kitchen;
+# WHY THIS EXISTS. `supabase/tests/0124_…` runs in one transaction and cannot hold two people at once.
+# `reserve_plate_choosing` (`0124`) counts a choice under the lock `reserve_plate` takes on the kitchen;
 # counted before it, both would read "one left" and both would keep it.
 #
 # WHAT IT ASSERTS, with two real connections. The first neighbour reserves the last mole and holds her

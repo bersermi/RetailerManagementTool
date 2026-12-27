@@ -60,7 +60,7 @@ export function EligeGuisado({
             <View key={`${o.id ?? ''}${o.nombre}`}>
               <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: SIZE.rowGap }}>
                 <View style={{ flex: grande ? undefined : 1 }}>
-                  <Casilla ticked={o.va} label={o.nombre} disabled={!editable} onToggle={() => onChange(conOpcion(elige, i, { va: !o.va }))}>
+                  <Casilla ticked={o.va} label={o.aviso === null ? o.nombre : `${o.nombre}. ${T.aviso[o.aviso]}`} disabled={!editable} onToggle={() => onChange(conOpcion(elige, i, { va: !o.va }))}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{o.nombre}</Text>
                       {o.aviso !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.aviso[o.aviso]}</Text>}

@@ -2,7 +2,7 @@
 # 133-choosing-contract — do both apps choose a guisado by the names the database answers?
 #
 # WHY THIS EXISTS. `cocina/src/api/guisados.ts` and `itacate/src/api/guisados.ts` are the apps' claims about
-# `0115`: five functions, their arguments and the keys of their answers. PostgREST matches a function BY ITS
+# `0124`: five functions, their arguments and the keys of their answers. PostgREST matches a function BY ITS
 # ARGUMENTS' NAMES (a misspelt one is a 404), and a key read under another name is a dish that asks nothing.
 # The typecheck and the suites pass over each one.
 #
@@ -14,7 +14,7 @@
 #   4. Signed out nothing answers, and a neighbour never reads the kitchen's side.
 #   5. Wera's switch off: publishing with choices is `TD024`, and nobody is asked.
 #
-# ⚠️ WHAT IT DOES NOT ASSERT: every rule (`supabase/tests/0115_…`), nor two at once (`133-last-of-a-choice.sh`).
+# ⚠️ WHAT IT DOES NOT ASSERT: every rule (`supabase/tests/0124_…`), nor two at once (`133-last-of-a-choice.sh`).
 # ⚠️ IT TURNS WERA'S SWITCH `guisados` ON AND OFF, and back to what it was. ⚠️ THREE ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/133-choosing-contract.sh

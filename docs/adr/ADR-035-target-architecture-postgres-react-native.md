@@ -61,11 +61,11 @@
     ships in `0004` (it is `0020`). §2.10 names `@rmt/money` (the package is `@tienda/money`).
     §8's checklist has every box unticked, among them the invites, built in `0027`–`0029`.
 - **Revised:** 2026-12-27 — **§2.2 and §2.7: choosing when reserving is a second door that calls the first** (card
-  `wera-mx/pendientes#133`, `0115`; switched off). `reserve_plate` and `publish_listing` are called by every build in the field
+  `wera-mx/pendientes#133`, `0124`; switched off). `reserve_plate` and `publish_listing` are called by every build in the field
   and are not re-made: `reserve_plate_choosing` and `publish_listing_choosing` call them and write the choice in the same
   transaction, so the kitchen's lock, the limits and the refusals keep one home. What is left of a choice is one function
   (`servicio.choice_left`), never more than what is left of its dish. Evidence under §9:
-  `supabase/tests/0115_choosing_when_reserving.sql` and, with two connections, `docs/checks/133-last-of-a-choice.sh`.
+  `supabase/tests/0124_choosing_when_reserving.sql` and, with two connections, `docs/checks/133-last-of-a-choice.sh`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's order is rows of its own, not a `sale`, and it holds amounts** (card
   `wera-mx/pendientes#135`, `0114`; switched off). A `sale` is written once and finished, its lines are a `product_variant` with
   units and stock, and writing it moves stock; an order lives for hours, its lines are a dish with a size, a guisado and a note,

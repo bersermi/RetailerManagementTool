@@ -1,6 +1,6 @@
 // ============================================================================
 // WHAT A NEIGHBOUR CHOOSES WHEN SHE RESERVES — A CONTRACT WITH POSTGRES. Card 133 of the board, on
-// `0115`: an offer's dish may carry a list of her menu (*Guisado*: mole, rajas), each with its own
+// `0124`: an offer's dish may carry a list of her menu (*Guisado*: mole, rajas), each with its own
 // count or none, and each reservation says which one.
 //
 // ⚠️ OFFERED WHILE WERA'S SWITCH `guisados` IS ON (`seOfrece` in the read's answer). Off, publishing

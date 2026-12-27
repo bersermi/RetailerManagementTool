@@ -31,7 +31,7 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   open kitchen's id, newest first — her last 60 since `10.5-v-c-ii` (ten until then: four weeks at two a day, for her reminder and her page as neighbours see it), from which *Hoy*'s card, *Tus ofertas* and *Repetir* are drawn
   (`@/lib/hoy`, `10.5-v-c-i`).
 
-- **Which guisado** (card 133, `0115`; ⚠️ off while Wera's switch `guisados` is off): a dish may carry one list of her menu, *¿Eligen algo
+- **Which guisado** (card 133, `0124`; ⚠️ off while Wera's switch `guisados` is off): a dish may carry one list of her menu, *¿Eligen algo
   al apartar?*, *No* until she touches it (`@/ui/EligeGuisado`, pure in `@/lib/guisados`, `test/guisados.test.ts`). Each option has its
   own count or *los que haya*; what costs more on her menu or ran out today starts unticked, because the offer has one price. ⚠️ **With
   nothing to choose the call is today's `publish_listing`, byte for byte**; with a list it is `publish_listing_choosing`
