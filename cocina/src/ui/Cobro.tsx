@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
-import { METODOS, type Metodo, type PagoNuevo } from '@/api/pedidos';
+import { METODOS, type Metodo, type PagoNuevo, type Pedido } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { conEnter } from '@/lib/conEnter';
+import { entreCuantos, loElegido, parteIgual, porPagar, type DePedido, type Division, type Elegidos } from '@/lib/dividir';
 import { newId } from '@/lib/ids';
 import { PROPINAS, billetesPara, cobroDe, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
 import { ES } from '@/strings';
@@ -14,24 +15,65 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cuantos } from '@/ui/Cuantos';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace, type Marco } from '@/ui/Paso';
+import { PlatillosPorPagar } from '@/ui/PlatillosPorPagar';
 
 // ============================================================================
 // CHARGING: how they pay, with what bill, and the change. Card 143 of the board. ⚠️ EXACT CASH IS ONE TAP: it is what
 // stands chosen, and everything else (the bill, a tip, in parts) is there for who needs it.
 // ⚠️ NEVER an account, a card's number nor a proof of transfer: there is no field for one.
-// ⚠️ Charged in parts, each is sent as it is taken, and the caller opens this again for what is left: nothing she was
-// handed waits on a screen that could be closed.
+// ⚠️ Charged in parts (card 198: equal, by dish, or an amount), each is sent as it is taken, and this begins again on what
+// is left, split the same way: nothing she was handed waits on a screen that could be closed.
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); what it comes to is `@/lib/vender`'s `cobroDe`.
 // ============================================================================
 
-export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { debe: number; metodos?: readonly Metodo[]; onCobrar: (pago: PagoNuevo, cambio: number) => void; onAtras: () => void; marco: Marco }) {
-  const [c, setC] = useState<Cobrando>({ metodo: metodos[0] ?? 'efectivo', recibido: null, propina: 0, parte: null });
+const MODOS = ['iguales', 'platillo', 'cantidad'] as const satisfies readonly Division['modo'][];
+
+/** What she typed: empty or not a figure yet is told apart from nothing asked. */
+const cifra = (texto: string) => (texto.trim() === '' ? null : parsePesos(texto));
+
+interface LoQueCobra {
+  readonly debe: number;
+  /** What `debe` is owed on, the oldest first. */
+  readonly pedidos: readonly Pedido[];
+  /** How many are at the table, when it is known. */
+  readonly personas?: number | null;
+  readonly metodos?: readonly Metodo[];
+  /** `de`: split by dish, what is paid of each order. A payment of one order carries its lines already. */
+  readonly onCobrar: (pago: PagoNuevo, cambio: number, de: readonly DePedido[] | null) => void;
+  readonly onAtras: () => void;
+  readonly marco: Marco;
+}
+
+export function Cobro(props: LoQueCobra) {
+  const [division, setDivision] = useState<Division | null>(null);
+  const [pagaron, setPagaron] = useState(0);
+  return (
+    <UnCobro
+      // ⚠️ Keyed: a bill or a tip of the one before is never the next one's.
+      key={props.debe}
+      {...props}
+      division={division}
+      pagaron={pagaron}
+      onDivision={setDivision}
+      onCobrar={(...suyo) => {
+        setPagaron(pagaron + 1);
+        if (division?.modo === 'iguales') setDivision({ modo: 'iguales', entre: Math.max(1, division.entre - 1) });
+        props.onCobrar(...suyo);
+      }}
+    />
+  );
+}
+
+function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: pedida, pagaron, onDivision, onCobrar, onAtras, marco }: LoQueCobra & { division: Division | null; pagaron: number; onDivision: (d: Division | null) => void }) {
+  const [c, setC] = useState<Omit<Cobrando, 'parte'>>({ metodo: metodos[0] ?? 'efectivo', recibido: null, propina: 0 });
   const [otroBillete, setOtroBillete] = useState<string | null>(null);
   const [conPropina, setConPropina] = useState(false);
   const [otraPropina, setOtraPropina] = useState<string | null>(null);
-  const [parte, setParte] = useState<string | null>(null);
+  const [escrita, setEscrita] = useState('');
+  const [elegidos, setElegidos] = useState<Elegidos>({});
   const [problema, setProblema] = useState<string | null>(null);
   const grande = useLetraGrande();
   const poner = (algo: Partial<Cobrando>) => {
@@ -39,8 +81,15 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
     setC((antes) => ({ ...antes, ...algo }));
   };
 
-  const mal = parte !== null && (c.parte === null || c.parte > debe);
-  const cobro = cobroDe(debe, mal ? { ...c, parte: null } : c);
+  const hayPlatillos = porPagar(pedidos).length > 0;
+  // With no dish left to tick, what is owed is charged whole.
+  const division = pedida?.modo === 'platillo' && !hayPlatillos ? null : pedida;
+  const de = division?.modo === 'platillo' ? loElegido(pedidos, elegidos) : null;
+  const tecleada = cifra(escrita);
+  const parte = division === null ? debe : division.modo === 'iguales' ? parteIgual(debe, division.entre) : de !== null ? de.reduce((n, x) => n + x.monto, 0) : tecleada;
+  // ⚠️ No part said, or more than is owed: nothing is charged, and it is not all of it either.
+  const mal = parte === null || parte === 0 || parte > debe;
+  const cobro = cobroDe(debe, { ...c, parte: mal ? 0 : parte });
   const otra = otraCantidadDe(otroBillete, c.recibido, cobro.total);
   // Nothing typed yet, or a part that is not said: there is no change to say.
   const sinCuenta = c.recibido === null || mal;
@@ -55,16 +104,21 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
     </View>
   );
   const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
-  /** What she typed: empty or not a figure yet is told apart from nothing asked. */
-  const cifra = (texto: string) => (texto.trim() === '' ? null : parsePesos(texto));
 
   function cobrar() {
-    if (mal) return setProblema(ES.cobrar.parteMal(formatMXN(debe)));
+    if (mal) return setProblema(division?.modo === 'platillo' ? ES.cobrar.tocaPlatillos : ES.cobrar.parteMal(formatMXN(debe)));
     if ((c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null)) {
       return setProblema(ES.cobrar.monto);
     }
     if (cobro.cambio === null) return setProblema(ES.cobrar.faltan(formatMXN(cobro.falta)));
-    onCobrar({ id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null }, cobro.cambio);
+    const pago = { id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null };
+    onCobrar(de?.length === 1 ? { ...pago, lineas: de[0]?.lineas } : pago, cobro.cambio, de);
+  }
+
+  const total = pedidos.reduce((n, p) => n + p.total, 0);
+  function dividir(modo: Division['modo']) {
+    setProblema(null);
+    onDivision(modo === 'iguales' ? { modo, entre: entreCuantos(debe, total, personas, pagaron) } : { modo });
   }
 
   const cambio = (
@@ -84,24 +138,56 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
     <View style={{ gap: SIZE.space * 1.5 }}>
       <View accessible style={{ gap: 2 }}>
         <Text style={quieto}>{ES.cobrar.aCobrar}</Text>
-        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(cobro.total)}</Text>
+        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{mal ? ES.cobrar.todaviaNo : formatMXN(cobro.total)}</Text>
         {cobro.propina > 0 && <Text style={quieto}>{`${formatMXN(cobro.monto)} + ${ES.cobrar.conPropina(formatMXN(cobro.propina))}`}</Text>}
+        {debe < total && <Text style={quieto}>{ES.cobrar.faltanDe(formatMXN(debe), formatMXN(total))}</Text>}
+        {!mal && cobro.monto < debe && <Text style={{ ...quieto, color: PALETTE.tinta }}>{ES.cobrar.despuesQuedan(formatMXN(debe - cobro.monto))}</Text>}
       </View>
-      {varias(
-        ES.cobrar.como,
-        metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
+      {division !== null &&
+        varias(
+          ES.cobrar.comoSeDivide,
+          MODOS.filter((m) => m !== 'platillo' || hayPlatillos).map((m) => <Ficha key={m} texto={ES.cobrar.division[m]} on={division.modo === m} disabled={false} onPress={() => dividir(m)} />),
+        )}
+      {division?.modo === 'iguales' && (
+        <View style={{ gap: SIZE.rowGap }}>
+          <Text style={rotulo}>{ES.cobrar.entreCuantos}</Text>
+          <Cuantos
+            label={ES.cobrar.personas}
+            valor={division.entre}
+            hasta={99}
+            onCambiar={(entre) => {
+              setProblema(null);
+              onDivision({ modo: 'iguales', entre });
+            }}
+          />
+          {division.entre === 1 && <Text style={quieto}>{ES.cobrar.ultimaParte}</Text>}
+        </View>
       )}
-      {parte !== null && (
+      {division?.modo === 'platillo' && (
+        <PlatillosPorPagar
+          pedidos={pedidos}
+          elegidos={elegidos}
+          onElegir={(id, cuantos) => {
+            setProblema(null);
+            setElegidos((antes) => ({ ...antes, [id]: cuantos }));
+          }}
+        />
+      )}
+      {division?.modo === 'cantidad' && (
         <Campo
           label={ES.cobrar.cuantoDeEsto}
-          value={parte}
+          value={escrita}
           placeholder={formatMXN(debe).replace('$', '')}
           {...numeros}
           onChangeText={(texto) => {
-            setParte(texto);
-            poner({ parte: cifra(texto) === 0 ? null : cifra(texto) });
+            setProblema(null);
+            setEscrita(texto);
           }}
         />
+      )}
+      {varias(
+        ES.cobrar.como,
+        metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
       )}
       {c.metodo === 'efectivo' ? (
         <>
@@ -211,11 +297,8 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
       <View>
         {!conPropina && <Enlace texto={ES.cobrar.ponerPropina} onPress={() => setConPropina(true)} />}
         <Enlace
-          texto={parte === null ? ES.cobrar.varias : ES.cobrar.unaSola}
-          onPress={() => {
-            setParte(parte === null ? '' : null);
-            poner({ parte: null });
-          }}
+          texto={division === null ? ES.cobrar.varias : ES.cobrar.unaSola}
+          onPress={() => (division === null ? dividir('iguales') : onDivision(null))}
         />
       </View>
     </View>
@@ -223,7 +306,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
   const pie = (
     <>
       {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
-      <BotonLleno variante="principal" label={ES.cobrar.cobrar(formatMXN(cobro.total))} onPress={cobrar} />
+      <BotonLleno variante="principal" label={mal ? ES.cobrar.titulo : ES.cobrar.cobrar(formatMXN(cobro.total))} onPress={cobrar} />
     </>
   );
   return marco({ titulo: ES.cobrar.titulo, cuerpo, pie, atras: onAtras });

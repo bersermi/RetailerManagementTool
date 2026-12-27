@@ -13,7 +13,7 @@ import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { losPorCobrar, pendiente, usaPedidos } from '@/lib/pedidos';
-import { deMesas, nombresDeSentadas, planoDe, type Grupo, type PasoDeMesa } from '@/lib/sala';
+import { deMesas, gruposDe, nombresDeSentadas, planoDe, type Grupo, type PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { cobradoTexto, repartir } from '@/lib/vender';
@@ -180,14 +180,15 @@ export default function Mesas() {
   );
   const paso = (cerrar: () => void) => (
     <Cobro
-      key={aCobrar}
       debe={aCobrar}
+      pedidos={cobrados}
+      personas={gruposDe(mesas.sentadas ?? []).find((g) => g.raiz.id === cobrando)?.personas ?? null}
       onAtras={dejarCobro}
-      onCobrar={(pago, cambio) => {
+      onCobrar={(pago, cambio, de) => {
         if (vender === null) return;
-        const partes = repartir(pago, cobrados.map((p) => ({ id: p.id, debe: p.debe ?? 0 })), newId);
+        const partes = repartir(pago, cobrados.map((p) => ({ id: p.id, debe: p.debe ?? 0 })), newId, de);
         for (const parte of partes) vender.cobrar(parte.pedido, parte.pago);
-        if (pago.monto < aCobrar) return;
+        if (pago.monto < aCobrar) return avisar(cobradoTexto(pago, cambio));
         setCobrando(null);
         cerrar();
         avisar(cobradoTexto(pago, cambio));
