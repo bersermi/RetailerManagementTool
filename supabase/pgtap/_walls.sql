@@ -141,6 +141,9 @@ signed_in (proname) as (values
   -- a kitchen's menu (`0111`): read by every member and written by its owner or a manager;
   -- a neighbour reads one kitchen's as its page opens, while Wera has menus switched on
   ('kitchen_menu'), ('set_kitchen_menu'), ('menu_of'),
+  -- a kitchen's dishes (`0113`): read and marked out by every member, saved by its owner or a
+  -- manager; a neighbour reads one kitchen's as its page opens, while Wera's switch `platillos` is on
+  ('kitchen_dishes'), ('save_dishes'), ('set_dish_out'), ('dishes_of'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

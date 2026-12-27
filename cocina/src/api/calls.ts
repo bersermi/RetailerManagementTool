@@ -95,6 +95,19 @@ import {
   type Servicio,
 } from '@/api/servicios';
 import { KITCHEN_MENU, SET_KITCHEN_MENU, menuArgs, menuFrom, setMenuArgs, type Menu } from '@/api/menu';
+import {
+  KITCHEN_DISHES,
+  SAVE_DISHES,
+  SET_DISH_OUT,
+  noHayFrom,
+  platillosArgs,
+  platillosFrom,
+  saveDishesArgs,
+  type Guardado,
+  type NoHay,
+  type Platillos,
+  type SetDishOutArgs,
+} from '@/api/platillos';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
 import { KITCHEN_NUMBERS, numbersArgs, numerosFrom, type Numeros } from '@/api/numeros';
 import type { DireccionCalls } from '@/api/direccion';
@@ -557,6 +570,36 @@ export async function setKitchenMenu(kitchenId: string, texto: string): Promise<
   const { data, error } = await supabase.rpc(SET_KITCHEN_MENU, setMenuArgs(kitchenId, texto));
   if (error) throw error;
   return menuOrThrow(SET_KITCHEN_MENU, data);
+}
+
+/** Card 127: her dishes' answer read; one this build cannot read is a failure, never an empty menu. */
+function platillosOrThrow(name: string, data: unknown): Platillos {
+  const platillos = platillosFrom(data);
+  if (platillos === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return platillos;
+}
+
+/** Card 127: her whole menu as dishes (`0113`) — any member. */
+export async function kitchenDishes(kitchenId: string): Promise<Platillos> {
+  const { data, error } = await supabase.rpc(KITCHEN_DISHES, platillosArgs(kitchenId));
+  if (error) throw error;
+  return platillosOrThrow(KITCHEN_DISHES, data);
+}
+
+/** Card 127: what changed in her menu, all of it or none (`0113`); it answers the whole menu as kept. */
+export async function saveDishes(kitchenId: string, cambios: Guardado): Promise<Platillos> {
+  const { data, error } = await supabase.rpc(SAVE_DISHES, saveDishesArgs(kitchenId, cambios));
+  if (error) throw error;
+  return platillosOrThrow(SAVE_DISHES, data);
+}
+
+/** Card 127: *Hoy ya no hay* of a dish, a size or an option, and back (`0113`) — any member. */
+export async function setDishOut(args: SetDishOutArgs): Promise<NoHay> {
+  const { data, error } = await supabase.rpc(SET_DISH_OUT, args);
+  if (error) throw error;
+  const noHay = noHayFrom(data);
+  if (noHay === undefined) throw new TypeError(`${SET_DISH_OUT}: an answer this build cannot read`);
+  return noHay;
 }
 
 /**

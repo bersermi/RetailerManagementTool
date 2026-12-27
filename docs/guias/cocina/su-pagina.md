@@ -38,6 +38,12 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   The same text read into dishes, sizes and choices she can correct is `@/lib/propuestaDeMenu` (`test/propuestaDeMenu.test.ts`): no
   line lost, no price guessed — *Pastor 18* comes back as a `pregunta`, never as a price — and ⚠️ no screen uses it yet.
   Whole menus as kitchens write them are in `test/menus/`; a new way of writing one goes there first.
+- **Her dishes** (card 127, `0113`; ⚠️ off while Wera's switch `platillos` is off, and no screen uses them yet): `@/api/platillos`
+  is her menu as rows — a name and a price are a dish; category, sizes, options, days and hours may be missing. ⚠️ **A dish, a
+  group or a category is always sent whole, with the `version` this phone saw**: one changed since on another phone is
+  `CAMBIO_EN_OTRO` and nothing of that save is kept, so read again and show her both, never send it over. Sending the same
+  again is safe. ⚠️ *Hoy ya no hay* (`setDishOut`) is a date, never a switch: compare it with her kitchen's day. That file
+  imports nothing on purpose: `docs/checks/127-dishes-contract.sh` runs it as it is. Her written menu stays apart.
 - **She places her logo in its circle** (cards `wera-mx/pendientes#20` and `#21`; the owner's yes of 2026-12-25, no AI). *Tomar foto* or
   *Elegir* opens `@/ui/HojaLogo`: one finger moves it, two or *Más chico* · *Más grande* size it, *Color de atrás* fills what is behind,
   *Listo* saves the same `720.jpg` and `160.jpg`, so the neighbours' app changes nothing. It opens on a guess (`lugarInicial`): a sign on a
