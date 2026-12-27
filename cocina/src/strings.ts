@@ -3109,6 +3109,8 @@ export const ES = {
     sinCuentas: 'No escribas aquí un número de tarjeta ni de cuenta.',
     /** Counting it. ⚠️ What should be there is never said here. */
     contarTitulo: 'Contar la caja',
+    /** Beside what waits for a PIN, while she counts. */
+    porPinAlContar: 'Si ya moviste ese dinero, la cuenta no va a salir hasta que lo autoricen.',
     contarAyuda: 'Escribe cuántos hay de cada uno. Los que no haya, déjalos vacíos.',
     piezas: (valor: string) => `Cuántos de ${valor}`,
     piezasMal: 'Escribe solo cuántos hay, como 3 o 12.',

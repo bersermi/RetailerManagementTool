@@ -5,6 +5,7 @@ import { RENGLONES_EN_LA_TARJETA, faltaTexto, fraccionDe, hastaTexto, ultimaText
 import { ES } from '@/strings';
 import { letraEncabezado, letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Boleto } from '@/ui/Mostrador';
 
@@ -107,7 +108,7 @@ export function DiaDeHoy({
               </Text>
               <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.sobreAccionApagada }}>{hasta}</Text>
             </View>
-            <Text style={{ ...letraNumero(SIZE), color: PALETTE.sobreAccion }}>{grande}</Text>
+            <Text style={{ ...letraNumero(SIZE), color: PALETTE.sobreAccion }} maxFontSizeMultiplier={TITULO_HASTA}>{grande}</Text>
             <View style={{ height: 6, borderRadius: ESQUINA.marca, overflow: 'hidden', backgroundColor: PALETTE.barraSobreAccion }}>
               <View style={{ width: `${Math.round(fraccion * 100)}%`, height: 6, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.sobreAccion }} />
             </View>

@@ -18,7 +18,8 @@ while Wera's switch `caja` is off.
   (`rechazoTexto`), never dropped in silence.
 - ⚠️ **With the team on, money in and out needs the PIN of whoever runs the kitchen** (`TD038`): it waits in the queue and is asked for
   here (*What waits for a PIN*, `pedidos.md`): each movement on its own card with its reason, never two as one sum. What her post does not do at all (`TD040`) is said at once with its amount. Neither holds
-  back the count behind it: what should be there is worked out from each movement's own moment, so one allowed after closing still counts.
+  back the count behind it: what should be there is worked out from each movement's own moment, so one allowed after closing still counts. While she
+  counts, that card is there too, and says the count will not come out if the money already moved.
   Who does not open tills (`my_powers`' `caja`) has neither its tile nor its row in the menu, and no button here.
 - ⚠️ **Two phones that open at once** (`fresh` in `openTillArgs`): sent within ten seconds of the tap, one of that name already open there is
   the one to use, what waited for hers goes to it (`enLaCaja`), and she is told. Opened with no signal, each may be a drawer with its own
