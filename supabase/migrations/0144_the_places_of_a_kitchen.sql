@@ -15,7 +15,8 @@
 --   2. Who works where. An account of the staff, by `member_location`, as always. One with only a name and a PIN,
 --      `servicio.person_place`: none is every place, as the people there are today. And a manager of some places alone.
 --   3. `kitchen_places`, `save_place`; `save_person` takes `places`.
---   4. What was done at a place before she left it is still written, for seven days.
+--   4. What was done at a place before she left it is still written, for seven days. ⚠️ A SALE MADE BEFORE SHE LEFT, AND ITS CHARGE,
+--      WHENEVER THEY ARRIVE: the food went out and the money came in. The rest is refused after that, and her phone says so.
 --
 -- ⚠️⚠️ THE RULE SHARED WITH WERA TIENDA IS NOT TOUCHED: neither `my_locations()`, `my_role()`, `has_role()` nor a policy. A manager
 -- of some places alone is, for that rule, STAFF of those places, so every read and every policy already keeps her out of
@@ -158,6 +159,42 @@ $$;
 comment on function servicio.places_to_write() is
   'Where this login works, and where it worked until less than seven days ago: what a phone did there with no signal is '
   'written when it arrives. ⚠️ For writing alone: what is read asks my_locations(). Granted to nobody. 0144.';
+
+create function servicio.sold_there(p_location_id uuid, p_at text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_location_id in (select servicio.places_to_write())
+      or exists (select 1 from servicio.place_left x
+                  where x.user_id = auth.uid() and x.location_id = p_location_id and x.workspace_id in (select public.my_workspaces())
+                    and x.left_at >= case when pg_input_is_valid(p_at, 'timestamptz') then p_at::timestamptz end)
+$$;
+comment on function servicio.sold_there(uuid, text) is
+  'Whether this login may write a sale, or its charge, of that place and moment: where it writes, or where it worked then. '
+  '⚠️ With no end: a sale is never lost for arriving late. Granted to nobody. 0144.';
+
+create function servicio.order_to_charge(p_workspace_id uuid, p_order_id uuid, p_at timestamptz)
+returns servicio.kitchen_order
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_o servicio.kitchen_order%rowtype;
+begin
+  select o.* into v_o from servicio.kitchen_order o
+   where o.workspace_id = p_workspace_id and o.id = p_order_id and o.workspace_id in (select public.my_workspaces())
+     and servicio.sold_there(o.location_id, p_at::text)
+   for update;
+  -- Not hers: said by the one that says it for every other thing done to an order.
+  return case when found then v_o else servicio.order_mine(p_workspace_id, p_order_id) end;
+end;
+$$;
+comment on function servicio.order_to_charge(uuid, uuid, timestamptz) is
+  'An order this login may charge at that moment (sold_there), held until the end; 42501 otherwise. Granted to nobody. 0144.';
 
 create function servicio.set_person_places(p_workspace_id uuid, p_person_id uuid, p_places jsonb)
 returns void
@@ -521,8 +558,8 @@ begin
 end;
 $function$;
 
--- ⚠️ THE SAME FUNCTIONS WITH ONE THING CHANGED IN EACH, taken from what is there now and not copied: fourteen that write ask
--- `places_to_write()` where they asked `my_locations()`, nine ask `de_todas` for what is every
+-- ⚠️ THE SAME FUNCTIONS WITH ONE THING CHANGED IN EACH, taken from what is there now and not copied: thirteen that write ask
+-- `places_to_write()` where they asked `my_locations()`, a sale and its charge ask `sold_there()`, nine ask `de_todas` for what is every
 -- place's, and one tells of the people `person_seen` says. Each change is
 -- counted, so one that no longer says it stops here.
 do $$
@@ -533,7 +570,7 @@ declare
 begin
   for v_one in
     select x.f, x.what from (values
-      ('servicio.take_order', 'escribe'),
+      ('servicio.take_order', 'vende'), ('servicio.pay_order', 'cobra'),
       ('servicio.change_order', 'escribe'), ('servicio.cancel_order', 'escribe'), ('servicio.set_order_state', 'escribe'),
       ('servicio.order_mine', 'escribe'), ('servicio.apartado_mine', 'escribe'), ('servicio.till_mine', 'escribe'),
       ('public.mark_lines', 'escribe'), ('public.open_till', 'escribe'), ('public.open_sitting', 'escribe'), ('public.change_sitting', 'escribe'),
@@ -548,6 +585,8 @@ begin
      where n.nspname || '.' || p.proname = v_one.f;
     v_new := case v_one.what
       when 'escribe'  then regexp_replace(v_def, '(location_id\s+(?:not )?in) \(select public\.my_locations\(\)\)', '\1 (select servicio.places_to_write())', 'g')
+      when 'vende'    then replace(v_def, 'v_o.location_id not in (select public.my_locations())', 'not servicio.sold_there(v_o.location_id, p_order ->> ''taken_at'')')
+      when 'cobra'    then replace(v_def, ':= servicio.order_mine(p_workspace_id, p_order_id)', ':= servicio.order_to_charge(p_workspace_id, p_order_id, p_at)')
       when 'de_todas' then regexp_replace(v_def, 'servicio\.may_read\(p_workspace_id, p_turn, ''(?:menu|historial)''\)', 'servicio.may_read(p_workspace_id, p_turn, ''de_todas'')', 'g')
       when 'gente'    then replace(v_def, 'from servicio.person p where p.workspace_id = p_workspace_id)', 'from servicio.person p where p.workspace_id = p_workspace_id and servicio.person_seen(p))')
       else replace(v_def, 'servicio.may_run(p_workspace_id, p_turn, ''numeros'')',
@@ -701,6 +740,8 @@ revoke all on function servicio.person_places(servicio.person)             from 
 revoke all on function servicio.person_here(servicio.person)               from public, anon, authenticated;
 revoke all on function servicio.person_seen(servicio.person)               from public, anon, authenticated;
 revoke all on function servicio.places_to_write()                          from public, anon, authenticated;
+revoke all on function servicio.sold_there(uuid, text)                     from public, anon, authenticated;
+revoke all on function servicio.order_to_charge(uuid, uuid, timestamptz)   from public, anon, authenticated;
 revoke all on function servicio.set_person_places(uuid, uuid, jsonb)       from public, anon, authenticated;
 revoke all on function servicio.place_said(public.location)                from public, anon, authenticated;
 revoke all on function servicio.listing_at_an_open_place()                 from public, anon, authenticated;

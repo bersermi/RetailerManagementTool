@@ -279,7 +279,13 @@ select public._as(:cook, 'x', format('select public.take_order(%L, %L::jsonb)', 
 select public.chk('5.3 one that names no place is where she works now', :'t53' = 'ok' and (select location_id from servicio.kitchen_order where id = public._id('o', 22)) = :'loc2', :'t53');
 update servicio.place_left set left_at = now() - interval '8 days';
 select public._pide(:cook, 'x', :'ws', :'loc', 23) as t54 \gset
-select public.chk('5.4 a week later, no more', :'t54' = '42501', :'t54');
+select public.chk('5.4 a week later, one made now is not taken there', :'t54' = '42501', :'t54');
+select concat_ws(' ', public._pide(:cook, 'x', :'ws', :'loc', 24, 'Muy tarde', '9 days'),
+  public._as(:cook, 'x', format('select public.pay_order(%L, %L, %L::jsonb, %L)', :'ws', public._id('o', 24), jsonb_build_array(jsonb_build_object('id', public._id('c', 24), 'method', 'efectivo', 'amount', '20')), now() - interval '9 days')),
+  public._pide(:cook, 'x', :'ws', :'loc', 24, 'Muy tarde', '9 days'), public._paga(:cook, 'x', :'ws', 1),
+  public._as(:cook, 'x', format('select public.cancel_order(%L, %L, %L, %L)', :'ws', public._id('o', 24), 'Ya no', now() - interval '9 days'))) as t55 \gset
+select public.chk('5.5 but a sale made there before she left, and its charge, are written whenever they come; charged now, or cancelled, they are not', :'t55' = 'ok ok ok 42501 42501'
+  and (select servicio.order_paid(o) from servicio.kitchen_order o where o.id = public._id('o', 24)) = 20 and not exists (select 1 from servicio.kitchen_order where id = public._id('o', 24) and cancelled_at is not null), :'t55');
 
 -- ---- 6. closing one ----------------------------------------------------------------------
 create function public._cierra(p_who uuid, p_ws uuid, p_loc uuid, p_closed boolean)
@@ -347,8 +353,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 32 then
-    raise exception 'expected 32 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 33 then
+    raise exception 'expected 33 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
