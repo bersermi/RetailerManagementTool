@@ -97,6 +97,23 @@ describe('every tap, drawn before it is sent', () => {
   it('what is about people who are not there changes nothing', () => {
     for (const que of ['liberar', 'reabrir'] as const) expect(salaCon([], pasos({ que, id: 'x', sentada: 'no' }))).toEqual([]);
   });
+  it('⚠️ freed and put back with no signal, all of them are there as they were; not if others sat down there since', () => {
+    const debe = sentadaFrom(dicho({ orders: 2, due: '450.00' })) as Sentada;
+    const sala = [debe, ...salaCon([], pasos(abrir('b', 'm2'))).map((s) => ({ ...s, con: 'a' }))];
+    const ida: PasoDeMesa = { que: 'liberar', id: 'x', sentada: 'a' };
+    const vuelta: PasoDeMesa = { que: 'reabrir', id: 'y', sentada: 'a' };
+    expect(salaCon(sala, pasos(ida))).toEqual([]);
+    expect(salaCon(sala, pasos(ida, vuelta))).toEqual(sala);
+    expect(salaCon(sala, pasos(ida, abrir('n', 'm2'), vuelta)).map((s) => s.id)).toEqual(['n']);
+    expect(salaCon(sala, pasos(ida, vuelta, ida))).toEqual([]);
+  });
+  it('⚠️ one freed alone comes back with whoever they are with now, or on its own', () => {
+    const sala = salaCon([], pasos(abrir('a', 'm1'), abrir('b', 'm2'), abrir('c', 'm3'), { que: 'juntar', id: 'j', sentada: 'b', con: 'a' }));
+    const sola: PasoDeMesa = { que: 'liberar', id: 'x', sentada: 'b' };
+    const vuelta: PasoDeMesa = { que: 'reabrir', id: 'y', sentada: 'b' };
+    const conDe = (...entre: PasoDeMesa[]) => salaCon(sala, pasos(sola, ...entre, vuelta)).find((s) => s.id === 'b')?.con;
+    expect([conDe(), conDe({ que: 'juntar', id: 'k', sentada: 'a', con: 'c' }), conDe({ que: 'liberar', id: 'l', sentada: 'a' })]).toEqual(['a', 'c', null]);
+  });
   it('undone: moved back, separated, opened again; a table she opened is only freed', () => {
     const sala = salaCon([], pasos(abrir('a', 'm1'), abrir('b', 'm2')));
     const ida: PasoDeMesa[] = [{ que: 'mover', id: 'x', sentada: 'a', mesas: ['m5'] }, { que: 'juntar', id: 'x', sentada: 'a', con: 'b' }];
@@ -113,7 +130,7 @@ describe('every tap, drawn before it is sent', () => {
 });
 
 describe('what a table owes, with what is still on this phone', () => {
-  const pedido = (id: string, p: Partial<PedidoDeMesa> = {}): PedidoDeMesa => ({ id, sentada: 'a', sinEnviar: false, cancelado: false, entregado: false, total: 10000, debe: 10000, pidioEn: en(3), ...p });
+  const pedido = (id: string, p: Partial<PedidoDeMesa> = {}): PedidoDeMesa => ({ id, sentada: 'a', sinEnviar: false, cancelado: false, cancelaEspera: false, entregado: false, total: 10000, debe: 10000, pidioEn: en(3), ...p });
   const leida = (s: Record<string, unknown>) => sentadaFrom(dicho(s)) as Sentada;
   const con = (s: Sentada, ...pedidos: PedidoDeMesa[]) => conPedidos([s], pedidos)[0];
   const una = leida({ orders: 1, total: '100.00', paid: '0.00', due: '100.00', to_return: '0.00', asked_at: AT, waiting: 1 });
@@ -127,7 +144,7 @@ describe('what a table owes, with what is still on this phone', () => {
   });
   it('charged or cancelled on this phone, it is no longer owed; what one is given back does not pay another', () => {
     expect(con(una, pedido('x', { debe: 0 }))).toMatchObject({ debe: 0, esperan: 1 });
-    expect(con(una, pedido('x', { cancelado: true, total: 0, debe: 0 }))).toMatchObject({ pedidos: 0, debe: 0, esperan: 0 });
+    expect(con(una, pedido('x', { cancelado: true, cancelaEspera: true, total: 0, debe: 0 }))).toMatchObject({ pedidos: 0, debe: 0, esperan: 0 });
     expect(con(una, pedido('x'), pedido('y', { debe: -2000, entregado: true }))).toMatchObject({ debe: 10000, porDevolver: 2000, esperan: 1 });
   });
   it('⚠️ with orders the list does not have, the database\'s amount stays and gains only what is on this phone', () => {
@@ -135,6 +152,8 @@ describe('what a table owes, with what is still on this phone', () => {
     expect(con(tres, pedido('x'))).toMatchObject({ pedidos: 3, debe: 30000, esperan: 0 });
     expect(con(tres, pedido('x'), pedido('y', { sinEnviar: true }))).toMatchObject({ pedidos: 4, debe: 40000, esperan: 1 });
     expect(con(una, pedido('x', { debe: null }))).toMatchObject({ debe: 10000 });
+    // One cancelled long ago is in this list and not in that count; one whose cancelling is still here is in both.
+    expect(con(una, pedido('vieja', { cancelado: true, total: 0, debe: 0 }))).toMatchObject({ pedidos: 1, debe: 10000 });
     expect(con(una, pedido('x', { sentada: 'otra' }))).toBe(una);
   });
   it('freeing them carries the orders of all who are together, and the phone keeps them written down', () => {

@@ -73,6 +73,11 @@ describe('card 210: what the kitchen has to make', () => {
     expect(terminadas([c], null, [])).toEqual([]);
   });
 
+  it('⚠️ one handed over is not among the finished: put back from there, nobody would see it to make', () => {
+    const hecha = [linea('1', { hechaEn: min(1) })];
+    expect(ids(terminadas([comanda('a', hecha), comanda('b', hecha, { entregadaEn: min(2) })], null, []))).toBe('a');
+  });
+
   it('read from left to right in as many columns as fit', () => {
     expect(enColumnas([1, 2, 3, 4, 5], 2)).toEqual([[1, 3, 5], [2, 4]]);
     expect(enColumnas([1], 0)).toEqual([[1]]);

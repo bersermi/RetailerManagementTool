@@ -280,7 +280,7 @@ import { deviceStore } from '@/lib/store';
 import { servicioErrorMessage } from '@/lib/loQueUsas';
 import { promoErrorMessage } from '@/lib/promos';
 import { noSeUne, promocionErrorMessage } from '@/lib/promociones';
-import type { PasoDeMesa } from '@/lib/sala';
+import type { EnEspera, PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
@@ -1897,11 +1897,14 @@ export function useMesas(kitchenId: string | null) {
   });
 }
 
-/** The orders taken on this phone and not sent: the database does not count them at any table yet. */
-export function useSinEnviar(kitchenId: string | null): ReadonlySet<string> {
+/** The orders taken on this phone, or cancelled on it, and not sent: the database does not say so at any table yet. */
+export function useSinEnviar(kitchenId: string | null): EnEspera {
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
-  return useMemo(() => new Set(pedidosEnCola(deLaCocina(cola, userId, kitchenId)).flatMap((e) => (e.tipo === 'toma' ? [e.nuevo.id] : []))), [cola, userId, kitchenId]);
+  return useMemo(() => {
+    const suyos = pedidosEnCola(deLaCocina(cola, userId, kitchenId));
+    return { tomas: new Set(suyos.flatMap((e) => (e.tipo === 'toma' ? [e.nuevo.id] : []))), cancelas: new Set(suyos.flatMap((e) => (e.tipo === 'cancela' ? [e.pedido] : []))) };
+  }, [cola, userId, kitchenId]);
 }
 
 /** Card 197: her tables and who is at them, with what waits on this phone laid over the read, and one tap more. */

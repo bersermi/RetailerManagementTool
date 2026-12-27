@@ -409,9 +409,9 @@ comment on function public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid)
 -- ----------------------------------------------------------------------------
 -- 5. What a sitting owes
 -- ----------------------------------------------------------------------------
--- `0133`'s, now that orders hang from it: with those joined to it and still there. What one
+-- `0133`'s, now that orders hang from it: with those joined to it by that moment and still there. What one
 -- order is to be given back does not pay another's.
-create or replace function servicio.sitting_owes(p_workspace_id uuid, p_sitting_id uuid)
+create or replace function servicio.sitting_owes(p_workspace_id uuid, p_sitting_id uuid, p_at timestamptz)
 returns numeric
 language sql
 stable
@@ -421,7 +421,7 @@ as $$
   select coalesce(sum(greatest(servicio.order_total(o) - servicio.order_paid(o), 0)), 0)::numeric(12,2)
     from servicio.sitting s
     join servicio.kitchen_order o on o.workspace_id = s.workspace_id and o.sitting_id = s.id
-   where s.workspace_id = p_workspace_id and (s.id = p_sitting_id or (s.joined_into = p_sitting_id and s.freed_at is null))
+   where s.workspace_id = p_workspace_id and (s.id = p_sitting_id or (s.joined_into = p_sitting_id and s.freed_at is null and s.opened_at <= p_at))
 $$;
 
 -- `0133`'s, with what its own orders come to: those joined to it say theirs.
@@ -444,6 +444,27 @@ as $$
             from (select o.cancelled_at, o.delivered_at, servicio.order_total(o) as total, servicio.order_paid(o) as paid,
                          (select max(l.added_at) from servicio.kitchen_order_line l where l.workspace_id = o.workspace_id and l.order_id = o.id) as asked_at
                     from servicio.kitchen_order o where o.workspace_id = p_sitting.workspace_id and o.sitting_id = p_sitting.id) x)
+$$;
+
+-- `0121`'s: ⚠️ whoever may hand an order over may take that back, to the state it had and no other. A table freed by
+-- mistake is put back by whoever freed it, and the kitchen goes on with what it was making.
+create or replace function public.set_order_state(p_workspace_id uuid, p_order_id uuid, p_state text, p_at timestamptz default null, p_turn uuid default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform servicio.sign_as(p_turn);
+  -- Handing it over, or back to the list, is anybody's.
+  if p_state in ('preparando', 'listo')
+     and not exists (select 1 from servicio.kitchen_order o
+                      where o.workspace_id = p_workspace_id and o.id = p_order_id and o.delivered_at is not null
+                        and p_state = case when o.ready_at is not null then 'listo' when o.preparing_at is not null then 'preparando' end) then
+    perform servicio.must(p_workspace_id, p_turn, 'comandas');
+  end if;
+  return servicio.set_order_state(p_workspace_id, p_order_id, p_state, p_at);
+end;
 $$;
 
 create function public.kitchen_sitting(p_workspace_id uuid, p_sitting_id uuid)
@@ -479,10 +500,14 @@ begin
 end;
 $$;
 
-comment on function servicio.sitting_owes(uuid, uuid) is
-  'What a sitting owes, with those joined to it and still there. Granted to nobody. 0133, 0134.';
+comment on function servicio.sitting_owes(uuid, uuid, timestamptz) is
+  'What a sitting owes, with those joined to it by that moment and still there. Granted to nobody. 0133, 0134.';
 comment on function servicio.sitting_said(servicio.sitting) is
   'A sitting as the app is told it: with orders, total, paid, due, to_return, asked_at and waiting of its own. Granted to nobody. 0133, 0134.';
+comment on function public.set_order_state(uuid, uuid, text, timestamptz, uuid) is
+  'Any member who works at its place says how far an order is: tomado, preparando, listo or entregado, the later tap winning. '
+  'preparando and listo are the kitchen''s to say (TD040), but for taking back that it was handed over. What else it answers '
+  'and refuses is on servicio.set_order_state. 0114, 0120, 0121, 0134.';
 comment on function public.seat_order(uuid, uuid, jsonb, timestamptz, uuid) is
   'Puts an order at a table: p_seat is {id: the sitting, table_id, opened_at}, or null for none. The later tap stays. '
   'Answers the order. 42501, TD039, TD040, 22023. 0134.';

@@ -249,16 +249,21 @@ begin
    where l.workspace_id = v_o.workspace_id and l.order_id = v_o.id and l.cancelled_at is null
      and l.ready_at is null and servicio.line_made_at(l, v_o) is not null;
   update servicio.kitchen_order_line l
-     set ready_at = case when v_made then coalesce(l.ready_at, v_at) end, ready_tap_at = v_at
+     set ready_at = case when v_made then coalesce(l.ready_at, greatest(v_at, l.added_at)) end, ready_tap_at = greatest(v_at, l.added_at)
    where l.workspace_id = v_o.workspace_id and l.order_id = v_o.id and l.cancelled_at is null
-     and (v_lines is null or l.id = any (v_lines)) and l.added_at <= v_at
-     and (l.ready_tap_at is null or l.ready_tap_at <= v_at);
+     -- ⚠️ One it names was in sight when it was tapped, whatever that device's clock says; *all of them* is those there by then.
+     and case when v_lines is null then l.added_at <= v_at else l.id = any (v_lines) end
+     and (l.ready_tap_at is null or l.ready_tap_at <= greatest(v_at, l.added_at));
 
   if v_o.delivered_at is null then
     -- ⚠️ Its moment is the last tap of any of its lines, not this one's: the one that completes it may arrive late.
     select count(*) filter (where l.ready_at is null), greatest(max(l.ready_tap_at), v_at) into v_left, v_last
       from servicio.kitchen_order_line l where l.workspace_id = v_o.workspace_id and l.order_id = v_o.id and l.cancelled_at is null;
     v_to := case when v_left = 0 then 'listo' else 'preparando' end;
+    -- ⚠️ With nothing left to make it is ready, whatever was tapped on the whole order since: no screen would ask for it again.
+    if v_to = 'listo' then
+      v_last := greatest(v_last, v_o.state_tap_at);
+    end if;
     if servicio.order_state(v_o) <> v_to then
       perform servicio.set_order_state(p_workspace_id, p_order_id, v_to, v_last);
       select o.* into v_o from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = p_order_id;

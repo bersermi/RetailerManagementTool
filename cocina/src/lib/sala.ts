@@ -89,7 +89,7 @@ export function conPaso(todas: readonly Sentada[], paso: PasoDeMesa, en: Date): 
     };
     return [...todas, nueva];
   }
-  // Reopened: it comes back with the answer, which says everything about it.
+  // Reopened: `salaCon` has it if it was freed on this phone; if not, it comes back with the answer.
   if (mia === undefined || paso.que === 'reabrir') return todas;
   const cambia = (parte: Partial<Sentada>) => todas.map((s) => (s.id === mia.id ? { ...s, ...parte } : s));
   switch (paso.que) {
@@ -115,9 +115,27 @@ export function conPaso(todas: readonly Sentada[], paso: PasoDeMesa, en: Date): 
   }
 }
 
-/** The room with everything that waits to be sent, in the order she tapped it. */
+/**
+ * The room with everything that waits to be sent, in the order she tapped it. ⚠️ One freed and put back with no signal
+ * is there again, with those freed with it, unless others sat down there in between: the database says the same.
+ */
 export function salaCon(sentadas: readonly Sentada[], pasos: readonly { readonly paso: PasoDeMesa; readonly en: Date }[]): readonly Sentada[] {
-  return pasos.reduce((todas, { paso, en }) => conPaso(todas, paso, en), sentadas);
+  const idas = new Map<string, readonly Sentada[]>();
+  return pasos.reduce((todas, { paso, en }) => {
+    if (paso.que === 'reabrir') {
+      const suyas = idas.get(paso.sentada) ?? [];
+      const mia = suyas.find((s) => s.id === paso.sentada);
+      if (mia === undefined || quienEsta(todas, mia.lugarId, suyas.flatMap((s) => s.mesas), mia) !== undefined) return todas;
+      idas.delete(paso.sentada);
+      // Whom it was joined to may be gone, or be with others now.
+      const con = todas.find((s) => s.id === mia.con);
+      const vuelve = { ...mia, con: con === undefined ? null : raizDe(todas, con).id, juntadaSola: mia.juntadaSola && con !== undefined };
+      return [...todas, ...suyas.map((s) => (s.id === mia.id ? vuelve : s))];
+    }
+    const quedan = conPaso(todas, paso, en);
+    if (paso.que === 'liberar') idas.set(paso.sentada, todas.filter((s) => !quedan.some((q) => q.id === s.id)));
+    return quedan;
+  }, sentadas);
 }
 
 /** What the room needs of an order. Centavos; `debe` below 0 is to give back, `null` when nobody says. */
@@ -127,18 +145,26 @@ export interface PedidoDeMesa {
   /** Taken on this phone and not sent: the database does not count it yet. */
   readonly sinEnviar: boolean;
   readonly cancelado: boolean;
+  /** Cancelled on this phone and not sent: the database still counts it. */
+  readonly cancelaEspera: boolean;
   readonly entregado: boolean;
   readonly total: number;
   readonly debe: number | null;
   readonly pidioEn: Date;
 }
 
-/** Her orders as the room needs them; `sinEnviar`, those still on this phone alone. */
-export function deMesas(pedidos: readonly Pedido[], sinEnviar: ReadonlySet<string>): readonly PedidoDeMesa[] {
+/** What waits on this phone: orders taken, and orders cancelled. */
+export interface EnEspera {
+  readonly tomas: ReadonlySet<string>;
+  readonly cancelas: ReadonlySet<string>;
+}
+
+/** Her orders as the room needs them. */
+export function deMesas(pedidos: readonly Pedido[], espera: EnEspera): readonly PedidoDeMesa[] {
   return pedidos.flatMap((p) =>
     p.sentada == null
       ? []
-      : [{ id: p.id, sentada: p.sentada, sinEnviar: sinEnviar.has(p.id), cancelado: p.estado === 'cancelado', entregado: p.estado === 'entregado', total: p.total, debe: p.debe, pidioEn: p.tomadoEn }],
+      : [{ id: p.id, sentada: p.sentada, sinEnviar: espera.tomas.has(p.id), cancelado: p.estado === 'cancelado', cancelaEspera: espera.cancelas.has(p.id), entregado: p.estado === 'entregado', total: p.total, debe: p.debe, pidioEn: p.tomadoEn }],
   );
 }
 
@@ -152,8 +178,9 @@ export function conPedidos(sentadas: readonly Sentada[], pedidos: readonly Pedid
     const suyos = pedidos.filter((p) => p.sentada === s.id);
     if (suyos.length === 0) return s;
     const leidos = suyos.filter((p) => !p.sinEnviar);
-    // One cancelled on this phone is still in the database's count: all of them are counted here.
-    const completos = s.pedidos <= leidos.length && suyos.every((p) => p.debe !== null);
+    // ⚠️ The database counts those not cancelled, and one whose cancelling is still on this phone. One cancelled before is
+    // in this list and not in that count: it never stands in for one this phone has not read, which may owe.
+    const completos = s.pedidos <= leidos.filter((p) => !p.cancelado || p.cancelaEspera).length && suyos.every((p) => p.debe !== null);
     const cuentan = completos ? suyos : suyos.filter((p) => p.sinEnviar);
     const vivos = cuentan.filter((p) => !p.cancelado);
     const base = completos ? { pedidos: 0, total: 0, debe: 0, porDevolver: 0, esperan: 0 } : s;

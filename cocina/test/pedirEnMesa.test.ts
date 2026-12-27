@@ -17,6 +17,8 @@ const mesa: MesaDePedido = { sentada: 's1', mesa: 'm4', desde: '2026-12-27T19:30
 const carro = [renglonSuelto('r1', 'Mole', 12550, 1)];
 const nuevo = (m: MesaDePedido | null = mesa) => pedidoDe(carro, COMO_VA, { id: 'p1', folio: null, en, mesa: m });
 
+const NADA = { tomas: new Set<string>(), cancelas: new Set<string>() };
+
 describe('an order for a table', () => {
   it('goes with its people, eaten there, and says when they sat down: it may arrive before the tap that seated them', () => {
     const { p_order } = takeOrderArgs('k', nuevo());
@@ -38,10 +40,10 @@ describe('an order for a table', () => {
   it('is at its table before it is sent, and never counted twice when the database has it', () => {
     const sala = salaCon([], [{ paso: { que: 'abrir', sentada: 's1', lugarId: 'l', mesas: ['m4'], personas: 2 }, en }]);
     const p = pedidoTomado(nuevo());
-    const [antes] = gruposDe(conPedidos(sala, deMesas([p], new Set(['p1']))));
-    const [ya] = gruposDe(conPedidos(sala.map((s) => ({ ...s, pedidos: 1, total: 12550, debe: 12550, esperan: 1 })), deMesas([p], new Set())));
+    const [antes] = gruposDe(conPedidos(sala, deMesas([p], { ...NADA, tomas: new Set(['p1']) })));
+    const [ya] = gruposDe(conPedidos(sala.map((s) => ({ ...s, pedidos: 1, total: 12550, debe: 12550, esperan: 1 })), deMesas([p], NADA)));
     expect([antes?.pedidos, antes?.debe, ya?.pedidos, ya?.debe]).toEqual([1, 12550, 1, 12550]);
-    expect(deMesas([pedidoTomado(nuevo(null))], new Set())).toEqual([]);
+    expect(deMesas([pedidoTomado(nuevo(null))], NADA)).toEqual([]);
   });
   it('is named by its table while it has no name of its own', () => {
     const p = { ...pedidoTomado(nuevo()), folio: '7' };

@@ -257,7 +257,7 @@ $$;
 create function public._cubierto(p_ws uuid, p_o integer) returns text language sql as $$
   select string_agg(l ->> 'covered', ',' order by n) from jsonb_array_elements(public._orden(null, p_ws, p_o) -> 'lines') with ordinality u (l, n) where l ->> 'cancelled_at' is null
 $$;
-create function public._debe(p_ws uuid, p_s integer) returns text language sql as $$ select servicio.sitting_owes(p_ws, public._id('s', p_s))::text $$;
+create function public._debe(p_ws uuid, p_s integer) returns text language sql as $$ select servicio.sitting_owes(p_ws, public._id('s', p_s), now())::text $$;
 create function public._cuenta(p_who uuid, p_as text, p_ws uuid, p_s integer) returns text language sql as $$
   select public._as(p_who, p_as, format('select public.kitchen_sitting(%L, %L)', p_ws, public._id('s', p_s)))
 $$;
@@ -274,7 +274,7 @@ select public.chk('1.1 with no table it is as it was; ⚠️ switched off, one t
   and public._body('off') ->> 'sitting_id' = public._id('s', 90)::text and not exists (select 1 from servicio.sitting where workspace_id = :'ws'), :'t1');
 select public.chk('1.2 no client role reaches what a payment covers nor what reads it; who has not signed in runs nothing',
   not has_table_privilege('authenticated', 'servicio.kitchen_payment_line', 'select, insert, update, delete') and not has_function_privilege('authenticated', 'servicio.seat_at(servicio.kitchen_order, jsonb, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'servicio.line_covered(uuid, uuid, integer)', 'execute') and not has_function_privilege('authenticated', 'servicio.sitting_owes(uuid, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'servicio.line_covered(uuid, uuid, integer)', 'execute') and not has_function_privilege('authenticated', 'servicio.sitting_owes(uuid, uuid, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.seat_order(uuid, uuid, jsonb, timestamptz, uuid)', 'execute') and not has_function_privilege('anon', 'public.kitchen_sitting(uuid, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.take_order(uuid, jsonb, uuid)', 'execute') and not has_function_privilege('anon', 'public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid)', 'execute'));
 update servicio.feature_switch set is_on = true where name = 'mesas';
@@ -359,6 +359,20 @@ select concat_ws(' ', public._as(:mari, 'gente', format('select public.open_sitt
 select public.chk('5.5 ⚠️ an order that got there before its table was opened: how many they are is kept; moved since, the next order goes where they are',
   :'t55a' = 'ok' and :'t55' = 'ok ok ok' and public._body('gente') @> '{"opened": true, "sitting": {"people": 3, "orders": 1}}' and public._en(20) = '6' and public._debe(:'ws', 20) = '30.00' and (public._s(20)).joined_into is null, :'t55' || public._body('gente')::text);
 
+-- Freed on a phone whose charge had not been sent; others sat down there, and asked, before it arrived.
+select concat_ws(' ', public._pide(:mari, 'x', :'ws', 130, public._en_mesa(30, 8) || jsonb_build_object('opened_at', now() - interval '90 minutes'), '[[1301, "20", 1]]', jsonb_build_object('taken_at', now() - interval '80 minutes')),
+  public._pide(:mari, 'x', :'ws', 131, public._en_mesa(31, 8) || jsonb_build_object('opened_at', now() - interval '5 minutes'), '[[1311, "300", 1]]', jsonb_build_object('taken_at', now() - interval '4 minutes')),
+  public._cambia(:mari, 'fue', :'ws', 30, 130, 'liberar', jsonb_build_object('at', now() - interval '10 minutes'))) as t56 \gset
+select public.chk('5.6 ⚠️ what is written as owed by who left is theirs alone, not of who sat down after', :'t56' = 'ok ok ok' and public._body('fue') ->> 'owed' = '20.00'
+  and (select owed from servicio.sitting_event where id = public._id('e', 130)) = 20 and (public._s(31)).freed_at is null and (public._s(31)).joined_into is null, :'t56' || public._body('fue')::text);
+create function public._va(p_who uuid, p_ws uuid, p_o integer, p_state text, p_turn uuid default null) returns text language sql as $$
+  select public._as(p_who, 'va', format('select public.set_order_state(%L, %L, %L, null, %L)', p_ws, public._id('o', p_o), p_state, p_turn))
+$$;
+select concat_ws(' ', public._va(:mari, :'ws', 131, 'preparando'), public._va(:cook, :'ws', 131, 'entregado', public._id('t', 1)), public._va(:cook, :'ws', 131, 'listo', public._id('t', 1)), public._va(:cook, :'ws', 131, 'preparando', public._id('t', 1)),
+  public._va(:cook, :'ws', 131, 'listo', public._id('t', 1)), public._body('va') ->> 'state') as t57 \gset
+select public.chk('5.7 ⚠️ who serves takes back a handover, to the state it had and no other; ready is still the kitchen''s to say', :'t57' = 'ok ok TD040 ok TD040 preparando'
+  and (select delivered_at is null and ready_at is null and preparing_at is not null from servicio.kitchen_order where id = public._id('o', 131)), :'t57');
+
 
 -- ---- 6. putting it at another table ------------------------------------------------------------
 update servicio.kitchen_order set taken_at = now() - interval '1 hour' where id = public._id('o', 90);
@@ -398,8 +412,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 24 then
-    raise exception 'expected 24 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 26 then
+    raise exception 'expected 26 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
