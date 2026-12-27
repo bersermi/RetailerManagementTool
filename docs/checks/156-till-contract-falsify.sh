@@ -58,8 +58,10 @@ echo "C9  ⚠️ what was charged read under another key"
 run C9 red "the app cannot read the answer" "s/cobrado: dinero(s\\.charged)/cobrado: dinero(s.sold)/"
 echo "C10 ⚠️ a till whole read under another key"
 run C10 red "till_sheet: the app cannot read" "s/lista(o\\.people)/lista(o.who)/"
+echo "C11 ⚠️ what was sold read under another key"
+run C11 red "kitchen_sales_detail: the app cannot read" "s/lista(o\\.dishes)/lista(o.sold)/"
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 11 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 11."; exit 1; }
+(( pass + fail == 12 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 12."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the till's contract check can still fail, and fails for the stated reason."

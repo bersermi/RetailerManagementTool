@@ -51,6 +51,11 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
   `null`: she reads the tills alone, and that is never drawn as *No se cobró nada*.
 - **The screen** (`/ventas`; pure in `@/lib/ventas`, `test/ventas.test.ts`): *Hoy*, *Ayer*, *7 días*, *30 días*. ⚠️ Every way of adding it up
   comes to the same: what was given back is off all of them, and the tips are said apart. *De dónde vino* and *Quién cobró* are drawn only with more than one.
+- **When and what** (cards 199 and 200, `@/ui/NumerosDeVentas`, on `0130`, a read of its own asked only once `sales` was answered): how many sales
+  and what each came to on average, her strongest day and hour in one line with the rest behind *Ver día por día*, the five most sold, and in a week or
+  more the five of her menu that sold least. ⚠️ A charge is of the day it was made and a refund of the day it was given back, but of the hour of its
+  sale: the days, the hours and `kitchen_sales` always come to the same, and the open list says it. A till open past midnight says its two days.
+  ⚠️ Dishes are in pieces, never in pesos: a line's price is before its order's discount.
 - ⚠️ **What a delivery's app charged is a line of its own**, never cash.
 - **A closed till opens with *Ver el corte*** (`till_sheet`, one till at a time) and is sent as a picture (`corteDe`, drawn as the ticket is). It
   always adds up: the float, the cash charged with its tips, each movement, what there should have been, what was counted. Under it, what was

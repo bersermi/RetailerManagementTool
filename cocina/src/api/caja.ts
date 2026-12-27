@@ -305,6 +305,47 @@ export function ventasFrom(v: unknown): Ventas | undefined {
   });
 }
 
+/** `0130`'s read, with `kitchen_sales`' arguments: whoever may see the numbers. */
+export const KITCHEN_SALES_DETAIL = 'kitchen_sales_detail';
+
+/** When, how many and what, those days. ⚠️ Its days and its hours each come to what `kitchen_sales` says. */
+export interface DetalleDeVentas {
+  /** Orders and *apartados* charged: paid in parts, one. */
+  readonly ventas: number;
+  /** Centavos, what was given back off; the tips apart. Only the days with something. */
+  readonly dias: readonly { readonly dia: string; readonly cobrado: number; readonly propinas: number; readonly ventas: number }[];
+  /** The kitchen's hour, 0 to 23. */
+  readonly horas: readonly { readonly hora: number; readonly cobrado: number; readonly ventas: number }[];
+  /** The most sold first, in pieces; `id` is `null` for what is not in her menu. */
+  readonly platillos: readonly { readonly id: string | null; readonly nombre: string; readonly cuantos: number }[];
+}
+
+export function detalleDeVentasFrom(v: unknown): DetalleDeVentas | undefined {
+  return leido(() => {
+    const o = objeto(v);
+    return {
+      ventas: entero(o.sales),
+      dias: lista(o.days).map(objeto).map((d) => {
+        exige(typeof d.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.day));
+        return { dia: d.day, cobrado: dinero(d.charged), propinas: dinero(d.tips), ventas: entero(d.sales) };
+      }),
+      horas: lista(o.hours).map(objeto).map((h) => {
+        const hora = entero(h.hour);
+        exige(hora < 24);
+        return { hora, cobrado: dinero(h.charged), ventas: entero(h.sales) };
+      }),
+      platillos: lista(o.dishes).map(objeto).map((p) => {
+        const cuantos = typeof p.quantity === 'string' ? Number(p.quantity) : NaN;
+        exige(Number.isFinite(cuantos) && cuantos > 0);
+        return { id: dicho(p.dish_id), nombre: texto(p.name), cuantos };
+      }),
+    };
+  });
+}
+
+/** ⚠️ Not under `CAJA_KEY`: read each time, as `ventasKey`. */
+export const detalleDeVentasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'detalle-de-ventas', userId, kitchenId, desde, hasta] as const;
+
 export const TILL_SHEET = 'till_sheet';
 
 export interface SheetArgs {

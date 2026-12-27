@@ -2,8 +2,22 @@
 // answers is `docs/checks/156-till-contract.sh`'s and `supabase/tests/0126_…`'s.
 import { describe, expect, it } from 'vitest';
 
-import { hojaDeCajaFrom, ventasFrom, type Caja, type HojaDeCaja, type Venta } from '@/api/caja';
-import { corteDe, porCanal, porMetodo, porPersona, restoDelCorte, totalDeVentas } from '@/lib/ventas';
+import { detalleDeVentasFrom, hojaDeCajaFrom, ventasFrom, type Caja, type DetalleDeVentas, type HojaDeCaja, type Venta } from '@/api/caja';
+import {
+  corteDe,
+  cruzoDeDia,
+  diasEntre,
+  elMasFuerte,
+  loQueMenosSeVende,
+  porCanal,
+  porDias,
+  porHoras,
+  porMetodo,
+  porPersona,
+  promedio,
+  restoDelCorte,
+  totalDeVentas,
+} from '@/lib/ventas';
 
 const v = (parte: Partial<Venta>): Venta => ({ quien: 'Mari', canal: 'mostrador', metodo: 'efectivo', cobros: 1, cobrado: 0, propinas: 0, devuelto: 0, propinasDevueltas: 0, ...parte });
 const DIA = [
@@ -62,5 +76,44 @@ describe('a till closed, as a sheet', () => {
   it('⚠️ to who was not told what there should have been, there is no sheet', () => {
     expect(corteDe('K', caja({ conteos: [{ id: 'k', cierra: true, contado: 1, nota: null, en: las(18), quien: null, debia: null, diferencia: null, tarde: null }] }), HOJA)).toBeNull();
     expect(corteDe('K', caja({ conteos: [] }), HOJA)).toBeNull();
+  });
+});
+
+// Card E7-4: when, how many and what, on `0130`.
+describe('the numbers of those days', () => {
+  const D: DetalleDeVentas = {
+    ventas: 3,
+    dias: [{ dia: '2026-12-18', cobrado: -2000, propinas: -300, ventas: 0 }, { dia: '2026-12-19', cobrado: 20000, propinas: 500, ventas: 2 }, { dia: '2026-12-20', cobrado: 5000, propinas: 0, ventas: 1 }],
+    horas: [{ hora: 9, cobrado: 3000, ventas: 1 }, { hora: 23, cobrado: 20000, ventas: 2 }],
+    platillos: [
+      { id: 'a', nombre: 'Tamal', cuantos: 9 }, { id: null, nombre: 'Pozole', cuantos: 8 }, { id: 'c', nombre: 'Agua', cuantos: 7 },
+      { id: 'd', nombre: 'Flan', cuantos: 6 }, { id: 'e', nombre: 'Sopa', cuantos: 5 }, { id: null, nombre: ' café ', cuantos: 1 },
+    ],
+  };
+  it('by day and by hour, in order; a day that gave back more than it charged has no bar', () => {
+    expect(porDias(D).map((t) => [t.nombre, t.monto, t.parte])).toEqual([['Vie 18', -2000, 0], ['Sáb 19', 20000, 1], ['Dom 20', 5000, 0.25]]);
+    expect(porHoras(D).map((t) => t.nombre)).toEqual(['De 9:00 a 10:00', 'De 23:00 a 0:00']);
+    expect(elMasFuerte(porDias(D))?.nombre).toBe('Sáb 19');
+    expect(elMasFuerte(porDias(D).slice(0, 1))).toBeNull();
+  });
+  it('what a sale comes to, and none with no sale or nothing left', () => {
+    expect([promedio(10000, 3), promedio(0, 2), promedio(5000, 0)]).toEqual([3333, null, null]);
+  });
+  it('⚠️ what sells least is of her menu, nothing sold first, by its id or its name; not among the most sold, nor of a few days', () => {
+    const menu = [['a', 'Tamal'], ['p', 'pozole'], ['f', 'Café'], ['g', 'Mole'], ['h', 'Guardado']].map(([id, nombre]) => ({ id: id ?? '', nombre: nombre ?? '', activo: id !== 'h' }));
+    expect(loQueMenosSeVende(D, menu, 7)).toEqual([{ nombre: 'Mole', cuantos: 0 }, { nombre: 'Café', cuantos: 1 }]);
+    expect(loQueMenosSeVende(D, menu, 1)).toEqual([]);
+    expect(loQueMenosSeVende(D, undefined, 30)).toEqual([]);
+    expect([diasEntre('2026-12-27', '2026-12-27'), diasEntre('2026-11-28', '2026-12-27')]).toEqual([1, 30]);
+  });
+  it('⚠️ a till open past midnight says its two days; one of a single day says nothing', () => {
+    const caja = (dia: number): Caja => ({ id: 'c', lugar: 'l', nombre: 'Caja', abiertaEn: new Date(2026, 11, 19, 20), cerradaEn: new Date(2026, 11, dia, 23), fondo: 0, abrio: null, debe: null, movimientos: [], conteos: [] });
+    expect(cruzoDeDia(caja(20))).toBe('Abrió Sáb 19 y cerró Dom 20. Arriba, cada cobro está en el día en que se hizo.');
+    expect(cruzoDeDia(caja(19))).toBeNull();
+  });
+  it('an answer half read is not read', () => {
+    const buena = { sales: 1, days: [{ day: '2026-12-19', charged: '1.00', tips: '0.00', sales: 1 }], hours: [{ hour: 9, charged: '1.00', sales: 1 }], dishes: [{ dish_id: null, name: 'Tamal', quantity: '1.5' }] };
+    expect(detalleDeVentasFrom(buena)?.platillos).toEqual([{ id: null, nombre: 'Tamal', cuantos: 1.5 }]);
+    for (const mala of [{ sales: undefined }, { hours: [{ hour: 24, charged: '1.00', sales: 1 }] }, { days: [{ day: 'hoy' }] }, { dishes: [{ name: 'Tamal', quantity: null }] }]) expect(detalleDeVentasFrom({ ...buena, ...mala })).toBeUndefined();
   });
 });

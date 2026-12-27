@@ -1,4 +1,5 @@
-import type { Caja, Cobrado, HojaDeCaja, Venta } from '@/api/caja';
+import type { Caja, Cobrado, DetalleDeVentas, HojaDeCaja, Venta } from '@/api/caja';
+import type { Platillo } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
 import { cierreDe } from '@/lib/caja';
 import { fecha, canalTexto } from '@/lib/pedidos';
@@ -42,6 +43,76 @@ const metodoTexto = (metodo: string): string => (ES.cobrar.metodo as Readonly<Re
 export const porMetodo = (ventas: readonly Venta[]): readonly Parte[] => por(ventas, (v) => metodoTexto(v.metodo));
 export const porCanal = (ventas: readonly Venta[]): readonly Parte[] => por(ventas, (v) => canalTexto(v.canal));
 export const porPersona = (ventas: readonly Venta[]): readonly Parte[] => por(ventas, (v) => v.quien ?? ES.historial.sinNombre);
+
+/** What a sale came to on average, in centavos; `null` with none. */
+export const promedio = (monto: number, ventas: number): number | null => (ventas === 0 || monto <= 0 ? null : Math.round(monto / ventas));
+
+/** `2026-12-19` on the phone's calendar. */
+const delDia = (dia: string): Date => new Date(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
+
+/** *Vie 19*. */
+export const diaCorto = (dia: string): string => ES.fechas.dia(ES.fechas.dias[delDia(dia).getDay()] ?? '', delDia(dia).getDate());
+/** *De 14:00 a 15:00*. */
+export const horaTexto = (hora: number): string => ES.ventas.deHoraAHora(`${hora}:00`, `${(hora + 1) % 24}:00`);
+
+/** A day or an hour: what was charged, how many sales, and how long its bar is beside the largest. */
+export interface Tramo {
+  readonly nombre: string;
+  readonly monto: number;
+  readonly propina: number;
+  readonly ventas: number;
+  /** 0 to 1. */
+  readonly parte: number;
+}
+
+function tramos<T extends { readonly cobrado: number; readonly ventas: number; readonly propinas?: number }>(de: readonly T[], nombre: (t: T) => string): readonly Tramo[] {
+  const mayor = Math.max(1, ...de.map((t) => t.cobrado));
+  return de.map((t) => ({ nombre: nombre(t), monto: t.cobrado, propina: t.propinas ?? 0, ventas: t.ventas, parte: Math.max(0, t.cobrado) / mayor }));
+}
+
+/** In order, and only the days and the hours with something charged. */
+export const porDias = (d: DetalleDeVentas): readonly Tramo[] => tramos(d.dias, (x) => diaCorto(x.dia));
+export const porHoras = (d: DetalleDeVentas): readonly Tramo[] => tramos(d.horas, (x) => horaTexto(x.hora));
+
+/** The strongest: `null` where there is nothing to compare it with. The first of two alike. */
+export function elMasFuerte(de: readonly Tramo[]): Tramo | null {
+  if (de.length < 2) return null;
+  return de.reduce((mejor, t) => (t.monto > mejor.monto ? t : mejor));
+}
+
+export interface Vendido {
+  readonly nombre: string;
+  readonly cuantos: number;
+}
+
+/** How many days there are from one to another, both counted. */
+export const diasEntre = (desde: string, hasta: string): number => Math.round((delDia(hasta).getTime() - delDia(desde).getTime()) / 86_400_000) + 1;
+
+/** How many of each list are said before she asks for the rest. */
+export const DE_ENTRADA = 5;
+
+/**
+ * What sells least OF HER MENU: what is in it today and was sold the least those days, nothing at all first. ⚠️ Not of less than a week, when most of a menu
+ * would be here; nor what is already among the most sold.
+ */
+export function loQueMenosSeVende(d: DetalleDeVentas, menu: readonly Pick<Platillo, 'id' | 'nombre' | 'activo'>[] | undefined, dias: number): readonly Vendido[] {
+  if (menu === undefined || dias < 7) return [];
+  const llano = (nombre: string): string => nombre.trim().toLocaleLowerCase('es');
+  const masVendidos = d.platillos.slice(0, DE_ENTRADA);
+  return menu
+    .filter((p) => p.activo)
+    .map((p) => ({ p, v: d.platillos.find((x) => x.id === p.id || llano(x.nombre) === llano(p.nombre)) }))
+    .filter(({ v }) => v === undefined || !masVendidos.includes(v))
+    .map(({ p, v }) => ({ nombre: p.nombre, cuantos: v?.cuantos ?? 0 }))
+    .sort((a, b) => a.cuantos - b.cuantos)
+    .slice(0, DE_ENTRADA);
+}
+
+/** A till open past midnight: which days it was open, so that nobody looks for its cash in one of them. `null` for one of a single day. */
+export function cruzoDeDia(caja: Caja): string | null {
+  if (caja.cerradaEn === null || fecha(caja.abiertaEn) === fecha(caja.cerradaEn)) return null;
+  return ES.ventas.deDosDias(diaCorto(fecha(caja.abiertaEn)), diaCorto(fecha(caja.cerradaEn)));
+}
 
 /** What came in, its tips with it and what was given back off it: as the cash of a sheet is said. */
 const entro = (c: Cobrado): number => c.cobrado + c.propinas - c.devuelto;

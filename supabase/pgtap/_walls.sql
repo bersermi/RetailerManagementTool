@@ -176,6 +176,8 @@ signed_in (proname) as (values
   ('kitchen_history'),
   -- what was charged, by whom and how (`0126`): whoever may see what should be in a till
   ('kitchen_sales'), ('till_sheet'),
+  -- and when, how many and what (`0130`)
+  ('kitchen_sales_detail'),
   -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
   -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
   ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),

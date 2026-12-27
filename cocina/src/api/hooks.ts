@@ -97,7 +97,7 @@ import {
   type Promo,
   type Promos,
 } from '@/api/promos';
-import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -171,6 +171,7 @@ import {
   kitchenDishes,
   kitchenHistory,
   kitchenSales,
+  kitchenSalesDetail,
   tillSheet,
   appFees,
   correctAppFee,
@@ -837,6 +838,18 @@ export function useVentas(kitchenId: string | null, { activa, desde, hasta }: { 
   return useQuery({
     queryKey: ventasKey(userId, kitchenId, desde, hasta),
     queryFn: () => kitchenSales(salesArgs(kitchenId as string, desde, hasta)),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
+}
+
+/** Card E7-4: the same days by day, by hour and by dish. ⚠️ Asked only once `useVentas` said she may see the numbers. */
+export function useDetalleDeVentas(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: detalleDeVentasKey(userId, kitchenId, desde, hasta),
+    queryFn: () => kitchenSalesDetail(salesArgs(kitchenId as string, desde, hasta)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });

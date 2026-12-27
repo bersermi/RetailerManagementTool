@@ -111,6 +111,12 @@ const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 
 const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1)), token);
 const suyas = read(C.KITCHEN_SALES, await ventas(), C.ventasFrom);
 if (suyas) same([suyas.ventas, suyas.cajas.map((c) => [c.id, c.conteos.find((x) => x.cierra)?.diferencia])], [[{ quien: 'fonda', canal: 'mostrador', metodo: 'efectivo', cobros: 3, cobrado: 11500, propinas: 0, devuelto: 0, propinasDevueltas: 0 }], [[nueva.id, 0]]]) ? ok('what was charged those days, by whom, from where and how; and the till closed in them, not the one still open') : fail(`what was charged read ${JSON.stringify(suyas)}`);
+const detalle = async (token = fonda) => rpc(C.KITCHEN_SALES_DETAIL, C.salesArgs(kitchen, dia(-2), dia(1)), token);
+const numeros = read(C.KITCHEN_SALES_DETAIL, await detalle(), C.detalleDeVentasFrom);
+const sumadas = (l) => l.reduce((n, x) => n + x.cobrado, 0);
+if (numeros) same([numeros.ventas, sumadas(numeros.dias), sumadas(numeros.horas)], [3, 11500, 11500]) && numeros.platillos.length > 0 ? ok('by day and by hour it comes to the same, in three sales, and says what was sold') : fail(`the numbers of those days read ${JSON.stringify(numeros)}`);
+const deOtra = await detalle(vecina);
+deOtra.body?.code === '42501' ? ok('a neighbour reads none of those numbers') : fail(`a neighbour reads those numbers: ${JSON.stringify(deOtra.body).slice(0, 120)}`);
 const enteras = read(C.TILL_SHEET, await rpc(C.TILL_SHEET, C.sheetArgs(kitchen, nueva.id), fonda), C.hojaDeCajaFrom);
 if (enteras) enteras.efectivo.cobrado > 0 && enteras.otras.length === 0 && same(enteras.personas, [{ quien: 'fonda', ...enteras.efectivo }]) ? ok('one till whole: what was charged into it, and by whom, the same') : fail(`one till whole read ${JSON.stringify(enteras)}`);
 const ajenaEntera = await rpc(C.TILL_SHEET, C.sheetArgs(kitchen, nueva.id), vecina);

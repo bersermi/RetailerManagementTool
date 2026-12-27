@@ -157,6 +157,9 @@ import {
   type SheetArgs,
   type Ventas,
   KITCHEN_SALES,
+  KITCHEN_SALES_DETAIL,
+  detalleDeVentasFrom,
+  type DetalleDeVentas,
   TILL_SHEET,
   hojaDeCajaFrom,
   ventasFrom,
@@ -799,6 +802,15 @@ export async function kitchenSales(args: SalesArgs): Promise<Ventas> {
   const ventas = ventasFrom(data);
   if (ventas === undefined) throw new TypeError(`${KITCHEN_SALES}: an answer this build cannot read`);
   return ventas;
+}
+
+/** Card E7-4: what was charged by day and by hour, and what was sold (`0130`). */
+export async function kitchenSalesDetail(args: SalesArgs): Promise<DetalleDeVentas> {
+  const { data, error } = await supabase.rpc(KITCHEN_SALES_DETAIL, args);
+  if (error) throw error;
+  const detalle = detalleDeVentasFrom(data);
+  if (detalle === undefined) throw new TypeError(`${KITCHEN_SALES_DETAIL}: an answer this build cannot read`);
+  return detalle;
 }
 
 /** Card E3-11: one till whole (`0126`), to be sent as a picture. */

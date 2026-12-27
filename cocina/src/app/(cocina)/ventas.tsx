@@ -3,14 +3,26 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import type { Caja } from '@/api/caja';
-import { useHojaDeCaja, useKitchen, useServicios, useSuRol, useVentas } from '@/api/hooks';
+import { useDetalleDeVentas, useHojaDeCaja, useKitchen, usePlatillos, useServicios, useSuRol, useVentas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { cierreDe, diferenciaTexto, usaCaja } from '@/lib/caja';
 import { PLAZOS, diasDe, tieneHistorial, type Plazo } from '@/lib/historial';
 import { fecha, usaPedidos } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
 import { momentOf } from '@/lib/ventana';
-import { conSigno, corteDe, porCanal, porMetodo, porPersona, restoDelCorte, totalDeVentas, type LineaDeCorte, type Parte } from '@/lib/ventas';
+import {
+  conSigno,
+  corteDe,
+  cruzoDeDia,
+  porCanal,
+  porMetodo,
+  porPersona,
+  promedio,
+  restoDelCorte,
+  totalDeVentas,
+  type LineaDeCorte,
+  type Parte,
+} from '@/lib/ventas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado, letraNumero } from '@/theme/letra';
@@ -22,6 +34,7 @@ import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { NumerosDeVentas } from '@/ui/NumerosDeVentas';
 import { Enlace } from '@/ui/Paso';
 
 // ============================================================================
@@ -44,6 +57,8 @@ export default function VentasYCortes() {
   const [plazo, setPlazo] = useState<Plazo>('hoy');
   const dias = diasDe(plazo, ahora);
   const lectura = useVentas(kitchenId, { activa: suya, ...dias });
+  const platillos = usePlatillos(suya ? kitchenId : null).data;
+  const detalle = useDetalleDeVentas(kitchenId, { activa: suya && lectura.data !== undefined && lectura.data.ventas !== null && lectura.data.ventas.length > 0, ...dias }).data;
   if (rol !== undefined && servicios !== undefined && !suya) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
@@ -51,6 +66,7 @@ export default function VentasYCortes() {
   const leidas = lectura.data;
   const ventas = leidas?.ventas ?? [];
   const total = totalDeVentas(ventas);
+  const cadaUna = detalle === undefined ? null : promedio(total.monto, detalle.ventas);
   const [canales, personas] = [porCanal(ventas), porPersona(ventas)];
 
   return (
@@ -81,12 +97,14 @@ export default function VentasYCortes() {
               <View accessible style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>
                 <Text style={texto}>{ES.ventas.cobrado}</Text>
                 <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(total.monto)}</Text>
+                {detalle !== undefined && cadaUna !== null && <Text style={texto}>{ES.ventas.enPromedio(ES.ventas.ventas(detalle.ventas), formatMXN(cadaUna))}</Text>}
                 {total.propina > 0 && <Text style={texto}>{ES.ventas.conPropinas(formatMXN(total.propina))}</Text>}
                 {total.devuelto > 0 && <Text style={texto}>{ES.ventas.yaSinDevuelto(formatMXN(total.devuelto))}</Text>}
               </View>
               <Partes titulo={ES.ventas.como} partes={porMetodo(ventas)} />
               {canales.length > 1 && <Partes titulo={ES.ventas.deDonde} partes={canales} />}
               {personas.length > 1 && <Partes titulo={ES.ventas.quien} partes={personas} />}
+              {detalle !== undefined && <NumerosDeVentas key={plazo} detalle={detalle} menu={platillos?.platillos} {...dias} />}
             </>
           ) : (
             leidas?.ventas !== null && usaPedidos(servicios) && <Text style={texto}>{ES.ventas.nada}</Text>
@@ -146,6 +164,7 @@ function Corte({ kitchenId, caja, cocina, ahora }: { kitchenId: string | null; c
   if (cierre === null) return null;
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const dice = diferenciaTexto(cierre);
+  const dosDias = cruzoDeDia(caja);
   const leida = lectura.data;
   const resto = leida === undefined ? null : restoDelCorte(leida);
   const hoja = leida === undefined ? null : corteDe(cocina, caja, leida);
@@ -156,6 +175,7 @@ function Corte({ kitchenId, caja, cocina, ahora }: { kitchenId: string | null; c
         <Text style={quieto}>{[caja.nombre === ES.caja.titulo ? null : caja.nombre, momentOf(cierre.en, ahora), cierre.quien].filter((x) => x !== null).join(' · ')}</Text>
         {cierre.debia !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`${ES.caja.contaste(formatMXN(cierre.contado))} · ${ES.caja.debia(formatMXN(cierre.debia))}`}</Text>}
         {cierre.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${cierre.nota}»`}</Text>}
+        {dosDias !== null && <Text style={quieto}>{dosDias}</Text>}
       </View>
       {!abierto ? (
         <Enlace texto={ES.ventas.verCorte} onPress={() => setAbierto(true)} />
