@@ -77,8 +77,8 @@ type Donde =
   | { readonly k: 'cuenta' }
   | { readonly k: 'descuento' }
   /** `pedido`: one already taken, charged in parts; `null`, the account in sight. */
-  /** `vista`: the account as she saw it when she tapped *Cobrar*, its promotion's hours judged then. */
-  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number };
+  /** `deLaCuenta`: she came from the account, and goes back to it. `vista`: the account as she saw it when she tapped *Cobrar*, its promotion's hours judged then. */
+  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number; readonly deLaCuenta?: true };
 
 interface Vista {
   readonly cuentas: Cuentas;
@@ -141,7 +141,7 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
   const dejarCobro = useCallback(() => {
     if (donde.k !== 'cobrar') return;
     if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: donde.debe });
-    setDonde({ k: 'platillos' });
+    setDonde({ k: donde.pedido === null && donde.deLaCuenta === true ? 'cuenta' : 'platillos' });
   }, [donde]);
   // In a wide window the dishes never leave, so its back leaves the room unless a step is open.
   useAtras(donde.k === 'platillos' || hora ? null : donde.k === 'cobrar' ? dejarCobro : alosPlatillos);
@@ -224,7 +224,7 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
     salir();
   }
 
-  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0 });
+  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0, ...(donde.k === 'cuenta' ? { deLaCuenta: true } : null) });
 
   const paso = (marco: Marco) => {
     if (donde.k === 'elegir' && menu !== undefined) {

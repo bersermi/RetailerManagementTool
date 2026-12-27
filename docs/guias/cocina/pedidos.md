@@ -35,13 +35,14 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   `pidePin`, and never tries it again on its own; it is NOT drawn as done, and a charge or a step behind it goes on. The sheet opens on its
   own once, where she just tapped; closed, or back with the signal later, a card stays over the order, *Pedidos*, *Caja* and *Hoy*, with
   *Poner el PIN* and *Mejor no*. ⚠️ The permission names the ids and the amount the send itself carries (`permisoDe`: change both or
-  neither), and one PIN is asked for what goes together on one order. When the app opens, what waits is asked of the database once more.
+  neither), and one PIN is asked for what goes together on one order: as soon as the first is refused, with those still on their way.
+  ⚠️ One sheet in the whole app (`laQuePide`): the screen under this one is alive, and would ask again for what is being allowed here. When the app opens, what waits is asked of the database once more.
   A button is hidden only when her post may never do it (`sePuede`); not read yet, it is drawn, and the database decides.
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
 - **By a delivery's app** (card E2-12): *App de reparto* asks which one and has one button, *Anotar el pedido*: the order goes in with the app's
-  channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Only such an order offers *App de reparto* to charge
+  channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Her promotions do not go on it, and the account says so when one would (`sinPromo`). Only such an order offers *App de reparto* to charge
   or to give back (`metodosDe`). What the app keeps for itself is estimated in *Ventas y cortes* (`caja.md`).
 - **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws

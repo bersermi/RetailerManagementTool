@@ -2654,6 +2654,7 @@ export const ES = {
     cual: '¿Qué descuento va?',
     conMonto: (nombre: string, monto: string) => `${nombre} · −${monto}`,
     ninguno: 'Sin descuento',
+    noEnApps: 'En los pedidos de apps no se aplican tus descuentos. Los pone la app.',
   },
   /** Card E2-12. ⚠️ An estimate until she says what the app kept. */
   comisiones: {

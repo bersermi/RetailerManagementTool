@@ -173,6 +173,8 @@ export interface Cuentas {
   /** Those that take something off now, the most first, to choose among. */
   readonly promos: readonly PromoPuesta[];
   readonly promo: PromoPuesta | null;
+  /** ⚠️ There is one, and it does not go because an app took the order: she is told, or the total goes up with no reason. */
+  readonly sinPromo: boolean;
   /** Hers by hand, counted over what the promotion leaves. */
   readonly descuento: number;
   readonly total: number;
@@ -184,11 +186,12 @@ export interface Cuentas {
  */
 export function cuentasDe(carro: Carro, como: Pick<ComoVa, 'descuento' | 'promo' | 'tipo'>, suyas: readonly Promo[], en: Date): Cuentas {
   const subtotal = totalDe(carro);
-  const promos = como.tipo === 'app' ? [] : lasQueQuedan(suyas, carro.map((r) => ({ ...r, total: totalDeRenglon(r) })), en);
+  const irian = lasQueQuedan(suyas, carro.map((r) => ({ ...r, total: totalDeRenglon(r) })), en);
+  const promos = como.tipo === 'app' ? [] : irian;
   const promo = como.promo === null ? null : (promos.find((x) => x.promo.id === como.promo) ?? promos[0] ?? null);
   const queda = subtotal - (promo?.quita ?? 0);
   const descuento = como.descuento === null ? 0 : descuentoDe(queda, como.descuento);
-  return { subtotal, promos, promo, descuento, total: queda - descuento };
+  return { subtotal, promos, promo, descuento, total: queda - descuento, sinPromo: irian.length > promos.length };
 }
 
 /** The lines, those that count for a promotion marked. */

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Reserva, SobreElVecino } from '@/api/apartados';
 import type { EstadoDePedido } from '@/api/pedidos';
-import { faltaPinTexto, porPedir } from '@/lib/porAutorizar';
+import { faltaPinTexto, laQuePide, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import {
   COLA_FORMA,
   COLA_KEY,
@@ -757,6 +757,96 @@ describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
     const otra = encolar(leerCola(b.store), { ...cancela, porque: 'Se equivocó' });
     expect(otra.envios).toMatchObject([{ version: 2, porque: 'Se equivocó' }]);
     expect(otra.envios[0]).not.toHaveProperty('pidePin');
+  });
+
+  // The walk of 2026-12-27: one PIN gave back both parts, and a second sheet asked for the $45 already given back.
+  describe('⚠️⚠️ money given back in two parts: one PIN, asked once, for all of it', () => {
+    const [efectivo, tarjeta] = [devuelve('r1'), { ...devuelve('r2') }];
+    /** Two screens alive, one under the other, each looking at the queue whenever it changes, as `@/ui/PorAutorizar` does. */
+    const conPantallas = (b: ReturnType<typeof conPuerta>) => {
+      let hoja: HojaDePin = { abierta: false, pedidas: new Set() };
+      const hojas: PorPedir[] = [];
+      const mira = () => {
+        for (let pantalla = 0; pantalla < 2; pantalla += 1) {
+          const p = laQuePide(porPedir(leerCola(b.store).envios), hoja, T0);
+          if (p === undefined) continue;
+          hojas.push(p);
+          hoja = { abierta: true, pedidas: new Set([...hoja.pedidas, p.clave]) };
+        }
+      };
+      const cierra = (si: boolean) => {
+        const p = hojas.at(-1)!;
+        if (si) for (const id of p.permiso.de) b.permitidos.add(id);
+        escribirCola(b.store, p.envios.reduce(si ? autorizado : soltado, leerCola(b.store)), T0);
+        hoja = { ...hoja, abierta: false };
+        mira();
+      };
+      return { hojas, mira, cierra };
+    };
+
+    it('⚠️ both are asked for as soon as the first is refused, and nothing is asked after', async () => {
+      const b = conPuerta();
+      const { hojas, mira, cierra } = conPantallas(b);
+      b.encola(efectivo, tarjeta);
+      // The first refusal, with the second still on its way.
+      const [uno, dos] = leerCola(b.store).envios;
+      escribirCola(b.store, { ...VACIA, envios: [{ ...uno!, pidePin: true }, dos!] }, T0);
+      mira();
+      expect(hojas.map((p) => p.permiso)).toEqual([{ que: 'devolver', de: ['r1', 'r2'], monto: 17000 }]);
+      await b.drenaje.drenar();
+      mira();
+      cierra(true);
+      expect(await b.drenaje.drenar()).toMatchObject({ stop: 'drained', llegaron: 2 });
+      mira();
+      expect(hojas).toHaveLength(1);
+      expect(leerCola(b.store)).toEqual(VACIA);
+    });
+
+    it('the first goes through and the link is lost at the second: it goes later, with no other PIN', async () => {
+      let senal = true;
+      const permitidos = new Set<string>();
+      const b = { ...banco((l) => {
+        const id = l.tipo === 'devuelve' ? String(l.args.p_refund.id) : '';
+        if (!permitidos.has(id)) return NECESITA;
+        if (id === 'r2' && !senal) return new TypeError('Network request failed');
+        return 'ok';
+      }), permitidos };
+      const { hojas, mira, cierra } = conPantallas(b);
+      b.encola(efectivo, tarjeta);
+      await b.drenaje.drenar();
+      mira();
+      senal = false;
+      cierra(true);
+      expect(await b.drenaje.drenar()).toMatchObject({ stop: 'failed', llegaron: 1 });
+      mira();
+      expect(leerCola(b.store).envios.map((e) => [e.reserva, e.pidePin])).toEqual([['p1:devuelve:r2', undefined]]);
+      senal = true;
+      expect(await b.drenaje.drenar()).toMatchObject({ stop: 'drained', llegaron: 1 });
+      mira();
+      expect(hojas).toHaveLength(1);
+    });
+
+    it('closed, neither is asked for again on its own; let go, both go, the one on its way too', async () => {
+      const b = conPuerta();
+      const { hojas, mira } = conPantallas(b);
+      b.encola(efectivo, tarjeta);
+      await b.drenaje.drenar();
+      mira();
+      const estado = leerCola(b.store);
+      expect(laQuePide(porPedir(estado.envios), { abierta: false, pedidas: new Set([hojas[0]!.clave]) }, T0)).toBeUndefined();
+      const [uno, { pidePin: _, ...dos }] = estado.envios as [Envio, Envio];
+      expect(porPedir([uno, dos as Envio])[0]!.envios.reduce(soltado, { ...VACIA, envios: [uno, dos as Envio] })).toEqual(VACIA);
+    });
+
+    it('two orders are two PINs, one after the other', async () => {
+      const b = conPuerta();
+      const { hojas, mira, cierra } = conPantallas(b);
+      b.encola(efectivo, { ...tarjeta, pedido: 'p2', reserva: 'p2:devuelve:r2' } as Nuevo);
+      await b.drenaje.drenar();
+      mira();
+      cierra(true);
+      expect(hojas.map((p) => [p.de, p.permiso.de])).toEqual([['p1', ['r1']], ['p2', ['r2']]]);
+    });
   });
 
   it('⚠️ the permission names what the send names, and one PIN is asked for what goes together', () => {

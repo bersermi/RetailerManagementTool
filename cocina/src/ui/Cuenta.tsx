@@ -155,6 +155,11 @@ export function Cuenta({
         </View>
       )}
       {alPedido === null && comoVa}
+      {alPedido === null && cuentas.sinPromo && (
+        <Text accessibilityLiveRegion="polite" style={quieto}>
+          {ES.promos.noEnApps}
+        </Text>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
         {alPedido === null && <Enlace texto={como.descuento === null ? ES.pedidos.descuento : ES.pedidos.quitarDescuento} onPress={() => onDescuento(como.descuento !== null)} />}
         <Enlace apagado texto={ES.vender.vaciar} onPress={onVaciar} />
