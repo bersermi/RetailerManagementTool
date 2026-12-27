@@ -56,9 +56,11 @@ export function ColaProvider({ children }: { children: ReactNode }) {
       const leidos = Promise.all([PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY].map((queryKey) => client.refetchQueries({ queryKey, type: 'active' })));
       await Promise.race([leidos, new Promise((ya) => setTimeout(ya, RELEER_MS))]);
     });
+    // Kept here: the signal's file is the same one in the three apps, and says nothing of refusals.
+    let rechazados = 0;
     const sinDrenaje = onDrain((drenado) => {
       // ⚠️ A refusal too: it was refused because things are not as this phone has them.
-      if (drenado.landed > 0 || drenado.refused > 0) {
+      if (drenado.landed > 0 || rechazados > 0) {
         void client.invalidateQueries({ queryKey: APARTADOS_KEY });
         // ⚠️ `10.9e-ii`: a scan sent late changed her card's counts and today's lines.
         void client.invalidateQueries({ queryKey: TARJETA_KEY });
@@ -82,7 +84,12 @@ export function ColaProvider({ children }: { children: ReactNode }) {
         void client.invalidateQueries({ queryKey: COSTOS_KEY });
       }
     });
-    const parar = start(drenarCola);
+    const parar = start(async () => {
+      rechazados = 0;
+      const drenado = await drenarCola();
+      rechazados = drenado.refused;
+      return drenado;
+    });
     return () => {
       parar();
       sinDrenaje();
