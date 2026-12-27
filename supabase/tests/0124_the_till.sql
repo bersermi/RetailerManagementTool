@@ -326,6 +326,25 @@ select concat_ws(' ', public._abre(:mari, 'x', :'ws', 16, jsonb_build_object('na
 select public.chk('5.6 one left open since another day is still said today; what moved before it was closed is kept though it arrive after',
   :'t5h' = 'ok ok ok ok ok' and public._una('hoy', 16) is not null and public._una('ayer', 16) is null and public._body('tarde') @> '{"moved": true}'
   and public._una('tarde', 16) is null and public._body('tarde') -> 'till' -> 'counts' -> 0 ->> 'difference' = '10.00', :'t5h' || public._body('tarde')::text);
+select concat_ws(' ', public._cajas(:mari, 'cierre', :'ws', null, ((now() - interval '1 hour') at time zone servicio.kitchen_zone(:'ws'))::date),
+  public._cajas(:mari, 'enmedio', :'ws', null, ((now() - interval '1 hour') at time zone servicio.kitchen_zone(:'ws'))::date - 1)) as t57 \gset
+select public.chk('5.7 ⚠️ one opened another day and closed today is among today''s, with its count; not among those of a day it only went through',
+  :'t57' = 'ok ok' and jsonb_array_length(public._una('cierre', 16) -> 'counts') = 1 and public._una('enmedio', 16) is null, :'t57');
+select public._cajas(:mari, 'antes', :'ws') || public._cobra(:'ws', 17, '{}', now(), 17) || public._cajas(:mari, 'fuera', :'ws') as t58 \gset
+select public._abre(:mari, 'x', :'ws', 17, jsonb_build_object('name', 'Tarde', 'at', now())) || public._cajas(:mari, 'llega', :'ws') as t58b \gset
+select public.chk('5.8 ⚠️ cash said in a till that never arrives is said as in none; if it does arrive, it is in it',
+  :'t58' || :'t58b' = 'okokokokokok' and (public._body('fuera') ->> 'outside')::numeric - (public._body('antes') ->> 'outside')::numeric = 20
+  and public._body('llega') ->> 'outside' = public._body('antes') ->> 'outside' and public._una('llega', 17) ->> 'charged' = '20.00',
+  concat_ws(' ', :'t58' || :'t58b', public._body('antes') ->> 'outside', public._body('fuera') ->> 'outside', public._body('llega') ->> 'outside'));
+select concat_ws(' ', public._abre(:mari, 'f1', :'ws', 18, jsonb_build_object('name', 'Patio', 'at', now() - interval '20 minutes', 'fresh', true)),
+  public._abre(:mari, 'f2', :'ws', 19, jsonb_build_object('name', 'patio', 'at', now(), 'fresh', true)), public._abre(:mari, 'f1b', :'ws', 18, jsonb_build_object('name', 'Patio', 'at', now() - interval '20 minutes')),
+  public._abre(:mari, 'f3', :'ws', 21, jsonb_build_object('name', 'Patio', 'at', now() - interval '5 minutes')),
+  public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": false}'), public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": "true"}'), public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": null}')) as t59 \gset
+select public.chk('5.9 ⚠️ two phones with signal: the second gets the one that is open, at the moment of its own tap; sent later with no signal, both are kept',
+  :'t59' = 'ok ok ok ok 22023 22023 22023' and public._body('f1') @> '{"opened": true}' and public._body('f1b') @> '{"opened": true}'
+  and (public._body('f1') -> 'till' ->> 'opened_at')::timestamptz = now() - interval '20 minutes'
+  and public._body('f2') @> '{"opened": false, "why": "abierta"}' and (public._body('f2') -> 'till' ->> 'id')::uuid = public._id('c', 18)
+  and public._body('f3') @> '{"opened": true}' and (select count(*) from servicio.till where lower(name) = 'patio') = 2, :'t59' || coalesce(public._body('f2')::text, ''));
 
 
 -- ---- 6. a blind count ----------------------------------------------------------------------------
@@ -394,8 +413,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 24 then
-    raise exception 'expected 24 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 27 then
+    raise exception 'expected 27 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
