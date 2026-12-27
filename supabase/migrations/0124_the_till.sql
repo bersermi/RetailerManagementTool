@@ -585,17 +585,21 @@ begin
   return jsonb_build_object(
     'offered', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'caja'), false),
     'day', to_char(v_day, 'YYYY-MM-DD'), 'blind', not v_sees,
-    -- Those opened that day, and today those still open.
+    -- Those opened that day or closed that day, and today those still open.
     'tills', (select coalesce(jsonb_agg(servicio.till_said(t, p_turn) order by t.opened_at, t.id), '[]'::jsonb)
                 from servicio.till t
                where t.workspace_id = p_workspace_id and t.location_id in (select public.my_locations())
                  and ((t.opened_at >= v_day::timestamp at time zone v_zone and t.opened_at < (v_day + 1)::timestamp at time zone v_zone)
+                      or exists (select 1 from servicio.till_count c where c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes
+                                    and c.counted_at >= v_day::timestamp at time zone v_zone and c.counted_at < (v_day + 1)::timestamp at time zone v_zone)
                       or (p_day is null and not exists (select 1 from servicio.till_count c where c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes)))))
-    -- Cash charged that day with no till open.
+    -- Cash charged that day that is in no till: with none open, or said in one that has not arrived
+    -- (when it does, it is in it) or that was refused.
     || case when not v_sees then '{}'::jsonb else jsonb_build_object('outside', (
          select coalesce(sum(case y.kind when 'devolucion' then - (y.amount + y.tip) else y.amount + y.tip end), 0)::numeric(12,2)::text
            from servicio.kitchen_payment y
-          where y.workspace_id = p_workspace_id and y.day = v_day and y.method = 'efectivo' and y.till_id is null
+          where y.workspace_id = p_workspace_id and y.day = v_day and y.method = 'efectivo'
+            and not exists (select 1 from servicio.till t where t.workspace_id = y.workspace_id and t.id = y.till_id)
             and (exists (select 1 from servicio.kitchen_order o where o.workspace_id = y.workspace_id and o.id = y.order_id and o.location_id in (select public.my_locations()))
                  or exists (select 1 from public.reservation r where r.id = y.reservation_id and r.location_id in (select public.my_locations()))))) end;
 end;
@@ -614,7 +618,8 @@ comment on function public.count_till(uuid, uuid, jsonb, uuid) is
 comment on function public.my_tills(uuid, date, uuid) is
   'Any member: {offered, day, blind, tills: [{id, location_id, name, opened_at, closed_at; to who works them float, '
   'opened_by, movements, counts; to who may see it expected, charged, refunded, after_closing and, in each count, '
-  'expected, difference, late}], outside: cash charged that day with no till}. 42501. 0124.';
+  'expected, difference, late}], outside: cash charged that day that is in no till}: those opened or closed that day, and with none '
+  'said also those still open. 42501. 0124.';
 revoke all on function public.open_till(uuid, jsonb, uuid)          from public, anon;
 revoke all on function public.move_till(uuid, uuid, jsonb, uuid)    from public, anon;
 revoke all on function public.count_till(uuid, uuid, jsonb, uuid)   from public, anon;
