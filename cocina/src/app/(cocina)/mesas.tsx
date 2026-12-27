@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useKitchen, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
+import { useKitchen, useMoverPedido, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
 import { seDibuja, sePuede } from '@/api/poderes';
 import { formatMXN } from '@/format/mxn';
 import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { losPorCobrar, usaPedidos } from '@/lib/pedidos';
-import { deMesas, nombresDeSentadas, planoDe, type Grupo } from '@/lib/sala';
+import { losPorCobrar, pendiente, usaPedidos } from '@/lib/pedidos';
+import { deMesas, nombresDeSentadas, planoDe, type Grupo, type PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { repartir } from '@/lib/vender';
@@ -56,6 +56,9 @@ export default function Mesas() {
   const deHoy = usePedidos(kitchenId, { activa: usa });
   const sinCuadrar = usePedidos(kitchenId, { activa: usa, dia: POR_COBRAR });
   const vender = useVender(kitchenId);
+  const mover = useMoverPedido(kitchenId);
+  /** What freeing a table handed over, by who was at it. */
+  const entregados = useRef(new Map<string, readonly Pedido[]>());
   /** Whoever sat first of those being charged. */
   const [cobrando, setCobrando] = useState<string | null>(null);
   const dejarCobro = useCallback(() => setCobrando(null), []);
@@ -110,6 +113,20 @@ export default function Mesas() {
   const deQuienes = (g: Grupo) => [g.raiz, ...g.otras].map((s) => s.id);
   const loQueDeben = (suyos: readonly Pedido[]) => suyos.reduce((n, p) => n + Math.max(p.debe ?? 0, 0), 0);
   const cobra = sePuede(poderes, 'cobrar');
+
+  /** ⚠️ Those who left were served: what nobody marked would wait in *Pedidos* for ever. Undone, each goes back to how it was. */
+  function hacer(paso: PasoDeMesa) {
+    if (paso.que === 'liberar') {
+      const faltan = (paso.pedidos ?? []).flatMap((id) => deEsoDias.filter((p) => p.id === id && pendiente(p)));
+      entregados.current.set(paso.sentada, faltan);
+      for (const p of faltan) mover(p.id, 'entregado');
+    }
+    sala.hacer(paso);
+    if (paso.que === 'reabrir') {
+      for (const p of entregados.current.get(paso.sentada) ?? []) if (p.estado !== 'otro' && p.estado !== 'cancelado') mover(p.id, p.estado);
+      entregados.current.delete(paso.sentada);
+    }
+  }
 
   const acciones = (g: Grupo, cerrar: () => void) => {
     const suyos = delGrupo(deQuienes(g));
@@ -194,7 +211,7 @@ export default function Mesas() {
             </View>
           )
         }
-        onPaso={seDibuja(poderes, 'pedir') ? sala.hacer : null}
+        onPaso={seDibuja(poderes, 'pedir') ? hacer : null}
         acciones={usa ? acciones : undefined}
         paso={cobrando !== null && 0 < aCobrar ? paso : null}
         alPie={alPie}
