@@ -1238,7 +1238,7 @@ export const ES = {
     pinNuevo: 'PIN nuevo',
     pinDetalle: 'De 4 a 6 números. Díselo solo a esta persona.',
     pinOpcional: 'Solo si también usa el teléfono, tableta o computadora de tu cocina. De 4 a 6 números.',
-    pinDejar: 'Déjalo vacío para no cambiarlo',
+    pinDejar: 'Sin cambiar',
     pinYa: 'Ya tiene PIN. Nadie puede verlo; si se le olvidó, ponle otro.',
     pinTuyo: 'Para entrar en el teléfono, tableta o computadora que comparten en tu cocina.',
     otroPin: 'Dame otro',
