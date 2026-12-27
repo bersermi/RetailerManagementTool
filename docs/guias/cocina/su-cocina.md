@@ -96,3 +96,15 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   autolinked from `modules/` for this app alone; **no workflow compiles either**, and the suite still reads them
   for what must hold (no permission, no position). Removing it is a native change: it leaves with a build that
   has another reason.
+
+## The map in a browser, and the sign-up on one screen (cards wera-mx/pendientes#58 and #59)
+
+- `@/ui/ElMapa` is the only door to a map: `react-native-maps` on a phone, Google's script in a browser, under the same names — so whose the middle
+  is stays `lib/mapa.ts`'s, once.
+- ⚠️ **A browser needs its own key**, `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY`, given when the page is made and never in `app.config.ts` (it would move the phones'
+  runtime). Anyone can read it: in Google Cloud it is limited to Wera Cocina's address, and to Maps JavaScript, Places (New) and Geocoding.
+- Measured 2026-12-27: Places (New) answers a browser over HTTP; Geocoding over HTTP takes no key limited to an address, so it is asked of the script.
+  ⚠️ The map itself has only been driven with a stand-in for Google's script: with the real key, look at the pin, the search and the logo first.
+- No key, no signal or a refused key: a sentence where the map was, and everything else goes on.
+- *Registrar mi cocina* in a wide window is one screen (`@/ui/CocinaNueva`): the phone's draft, checks and calls, and her card saved after her kitchen. A
+  card that fails is said in a toast; it never undoes the kitchen. The guard then takes her to *Hoy*, not to *¿Qué más quieres usar?*.

@@ -116,3 +116,9 @@ copied in the neighbours' app** since `10.9o-iii` (her hour), code for code: `it
   minutes by quarters. Moving *Desde* keeps the window's length where it fits (`conDesde`). ⚠️ **Only for *Hasta* does the hour after 23
   change the day** (`alGirarLaHora`): a bar that closes at one turns through midnight and *Mañana* comes by itself. Judged by the clock
   again at *Listo*; *Listo* without turning changes nothing.
+
+## In a wide window (cards wera-mx/pendientes#55 and #59)
+
+- What the card asks and its wheels are `@/ui/CamposDeTarjeta`, drawn by *Tu tarjeta de lealtad* and by a computer's sign-up.
+- A client's code is typed or read by a USB reader (`lib/lector.ts`); a card's code is taken at Enter or after a pause, because a reward's begins the same.
+- *La pantalla para tus clientes* is a second window of the same browser (`lib/pantallaDeClientes.web.ts`). **It names nobody.**

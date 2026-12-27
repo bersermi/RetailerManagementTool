@@ -88,3 +88,8 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   (`ponerColor`) makes the square again. An iPhone's photo is Display P3 and the square keeps its profile, so a colour of the app's is written in it
   (`enP3`); the picture's own ground goes back as its numbers were. The circle takes the room the words and buttons leave, and the sheet scrolls.
   Her logo's nearest of the six colours is said under it (`masCercano`), never set for her. No new module: it ships by update.
+
+## In a wide window (card wera-mx/pendientes#57)
+
+- Her page is one sheet with the preview beside it and *Guardar* at the top. Cover and logo take a dropped photo; a dropped logo opens *Acomoda tu
+  logo*, moved with the mouse.

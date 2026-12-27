@@ -5,6 +5,7 @@ import { useAvisos, useCambiarAviso, useConsentimiento, useResponderOfertas } fr
 import { pedirPermisoParaAvisos } from '@/lib/avisos';
 import { enMiCocina, novedadesDe } from '@/lib/avisosPush';
 import { diaDelSi, siDesde } from '@/lib/ofertas';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { useNota } from '@/lib/NotaProvider';
 import { usePermisoDeAvisos } from '@/lib/useAvisosDelTelefono';
 import { ES } from '@/strings';
@@ -30,7 +31,8 @@ export function SusAvisos() {
   const { cambiar, busy } = useCambiarAviso();
   const { permiso, leerOtraVez } = usePermisoDeAvisos();
   const nota = useNota();
-  const telefonoNoDeja = permiso?.concedido === false;
+  // In a browser what she chooses is for her phones: the browser's own permission says nothing about them.
+  const telefonoNoDeja = !EN_NAVEGADOR && permiso?.concedido === false;
   const consentimiento = useConsentimiento();
   const { responder, busy: respondiendo } = useResponderOfertas();
   const [hoja, setHoja] = useState(false);

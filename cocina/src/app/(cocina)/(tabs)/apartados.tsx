@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { useApartados, useCalificarVecino, useEntregar, useKitchen } from '@/api/hooks';
@@ -9,6 +9,9 @@ import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { LISTA_ANCHO } from '@/theme/ventanaAncha';
+import { ApartadosAnchos, type Grupo } from '@/ui/ApartadosAnchos';
 import { useTerminos } from '@/ui/AntesDeCalificar';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -59,9 +62,19 @@ function ApartadosDe({ kitchen }: { kitchen: Kitchen }) {
   const apartados = useApartados(kitchen.id);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
   const [mitad, setMitad] = useState<Mitad>('hoy');
+  // The order a wide window draws beside the list; a row of *Hoy*'s *Lo que sigue* names it, and
+  // `toque` tells a second press on the same row from the first.
+  const [elegida, setElegida] = useState<string | null>(null);
+  const { orden: pedida, toque } = useLocalSearchParams<{ orden?: string; toque?: string }>();
+  useEffect(() => {
+    if (pedida === undefined) return;
+    setMitad('hoy');
+    setElegida(pedida);
+  }, [pedida, toque]);
   const { entregar } = useEntregar(kitchen.id);
   const { calificar } = useCalificarVecino(kitchen.id);
   const terminos = useTerminos();
+  const ancha = useAncha();
 
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
   const seccion = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
@@ -122,6 +135,43 @@ function ApartadosDe({ kitchen }: { kitchen: Kitchen }) {
   const esperan = porCalificar(ordenes, ahora);
   const hoyPorCalificar = hoy.length - porEntregar(ordenes, ahora);
 
+  const segmento = (
+    <Segmento<Mitad>
+      valor={mitad}
+      onCambio={(nueva) => {
+        setMitad(nueva);
+        // ⚠️ The days before today are read every 30 minutes; opening them asks again, so a plate
+        // she confirmed meanwhile never waits here for a *No se presentó* (the review of `10.5b-iv-a`).
+        if (nueva === 'historial') void apartados.refetch();
+      }}
+      mitades={[
+        { valor: 'hoy', label: ES.apartados.hoy },
+        { valor: 'historial', label: ES.apartados.historial, cuenta: esperan, cuentaAyuda: ES.apartados.cuentaAyuda(esperan) },
+      ]}
+    />
+  );
+
+  if (ancha) {
+    const entregar = porEntregar(ordenes, ahora);
+    const grupos: readonly Grupo[] =
+      mitad === 'hoy'
+        ? [{ titulo: ES.apartados.resumen(entregar, hoyPorCalificar), ordenes: hoy, vacio: ES.apartados.vacioHoy }]
+        : [
+            { titulo: ES.apartados.porCalificarGrupo(pasado.porCalificar.length), ordenes: pasado.porCalificar, vacio: null },
+            { titulo: ES.apartados.anteriores, ordenes: pasado.anteriores, vacio: ES.apartados.vacioHistorial },
+          ];
+    return (
+      <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+        {banda}
+        <View style={{ flex: 1, paddingHorizontal: SIZE.space * 1.5, gap: SIZE.space * 1.25 }}>
+          <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
+          <View style={{ width: LISTA_ANCHO }}>{segmento}</View>
+          <ApartadosAnchos key={mitad} grupos={grupos} elegida={elegida} onElegir={setElegida} kitchen={kitchen} ahora={ahora} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
@@ -132,21 +182,7 @@ function ApartadosDe({ kitchen }: { kitchen: Kitchen }) {
         }
       >
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
-        <Llega i={0}>
-          <Segmento<Mitad>
-            valor={mitad}
-            onCambio={(nueva) => {
-              setMitad(nueva);
-              // ⚠️ The days before today are read every 30 minutes; opening them asks again, so a plate
-              // she confirmed meanwhile never waits here for a *No se presentó* (the review of `10.5b-iv-a`).
-              if (nueva === 'historial') void apartados.refetch();
-            }}
-            mitades={[
-              { valor: 'hoy', label: ES.apartados.hoy },
-              { valor: 'historial', label: ES.apartados.historial, cuenta: esperan, cuentaAyuda: ES.apartados.cuentaAyuda(esperan) },
-            ]}
-          />
-        </Llega>
+        <Llega i={0}>{segmento}</Llega>
 
         {mitad === 'hoy' ? (
           <Llega i={1} style={{ gap: SIZE.space }}>

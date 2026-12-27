@@ -28,7 +28,7 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
-import { MENU_ANCHO, columnaDe } from '@/theme/ventanaAncha';
+import { MENU_ANCHO, PARA_CLIENTES, columnaDe } from '@/theme/ventanaAncha';
 import { Detenida } from '@/ui/Detenida';
 import { Icono } from '@/ui/Icono';
 import { Trazo } from '@/ui/Mostrador';
@@ -45,7 +45,7 @@ export function Marco({ children }: { children: ReactNode }) {
   const ancha = useAncha();
   const adentro = ancha && session !== null && membership === 'member' && group === 'cocina';
   const detencion = useDetenida();
-  const detenida = detencion !== null && detencion !== undefined && group === 'cocina';
+  const detenida = detencion !== null && detencion !== undefined && group === 'cocina' && ruta !== PARA_CLIENTES;
   const debajo = useRef<View>(null);
   useEffect(() => {
     (debajo.current as unknown as HTMLElement | null)?.toggleAttribute('inert', detenida);

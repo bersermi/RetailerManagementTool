@@ -8,6 +8,8 @@ import { ES } from '@/strings';
 import { NOTA } from '@/theme/movimiento';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
+import { HOJA_ANCHO, MENU_ANCHO } from '@/theme/ventanaAncha';
 
 // ============================================================================
 // THE TOAST ITSELF — the family-shell page's `.toast`: a dark strip at the foot, a
@@ -44,6 +46,7 @@ export function Nota({
 }) {
   const tinta = festejo ? PALETTE.sobreAccion : PALETTE.fondo;
   const deshacerColor = festejo ? PALETTE.sobreAccion : PALETTE.sobreAccionApagada;
+  const ancha = useAncha();
   const insets = useSafeAreaInsets();
   const llegada = useSharedValue(0);
 
@@ -61,7 +64,12 @@ export function Nota({
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[{ position: 'absolute', left: SIZE.space, right: SIZE.space, bottom: insets.bottom + SOBRE_LA_BARRA }, estilo]}
+      style={[
+        ancha
+          ? { position: 'absolute', left: MENU_ANCHO, right: 0, bottom: SIZE.space * 2, alignItems: 'center' }
+          : { position: 'absolute', left: SIZE.space, right: SIZE.space, bottom: insets.bottom + SOBRE_LA_BARRA },
+        estilo,
+      ]}
     >
       <View
         accessibilityLiveRegion="polite"
@@ -70,6 +78,7 @@ export function Nota({
           alignItems: 'center',
           gap: SIZE.space,
           minHeight: SIZE.tapTarget + SIZE.rowGap,
+          ...(ancha ? { width: '90%', maxWidth: HOJA_ANCHO } : null),
           paddingLeft: SIZE.space,
           paddingRight: conDeshacer ? SIZE.rowGap : SIZE.space,
           borderRadius: ESQUINA.hoja,

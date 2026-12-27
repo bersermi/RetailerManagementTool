@@ -272,13 +272,25 @@ export function usePlace(kitchenId: string | null) {
  * her there, instead of her tapping *Registrar* again and making a second one
  * (`onboard_workspace` takes no id from the phone).
  */
-export function useMakeKitchen() {
+export function useMakeKitchen(onSinTarjeta?: () => void) {
   const queries = useQueryClient();
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const mutation = useMutation({
-    mutationFn: (draft: Draft) => makeKitchen(draft, kitchenCalls, husoDelTelefono()),
-    onSuccess: (made, draft) => {
+    mutationFn: async ({ draft, tarjeta }: { draft: Draft; tarjeta: Terminos | null }) => {
+      const made = await makeKitchen(draft, kitchenCalls, husoDelTelefono());
+      // Card wera-mx/pendientes#59: a computer asks for her card on the same screen. ⚠️ Her kitchen is
+      // already made: a card that does not land is said, never the sign-up's failure.
+      if (tarjeta !== null) {
+        try {
+          await setCardTerms(terminosDe(made.kitchenId, tarjeta));
+        } catch {
+          onSinTarjeta?.();
+        }
+      }
+      return made;
+    },
+    onSuccess: (made, { draft }) => {
       queries.setQueryData<Kitchen[]>(kitchensKey(userId), (kitchens) => withKitchen(kitchens, made, draft));
     },
     onSettled: () => {
@@ -287,9 +299,9 @@ export function useMakeKitchen() {
     },
   });
 
-  async function make(draft: Draft): Promise<string | null> {
+  async function make(draft: Draft, tarjeta: Terminos | null = null): Promise<string | null> {
     try {
-      await mutation.mutateAsync(draft);
+      await mutation.mutateAsync({ draft, tarjeta });
       return null;
     } catch (thrown) {
       return apiErrorMessage(thrown);
@@ -1731,6 +1743,9 @@ interface Terminos {
   readonly condicion: string | null;
 }
 
+const terminosDe = (kitchenId: string, t: Terminos) =>
+  termsArgs(kitchenId, t.premio.trim(), t.sellos, t.dias, t.condicion, t.alDia, t.desdePrimero);
+
 /**
  * *Activar* and *Guardar* on the setup (`set_card_terms`) — the owner's. ⚠️ NOT DRAWN BEFORE IT LANDS:
  * the terms are what her neighbours start on, so the button waits and the database's answer is drawn.
@@ -1741,8 +1756,7 @@ export function useGuardarTerminos(kitchenId: string | null) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const mutation = useMutation({
-    mutationFn: (t: Terminos) =>
-      setCardTerms(termsArgs(kitchenId as string, t.premio.trim(), t.sellos, t.dias, t.condicion, t.alDia, t.desdePrimero)),
+    mutationFn: (t: Terminos) => setCardTerms(terminosDe(kitchenId as string, t)),
     onSuccess: (card) => {
       queries.setQueryData<KitchenCardRow>(tarjetaKey(userId, kitchenId), card);
       void queries.invalidateQueries({ queryKey: SERVICIOS_KEY });

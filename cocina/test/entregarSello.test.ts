@@ -14,11 +14,12 @@ import { ES } from '@/strings';
 // ============================================================================
 
 const SRC = join(fileURLToPath(new URL('../..', import.meta.url)), 'cocina/src');
-const pantalla = readFileSync(join(SRC, 'app/(cocina)/entregar.tsx'), 'utf8');
+const pantalla = readFileSync(join(SRC, 'ui/CajaDeEntrega.tsx'), 'utf8');
 
 describe('Escanear su código, on the keypad — always', () => {
   it('under the keypad’s line, before the keypad: the help, then the button that opens the card’s camera', () => {
-    expect(pantalla).toMatch(/\{ES\.entregar\.escanear\.ayuda\}[\s\S]*?<Escaner textos=\{ES\.entregar\.escanear\.escaner\} onLeido=\{leer\} \/>[\s\S]*?<Teclado onTecla=\{tecla\} \/>/);
+    expect(pantalla).toMatch(/<Escaner textos=\{ES\.entregar\.escanear\.escaner\} onLeido=\{leer\} \/>/);
+    expect(pantalla).toMatch(/\{ES\.entregar\.escanear\.ayuda\}<\/Text>\s*\{escaner\}\s*<\/View>\s*<Teclado onTecla=\{tecla\} \/>/);
     // Never opened on its own: the camera starts on her tap.
     expect(pantalla).toMatch(/onPress=\{\(\) => setEscaneando\(true\)\}/);
     expect(pantalla).toMatch(/useState\(false\);\n  const \[sello, setSello\]/);

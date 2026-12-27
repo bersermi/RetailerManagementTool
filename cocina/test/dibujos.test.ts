@@ -147,7 +147,7 @@ describe('*Mi cocina*’s two buttons stack at large text (found by `11.10-i`, m
   it('past 120 % of the phone’s text *Ver como la ven* and *Editar tu página* go one above the other, each the full width', () => {
     const pantalla = code(`${APP}/src/app/(cocina)/(tabs)/mi-cocina.tsx`);
     expect(pantalla).toMatch(/const UNO_SOBRE_OTRO = 1\.2;/);
-    expect(pantalla).toMatch(/const apilados = UNO_SOBRE_OTRO < useWindowDimensions\(\)\.fontScale;/);
+    expect(pantalla).toMatch(/const apilados = UNO_SOBRE_OTRO < useWindowDimensions\(\)\.fontScale \|\| ancha;/);
     expect(pantalla).toMatch(/flexDirection: apilados \? 'column' : 'row'[\s\S]{0,200}?flex: apilados \? 0 : 1[\s\S]{0,200}?verComoLaVen[\s\S]{0,200}?flex: apilados \? 0 : 1[\s\S]{0,200}?editarPagina/);
   });
 });
