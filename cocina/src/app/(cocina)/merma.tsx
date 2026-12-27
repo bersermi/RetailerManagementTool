@@ -20,7 +20,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { CuantoSeTiro, FilaDeMerma, QueSeTiro, UnaMerma } from '@/ui/PasosDeMerma';
@@ -124,9 +124,11 @@ export default function PantallaMerma() {
     </>
   );
 
+  // Those before are a page of their own on a phone alone: in a wide window they are always there.
+  const antes = donde.k === 'antes' && !ancha;
   const paso = (marco: Marco, alFinal: ReactNode) => {
     if (laDe !== undefined) return <UnaMerma key={laDe.id} merma={laDe} ahora={ahora} busy={busy} onQuitar={() => quitarla(laDe.id)} onAtras={atras} marco={marco} />;
-    if (insumos === undefined || lugar === null) return donde.k === 'antes' ? null : marco({ titulo: ES.tirado.nueva, cuerpo: <Leyendo texto={ES.insumos.leyendo} />, pie: null, atras: null });
+    if (insumos === undefined || lugar === null) return antes ? null : marco({ titulo: ES.tirado.nueva, cuerpo: <Leyendo texto={ES.insumos.leyendo} />, pie: null, atras: null });
     if (!insumos.seOfrece) return marco({ titulo: ES.tirado.titulo, cuerpo: <Text style={texto}>{ES.insumos.noSeOfrece}</Text>, pie: null, atras: null });
     if (donde.k === 'cuanto') {
       const { que } = donde;
@@ -134,34 +136,29 @@ export default function PantallaMerma() {
       const lleva = 'platillo' in que && insumos.insumos.some((i) => i.usadoEn.some((u) => u.id === id || que.platillo.tamanos.some((t) => t.id === u.id)));
       return <CuantoSeTiro key={id} que={que} lugar={lugar} lleva={lleva} onGuardar={guardar} onAtras={sale ? salir : atras} marco={marco} />;
     }
-    return donde.k === 'antes' ? null : <QueSeTiro insumos={insumos} menu={menu} alFinal={alFinal} onElegir={(que) => setDonde({ k: 'cuanto', que })} marco={marco} />;
+    return antes ? null : <QueSeTiro insumos={insumos} menu={menu} alFinal={alFinal} onElegir={(que) => setDonde({ k: 'cuanto', que })} marco={marco} />;
   };
 
   const encima = offline && <SinSenal sinSenal leidoEn={null} porEnviar={mermaEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />;
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          conPie
-          izquierda={
-            <>
-              {encima}
-              {lista}
-            </>
-          }
-          derecha={paso(EnCaja, null)}
-        />
-      </View>
-    );
-  }
   const enPantalla: Marco = ({ titulo, cuerpo, pie, atras: volver }) => (
     <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={volver === null ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.tirado.volver, onPress: volver }} />} pie={pie} gap={SIZE.space * 1.5}>
       {volver === null && encima}
       {cuerpo}
     </PantallaConPie>
   );
-  return paso(enPantalla, <Enlace texto={ES.tirado.verAntes} onPress={() => setDonde({ k: 'antes' })} />) ?? enPantalla({ titulo: ES.tirado.antes, cuerpo: lista, pie: null, atras });
+  return (
+    <Cuarto
+      banda={banda}
+      lista={
+        <>
+          {encima}
+          {lista}
+        </>
+      }
+      paso={ancha ? paso(EnCaja, null) : paso(enPantalla, <Enlace texto={ES.tirado.verAntes} onPress={() => setDonde({ k: 'antes' })} />)}
+      angosto={enPantalla({ titulo: ES.tirado.antes, cuerpo: lista, pie: null, atras })}
+    />
+  );
 }
 
 function Leyendo({ texto }: { texto: string }) {

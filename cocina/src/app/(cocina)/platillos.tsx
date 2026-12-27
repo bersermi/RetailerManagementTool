@@ -28,7 +28,7 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { EditorDePlatillo } from '@/ui/EditorDePlatillo';
 import { Fila } from '@/ui/Fila';
 import { Foto } from '@/ui/Foto';
@@ -38,6 +38,7 @@ import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaDeOpciones } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { useAtras } from '@/ui/Paso';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TablaDeMenu } from '@/ui/TablaDeMenu';
@@ -79,9 +80,12 @@ export default function Menu() {
   const [opciones, setOpciones] = useState<Lista | null>(null);
   const [sucio, setSucio] = useState(false);
   // Where she was going when something was still unsaved; `volver` leaves the room.
-  const [pendiente, setPendiente] = useState<Abierto | 'volver' | 'tabla' | null>(null);
+  const [pendiente, setPendiente] = useState<Abierto | 'volver' | 'lista' | 'tabla' | null>(null);
   const [enTabla, setEnTabla] = useState(false);
   const onCambio = useCallback((algo: boolean) => setSucio(algo), []);
+  // Turned upright with one open, it stays open as the whole screen, and back closes it.
+  const cerrarlo = useCallback(() => (sucio ? setPendiente('lista') : setAbierto(null)), [sucio]);
+  useAtras(!ancha && abierto !== null ? cerrarlo : null);
 
   // ⚠️ What another device changes is drawn a moment later; what she is writing, in the table or in a dish, is hers and stays.
   useEnVivo(kitchenId);
@@ -205,93 +209,93 @@ export default function Menu() {
   );
   const agregar = puede ? <BotonLleno variante="principal" icon="plus" label={ES.platillos.agregar} onPress={() => abrir(null)} /> : null;
 
-  if (ancha) {
-    const conTabla = puede && menu.platillos.length > 0;
+  const conTabla = puede && menu.platillos.length > 0;
+  const bandaAncha = (
+    <View>
+      {banda}
+      {conTabla && (
+        <View style={{ position: 'absolute', right: SIZE.space * 1.5, bottom: 0, width: 240 }}>
+          <Segmento
+            mitades={[
+              { valor: 'lista', label: ES.tablaMenu.vistas.lista },
+              { valor: 'tabla', label: ES.tablaMenu.vistas.tabla },
+            ]}
+            valor={enTabla ? 'tabla' : 'lista'}
+            onCambio={(vista) => (vista === 'tabla' && sucio ? setPendiente('tabla') : verTabla(vista === 'tabla'))}
+          />
+        </View>
+      )}
+    </View>
+  );
+
+  // ⚠️ With the table in sight no dish is open, so a tablet turned upright loses nothing: what she wrote in it waits (`@/lib/aMedias`).
+  if (ancha && conTabla && enTabla) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        <View>
-          {banda}
-          {conTabla && (
-            <View style={{ position: 'absolute', right: SIZE.space * 1.5, bottom: 0, width: 240 }}>
-              <Segmento
-                mitades={[
-                  { valor: 'lista', label: ES.tablaMenu.vistas.lista },
-                  { valor: 'tabla', label: ES.tablaMenu.vistas.tabla },
-                ]}
-                valor={enTabla ? 'tabla' : 'lista'}
-                onCambio={(vista) => (vista === 'tabla' && sucio ? setPendiente('tabla') : verTabla(vista === 'tabla'))}
-              />
-            </View>
-          )}
-        </View>
-        {conTabla && enTabla ? (
-          <TablaDeMenu
-            key={kitchen.id}
-            kitchen={kitchen}
-            menu={menu}
-            onAbrir={(platillo) => {
-              setEnTabla(false);
-              abrir(platillo);
-            }}
-          />
-        ) : (
-          <DosLados
-            izquierda={lista}
-            derecha={
-              puede && (
-                <>
-                  {agregar}
-                  {abierto === null ? (
-                    menu.platillos.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.platillos.eligeUno}</Text>
-                  ) : (
-                    <EditorDePlatillo
-                      key={abierto.vuelta}
-                      enCaja
-                      kitchen={kitchen}
-                      menu={menu}
-                      platillo={abierto.platillo}
-                      recien={abierto.recien ?? null}
-                      onCambio={onCambio}
-                      onListo={(otro) => setAbierto(otro === null ? null : { platillo: null, vuelta: abierto.vuelta + 1, recien: otro })}
-                    />
-                  )}
-                </>
-              )
-            }
-          />
-        )}
-        {hoja}
-        <HojaConfirmar
-          visible={pendiente !== null}
-          titulo={ES.platillos.salirTitulo}
-          texto={ES.platillos.salirTexto}
-          confirmar={ES.platillos.salir}
-          confirmando={ES.platillos.salir}
-          cancelar={ES.platillos.seguir}
-          ocupado={false}
-          quedarse
-          onConfirmar={async () => {
-            const destino = pendiente;
-            setPendiente(null);
-            setSucio(false);
-            if (destino === 'volver') salir();
-            else if (destino === 'tabla') verTabla(true);
-            else setAbierto(destino);
-            return null;
+        {bandaAncha}
+        <TablaDeMenu
+          key={kitchen.id}
+          kitchen={kitchen}
+          menu={menu}
+          onAbrir={(platillo) => {
+            setEnTabla(false);
+            abrir(platillo);
           }}
-          onCerrar={() => setPendiente(null)}
         />
+        {hoja}
       </View>
     );
   }
 
   return (
-    <>
-      <PantallaConPie banda={banda} pie={agregar} gap={SIZE.space * 1.5}>
-        {lista}
-      </PantallaConPie>
+    <Cuarto
+      banda={bandaAncha}
+      lista={lista}
+      sobre={agregar}
+      paso={
+        puede && abierto !== null ? (
+          <EditorDePlatillo
+            key={abierto.vuelta}
+            enCaja={ancha}
+            banda={<Banda titulo={abierto.platillo === null ? ES.platillos.nuevo : ES.platillos.editar} antetitulo={kitchen.displayName} volver={{ label: ES.platillos.volver, onPress: cerrarlo }} />}
+            kitchen={kitchen}
+            menu={menu}
+            platillo={abierto.platillo}
+            recien={abierto.recien ?? null}
+            onCambio={onCambio}
+            onListo={(otro) => setAbierto(otro === null ? null : { platillo: null, vuelta: abierto.vuelta + 1, recien: otro })}
+          />
+        ) : null
+      }
+      sinPaso={puede && menu.platillos.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.platillos.eligeUno}</Text>}
+      angosto={
+        <PantallaConPie banda={banda} pie={agregar} gap={SIZE.space * 1.5}>
+          {lista}
+        </PantallaConPie>
+      }
+    >
       {hoja}
-    </>
+      <HojaConfirmar
+        visible={pendiente !== null}
+        titulo={ES.platillos.salirTitulo}
+        texto={ES.platillos.salirTexto}
+        confirmar={ES.platillos.salir}
+        confirmando={ES.platillos.salir}
+        cancelar={ES.platillos.seguir}
+        ocupado={false}
+        quedarse
+        onConfirmar={async () => {
+          const destino = pendiente;
+          setPendiente(null);
+          setSucio(false);
+          if (destino === 'volver') salir();
+          else if (destino === 'tabla') verTabla(true);
+          else setAbierto(destino === 'lista' ? null : destino);
+          return null;
+        }}
+        onCerrar={() => setPendiente(null)}
+      />
+    </Cuarto>
   );
 }
 

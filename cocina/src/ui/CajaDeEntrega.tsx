@@ -29,6 +29,7 @@ import {
   type Orden,
 } from '@/lib/apartados';
 import { useLector } from '@/lib/lector';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { useNota } from '@/lib/NotaProvider';
 import { hayQuePreguntar, preguntadoAqui } from '@/lib/ofertas';
 import { usePermisoDeAvisos } from '@/lib/useAvisosDelTelefono';
@@ -63,6 +64,7 @@ import { Text } from '@/ui/Texto';
 // family-shell page, stage 2, `codeSheet`), and the final design's *After the handover*
 // (2026-11-10). Pushed over the tabs from *Apartados*, from each order's *Entregar* and from
 // *Hoy*'s *Lo que sigue*:
+// ⚠️ ON A TABLET (card wera-mx/pendientes#215) the box draws the keypad too.
 //   1. *Escribe el código del vecino* — three boxes and a keypad. ⚠️ THE CODE TYPED IS THE
 //      CHECK, from every door: an order she tapped is never handed over without it.
 //   2. The order with that code among TODAY's (`buscarCodigo`): what to prepare, *Para llevar:
@@ -359,6 +361,8 @@ export function CajaDeEntrega({
               {mal ? noEsta : ES.entregar.escanear.escaner.noEs}
             </Text>
           )}
+          {/* A tablet has no keys of its own. */}
+          {!EN_NAVEGADOR && <Teclado onTecla={tecla} ancho={80} />}
           {escaner}
         </View>
       ) : (

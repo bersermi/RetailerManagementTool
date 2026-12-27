@@ -96,7 +96,7 @@ describe('with large text on a short phone', () => {
   it('the words and the buttons share one column that scrolls — neither is placed over the other', () => {
     const apertura = code('ui/Apertura.tsx');
     expect(apertura).toMatch(/<ScrollView[\s\S]*flexGrow: 1,\s*justifyContent: 'space-between'[\s\S]*<\/ScrollView>/);
-    expect(apertura).toMatch(/<Animated\.View style=\{arriba\}>\{palabras\}<\/Animated\.View>\s*<Animated\.View style=\{abajo\}>\{botones\}<\/Animated\.View>/);
+    expect(apertura).toMatch(/<Animated\.View style=\{arriba\}>\{palabras\}<\/Animated\.View>\s*<Animated\.View style=\{\[\{ width: .100%., maxWidth: HOJA_ANCHO, alignSelf: .center. \}, abajo\]\}>\{botones\}<\/Animated\.View>/);
   });
 });
 

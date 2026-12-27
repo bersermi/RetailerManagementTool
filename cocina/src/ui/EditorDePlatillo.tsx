@@ -33,6 +33,7 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
+import { Formulario } from '@/ui/Formulario';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { FilaPreciosDeLugar } from '@/ui/FilaPreciosDeLugar';
@@ -377,25 +378,26 @@ export function EditorDePlatillo({
     </>
   );
 
-  if (enCaja) {
-    return (
-      <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.banda }}>
-        <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.marca }}>
-          {esNuevo ? ES.platillos.nuevo : ES.platillos.editar}
-        </Text>
-        {campos}
-        {pie}
-        {hoja}
-      </View>
-    );
-  }
+  // ⚠️ One return: a tablet turned with this open keeps the sheets over it (`@/ui/Cuarto`).
   return (
-    <>
-      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={pie} gap={SIZE.space * 1.25}>
-        {campos}
-      </PantallaConPie>
+    <View style={{ flex: 1 }}>
+      {enCaja ? (
+        <Formulario key="caja" bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} contentContainerStyle={{ paddingBottom: SIZE.space * 3 }}>
+          <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.banda }}>
+            <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.marca }}>
+              {esNuevo ? ES.platillos.nuevo : ES.platillos.editar}
+            </Text>
+            {campos}
+            {pie}
+          </View>
+        </Formulario>
+      ) : (
+        <PantallaConPie key="pantalla" bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={pie} gap={SIZE.space * 1.25}>
+          {campos}
+        </PantallaConPie>
+      )}
       {hoja}
-    </>
+    </View>
   );
 }
 

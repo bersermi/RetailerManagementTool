@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
-import { columnasDe } from '@/theme/ventanaAncha';
+import { EL_RESTO, columnasDe } from '@/theme/ventanaAncha';
 
 // ============================================================================
 // CARDS IN COLUMNS, for a wide window (cards wera-mx/pendientes#56 to #58): as many columns as fit,
@@ -20,7 +20,7 @@ export function Rejilla({ children, minimo = 300, maximo = 3 }: { children: Reac
       {ancho === 0
         ? null
         : Array.from({ length: n }, (_, columna) => (
-            <View key={columna} style={{ flex: 1, gap: SIZE.space }}>
+            <View key={columna} style={{ ...EL_RESTO, gap: SIZE.space }}>
               {tarjetas.filter((_una, i) => i % n === columna)}
             </View>
           ))}

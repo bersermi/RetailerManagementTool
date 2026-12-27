@@ -85,9 +85,13 @@ export function Formulario({
       });
       return;
     }
-    input.measureInWindow((_x, y, _w, height) => {
-      const by = desplazamiento(y, height, top, bajoLaCaja);
-      if (by > 0) view.current?.scrollTo({ y: offset.current + by, animated: true });
+    view.current?.getNativeScrollRef()?.measureInWindow((formLeft, _fy, formWidth) => {
+      input.measureInWindow((x, y, _w, height) => {
+        // Two forms side by side on a tablet: only the one that holds the box moves.
+        if (x < formLeft || formLeft + formWidth <= x) return;
+        const by = desplazamiento(y, height, top, bajoLaCaja);
+        if (by > 0) view.current?.scrollTo({ y: offset.current + by, animated: true });
+      });
     });
   }, [bajoLaCaja, arriba]);
 

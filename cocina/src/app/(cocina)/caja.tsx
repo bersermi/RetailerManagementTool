@@ -30,7 +30,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { EsDeDos, PudieronSerUna, PuertasParaJuntar } from '@/ui/CajasJuntas';
 import { Cifra } from '@/ui/Cifra';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
@@ -267,24 +267,6 @@ export default function PantallaCaja() {
   );
   const porAbrir = cajas !== undefined && suyas.length === 0 && cajas.seOfrece && laLleva;
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          conPie
-          izquierda={
-            <>
-              {encima}
-              {porAbrir && cerradas.length === 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.caja.eligeUno}</Text>}
-              {cuerpo}
-            </>
-          }
-          derecha={paso(EnCaja) ?? (porAbrir ? <AbrirCaja otras={[]} onAbrir={abrir} onAtras={null} marco={EnCaja} /> : <View style={{ gap: SIZE.rowGap }}>{botones}</View>)}
-        />
-      </View>
-    );
-  }
   const enPantalla =
     (titulo: string | null): Marco =>
     ({ titulo: suyo, cuerpo: dentro, pie, atras }) => (
@@ -299,15 +281,29 @@ export default function PantallaCaja() {
         {titulo !== null && alFondo}
       </PantallaConPie>
     );
-  const suPaso = paso(enPantalla(null));
-  if (suPaso !== null) return suPaso;
   // Closed today and nothing open: what it came to is what she came to see, and opening it again waits behind a tap.
-  if (porAbrir && cerradas.length === 0) return <AbrirCaja otras={[]} onAbrir={abrir} onAtras={null} marco={enPantalla(ES.caja.titulo)} />;
+  const laPrimera = porAbrir && (ancha || cerradas.length === 0);
+  const suPaso =
+    paso(ancha ? EnCaja : enPantalla(null)) ?? (laPrimera ? <AbrirCaja key="primera" otras={[]} onAbrir={abrir} onAtras={null} marco={ancha ? EnCaja : enPantalla(ES.caja.titulo)} /> : null);
   return (
-    <PantallaConPie banda={banda} pie={porAbrir ? <BotonLleno label={ES.caja.abrirDeNuevo} onPress={() => setDonde({ k: 'abrir' })} /> : caja !== undefined ? botones : null} gap={SIZE.space * 1.5}>
-      {encima}
-      {cuerpo}
-    </PantallaConPie>
+    <Cuarto
+      banda={banda}
+      lista={
+        <>
+          {encima}
+          {porAbrir && cerradas.length === 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.caja.eligeUno}</Text>}
+          {cuerpo}
+        </>
+      }
+      paso={suPaso}
+      sinPaso={<View style={{ gap: SIZE.rowGap }}>{botones}</View>}
+      angosto={
+        <PantallaConPie banda={banda} pie={porAbrir ? <BotonLleno label={ES.caja.abrirDeNuevo} onPress={() => setDonde({ k: 'abrir' })} /> : caja !== undefined ? botones : null} gap={SIZE.space * 1.5}>
+          {encima}
+          {cuerpo}
+        </PantallaConPie>
+      }
+    />
   );
 }
 

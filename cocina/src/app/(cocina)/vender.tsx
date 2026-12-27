@@ -55,9 +55,9 @@ import { CajaDeBusqueda } from '@/ui/Buscador';
 import { PonerDescuento } from '@/ui/CambiosDePedido';
 import { Cifra } from '@/ui/Cifra';
 import { Cobro } from '@/ui/Cobro';
+import { Cuarto } from '@/ui/Cuarto';
 import { CompartirTicket } from '@/ui/CompartirTicket';
 import { Cuenta, HojaHora } from '@/ui/Cuenta';
-import { DosLados } from '@/ui/DosLados';
 import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { NoEntro } from '@/ui/NoEntro';
@@ -389,16 +389,17 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
 
   const suelto = <Enlace texto={ES.vender.suelto} onPress={() => setDonde({ k: 'suelto' })} />;
   const seVenden = menu === undefined || !menu.seOfrecen ? [] : menu.platillos.filter((p) => p.activo);
+  const noEntro = kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={pedidos.data?.pedidos} />;
   const lista = (
     <>
       {senal === false && (
         <SinSenal sinSenal leidoEn={menu === undefined ? null : new Date(platillos.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
-      {kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={pedidos.data?.pedidos} />}
+      {!ancha && noEntro}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" suyos={pedidos.data?.pedidos} pide />}
       {/* Not while she charges: the bill asks which till itself. */}
       {para === null && kitchenId !== null && donde.k !== 'cobrar' && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
-      {laHecha}
+      {!ancha && laHecha}
       {menu === undefined ? (
         platillos.isError || platillos.fetchStatus === 'paused' ? (
           <>
@@ -433,30 +434,12 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     </>
   );
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />
-        <DosLados conPie izquierda={lista} derecha={paso(EnCaja) ?? (hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>)} />
-        {hoja}
-      </View>
-    );
-  }
-
-  if (donde.k !== 'platillos') {
-    const enPantalla: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
-      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: atras ?? alosPlatillos }} />} pie={pie} gap={SIZE.space * 1.5}>
-        {cuerpo}
-      </PantallaConPie>
-    );
-    // `flex: 1` and no more: the wheel's sheet is laid over all of it.
-    return (
-      <View style={{ flex: 1 }}>
-        {paso(enPantalla)}
-        {hoja}
-      </View>
-    );
-  }
+  const banda = <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />;
+  const enPantalla: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
+    <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: atras ?? alosPlatillos }} />} pie={pie} gap={SIZE.space * 1.5}>
+      {cuerpo}
+    </PantallaConPie>
+  );
 
   const soloSeAnota = como.tipo === 'telefono' || como.tipo === 'app';
   const verla = (total_: boolean) => (
@@ -467,9 +450,9 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     />
   );
   const deMesa = sentada !== null && total > 0 && !grande;
-  return (
+  const angosto = (
     <PantallaConPie
-      banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />}
+      banda={banda}
       // ⚠️ With very large letters the foot is one button and stays in sight: two would leave no room for a dish.
       pieFijo
       pie={
@@ -496,6 +479,20 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     >
       {lista}
     </PantallaConPie>
+  );
+  return (
+    <Cuarto
+      banda={banda}
+      lista={lista}
+      // Beside the list the bill is always in sight; on a phone it is a step of its own.
+      paso={ancha ? paso(EnCaja) : donde.k === 'platillos' ? null : paso(enPantalla)}
+      // ⚠️ The change she owes, and an order or a charge that never went in, are said where she charged: over the list, scrolled down, they would be out of sight.
+      sobre={noEntro}
+      sinPaso={laHecha === false ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text> : laHecha}
+      angosto={angosto}
+    >
+      {hoja}
+    </Cuarto>
   );
 }
 
