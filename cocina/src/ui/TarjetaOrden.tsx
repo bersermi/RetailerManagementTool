@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
   calificacionTexto,
@@ -20,6 +20,7 @@ import { FAMILIA_NUMERO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Boleto } from '@/ui/Mostrador';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER'S CARD — *Apartados*' *Hoy*, and what waits for her thumb in *Historial*. Plan

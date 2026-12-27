@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useElecciones, useKitchen, useListings, usePage, usePlace } from '@/api/hooks';
@@ -11,6 +11,7 @@ import { ES, VECINOS } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BarraVista } from '@/ui/BarraVista';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 import { lineaDe, parametro, platilloDe } from '@/vecinos/paginas';
 import { PaginaDePlatillo } from '@/vecinos/ui/PaginaDePlatillo';
 import { PaginaVacia } from '@/vecinos/ui/PaginaVacia';

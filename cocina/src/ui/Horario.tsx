@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   CUARTOS,
@@ -28,6 +28,7 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { HojaRueda } from '@/ui/HojaRueda';
 import { Icono } from '@/ui/Icono';
 import { Rueda, Ruedas } from '@/ui/Rueda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHEN NEIGHBOURS MAY COME — *Desde* and *Hasta*, each a row that opens *Día · Hora · Minutos* on wheels.

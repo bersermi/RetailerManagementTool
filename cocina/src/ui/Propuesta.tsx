@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE PROPOSAL OVER AN EMPTY FORM (card wera-mx/pendientes#79): what it would be in one sentence, and one tap that

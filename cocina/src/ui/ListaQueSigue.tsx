@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Orden } from '@/lib/apartados';
 import { ES } from '@/strings';
@@ -7,6 +7,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { RenglonOrden } from '@/ui/RenglonOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *LO QUE SIGUE* BESIDE *HOY* IN A WIDE WINDOW (card wera-mx/pendientes#54): the next orders to

@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Insumos } from '@/api/insumos';
 import type { Pedido } from '@/api/pedidos';
@@ -9,6 +9,7 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 const A_LA_VISTA = 5;
 

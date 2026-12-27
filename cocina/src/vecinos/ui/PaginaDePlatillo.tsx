@@ -1,9 +1,10 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/ui/Texto';
 import type { Dish, Kitchen, Offer } from '@/vecinos/cocinas';
 import { colorOf, defaultsFor } from '@/api/pagina';
 import { ventanaTexto } from '@/vecinos/lista';

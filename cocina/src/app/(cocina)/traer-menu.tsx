@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchen, useMenu, usePlatillos, useSuRol } from '@/api/hooks';
@@ -39,6 +39,7 @@ import { Campo } from '@/ui/Campo';
 import { DosLados } from '@/ui/DosLados';
 import { Formulario } from '@/ui/Formulario';
 import { DudaDeExtras, DudaDeGrupo, DudaDeRenglon, FilaDePlatillo, precioLeido } from '@/ui/PorRevisar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TRAER MI MENÚ ESCRITO* — her menu, as she already sends it, read into dishes. Card 128. She pastes it, sees each

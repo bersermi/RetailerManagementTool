@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useKitchen, usePlatillos, useSuRol } from '@/api/hooks';
 import type { Platillo } from '@/api/platillos';
@@ -11,6 +11,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { EditorDePlatillo } from '@/ui/EditorDePlatillo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE DISH ON A SCREEN OF ITS OWN: *Platillo nuevo* (`/platillo`) and *Cambiar platillo* (`?id=`).

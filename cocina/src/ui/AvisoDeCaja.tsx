@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCajas, usePoderes, useServicios } from '@/api/hooks';
 import { sePuede } from '@/api/poderes';
@@ -13,6 +13,7 @@ import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // The choice is kept on the phone, which tells nobody: whoever draws from it is told here.
 const oyentes = new Set<() => void>();

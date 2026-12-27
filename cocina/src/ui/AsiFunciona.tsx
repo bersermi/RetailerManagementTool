@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { asiFuncionaVisible, asiFuncionaVisto, useMemoria } from '@/lib/empujones';
 import { PASOS_DE, type ConAsiFunciona } from '@/lib/loQueUsas';
@@ -9,6 +9,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ASÍ FUNCIONA* — THREE PICTURES, THE FIRST TIME SHE OPENS A FEATURE (the family-shell page's

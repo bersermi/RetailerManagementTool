@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { esDuena } from '@/api/equipo';
 import { NADA_LLEVA, leToca, sePuede } from '@/api/poderes';
@@ -86,6 +86,7 @@ import { PorAutorizar } from '@/ui/PorAutorizar';
 import { EstasEn } from '@/ui/EligeSucursal';
 import { NoQuedo } from '@/ui/NoQuedo';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY* — A HUB. Plan task `10.5-v-c-i`, the owner's directions of 2026-11-06 (the

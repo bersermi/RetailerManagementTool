@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useCajas, useDetalleDeVentas, useKitchen, usePlatillos, usePoderes, useServicios, useSuRol, useVentas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
@@ -40,6 +40,7 @@ import { EstadoDelMes } from '@/ui/EstadoDelMes';
 import { LoQueDeja } from '@/ui/LoQueDeja';
 import { NumerosDeVentas } from '@/ui/NumerosDeVentas';
 import { Rejilla } from '@/ui/Rejilla';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *VENTAS Y CORTES*: what was charged, how, from where and by whom; and each till closed, to send as a picture. Card

@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { clockOf, conDesde, conHasta, cuartosDe, dayOf, ventanaDeHoy, type Extremo, type Ventana } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *DESDE* AND *HASTA* ON A COMPUTER (card wera-mx/pendientes#56): two lists of the quarters each may

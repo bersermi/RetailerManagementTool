@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PROVEEDOR_MAXIMO, type CompraNueva, type Proveedor } from '@/api/compras';
 import { NOMBRE_MAXIMO, type Insumo, type Insumos } from '@/api/insumos';
@@ -21,6 +21,7 @@ import { Ficha } from '@/ui/Ficha';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
 import { Enlace, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT SHE DOES WITH WHAT SHE BUYS, a step each: writes one, reads one and takes it back, and changes a supplier's name. Card 185

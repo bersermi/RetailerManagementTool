@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import type { CompraNueva } from '@/api/compras';
 import { useCambiarCompras, useComprar, useCompras, useInsumos, useKitchen, useLugarId, usePoderes, useServicios } from '@/api/hooks';
@@ -28,6 +28,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { CompraNuevaPaso, FilaDeCompra, UnProveedor, UnaCompra } from '@/ui/PasosDeCompra';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *COMPRAS*: what she bought, written in a few taps from what was missing, and what was bought before. Card 185 of the board, on

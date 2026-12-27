@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { dejaTexto, nombresJuntos, rangoTexto, type CostoDePlatillo } from '@/lib/costos';
 import { ES } from '@/strings';
@@ -7,6 +7,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 /**
  * What a dish costs now and what it leaves, by size, under what it takes. Card 185, on `0143`.

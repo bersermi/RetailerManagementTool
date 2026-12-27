@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { coloresDe, filaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
 import { ES } from '@/strings';
@@ -6,6 +6,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A PAST ORDER, SMALL — *Historial*'s *Anteriores*. Plan task `10.5b-iv-a`, the owner's

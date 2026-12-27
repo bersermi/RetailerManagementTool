@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Pin } from '@/api/place';
 import { claveDe } from '@/lib/google';
@@ -7,6 +7,7 @@ import { CLAVE_DEL_NAVEGADOR, pedirMaps, siGoogleSeNiega, type MapaDeGoogle } fr
 import { acercamientoPara, regionFromBounds, type Bounds, type Region } from '@/lib/mapa';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // GOOGLE'S MAP IN A BROWSER, UNDER THE NAMES `react-native-maps` USES (card

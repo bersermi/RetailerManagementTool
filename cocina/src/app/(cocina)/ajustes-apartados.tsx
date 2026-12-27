@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { MIN_SCORES, minScorePatch, type MinScore } from '@/api/ajustes';
 import { ES } from '@/strings';
@@ -7,6 +6,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { FilaOpcion } from '@/ui/FilaOpcion';
 import { Grupo } from '@/ui/Grupo';
 import { Aclaracion, PantallaDeAjustes } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *AJUSTES DE APARTADOS › QUIÉN PUEDE APARTAR* — plan task `10.5b-iv-c`, `10.5b-ii`'s final design

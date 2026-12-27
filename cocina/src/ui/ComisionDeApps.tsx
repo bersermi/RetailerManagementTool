@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCambiarComision, useComisiones } from '@/api/hooks';
 import { LO_MAS } from '@/api/caja';
@@ -15,6 +15,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT EACH DELIVERY'S APP KEEPS of what it sold, in *Ventas y cortes*. Card wera-mx/pendientes E2-12, on `0127`.

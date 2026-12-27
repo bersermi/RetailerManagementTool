@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Ajustes, AjustesPatch } from '@/api/ajustes';
@@ -12,6 +12,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Formulario } from '@/ui/Formulario';
 import { Llega } from '@/ui/Llega';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE OF HER SETTINGS' SCREENS, PUSHED FROM *MI COCINA* (`10.5b-iv-c`): the band with

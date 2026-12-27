@@ -32,7 +32,7 @@
 // to go instead. With one way, nothing is asked: the dish is her kitchen's.
 // ============================================================================
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { NINGUNA } from '@/api/fotos';
 import { DESCRIPTION_MAX, NAME_MAX, TAGS, ofreceLasDos, type ComoSeCome, type LineDraft, type Tag } from '@/api/listing';

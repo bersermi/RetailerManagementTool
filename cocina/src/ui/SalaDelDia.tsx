@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMXN } from '@/format/mxn';
@@ -43,6 +43,7 @@ import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Cuadro, LETRA_HASTA, NombreEnCuadro, PlanoDeMesas } from '@/ui/PlanoDeMesas';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TABLES OF THE DAY, over her own plan. Card 197 of the board.

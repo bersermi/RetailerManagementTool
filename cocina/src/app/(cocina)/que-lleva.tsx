@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useGuardarInsumos, useGuardarReceta, useInsumos, useKitchen, usePlatillos, usePrecios, useRecetas, useServicios, useSuRol } from '@/api/hooks';
 import type { LoQueLleva } from '@/api/recetas';
@@ -23,6 +23,7 @@ import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *QUÉ LLEVA* A DISH: the supplies it uses, of the dish itself, of each size and of each option it asks for. Card 206 of the

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Hecho } from '@/api/historial';
 import { detallesDe, montoTexto, queTexto } from '@/lib/historial';
@@ -7,6 +7,7 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 /** One thing done, in *Quién hizo qué* and beside one of her team. An order's opens it. */
 export function LineaDeHistorial({ hecho, primera, varias, deUna, sucursal = null }: { hecho: Hecho; primera: boolean; varias: boolean; deUna?: Date; sucursal?: string | null }) {

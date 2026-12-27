@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { juntasDe, type Caja } from '@/api/caja';
 import { useJuntarCajas } from '@/api/hooks';
@@ -10,6 +10,7 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // TWO TILLS THAT WERE ONE DRAWER, in *Caja* and in *Ventas y cortes*: asked where two may be, and said on the one they are

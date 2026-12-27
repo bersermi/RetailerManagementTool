@@ -64,7 +64,7 @@
 // ============================================================================
 
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 
 import { EMPTY_ADDRESS, type AddressForm, type Pin } from '@/api/place';
 import { anchoPara, otraCalle, preguntaConSuDireccion, type Destino, type Sugerencia, type Sugerencias } from '@/lib/google';
@@ -90,6 +90,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { CampoDeBusqueda, ListaDeSugerencias } from '@/ui/Buscador';
 import MapView, { HAY_MAPA, PROVIDER_GOOGLE, type MapPressEvent } from '@/ui/ElMapa';
+import { Text } from '@/ui/Texto';
 
 /** Google's map style that hides businesses' labels; roads and their names stay. */
 export const SIN_NEGOCIOS = [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }];

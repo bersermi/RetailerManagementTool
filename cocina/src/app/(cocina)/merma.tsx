@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { deLaCocina, mermaEnCola } from '@/api/cola';
 import { useAnotarMerma, useInsumos, useKitchen, useMerma, useLugarId, usePlatillos, usePoderes, useQuitarMerma, useServicios } from '@/api/hooks';
@@ -25,6 +25,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { CuantoSeTiro, FilaDeMerma, QueSeTiro, UnaMerma } from '@/ui/PasosDeMerma';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MERMA*: what went bad, was left over or fell, in three taps, and what was thrown away before. Card 185 of the board, on `0142`

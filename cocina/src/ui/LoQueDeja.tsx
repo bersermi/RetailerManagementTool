@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useMargen } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
@@ -12,6 +12,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT IS LEFT OF WHAT SHE SOLD, inside *Ventas y cortes*. Card 185 of the board, on `0143`.

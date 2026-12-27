@@ -13,7 +13,7 @@
 
 import { usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { esDelMenu } from '@/navigation/menu';
@@ -21,6 +21,7 @@ import { letraEncabezado, letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
+import { Text } from '@/ui/Texto';
 
 export function Banda({
   titulo,

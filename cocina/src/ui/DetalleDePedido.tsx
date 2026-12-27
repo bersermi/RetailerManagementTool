@@ -1,4 +1,4 @@
-import { Text, View, type TextStyle } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 
 import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
 import { useMoverPedido, usePoderes, useServicios } from '@/api/hooks';
@@ -13,6 +13,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER: what was asked for, how much, and its next step in one button. Card 137 of the board.

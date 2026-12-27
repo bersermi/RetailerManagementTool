@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/ui/Texto';
 import type { GrupoDelMenu, PlatilloDelMenu } from '@/vecinos/dishes';
 import { formatMXN } from '@/format/mxn';
 import { cuandoSeSirve, eligeTexto, extraTexto, precioTexto, tieneMas } from '@/vecinos/platillos';

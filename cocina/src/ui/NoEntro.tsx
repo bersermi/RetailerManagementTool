@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { deLaCocina, losQueNoEntran, temaDe, type CobroEnCola, type TomaEnCola } from '@/api/cola';
 import type { Pedido } from '@/api/pedidos';
@@ -11,6 +11,7 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // AN ORDER OR A CHARGE THE DATABASE WILL NOT TAKE AS IT IS (`@/api/cola`'s `NUNCA`), over the order it is about. ⚠️ A charge is not

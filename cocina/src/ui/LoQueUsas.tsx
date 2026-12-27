@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useElegirServicios, useServicios } from '@/api/hooks';
 import { construidos, detalleDe, filasDe, hayLoQueUsas, menuDe } from '@/lib/loQueUsas';
@@ -11,6 +11,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { FilaMenu, FilaServicio } from '@/ui/FilaServicio';
 import { Grupo } from '@/ui/Grupo';
 import { Llega } from '@/ui/Llega';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MI COCINA › LO QUE USAS* — AT ITS TOP. Plan task `10.9a-ii`, the owner's rulings of

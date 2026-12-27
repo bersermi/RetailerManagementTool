@@ -1,5 +1,5 @@
 import { router, useSegments } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useDondeEsta, useKitchen, useSucursales } from '@/api/hooks';
 import { groupOf } from '@/auth/guard';
@@ -13,6 +13,7 @@ import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Banda } from '@/ui/Banda';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHICH OF HER PLACES THIS PHONE IS AT. Card 226 of the board. ⚠️ WITH ONE PLACE NONE OF THIS IS EVER DRAWN.

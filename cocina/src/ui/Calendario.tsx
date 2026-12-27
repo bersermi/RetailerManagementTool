@@ -1,4 +1,4 @@
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { calendarioDe, conSuDia } from '@/lib/promociones';
@@ -8,6 +8,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *OTRA FECHA…* — HER PROMOTION'S LAST DAY, FROM A CALENDAR OF THE EIGHT WEEKS IT MAY RUN. Plan task `10.9g-ii`

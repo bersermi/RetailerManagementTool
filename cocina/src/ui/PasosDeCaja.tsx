@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LO_MAS, type ConteoNuevo, type MovimientoNuevo, type QueMueve } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
@@ -18,6 +18,7 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import { Enlace, type Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT SHE DOES WITH HER TILL, a step each: opened, money put in or taken out, counted. Cards 156 and 157 of the board,

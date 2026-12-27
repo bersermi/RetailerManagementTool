@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApartados, useCantidades, useKitchen, useListings, usePage, usePoderes, useWithdraw } from '@/api/hooks';
@@ -25,6 +25,7 @@ import { Grupo } from '@/ui/Grupo';
 import { Llega } from '@/ui/Llega';
 import { OfertaDeHoy } from '@/ui/OfertaDeHoy';
 import { OfertasAnchas } from '@/ui/OfertasAnchas';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TUS OFERTAS* — A ROOM OF ITS OWN. Plan task `10.5-v-c-i`, the owner's direction of
