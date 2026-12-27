@@ -1217,6 +1217,7 @@ function Renglon({
           family line went with the row's (*"we don't need a description"*). */}
       <View style={{ flexDirection: letraEnorme ? 'column' : 'row', alignItems: letraEnorme ? 'stretch' : 'baseline', gap: letraEnorme ? 0 : scale.space }}>
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={2}
           style={{
             flex: letraEnorme ? undefined : 1,

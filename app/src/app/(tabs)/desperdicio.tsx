@@ -1698,6 +1698,7 @@ function Renglon({
     >
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap }}>
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={letraEnorme ? 2 : 1}
           style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '600', color: gone ? PALETTE.tintaApagada : PALETTE.tinta }}
         >

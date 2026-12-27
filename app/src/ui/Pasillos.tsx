@@ -20,7 +20,7 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import type { Aisle } from '@/api/productPage';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 
@@ -102,6 +102,7 @@ function Pasillo({ name, on, tono, onPress }: { name: string; on: boolean; tono:
       }}
     >
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         numberOfLines={1}
         style={{ fontSize: scale.smallSize, fontWeight: on ? '800' : '600', color: on ? PALETTE.superficie : PALETTE.tinta }}
       >
