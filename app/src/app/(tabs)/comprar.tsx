@@ -600,14 +600,14 @@ export default function Comprar() {
   }, [clear]);
 
   const commit = useCallback(() => {
-    if (basketful === null) return false;
+    if (basketful === null) return;
     pilot.committed();
     const done = commitOf(basketful, { id: newWriteId(), now: nowIso() });
     // ⚠️ EVERY REFUSAL IS A PROGRAMMING ERROR AND NONE HAS A SENTENCE (`R4`).
     // None can happen here, because `canCommit` is what decided the control was
     // drawn at all — including `no-provider`, which `draftOf` refuses on the buy
     // side rather than letting `record_purchase` raise `22023` into a dead letter.
-    if (!done.ok) return false;
+    if (!done.ok) return;
     commitToQueue(done.write);
     clear('buy');
     setCual((n) => n + 1);
@@ -622,7 +622,6 @@ export default function Comprar() {
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
     alGuardar(done.write.id, () => setRecorded(true));
-    return true;
   }, [basketful, clear, pilot, tomar]);
 
   return (

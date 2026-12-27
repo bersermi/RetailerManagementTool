@@ -103,8 +103,7 @@ export function NotaAncha({
   libre: boolean;
   onProveedor: (id: string) => void;
   onMasProveedores: () => void;
-  /** Records it, and says whether it did. */
-  onCommit: () => boolean;
+  onCommit: () => void;
   onVaciar: () => void;
 }) {
   const { scale, mode } = useDensity();
@@ -278,7 +277,9 @@ export function NotaAncha({
       return entry === undefined ? [] : [{ entry, perBase: quotes[entry.id], anterior: anteriorDe(entry) }];
     });
     const caras: readonly Subio[] = subieron(lineas, factors);
-    if (!onCommit()) return;
+    onCommit();
+    // Refused, the note is still there.
+    if (useCartStore.getState().carts.buy.length > 0) return;
     setRegistrada({ centavos, cuantos: lineas.length, subieron: caras });
     box.current?.focus();
   }

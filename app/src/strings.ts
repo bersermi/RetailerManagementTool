@@ -1770,6 +1770,9 @@ export const ES = {
      * and C10.3's: the slide must look identical offline.
      */
     recorded: 'Merma registrada',
+    /** On a computer, with a keyboard. */
+    confirmar: 'Confirmar la merma',
+    vacio: 'Toca lo que ya no se vende, o escribe su nombre y Enter.',
   },
 
   /**
