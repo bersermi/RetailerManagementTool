@@ -34,6 +34,7 @@ import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { EstadoDelMes } from '@/ui/EstadoDelMes';
 import { NumerosDeVentas } from '@/ui/NumerosDeVentas';
 import { Enlace } from '@/ui/Paso';
 
@@ -121,6 +122,7 @@ export default function VentasYCortes() {
               ))}
             </View>
           )}
+          {leidas.ventas !== null && usaPedidos(servicios) && <EstadoDelMes ahora={ahora} />}
         </>
       )}
     </PantallaConPie>

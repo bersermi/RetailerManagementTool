@@ -64,4 +64,8 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
 - **What each delivery's app keeps** (card 159, `@/ui/ComisionDeApps`, `@/lib/comisiones`, on `0127`), only with an app's order in those days: a
   percentage she types once per app, copied on each order when it is taken, so it counts from the next one; and what it really was, on any
   order. ⚠️ It is an estimate and says *aprox.* until she corrects it, it is never taken off what was charged, and an order it is not known of says so.
+- **The month as a PDF** (card 201, `@/ui/EstadoDelMes`; the page is `@/lib/estado`, pure, `test/estado.test.ts`), at the foot, for who may see the
+  numbers: this month so far or any of the twelve before. A phone's share sheet, or a browser's print window (`compartirPdf.web`: `expo-print` in a
+  browser prints the app's screen). ⚠️ It is made to be sent, so it names nobody of the team and carries no note. ⚠️ Its sheets are cut by counting rows of one
+  height, in `pt`: a size changed there is changed in `HOJA` too. On a phone the file keeps the random name `expo-print` gives it.
 - It is never kept on the phone, and `0126` stores no total: it adds up the payments each time.

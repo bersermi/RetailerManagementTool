@@ -855,6 +855,23 @@ export function useDetalleDeVentas(kitchenId: string | null, { activa, desde, ha
   });
 }
 
+/** Card 201: a month read whole when she asks for its page, or `null`: never a page with a part missing. */
+export function useEstadoDelMes(kitchenId: string | null) {
+  return async ({ desde, hasta }: { readonly desde: string; readonly hasta: string }) => {
+    if (kitchenId === null) return null;
+    try {
+      const [lo, detalle, comisiones] = await Promise.all([
+        kitchenSales(salesArgs(kitchenId, desde, hasta)),
+        kitchenSalesDetail(salesArgs(kitchenId, desde, hasta)),
+        appFees(appFeesArgs(kitchenId, desde, hasta)),
+      ]);
+      return lo.ventas === null ? null : { ventas: lo.ventas, cajas: lo.cajas, detalle, comisiones };
+    } catch {
+      return null;
+    }
+  };
+}
+
 /** Card E3-11: one till closed, whole, once she opens it. */
 export function useHojaDeCaja(kitchenId: string | null, caja: string, { activa }: { activa: boolean }) {
   const { session, ready } = useAuth();
