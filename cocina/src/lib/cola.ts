@@ -24,10 +24,12 @@ import {
   escribirCola,
   leerCola,
   soltado,
+  vistos,
   type Drenado,
   type Envio,
   type EstadoDeCola,
   type Nuevo,
+  type Rechazo,
 } from '@/api/cola';
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
@@ -82,6 +84,11 @@ export function mandarAutorizados(envios: readonly Envio[], visto?: number): voi
 /** Card 153: she would rather not do these after all. */
 export function soltarEnvios(envios: readonly Envio[]): void {
   escribir(envios.reduce(soltado, actual()));
+}
+
+/** Card 226: she has read what was not kept. */
+export function marcarVistos(cuales: readonly Rechazo[]): void {
+  escribir(vistos(actual(), cuales));
 }
 
 let usuario: string | null = null;

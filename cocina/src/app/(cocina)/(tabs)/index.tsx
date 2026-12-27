@@ -83,6 +83,7 @@ import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
 import { PorAutorizar } from '@/ui/PorAutorizar';
 import { EstasEn } from '@/ui/EligeSucursal';
+import { NoQuedo } from '@/ui/NoQuedo';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -347,6 +348,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 8, gap: SIZE.space * 1.5 }}>
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
         <EstasEn kitchenId={kitchen.id} />
+        <NoQuedo kitchenId={kitchen.id} pedidos={pedidosLeidos.data?.pedidos} insumos={insumosLeidos.data} ahora={ahora} />
         <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
         <View style={ancha ? { flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space * 1.5 } : null}>
         <View style={ancha ? { flex: 1, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
