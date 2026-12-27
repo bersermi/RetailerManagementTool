@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useKitchen, usePoderes, useSala, useSuRol } from '@/api/hooks';
 import { seDibuja } from '@/api/poderes';
+import { useEnVivo } from '@/lib/enVivo';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
@@ -33,6 +34,7 @@ export default function Mesas() {
   const senal = useSenal();
 
   const mesas = sala.data;
+  useEnVivo(mesas?.seOfrece === true ? kitchenId : null);
   const plano = mesas?.planos.find((p) => p.zonas.some((z) => 0 < z.mesas.length)) ?? mesas?.planos[0];
   const lleva = rol === 'owner' || rol === 'manager';
   const aPlano = () => router.push('/plano');
