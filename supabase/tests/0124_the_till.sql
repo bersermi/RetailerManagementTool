@@ -336,6 +336,15 @@ select public.chk('5.8 ⚠️ cash said in a till that never arrives is said as 
   :'t58' || :'t58b' = 'okokokokokok' and (public._body('fuera') ->> 'outside')::numeric - (public._body('antes') ->> 'outside')::numeric = 20
   and public._body('llega') ->> 'outside' = public._body('antes') ->> 'outside' and public._una('llega', 17) ->> 'charged' = '20.00',
   concat_ws(' ', :'t58' || :'t58b', public._body('antes') ->> 'outside', public._body('fuera') ->> 'outside', public._body('llega') ->> 'outside'));
+select concat_ws(' ', public._abre(:mari, 'f1', :'ws', 18, jsonb_build_object('name', 'Patio', 'at', now() - interval '20 minutes', 'fresh', true)),
+  public._abre(:mari, 'f2', :'ws', 19, jsonb_build_object('name', 'patio', 'at', now(), 'fresh', true)), public._abre(:mari, 'f1b', :'ws', 18, jsonb_build_object('name', 'Patio', 'at', now() - interval '20 minutes')),
+  public._abre(:mari, 'f3', :'ws', 21, jsonb_build_object('name', 'Patio', 'at', now() - interval '5 minutes')),
+  public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": false}'), public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": "true"}'), public._abre(:mari, 'x', :'ws', 22, '{"name": "Otra", "fresh": null}')) as t59 \gset
+select public.chk('5.9 ⚠️ two phones with signal: the second gets the one that is open, at the moment of its own tap; sent later with no signal, both are kept',
+  :'t59' = 'ok ok ok ok 22023 22023 22023' and public._body('f1') @> '{"opened": true}' and public._body('f1b') @> '{"opened": true}'
+  and (public._body('f1') -> 'till' ->> 'opened_at')::timestamptz = now() - interval '20 minutes'
+  and public._body('f2') @> '{"opened": false, "why": "abierta"}' and (public._body('f2') -> 'till' ->> 'id')::uuid = public._id('c', 18)
+  and public._body('f3') @> '{"opened": true}' and (select count(*) from servicio.till where lower(name) = 'patio') = 2, :'t59' || coalesce(public._body('f2')::text, ''));
 
 
 -- ---- 6. a blind count ----------------------------------------------------------------------------
@@ -404,8 +413,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 26 then
-    raise exception 'expected 26 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 27 then
+    raise exception 'expected 27 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
