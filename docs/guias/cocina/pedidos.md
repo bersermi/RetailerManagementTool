@@ -30,6 +30,13 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   more: the food went out and the money came in. The price is the one she saw. ⚠️ On a phone with no signal the order is numbered by the
   phone, its letter and its count (`@/lib/folio`, *B12*); the database numbers the rest. In a browser, no internet stops the whole app; a send
   the database read and refused does not (`Drenado.cortado`): it waits, drawn where she made it, and she goes on.
+- ⚠️⚠️ **What waits for a PIN** (card 153, `@/ui/PorAutorizar`, pure in `@/lib/porAutorizar`): with the team on, a refund, a discount,
+  cancelling what is paid, taking a line off it and money moved in a till may come back `TD038`. The queue KEEPS the send, marked
+  `pidePin`, and never tries it again on its own; it is NOT drawn as done, and a charge or a step behind it goes on. The sheet opens on its
+  own once, where she just tapped; closed, or back with the signal later, a card stays over the order, *Pedidos*, *Caja* and *Hoy*, with
+  *Poner el PIN* and *Mejor no*. ⚠️ The permission names the ids and the amount the send itself carries (`permisoDe`: change both or
+  neither), and one PIN is asked for what goes together on one order. When the app opens, what waits is asked of the database once more.
+  A button is hidden only when her post may never do it (`sePuede`); not read yet, it is drawn, and the database decides.
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).

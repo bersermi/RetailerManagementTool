@@ -60,7 +60,8 @@ export function PorAutorizar({
 
   const sola = pide ? lista.find((p) => !pedidos.has(p.clave) && Date.now() - p.en.getTime() < PIDE_SOLO_MS) : undefined;
   useEffect(() => {
-    if (sola !== undefined && !abierta.current) void pedir(sola);
+    // ⚠️ Looked at again here: two screens may be up, one under the other, and only one sheet is opened.
+    if (sola !== undefined && !abierta.current && !pedidos.has(sola.clave)) void pedir(sola);
     // Once for each, by its key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sola?.clave]);

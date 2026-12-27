@@ -104,6 +104,8 @@ export default function Pedidos() {
   const suyos = leidos === undefined || hoy === null ? null : ayer ? leidos.pedidos : losDeHoy(leidos, hoy);
   const delDia = suyos === null ? null : [...suyos.map(filaDePedido), ...deWera];
   const deben = deHoy.data === undefined ? [] : losPorCobrar(deHoy.data, sinCuadrar.data);
+  // None when all there is to square is money to give back.
+  const faltaCobrar = deben.reduce((suma, p) => suma + Math.max(0, p.debe ?? 0), 0);
   const deLosCanales = delDia === null ? [] : canalesDe(delDia);
   const canales: readonly Canal[] = deben.length === 0 ? deLosCanales : [...(deLosCanales.length === 0 ? ['todos'] : deLosCanales), 'porCobrar'];
   // A channel the day no longer has shows everything, never an empty list with nothing marked.
@@ -168,12 +170,12 @@ export default function Pedidos() {
       {canales.length > 0 && (
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.pedidos.deDonde} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
           {canales.map((c) => (
-            <Ficha key={c} texto={c === 'porCobrar' ? ES.pedidos.porCobrarFiltro(formatMXN(deben.reduce((suma, p) => suma + Math.max(0, p.debe ?? 0), 0))) : canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
+            <Ficha key={c} texto={c === 'porCobrar' ? (faltaCobrar === 0 ? ES.pedidos.porDevolverMarca : ES.pedidos.porCobrarFiltro(formatMXN(faltaCobrar))) : canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
           ))}
         </View>
       )}
       {cobrando ? (
-        parte(ES.pedidos.porCobrar, deben.map(filaDePedido))
+        parte(faltaCobrar === 0 ? ES.pedidos.porDevolverMarca : ES.pedidos.porCobrar, deben.map(filaDePedido))
       ) : partes !== null ? (
         <>
           {ordenes === null && apartados.isError && <Text style={texto}>{ES.pedidos.sinApartados}</Text>}
