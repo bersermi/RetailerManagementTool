@@ -60,13 +60,13 @@ function loQueUsa(over: Partial<LoQueUsa> = {}): LoQueUsa {
 }
 
 /** A build that carries every feature but the menu — the screens' paths are only names here. */
-const TODO: Pantallas = { tarjeta: '/', promociones: '/', numeros: '/', pedidos: '/' };
+const TODO: Pantallas = { tarjeta: '/', promociones: '/', numeros: '/', pedidos: '/', caja: '/' };
 
 describe('what this build carries — the card since `10.9e-ii`, her numbers since `10.9f`, promotions since `10.9g-ii`, so the first run is three steps', () => {
   it('the card’s screen and its setup; her numbers’ and promotions’ screens, with no setup (`10.9f`, `10.9g-ii`)', () => {
-    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos' });
+    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja' });
     expect(PREPARAR).toEqual({ tarjeta: '/preparar-tarjeta' });
-    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos']);
+    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja']);
   });
 
   it('the count is the build’s: 3 with a feature built, 2 with none — never the menu, which is Próximamente', () => {
@@ -240,6 +240,7 @@ describe('the words — the ruled ones, and the drawing’s', () => {
       ['Saber cómo te va', 'Tus números'],
       ['Tu menú a la mano', 'Tu menú'],
       ['Que no se te pase un pedido', 'Pedidos'],
+      ['Que te cuadre el dinero', 'Caja'],
     ]);
     expect(ES.queMas.titulo).toBe('¿Qué más quieres usar?');
     expect(ES.loQueUsas).toMatchObject({ titulo: 'Lo que usas', activar: 'Activar', listo: 'Listo, ya está en tu Hoy', meInteresa: 'Me interesa', proximamente: 'Próximamente' });
@@ -301,11 +302,12 @@ describe('`10.9a-iii`: *Hoy*’s tiles — one per feature she uses that this bu
       numeros: ['Empiezan con tu primera entrega', 'Se llenan solos'],
       menu: ['Tus platillos, con sus precios', 'Con el nombre y el precio basta'],
       pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
+      caja: ['Tu caja, cuadrada', 'Ábrela con el dinero que ya tiene'],
     });
     const tile = code('ui/Mosaicos.tsx');
     expect(tile).toMatch(/onPress=\{\(\) => router\.push\(mosaico\.abre\)\}/);
     expect(tile).toMatch(/borderStyle: primera \? 'dashed' : 'solid'/);
-    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), duena\)/);
+    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, cajasLeidas\.data, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), duena\)/);
   });
 });
 

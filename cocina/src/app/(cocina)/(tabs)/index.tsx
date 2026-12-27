@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { esDuena } from '@/api/equipo';
 import {
   useApartados,
+  useCajas,
   useContarMenu,
   useKitchen,
   useKitchenGiros,
@@ -22,6 +23,7 @@ import {
   useTarjeta,
 } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
+import type { Cajas } from '@/api/caja';
 import type { Pedidos } from '@/api/pedidos';
 import type { Numeros } from '@/api/numeros';
 import type { PromotionsRow } from '@/api/promociones';
@@ -32,6 +34,7 @@ import { cerrarServicio, useMemoria, verHoy, type Linea } from '@/lib/empujones'
 import { chipDe, diaDe, estadoDe, ICONO_DE_PENDIENTE, nombreDe, repetibles } from '@/lib/hoy';
 import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, type Elegible, type EnVivo } from '@/lib/loQueUsas';
 import { cuantosNoHay, hoyDe } from '@/lib/agotados';
+import { cajaEnVivo, usaCaja } from '@/lib/caja';
 import { pedidosEnVivo, usaPedidos } from '@/lib/pedidos';
 import { useNota } from '@/lib/NotaProvider';
 import { usaPlatillos } from '@/lib/platillos';
@@ -132,6 +135,7 @@ function vivosDe(
   numeros: Numeros | null | undefined,
   promociones: PromotionsRow | null | undefined,
   pedidos: Pedidos | undefined,
+  cajas: Cajas | undefined,
   ahora: Date,
 ): Partial<Record<Elegible, EnVivo>> {
   const vivos: Partial<Record<Elegible, EnVivo>> = {};
@@ -142,6 +146,7 @@ function vivosDe(
   const corren = promociones === undefined ? null : promocionesEnVivo(promociones);
   if (corren !== null) vivos.promociones = corren;
   if (pedidos !== undefined) vivos.pedidos = pedidosEnVivo(pedidos, ahora);
+  if (cajas !== undefined) vivos.caja = cajaEnVivo(cajas, ahora);
   return vivos;
 }
 
@@ -206,6 +211,9 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   // Card 137: her orders' tile, asked only while she uses them.
   const pedidosLeidos = usePedidos(kitchen.id, { activa: usaPedidos(servicios.data) });
   const pedidosSinLeer = pedidosLeidos.isError || pedidosLeidos.fetchStatus === 'paused';
+  // Card 156: her till's, the same way.
+  const cajasLeidas = useCajas(kitchen.id, { activa: usaCaja(servicios.data) });
+  const cajasSinLeer = cajasLeidas.isError || cajasLeidas.fetchStatus === 'paused';
   const [hojaMenu, setHojaMenu] = useState(false);
 
   const trade = giroLabel(giros.data, kitchen.giroPrincipal);
@@ -244,29 +252,30 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   }, [marca, cambiar]);
   // Today's read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const numerosVivos = numerosDeHoy ?? (numerosSinLeer ? null : undefined);
-  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)
+  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)
     // ⚠️ The card's tile waits for its read: never *Prepara tu tarjeta* drawn and then taken away.
     .filter((m) => m.servicio !== 'tarjeta' || tarjetaDeHoy !== undefined || tarjetaLeida.isError)
     // ⚠️ `10.9f`: and so does her numbers' — never *Empiezan con tu primera entrega* over a kitchen that has some.
     .filter((m) => m.servicio !== 'numeros' || numerosVivos !== undefined)
     .filter((m) => m.servicio !== 'pedidos' || pedidosLeidos.data !== undefined || pedidosSinLeer)
+    .filter((m) => m.servicio !== 'caja' || cajasLeidas.data !== undefined || cajasSinLeer)
     // ⚠️ `10.9g-ii`: and promotions' — never *Crea tu primera promoción* over a kitchen that has one running.
     .filter((m) => m.servicio !== 'promociones' || promocionesVivas !== undefined);
 
-  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'. ⚠️ Card 137: and her orders'
-  // after it, since they came later: what was there keeps its place.
+  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'. ⚠️ Cards 137 and 156: and her orders'
+  // and her till's after it, since they came later: what was there keeps its place.
   const platillos = usePlatillos(kitchen.id).data;
   const noHay = platillos === undefined ? 0 : cuantosNoHay(platillos, hoyDe(platillos, ahora));
   const conMenu =
     platillos !== undefined && usaPlatillos(platillos)
       ? [
-          ...mosaicos.filter((m) => m.servicio !== 'pedidos'),
+          ...mosaicos.filter((m) => m.servicio !== 'pedidos' && m.servicio !== 'caja'),
           {
             servicio: 'menu' as const,
             abre: '/platillos' as const,
             vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? ES.platillos.enHoy : ES.platillos.hoyNoHay(noHay), porHacer: false },
           },
-          ...mosaicos.filter((m) => m.servicio === 'pedidos'),
+          ...mosaicos.filter((m) => m.servicio === 'pedidos' || m.servicio === 'caja'),
         ]
       : mosaicos;
 

@@ -68,6 +68,7 @@ import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
+import { cajaKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -131,6 +132,7 @@ import {
   uploadPictures,
   deletePictures,
   kitchenDishes,
+  myTills,
   kitchenOrders,
   kitchenOrdersOwed,
   saveDishes,
@@ -159,7 +161,7 @@ import {
   kitchenMenu,
   setKitchenMenu,
 } from '@/api/calls';
-import { agotadosEnCola, deLaCocina, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, cajaEnCola, deLaCocina, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -201,11 +203,12 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
+import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
 import { folioSinSenal } from '@/lib/folio';
 import { pedidoDe, porPagar, totalDe, type Carro, type ComoVa } from '@/lib/vender';
-import { encolarEnvio, useCola } from '@/lib/cola';
+import { colaAhora, encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
@@ -620,6 +623,7 @@ export function useMoverPedido(kitchenId: string | null) {
 export function useVender(kitchenId: string | null) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  const cajaDeAqui = useCajaDeAqui(kitchenId);
   return useMemo(() => {
     if (userId === null || kitchenId === null) return null;
     const base = { usuario: userId, cocina: kitchenId };
@@ -637,17 +641,75 @@ export function useVender(kitchenId: string | null) {
         return id;
       },
       cobrar(pedido: string, pago: PagoNuevo): void {
-        encolarEnvio({ ...base, tipo: 'cobro', reserva: pago.id, en: new Date(), pedido, pagos: [pago] });
+        const caja = pago.metodo === 'efectivo' ? cajaDeAqui() : undefined;
+        encolarEnvio({ ...base, tipo: 'cobro', reserva: pago.id, en: new Date(), pedido, pagos: [pago], ...(caja === undefined ? null : { caja }) });
       },
       cambiar(pedido: string, cambio: CambioDePedido): void {
         encolarEnvio({ ...base, tipo: 'cambia', reserva: `${pedido}:cambia:${newId()}`, en: new Date(), pedido, cambio });
       },
       descontar,
       devolver(pedido: string, devolucion: DevolucionNueva): void {
-        encolarEnvio({ ...base, tipo: 'devuelve', reserva: `${pedido}:devuelve:${devolucion.id}`, en: new Date(), pedido, devolucion });
+        const caja = devolucion.metodo === 'efectivo' ? cajaDeAqui() : undefined;
+        encolarEnvio({ ...base, tipo: 'devuelve', reserva: `${pedido}:devuelve:${devolucion.id}`, en: new Date(), pedido, devolucion, ...(caja === undefined ? null : { caja }) });
       },
       cancelar(pedido: string, porque: string): void {
         encolarEnvio({ ...base, tipo: 'cancela', reserva: `${pedido}:cancela`, en: new Date(), pedido, porque });
+      },
+    };
+  }, [userId, kitchenId, cajaDeAqui]);
+}
+
+/** Card 156: her tills of today and those still open (`my_tills`), with what waits on this phone laid over them. */
+export function useCajas(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lectura = useQuery<Cajas>({
+    queryKey: cajaKey(userId, kitchenId),
+    queryFn: () => myTills(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    refetchInterval: APARTADOS_CADA_MS,
+  });
+  const cola = useCola();
+  const { data } = lectura;
+  const conCola = useMemo(() => (data === undefined ? undefined : cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
+  return { ...lectura, data: conCola };
+}
+
+/** The till this phone charges to, asked when she taps: one only while more than one is open and she chose it (`paraCobrar`). */
+function useCajaDeAqui(kitchenId: string | null): () => string | undefined {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useCallback(() => {
+    if (kitchenId === null) return undefined;
+    const leidas = queries.getQueryData<Cajas>(cajaKey(userId, kitchenId));
+    if (leidas === undefined) return undefined;
+    return paraCobrar(cajasConCola(leidas, cajaEnCola(deLaCocina(colaAhora(), userId, kitchenId))), deAqui(deviceStore(), kitchenId).elegida);
+  }, [queries, userId, kitchenId]);
+}
+
+/** Cards 156 and 157: a till opened, money moved in it, one counted: on the phone before this returns, then sent. */
+export function useMoverCaja(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useMemo(() => {
+    if (userId === null || kitchenId === null) return null;
+    const base = { usuario: userId, cocina: kitchenId };
+    return {
+      /** Answers its id: this phone charges to the one it opened. */
+      abrir(lugar: string, nombre: string | null, fondo: number): string {
+        const id = newId();
+        encolarEnvio({ ...base, tipo: 'abre', reserva: `${id}:abre`, en: new Date(), nueva: { id, lugar, nombre, fondo } });
+        guardarDeAqui(deviceStore(), kitchenId, { elegida: id });
+        return id;
+      },
+      mover(caja: string, movimiento: Omit<MovimientoNuevo, 'id'>): void {
+        const id = newId();
+        encolarEnvio({ ...base, tipo: 'mueve', reserva: `${caja}:mueve:${id}`, en: new Date(), caja, movimiento: { id, ...movimiento } });
+      },
+      contar(caja: string, conteo: Omit<ConteoNuevo, 'id'>): void {
+        const id = newId();
+        encolarEnvio({ ...base, tipo: 'cuenta', reserva: `${caja}:cuenta:${id}`, en: new Date(), caja, conteo: { id, ...conteo } });
       },
     };
   }, [userId, kitchenId]);
@@ -1323,12 +1385,14 @@ function useLecturas(kitchenId: string | null, alDia: boolean): LecturaDeApartad
 export function useEntregar(kitchenId: string | null) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  const cajaDeAqui = useCajaDeAqui(kitchenId);
   const entregar = useCallback(
     (id: string) => {
       if (userId === null || kitchenId === null) return;
-      encolarEnvio({ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date() });
+      const caja = cajaDeAqui();
+      encolarEnvio({ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date(), ...(caja === undefined ? null : { caja }) });
     },
-    [userId, kitchenId],
+    [userId, kitchenId, cajaDeAqui],
   );
   return { entregar };
 }

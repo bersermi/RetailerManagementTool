@@ -24,11 +24,13 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
-import { deQuePedido, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
+import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
 import { unir } from '@/lib/apartados';
+import { conCaja } from '@/lib/caja';
 import { conPedido } from '@/lib/pedidos';
 
 /** `rateNeighbour`'s answer, read by `@/api/calls` into a `Pulgar`. */
@@ -45,6 +47,15 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
     const noHay = (respuesta as NoHay | null)?.noHay ?? null;
     client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+      updatedAt: client.getQueryState(key)?.dataUpdatedAt,
+    });
+    return;
+  }
+  if (esDeCaja(envio)) {
+    const key = cajaKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    // ⚠️ The till as the database keeps it, whether this was written or it had been closed first.
+    client.setQueryData<Cajas>(key, (leidas) => (leidas === undefined ? undefined : conCaja(leidas, (respuesta as CajaGuardada).caja)), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;

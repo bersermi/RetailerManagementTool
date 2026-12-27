@@ -37,8 +37,8 @@ describe('a helper’s Hoy', () => {
     // Its first-time state opens the setup, which is the owner's: a helper never sees it.
     expect(mosaicosPara([tile('tarjeta')], false)).toEqual([]);
     expect(mosaicosPara([tile('tarjeta')], true)).toEqual([tile('tarjeta')]);
-    // Card 137: and the orders, which she takes and hands over.
-    expect(DEL_AYUDANTE).toEqual(['tarjeta', 'pedidos']);
+    // Cards 137 and 156: and the orders, which she takes and hands over, and the till she charges to.
+    expect(DEL_AYUDANTE).toEqual(['tarjeta', 'pedidos', 'caja']);
   });
 
   it('the screen asks her role, and draws the owner’s line, tiles, reminder and Cuéntanos for the owner alone', () => {
@@ -46,7 +46,7 @@ describe('a helper’s Hoy', () => {
     expect(hoy).toContain('const rol = useSuRol(kitchen.id).data;');
     expect(hoy).toContain('const duena = esDuena(rol);');
     expect(hoy).toContain('paginaCerrada: cerrada, ahora, duena }');
-    expect(hoy).toContain('const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)');
+    expect(hoy).toContain('const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)');
     // `10.9g-ii`: promotions are read on the owner's phone alone for her tile — a helper's *Hoy* never asks.
     expect(hoy).toContain('const promocionesLeidas = usePromociones(kitchen.id, { activa: duena && seLeenPromociones(servicios.data) });');
     // `10.9f`: her numbers are read on the owner's phone alone — a helper's never asks.

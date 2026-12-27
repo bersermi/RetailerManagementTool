@@ -120,6 +120,20 @@ import {
   type TakeOrderArgs,
 } from '@/api/pedidos';
 import {
+  COUNT_TILL,
+  MOVE_TILL,
+  MY_TILLS,
+  OPEN_TILL,
+  cajaGuardadaFrom,
+  cajasFrom,
+  myTillsArgs,
+  type CajaGuardada,
+  type Cajas,
+  type CountTillArgs,
+  type MoveTillArgs,
+  type OpenTillArgs,
+} from '@/api/caja';
+import {
   KITCHEN_DISHES,
   SAVE_DISHES,
   SET_DISH_OUT,
@@ -671,6 +685,28 @@ export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(
 export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
 export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
 export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
+
+/** Card 156: today's tills and those still open (`0122`), any member. ⚠️ What should be in them only to who may see it. */
+export async function myTills(kitchenId: string): Promise<Cajas> {
+  const { data, error } = await supabase.rpc(MY_TILLS, myTillsArgs(kitchenId));
+  if (error) throw error;
+  const cajas = cajasFrom(data);
+  if (cajas === undefined) throw new TypeError(`${MY_TILLS}: an answer this build cannot read`);
+  return cajas;
+}
+
+async function cajaDe(fn: string, args: object): Promise<CajaGuardada> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  const guardada = cajaGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${fn}: an answer this build cannot read`);
+  return guardada;
+}
+
+/** Cards 156 and 157: a till opened, money moved in it, and one counted, each answering the till as kept. */
+export const openTill = (args: OpenTillArgs): Promise<CajaGuardada> => cajaDe(OPEN_TILL, args);
+export const moveTill = (args: MoveTillArgs): Promise<CajaGuardada> => cajaDe(MOVE_TILL, args);
+export const countTill = (args: CountTillArgs): Promise<CajaGuardada> => cajaDe(COUNT_TILL, args);
 
 /**
  * ⚠️ `10.5-ii`: EVERY FILE OF EVERY PICTURE TAKEN, into `cocina`, before what

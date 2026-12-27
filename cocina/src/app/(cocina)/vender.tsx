@@ -41,6 +41,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { columnasDe } from '@/theme/ventanaAncha';
+import { AvisoDeCaja } from '@/ui/AvisoDeCaja';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CajaDeBusqueda } from '@/ui/Buscador';
@@ -304,6 +305,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
       {senal === false && (
         <SinSenal sinSenal leidoEn={menu === undefined ? null : new Date(platillos.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {para === null && kitchenId !== null && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
       {laHecha}
       {menu === undefined ? (
         platillos.isError || platillos.fetchStatus === 'paused' ? (

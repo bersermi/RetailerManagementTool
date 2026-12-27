@@ -88,6 +88,8 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'platillos'],
       // Card 137: today's orders. Another day's is never kept.
       ['cocina', 'pedidos'],
+      // Card 156: her tills, so one is moved and counted with no signal.
+      ['cocina', 'caja'],
     ]);
     expect(shouldPersistKey(pedidosKey('u1', 'k1'))).toBe(true);
     expect(shouldPersistKey(pedidosKey('u1', 'k1', '2026-12-26'))).toBe(false);

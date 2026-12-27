@@ -717,6 +717,7 @@ export const ES = {
       promociones: '¿Algo nuevo que contar? Prueba las promociones',
       numeros: '¿Quieres saber cómo te va? Mira tus números',
       pedidos: '¿Te piden varias cosas a la vez? Llévalas en Pedidos',
+      caja: '¿Te cuadra el dinero al final del día? Prueba Caja',
     },
     /** Its ✕. */
     quitar: 'Quitar de Hoy',
@@ -731,6 +732,7 @@ export const ES = {
       numeros: ['Empiezan con tu primera entrega', 'Se llenan solos'],
       menu: ['Tus platillos, con sus precios', 'Con el nombre y el precio basta'],
       pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
+      caja: ['Tu caja, cuadrada', 'Ábrela con el dinero que ya tiene'],
     },
     /** What a screen reader says of the dot. */
     porHacer: 'Por hacer',
@@ -744,6 +746,7 @@ export const ES = {
       promociones: ['Escribes qué ofreces y hasta cuándo', 'Sale en tu página de Wera', 'Tus ofertas de esos días llevan su marca'],
       numeros: ['Cada entrega cuenta', 'Ves tus días y tus horas fuertes', 'Y cuántos vecinos regresan'],
       pedidos: ['Anotas lo que te piden', 'Ves lo que falta por preparar', 'Lo marcas cuando lo entregas'],
+      caja: ['La abres con el dinero que ya tiene', 'Anotas lo que metes y lo que sacas', 'Al cerrar cuentas, y ves si cuadra'],
     },
   },
 
@@ -983,7 +986,7 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0, caja = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
@@ -991,6 +994,7 @@ export const ES = {
       if (premios > 0) partes.push(premios === 1 ? '1 premio' : `${premios} premios`);
       if (cambios > 0) partes.push(cambios === 1 ? '1 cambio del menú' : `${cambios} cambios del menú`);
       if (pedidos > 0) partes.push(pedidos === 1 ? '1 pedido' : `${pedidos} pedidos`);
+      if (caja > 0) partes.push(caja === 1 ? '1 registro de la caja' : `${caja} registros de la caja`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -1493,6 +1497,7 @@ export const ES = {
       numeros: 'Saber cómo te va',
       menu: 'Tu menú a la mano',
       pedidos: 'Que no se te pase un pedido',
+      caja: 'Que te cuadre el dinero',
     },
     nombre: {
       tarjeta: 'Tarjeta de lealtad',
@@ -1500,18 +1505,21 @@ export const ES = {
       numeros: 'Tus números',
       menu: 'Tu menú',
       pedidos: 'Pedidos',
+      caja: 'Caja',
     },
     frase: {
       tarjeta: 'Tus clientes juntan sellos y, al completarla, obtienen su premio.',
       promociones: 'Un platillo nuevo, de temporada o tu día especial, en tu página de Wera.',
       numeros: '¿Cuándo te visitan? ¿Son clientes nuevos o ya habían venido? Atrae a más gente.',
       pedidos: 'Lo que te piden en el mostrador, por teléfono o en una app, en una sola lista.',
+      caja: 'Con cuánto empiezas, lo que metes y lo que sacas. Al cerrar, cuentas y ves si cuadra.',
     },
     pide: {
       tarjeta: 'Elegir el premio, cuántos sellos, y pegar un cartel en tu mostrador.',
       promociones: 'Escribir qué ofreces y hasta cuándo.',
       numeros: 'Nada: se llenan solos con tus entregas.',
       pedidos: 'Anotar cada pedido y marcarlo cuando lo entregas.',
+      caja: 'Contar el dinero al abrir y al cerrar.',
     },
     /** Under a feature she does not use, in its gender and number. */
     noUsas: {
@@ -1519,6 +1527,7 @@ export const ES = {
       promociones: 'No las usas',
       numeros: 'No los usas',
       pedidos: 'No los usas',
+      caja: 'No la usas',
     },
     enTuHoy: 'En tu Hoy',
     loQueTePide: 'Lo que te pide',
@@ -2338,6 +2347,101 @@ export const ES = {
     dejados: 'Pedidos ya no está en tu Hoy. No se borró nada',
     vueltos: 'Pedidos volvió a tu Hoy',
     noVolvieron: (porque: string) => `No pudimos regresarlo. ${porque}`,
+  },
+  /** Cards 156 and 157: her till. */
+  caja: {
+    titulo: 'Caja',
+    volver: 'Volver',
+    leyendo: 'Leyendo tu caja…',
+    sinLeer: 'No pudimos leer tu caja. Revisa tu conexión a internet.',
+    noSeOfrece: 'La caja no está disponible por ahora.',
+    /** Its tile on *Hoy*. */
+    abierta: 'Abierta',
+    variasAbiertas: (n: number) => `${n} abiertas`,
+    cerrada: 'Cerrada',
+    sinAbrir: 'Sin abrir',
+    abreConFondo: 'Ábrela con el dinero que ya tiene',
+    desdeLas: (hora: string) => `Desde las ${hora}`,
+    desde: (momento: string) => `Desde ${momento.charAt(0).toLocaleLowerCase('es')}${momento.slice(1)}`,
+    aLas: (hora: string) => `A las ${hora}`,
+    /** To open it. */
+    fondo: '¿Con cuánto dinero empieza?',
+    fondoAyuda: 'El cambio que ya tienes en la caja.',
+    fondoEjemplo: '500',
+    sinFondo: 'Empieza vacía',
+    abrir: 'Abrir caja',
+    abrirOtra: 'Abrir otra caja',
+    abrirDeNuevo: 'Abrir otra vez',
+    nombre: '¿Cómo se llama?',
+    nombreEjemplo: 'Barra',
+    faltaNombre: 'Ponle un nombre distinto, para no confundirlas.',
+    faltaFondo: 'Escribe con cuánto empieza, o toca «Empieza vacía».',
+    sinLugar: 'No pudimos leer tu cocina. Revisa tu conexión a internet y vuelve a intentarlo.',
+    cual: '¿En cuál caja cobra este teléfono?',
+    cualFalta: 'Elige una. Mientras tanto, lo que cobres en efectivo no entra a ninguna.',
+    /** Open. */
+    abrio: (quien: string) => `La abrió ${quien}`,
+    empezo: (monto: string) => `Empezó con ${monto}`,
+    entrada: 'Meter dinero',
+    retiro: 'Sacar dinero',
+    contar: 'Contar y cerrar',
+    verDebe: 'Ver cuánto debe haber',
+    debeHaber: (monto: string) => `Debe haber ${monto}`,
+    faltaEnviar: 'Todavía falta sumar lo que no se ha enviado desde este teléfono.',
+    sinMovimientos: 'Lo que metas y saques aparece aquí. Lo que cobras en efectivo se suma solo.',
+    movimientos: 'Lo que ha pasado',
+    entro: 'Entró',
+    salio: 'Salió',
+    conteo: 'Conteo',
+    cierre: 'Cierre',
+    /** Money in or out. */
+    cuanto: '¿Cuánto?',
+    cuantoEjemplo: '200',
+    porque: '¿Por qué?',
+    motivos: { entrada: ['Más cambio', 'Me prestaron', 'Faltaba'], retiro: ['Compras', 'Pago a proveedor', 'Lo guardé'] },
+    meter: (monto: string) => `Meter ${monto}`,
+    sacar: (monto: string) => `Sacar ${monto}`,
+    faltaMonto: 'Escribe cuánto, como 200 o 200.50.',
+    faltaMotivo: 'Di por qué.',
+    sinCuentas: 'No escribas aquí un número de tarjeta ni de cuenta.',
+    /** Counting it. ⚠️ What should be there is never said here. */
+    contarTitulo: 'Contar la caja',
+    contarAyuda: 'Escribe cuántos hay de cada uno. Los que no haya, déjalos vacíos.',
+    piezas: (valor: string) => `Cuántos de ${valor}`,
+    piezasMal: 'Escribe solo cuántos hay, como 3 o 12.',
+    unTotal: 'Mejor escribo el total',
+    porPiezas: 'Mejor cuento billetes y monedas',
+    total: '¿Cuánto hay en total?',
+    van: 'Contaste',
+    nota: 'Nota (si quieres)',
+    notaEjemplo: 'Faltó un vale',
+    cerrar: (monto: string) => `Cerrar con ${monto}`,
+    soloConteo: 'Guardar sin cerrar',
+    faltaContar: 'Falta contar. Si no hay nada, escribe 0.',
+    /** Counted. */
+    laCerrada: 'Caja cerrada',
+    contaste: (monto: string) => `Se contaron ${monto}`,
+    debia: (monto: string) => `Debía haber ${monto}`,
+    cuadra: 'Cuadra',
+    faltan: (monto: string) => `Faltan ${monto}`,
+    sobran: (monto: string) => `Sobran ${monto}`,
+    sinEnviar: 'Vas a ver si cuadra en cuanto se envíe.',
+    aCiegas: 'Quedó guardado. Quien lleva la cocina ve si cuadra.',
+    llegoTarde: (monto: string) => `Incluye ${monto} que otro teléfono envió después de contar.`,
+    sinCaja: (monto: string) => `Hoy se cobraron ${monto} en efectivo sin una caja abierta.`,
+    /** Not kept: somebody closed it from another phone first. */
+    yaCerradaMovimiento: (monto: string) => `${monto === '' ? 'Un movimiento' : `El movimiento de ${monto}`} no se anotó: alguien ya había cerrado esa caja desde otro teléfono.`,
+    yaCerradaConteo: 'Tu conteo no se guardó: alguien ya había cerrado esa caja desde otro teléfono.',
+    noSeGuardo: 'Algo que hiciste en la caja no se guardó. Revisa lo que aparece aquí y vuelve a intentarlo.',
+    /** *Vender*, once a day. ⚠️ It never stops a sale. */
+    aviso: 'No has abierto tu caja. Puedes seguir vendiendo; si la abres, el efectivo se va sumando.',
+    ahoraNo: 'Ahora no',
+    eligeUno: 'Aquí aparece lo que metes, lo que sacas y lo que cuentas.',
+    dejar: 'Dejar de usar Caja',
+    dejando: 'Quitando…',
+    dejados: 'Caja ya no está en tu Hoy. No se borró nada',
+    vueltos: 'Caja volvió a tu Hoy',
+    noVolvieron: (porque: string) => `No pudimos regresarla. ${porque}`,
   },
   vender: {
     titulo: 'Vender',

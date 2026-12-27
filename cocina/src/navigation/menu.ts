@@ -29,6 +29,7 @@ const PALABRA: Readonly<Record<Elegible, string>> = {
   promociones: ES.promociones.titulo,
   numeros: ES.numeros.titulo,
   pedidos: ES.pedidos.titulo,
+  caja: ES.caja.titulo,
 };
 
 function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
@@ -49,8 +50,8 @@ export function menuDe(duena: boolean, loQueUsa: LoQueUsa | undefined, platillos
   ];
   if (duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
   const servicios = serviciosDe(duena, loQueUsa);
-  // Card 137: her orders came after her dishes, so they stand under them, and so does what she turned on since.
-  const pedidos = servicios.findIndex((s) => s.clave === 'pedidos');
+  // Cards 137 and 156: her orders and her till came after her dishes, so they stand under them, and so does what she turned on since.
+  const pedidos = servicios.findIndex((s) => s.clave === 'pedidos' || s.clave === 'caja');
   const corte = pedidos === -1 ? servicios.length : pedidos;
   return [...fijas, ...servicios.slice(0, corte), ...(platillos ? [MENU] : []), ...servicios.slice(corte)];
 }

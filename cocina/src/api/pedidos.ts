@@ -271,6 +271,9 @@ export function discountOrderArgs(kitchenId: string, pedido: string, d: Descuent
   return { p_workspace_id: kitchenId, p_order_id: pedido, p_discount: d.quita ? { id: d.id, cancel: true, at } : { id: d.id, amount: pesos(d.monto), reason: d.porque, at } };
 }
 
+/** `0122`: which till the cash goes in or comes out of. Not said, it is the only one open. */
+const aCaja = (caja: string | undefined): { p_till: string } | null => (caja === undefined ? null : { p_till: caja });
+
 /** Money of one payment given back. Centavos. */
 export interface DevolucionNueva {
   readonly id: string;
@@ -286,13 +289,15 @@ export interface RefundPaymentArgs {
   readonly p_workspace_id: string;
   readonly p_payment_id: string;
   readonly p_refund: Readonly<Record<string, unknown>>;
+  readonly p_till?: string;
 }
 
-export function refundPaymentArgs(kitchenId: string, d: DevolucionNueva, cuando: Date): RefundPaymentArgs {
+export function refundPaymentArgs(kitchenId: string, d: DevolucionNueva, cuando: Date, caja?: string): RefundPaymentArgs {
   return {
     p_workspace_id: kitchenId,
     p_payment_id: d.pago,
     p_refund: { id: d.id, amount: pesos(d.monto), tip: pesos(d.propina), method: d.metodo, reason: d.porque, at: cuando.toISOString() },
+    ...aCaja(caja),
   };
 }
 
@@ -311,14 +316,16 @@ export interface PayOrderArgs {
   readonly p_order_id: string;
   readonly p_payments: readonly Readonly<Record<string, unknown>>[];
   readonly p_at: string;
+  readonly p_till?: string;
 }
 
-export function payOrderArgs(kitchenId: string, pedido: string, pagos: readonly PagoNuevo[], cuando: Date): PayOrderArgs {
+export function payOrderArgs(kitchenId: string, pedido: string, pagos: readonly PagoNuevo[], cuando: Date, caja?: string): PayOrderArgs {
   return {
     p_workspace_id: kitchenId,
     p_order_id: pedido,
     p_payments: pagos.map((p) => ({ id: p.id, method: p.metodo, amount: pesos(p.monto), tip: pesos(p.propina), tendered: p.recibido === null ? null : pesos(p.recibido) })),
     p_at: cuando.toISOString(),
+    ...aCaja(caja),
   };
 }
 

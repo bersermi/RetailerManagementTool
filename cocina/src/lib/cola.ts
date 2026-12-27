@@ -16,7 +16,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { cancelOrder, changeOrder, discountOrder, giveReward, giveStamp, handOverReservation, payOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
+import { cancelOrder, changeOrder, countTill, discountOrder, giveReward, giveStamp, handOverReservation, moveTill, openTill, payOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
   crearDrenaje,
   encolar,
@@ -56,6 +56,9 @@ function suscribir(lector: () => void): () => void {
     lectores.delete(lector);
   };
 }
+
+/** The queue at this moment, for what is asked when she taps and draws nothing. */
+export const colaAhora = actual;
 
 /** What every screen draws from: the queue now, re-drawn on every change. */
 export function useCola(): EstadoDeCola {
@@ -119,6 +122,13 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
             return discountOrder(llamada.args);
           case 'devuelve':
             return refundPayment(llamada.args);
+          // Cards 156 and 157: her till, each at the moment she tapped.
+          case 'abre':
+            return openTill(llamada.args);
+          case 'mueve':
+            return moveTill(llamada.args);
+          case 'cuenta':
+            return countTill(llamada.args);
         }
       },
       llego: (envio, respuesta) => alLlegar?.(envio, respuesta),

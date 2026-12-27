@@ -307,7 +307,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : l.args.p_order.id}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : 'p_till_id' in l.args ? l.args.p_till_id : 'p_till' in l.args ? l.args.p_till.id : l.args.p_order.id}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -433,7 +433,7 @@ describe('the wiring — what no node suite can run, held by its text', () => {
 
   it('a write is on the phone before the screen moves: enqueued synchronously, then the signal told', () => {
     expect(code('lib/cola.ts')).toMatch(/export function encolarEnvio\(nuevo: Nuevo\): void \{\s*escribir\(encolar\(actual\(\), nuevo\)\);\s*queued\(\);/);
-    expect(code('api/hooks.ts')).toMatch(/encolarEnvio\(\{ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date\(\) \}\)/);
+    expect(code('api/hooks.ts')).toMatch(/encolarEnvio\(\{ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date\(\), \.\.\.\(caja === undefined \? null : \{ caja \}\) \}\)/);
   });
 
   it('a landed send is drawn into the cached read and the cache saved, before the drain removes it', () => {
