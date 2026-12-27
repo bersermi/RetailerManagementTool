@@ -374,7 +374,7 @@ $$;
 select concat_ws(' ', public._toca('delete from servicio.kitchen_payment_line'), public._toca('update servicio.kitchen_payment_line set quantity = 9')) as t7 \gset
 select public.chk('7.1 what a payment covered is not edited nor deleted', :'t7' = '42501 42501', :'t7');
 update servicio.feature_switch set is_on = false where name = 'mesas';
-select concat_ws(' ', public._pide(:mari, 'x', :'ws', 92, public._en_mesa(92, 8), '[[921, "20", 1]]'), public._paga(:mari, 'x', :'ws', 6, 61, '15')) as t73 \gset
+select concat_ws(' ', public._pide(:mari, 'x', :'ws', 92, public._en_mesa(92, 8), '[[921, "20", 1]]', jsonb_build_object('location_id', :'loc')), public._paga(:mari, 'x', :'ws', 6, 61, '15')) as t73 \gset
 select public.chk('7.2 ⚠️ switched off with people sitting, their orders are taken and charged, and nobody else sits', :'t73' = 'ok ok' and (public._s(92)).id is null and public._debe(:'ws', 3) = '30.00', :'t73');
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0128')) as t72 \gset
 select public.chk('7.3 with the business deleted, all of it goes', :'t72' = 'ok' and not exists (select 1 from servicio.kitchen_payment_line where workspace_id = :'ws') and not exists (select 1 from servicio.kitchen_order where workspace_id = :'ws'), :'t72');
