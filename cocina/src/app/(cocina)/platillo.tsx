@@ -58,13 +58,15 @@ export default function UnPlatillo() {
   const puede = rol === 'owner' || rol === 'manager';
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
 
+  const banda = <Banda titulo={id === undefined ? ES.platillos.nuevo : ES.platillos.editar} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.platillos.volver, onPress: volver }} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Stack.Screen options={{ gestureEnabled: !sucio }} />
-      <Banda titulo={id === undefined ? ES.platillos.nuevo : ES.platillos.editar} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.platillos.volver, onPress: volver }} />
       {kitchen !== null && menu !== undefined && menu.seOfrecen && puede && platillo !== undefined ? (
         <EditorDePlatillo
           key={`${id ?? 'nuevo'}-${vuelta}`}
+          banda={banda}
           kitchen={kitchen}
           menu={menu}
           platillo={platillo}
@@ -77,18 +79,21 @@ export default function UnPlatillo() {
           }}
         />
       ) : (
-        <View style={{ padding: SIZE.space * 2, gap: SIZE.space }}>
-          {(platillos.isError && menu === undefined) || (suRol.isError && rol === undefined) ? (
-            <>
-              <Text style={texto}>{ES.platillos.sinLeer}</Text>
-              <BotonLleno label={ES.cocina.otraVez} busy={platillos.isFetching || suRol.isFetching} onPress={() => void Promise.all([platillos.refetch(), suRol.refetch()])} />
-            </>
-          ) : menu === undefined || rol === undefined || kitchen === null ? (
-            <ActivityIndicator color={PALETTE.accion} />
-          ) : (
-            <Text style={texto}>{!menu.seOfrecen ? ES.platillos.apagado : !puede ? ES.platillos.soloLaDuena : ES.platillos.yaNoEsta}</Text>
-          )}
-        </View>
+        <>
+          {banda}
+          <View style={{ padding: SIZE.space * 2, gap: SIZE.space }}>
+            {(platillos.isError && menu === undefined) || (suRol.isError && rol === undefined) ? (
+              <>
+                <Text style={texto}>{ES.platillos.sinLeer}</Text>
+                <BotonLleno label={ES.cocina.otraVez} busy={platillos.isFetching || suRol.isFetching} onPress={() => void Promise.all([platillos.refetch(), suRol.refetch()])} />
+              </>
+            ) : menu === undefined || rol === undefined || kitchen === null ? (
+              <ActivityIndicator color={PALETTE.accion} />
+            ) : (
+              <Text style={texto}>{!menu.seOfrecen ? ES.platillos.apagado : !puede ? ES.platillos.soloLaDuena : ES.platillos.yaNoEsta}</Text>
+            )}
+          </View>
+        </>
       )}
       <SalirSinGuardar
         visible={saliendo}
@@ -114,6 +119,7 @@ function SalirSinGuardar({ visible, onSalir, onSeguir }: { visible: boolean; onS
       confirmando={ES.platillos.salir}
       cancelar={ES.platillos.seguir}
       ocupado={false}
+      quedarse
       onConfirmar={async () => {
         onSalir();
         return null;

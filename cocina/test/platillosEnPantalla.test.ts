@@ -72,7 +72,10 @@ describe('one dish', () => {
     expect(revisar(escrito(MENU, 'Tamal', ''))).toBe(F.precio);
     for (const mal of ['0', 'veinte', '-3', '100000']) expect(revisar(escrito(MENU, 'Tamal', mal)), mal).toBe(F.precioRaro);
     const dos = conOtroTamano(escrito(MENU, 'Café', '15'), ['a', 'b']);
-    expect(revisar(dos)).toBe(F.tamano);
+    // *Chico* and *Grande* come written: with the prices alone she can save (an iPhone's walk of card 129).
+    expect(revisar(dos)).toBe(F.precioDe('Grande'));
+    expect(revisar({ ...dos, tamanos: dos.tamanos.map((t) => ({ ...t, precio: '20' })) })).toBeNull();
+    expect(revisar({ ...dos, tamanos: [{ id: 'a', nombre: ' ', precio: '15' }, { id: 'b', nombre: 'Grande', precio: '20' }] })).toBe(F.tamano);
     expect(revisar({ ...dos, tamanos: [{ id: 'a', nombre: 'Chico', precio: '15' }, { id: 'b', nombre: 'Grande', precio: '' }] })).toBe(F.precioDe('Grande'));
   });
 
@@ -93,7 +96,7 @@ describe('one dish', () => {
   it('keeps the price she wrote as the first size’s, and the last size’s as the dish’s', () => {
     const dos = conOtroTamano(escrito(MENU, 'Café', '15'), ['a', 'b']);
     expect(dos.tamanos.map((t) => t.precio)).toEqual(['15', '']);
-    expect(conOtroTamano(dos, ['c', 'd']).tamanos.map((t) => t.id)).toEqual(['a', 'b', 'c']);
+    expect(conOtroTamano(dos, ['c', 'd']).tamanos.map((t) => [t.id, t.nombre])).toEqual([['a', 'Chico'], ['b', 'Grande'], ['c', '']]);
     expect(sinTamano(dos, 'b')).toMatchObject({ precio: '15', tamanos: [] });
   });
 
