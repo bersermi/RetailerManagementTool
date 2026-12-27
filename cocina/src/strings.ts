@@ -1289,6 +1289,7 @@ export const ES = {
     faltaPin: 'El PIN lleva de 4 a 6 números.',
     pinMal: 'Ese PIN no es. Intenta de nuevo.',
     quedan: (n: number) => (n <= 1 ? 'Ese PIN no es. Queda 1 intento.' : `Ese PIN no es. Quedan ${n} intentos.`),
+    noSePudo: 'No se pudo autorizar. Cancela e intenta de nuevo.',
     noPuede: (nombre: string) => `${nombre} ya no puede autorizar esto.`,
     sinPin: (nombre: string) => `${nombre} no tiene PIN. Se le pone en Mi cocina › Equipo.`,
     cerrado: (nombre: string) => `El PIN de ${nombre} está detenido por varios intentos. Prueba en unos minutos.`,

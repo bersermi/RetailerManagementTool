@@ -76,7 +76,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
-import { TODO_SI, llevaDe, poderesKey, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
+import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
@@ -1525,7 +1525,7 @@ export function useAutorizar(kitchenId: string | null) {
     try {
       return await mutateAsync({ permiso, personaId, pin });
     } catch (thrown) {
-      return personaErrorMessage(thrown);
+      return permisoErrorMessage(thrown);
     }
   };
   return { autorizar, busy: isPending };

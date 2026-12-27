@@ -12,6 +12,8 @@
 // amount. It is never kept here, and the PIN is forgotten as soon as it is sent.
 // ============================================================================
 
+import { apiErrorKey, apiErrorMessage } from '@/api/errors';
+import { pesosText } from '@/api/listing';
 import type { Rol } from '@/api/equipo';
 import type { Equipo, Miembro, Reglas } from '@/api/personas';
 import { ES } from '@/strings';
@@ -85,7 +87,7 @@ export interface Permiso {
   readonly que: 'devolver' | 'descuento' | 'movimiento' | 'cajon';
   /** ⚠️ THE IDS THE ACTION ITSELF SENDS: of the refund, the discount, the order cancelled or its lines. */
   readonly de: readonly string[];
-  /** Up to how much, as she saw it. */
+  /** Up to how much, in centavos, as she saw it. */
   readonly monto?: number;
 }
 
@@ -98,7 +100,7 @@ export function pidePin(thrown: unknown): boolean {
 }
 
 export function permisoPayload(p: Permiso, personaId: string, pin: string): Record<string, unknown> {
-  return { person_id: personaId, pin, what: p.que, targets: p.de, ...(p.monto === undefined ? {} : { amount: p.monto }) };
+  return { person_id: personaId, pin, what: p.que, targets: p.de, ...(p.monto === undefined ? {} : { amount: pesosText(p.monto) }) };
 }
 
 export function respuestaFrom(data: unknown): RespuestaDePermiso | undefined {
@@ -117,6 +119,11 @@ export function porQueNo(r: Extract<RespuestaDePermiso, { si: false }>, nombre: 
   if (r.porQue === 'sin_pin') return t.sinPin(nombre);
   if (r.porQue === 'cerrado') return t.cerrado(nombre);
   return r.quedan === null || 2 < r.quedan ? t.pinMal : t.quedan(r.quedan);
+}
+
+/** What failed before the PIN was tried: no signal, or something this build got wrong. */
+export function permisoErrorMessage(thrown: unknown): string {
+  return apiErrorKey(thrown) === 'revisar' ? ES.permiso.noSePudo : apiErrorMessage(thrown);
 }
 
 /** Who may allow it, and has a PIN to do it with. */

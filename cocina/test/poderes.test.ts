@@ -73,7 +73,7 @@ describe('what the owner lets her manager do', () => {
 
 describe('a permission with a PIN', () => {
   it('names one thing, and sends what the database reads', () => {
-    expect(permisoPayload({ que: 'devolver', de: ['a'], monto: 85 }, 'p', '4821')).toEqual({ person_id: 'p', pin: '4821', what: 'devolver', targets: ['a'], amount: 85 });
+    expect(permisoPayload({ que: 'devolver', de: ['a'], monto: 8550 }, 'p', '4821')).toEqual({ person_id: 'p', pin: '4821', what: 'devolver', targets: ['a'], amount: '85.50' });
     expect(permisoPayload({ que: 'cajon', de: ['a'] }, 'p', '4821')).not.toHaveProperty('amount');
     expect(pidePin({ code: 'TD038' })).toBe(true);
     for (const otro of [{ code: 'TD040' }, null, 'TD038', new Error('x')]) expect(pidePin(otro)).toBe(false);

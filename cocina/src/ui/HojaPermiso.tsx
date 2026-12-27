@@ -3,7 +3,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAutorizar, usePersonas } from '@/api/hooks';
-import { pesosText } from '@/api/listing';
+import { formatMXN } from '@/format/mxn';
 import { pidePin, porQueNo, quienAutoriza, type Permiso } from '@/api/poderes';
 import { useTeclas } from '@/lib/teclas';
 import { ES } from '@/strings';
@@ -21,13 +21,14 @@ import { Teclado } from '@/ui/Teclado';
 // `0121`'s `allow_once`: a refund, a discount, money out of the till or cancelling what is paid.
 //
 //   const permiso = usePermiso(kitchenId);
-//   const hecho = await permiso.con({ que: 'devolver', de: [refundId], monto: 85 }, () => refund(…));
+//   const hecho = await permiso.con({ que: 'devolver', de: [refundId], monto: 8500 }, () => refund(…));
 //   if (!hecho.si) return;            // she closed the sheet: nothing was done
 //   …
 //   {permiso.hoja}
 //
-// `con` does it, and only if the database says `TD038` asks for the PIN and does it again. For what
-// goes into the outbox, which cannot wait for that answer, `pedir` asks first.
+// `con` does it, and only if the database says `TD038` asks for the PIN and does it again. What goes
+// into the outbox answers no screen: it keeps what came back `TD038`, `pedir` asks for the PIN of
+// that one, with the same id and amount it was sent with, and on `true` the outbox sends it again.
 //
 // ⚠️ FOR ONE ACTION: the database spends the permission with the id it names.
 // ⚠️ DRAWN INSIDE THE SHEET THAT ASKS, when one is open: an iPhone does not open a second sheet
@@ -121,7 +122,7 @@ function HojaPermiso({ kitchenId, permiso, onListo }: { kitchenId: string; permi
         <View style={[{ flexShrink: 1, backgroundColor: PALETTE.fondo, borderTopLeftRadius: ESQUINA.hoja, borderTopRightRadius: ESQUINA.hoja }, ancha]}>
           <ScrollView bounces={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: insets.bottom + SIZE.space * 1.5, gap: SIZE.space }}>
             <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }} maxFontSizeMultiplier={TITULO_HASTA}>
-              {t.titulo[permiso.que](permiso.monto === undefined ? null : pesosText(permiso.monto))}
+              {t.titulo[permiso.que](permiso.monto === undefined ? null : formatMXN(permiso.monto))}
             </Text>
             {equipo.data === undefined ? (
               sinLeer ? (
