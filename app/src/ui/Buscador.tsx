@@ -60,6 +60,7 @@ export function Buscador({
   box,
   placeholder,
   onEnter = null,
+  aviso = null,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -80,10 +81,12 @@ export function Buscador({
   placeholder: string;
   /** A counter's keyboard: Enter is an act, and the box keeps the cursor. A phone's closes its keyboard. */
   onEnter?: (() => void) | null;
+  /** Why Enter will not take what is typed, under the box. */
+  aviso?: string | null;
 }) {
   const { scale } = useDensity();
   const [dentro, setDentro] = useState(false);
-  return (
+  const caja = (
     <View
       style={{
         flexDirection: 'row',
@@ -158,6 +161,20 @@ export function Buscador({
             {ES.catalog.clear}
           </Text>
         </Pressable>
+      )}
+    </View>
+  );
+  // ⚠️ The same tree with the notice and without it: a box that moves in it loses the cursor mid-word.
+  return (
+    <View>
+      {caja}
+      {aviso === null ? null : (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ paddingHorizontal: scale.space, paddingBottom: scale.rowGap, fontSize: scale.smallSize, color: PALETTE.error }}
+        >
+          {aviso}
+        </Text>
       )}
     </View>
   );

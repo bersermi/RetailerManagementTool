@@ -82,6 +82,10 @@ describe('the list of permanent codes', () => {
     }
   });
 
+  it('holds 22003: a figure past its column fails the same way forever, and holds the queue behind it', () => {
+    expect(PERMANENT_CODES).toHaveProperty('22003');
+  });
+
   // ⚠️ THE ONLY CODE IN THE SCHEMA THAT NAMES ITS OWN HANDLING: `0016` raises
   // TD001 with detail 'This is not a retry. Dead-letter it (ADR-035 §2.6).'
   it('holds TD001, which the migration itself asks to be dead-lettered', () => {

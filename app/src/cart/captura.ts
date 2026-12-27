@@ -6,6 +6,8 @@
 // ============================================================================
 
 import { searchTerm, type CatalogEntry } from '@/api/catalog';
+import { MAX_ENTEROS } from '@/cart/bascula';
+import { cantidadSinComas } from '@/format/escrita';
 
 export interface Captura {
   /** The number before the star as she typed it, or `null` without one. */
@@ -17,6 +19,15 @@ export interface Captura {
 export function leerCaptura(typed: string): Captura {
   const partes = /^\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*\*\s*(.*)$/.exec(typed);
   return partes === null ? { cuanto: null, busca: typed } : { cuanto: partes[1].replace(/^(?=[.,])/, '0').replace(/[.,]$/, ''), busca: partes[2] };
+}
+
+/**
+ * Whether a typed quantity has more whole digits than a pad takes (`MAX_ENTEROS`). ⚠️ A bar code scanned
+ * before a star is thirteen digits: sold, it is a figure the database never accepts.
+ */
+export function pasaDelTope(typed: string, unitCode: string): boolean {
+  const enteros = (cantidadSinComas(typed, unitCode) ?? '').trim().split('.')[0].replace(/^0+/, '');
+  return enteros.length > MAX_ENTEROS.cantidad;
 }
 
 /**
