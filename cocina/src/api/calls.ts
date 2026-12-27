@@ -222,6 +222,7 @@ import {
   listingsFrom,
   orderTerm,
   type Listing,
+  type ConChoices,
   type PublishArgs,
   type SetQuantityArgs,
   type WithdrawArgs,
@@ -318,6 +319,7 @@ import {
   type Consentimiento,
   type RegisterArgs,
 } from '@/api/push';
+import { KITCHEN_CHOICES, NADA_QUE_ELEGIR, PUBLISH_CHOOSING, conLoElegido, eleccionesFrom, kitchenChoicesArgs, type Elecciones } from '@/api/guisados';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '@/lib/supabase';
 
 /**
@@ -461,7 +463,24 @@ export async function myReservations(kitchenId: string, desde: string, antes: st
   for (const { column, ascending } of order.split(',').map(orderTerm)) query = query.order(column, { ascending });
   const { data, error } = await query.order(RESERVATION_LINE_ORDER, { referencedTable: RESERVATION_LINES_TABLE });
   if (error) throw error;
-  return reservasFrom(data);
+  const reservas = reservasFrom(data);
+  // Card 133: ⚠️ AFTER the reservations, so one made in between is never said to choose at pickup.
+  if (reservas.length === 0) return reservas;
+  return conLoElegido(reservas, await kitchenChoices(kitchenId, new Date(Math.min(...reservas.map((r) => r.hora.getTime())))));
+}
+
+/**
+ * Card 133: what each offer asks, and what each reservation chose (`0124`). ⚠️ REFUSED BY THE DATABASE, NOTHING IS
+ * CHOSEN, and her orders are read as they always were — one that does not have the function yet, the first. With no
+ * signal the whole read fails, and the phone keeps the one it had.
+ */
+export async function kitchenChoices(kitchenId: string, desde: Date | null = null): Promise<Elecciones> {
+  const { data, error } = await supabase.rpc(KITCHEN_CHOICES, kitchenChoicesArgs(kitchenId, desde));
+  if (error) {
+    if (error.code) return NADA_QUE_ELEGIR;
+    throw error;
+  }
+  return eleccionesFrom(data) ?? NADA_QUE_ELEGIR;
 }
 
 /** `10.5b-iv-a`: who reserved each of the last 30 days' orders, while it waits, and its thumb (`0080`). */
@@ -486,8 +505,9 @@ export async function rateNeighbour(args: RateNeighbourArgs): Promise<Pulgar> {
 }
 
 /** Publishes the window and its lines in one call (`0072`). ⚠️ The id is the phone's; a retry returns it. */
-export async function publishListing(args: PublishArgs): Promise<string> {
-  const { data, error } = await supabase.rpc(PUBLISH_LISTING, args);
+export async function publishListing(args: PublishArgs & ConChoices): Promise<string> {
+  // Card 133: with something to choose, the same publication through its other door.
+  const { data, error } = await supabase.rpc(args.p_choices === undefined ? PUBLISH_LISTING : PUBLISH_CHOOSING, args);
   if (error) throw error;
   if (typeof data !== 'string') throw new Error(`${PUBLISH_LISTING} returned ${typeof data}, expected the publication's id`);
   return data;

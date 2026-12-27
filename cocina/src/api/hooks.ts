@@ -66,7 +66,8 @@ import {
   type Rol,
 } from '@/api/equipo';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
-import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
+import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
+import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
 import { cajaKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
@@ -162,6 +163,7 @@ import {
   dishesOf,
   kitchenMenu,
   setKitchenMenu,
+  kitchenChoices,
 } from '@/api/calls';
 import { agotadosEnCola, cajaEnCola, deLaCocina, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
@@ -189,6 +191,7 @@ import {
   withWithdrawn,
   type Listing,
   type PublishArgs,
+  type ConChoices,
 } from '@/api/listing';
 import {
   PAGES_KEY,
@@ -215,11 +218,13 @@ import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { escaneoId, momentoDeLaLlamada, tarjetaErrorMessage, type Escaneo } from '@/lib/tarjeta';
+import { usaPlatillos } from '@/lib/platillos';
 import { deviceStore } from '@/lib/store';
 import { servicioErrorMessage } from '@/lib/loQueUsas';
 import { noSeUne, promocionErrorMessage } from '@/lib/promociones';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
+import { ES } from '@/strings';
 
 /** Her kitchens, keyed on the login (`kitchensKey`). */
 export function useMyKitchens() {
@@ -431,7 +436,7 @@ export function usePublish(kitchenId: string | null) {
     // ⚠️ `10.5-ii`: THE PHOTOS GO UP FIRST — each under the path made when it was
     // taken, the one its line sends — so a dish never names a file that is not
     // there; a failed upload publishes nothing, and a retry finds what went up.
-    mutationFn: async (input: { args: PublishArgs; fotos: readonly FotoNueva[] }) => {
+    mutationFn: async (input: { args: PublishArgs & ConChoices; fotos: readonly FotoNueva[] }) => {
       await uploadPictures(input.fotos);
       return publishListing(input.args);
     },
@@ -440,10 +445,11 @@ export function usePublish(kitchenId: string | null) {
     },
     onSettled: () => {
       void queries.invalidateQueries({ queryKey: LISTINGS_KEY });
+      void queries.invalidateQueries({ queryKey: ELECCIONES_KEY });
     },
   });
 
-  async function publish(args: PublishArgs, fotos: readonly FotoNueva[] = []): Promise<string | null> {
+  async function publish(args: PublishArgs & ConChoices, fotos: readonly FotoNueva[] = []): Promise<string | null> {
     try {
       await mutation.mutateAsync({ args, fotos });
       return null;
@@ -453,6 +459,7 @@ export function usePublish(kitchenId: string | null) {
         void queries.invalidateQueries({ queryKey: PROMOCIONES_KEY });
         return promocionErrorMessage(thrown);
       }
+      if (args.p_choices !== undefined && (thrown as { code?: unknown } | null)?.code === NO_SE_OFRECE) return ES.guisados.noSeOfrece;
       return apiErrorMessage(thrown);
     }
   }
@@ -567,6 +574,23 @@ export function usePlatillos(kitchenId: string | null) {
     [data, cola, userId, kitchenId],
   );
   return { ...lectura, data: conCola };
+}
+
+/**
+ * Card 133: what her offers of the last month asked, and whether Wera offers it now. ⚠️ ASKED ONLY WHILE SHE HAS A MENU
+ * TO CHOOSE FROM (`activa`): a kitchen that does not use it makes no call and sees nothing.
+ */
+export function useElecciones(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const menu = usePlatillos(kitchenId).data;
+  const activa = usaPlatillos(menu);
+  const { data, isError } = useQuery<Elecciones>({
+    queryKey: eleccionesKey(userId, kitchenId),
+    queryFn: () => kitchenChoices(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+  });
+  return { activa, elecciones: data, menu, isError };
 }
 
 /** Card 131: *Hoy ya no hay* of one thing, or that there is again — on the phone before this returns, then sent. */

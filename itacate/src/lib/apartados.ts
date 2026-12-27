@@ -158,10 +158,16 @@ export function pagoTexto(apartado: Apartado): string {
   return apartado.comer === 'aqui' ? ES.apartados.paga.efectivoAqui(total) : ES.apartados.paga.efectivoLlevar(total);
 }
 
+/** Card 133: *Comida corrida con Mole* — or that she chooses at pickup; a dish that asks nothing, by its name. */
+function conElegido(platillo: string, elegido: string | null | undefined): string {
+  if (elegido === undefined) return platillo;
+  return elegido === null ? ES.guisado.alRecoger(platillo) : ES.guisado.con(platillo, elegido);
+}
+
 /** *Comida corrida · 1 · para llevar* — what she reserved, and how it is handed over. */
 export function platoTexto(apartado: Apartado): string {
   const comer = ES.apartados.comer[apartado.comer];
-  return apartado.platos.map((plato) => ES.apartados.plato(plato.nombre, plato.cantidad, comer)).join(' · ');
+  return apartado.platos.map((plato) => ES.apartados.plato(conElegido(plato.nombre, apartado.elegido), plato.cantidad, comer)).join(' · ');
 }
 
 /** *Cancelar* while it is before `cancel_until`; after it, *No voy a poder ir*. */

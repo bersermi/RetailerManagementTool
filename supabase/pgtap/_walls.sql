@@ -169,6 +169,9 @@ signed_in (proname) as (values
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- who did what with the money (`0123`): whoever runs the kitchen
   ('kitchen_history'),
+  -- choosing when reserving (`0124`): any member publishes with choices and reads what was chosen at
+  -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
+  ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

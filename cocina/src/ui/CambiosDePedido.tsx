@@ -16,7 +16,6 @@ import { Cuantos } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import type { Marco } from '@/ui/Paso';
-import { TecladoListo } from '@/ui/TecladoListo';
 
 // ============================================================================
 // WHAT IS PUT RIGHT ON AN ORDER, a step each: cancelled, something of it taken off, an amount off, money given back.
@@ -154,8 +153,6 @@ export function Quitar({
   return marco({ titulo: ES.pedidos.quitarTitulo, cuerpo, pie, atras: onAtras });
 }
 
-const PAD = 'cocina-descuento';
-
 /** An amount off what it comes to, on the account or on an order already taken. */
 export function PonerDescuento({ subtotal, onListo, onAtras, marco }: { subtotal: number; onListo: (d: Descuento) => void; onAtras: () => void; marco: Marco }) {
   const [porciento, setPorciento] = useState<number | null>(null);
@@ -188,7 +185,6 @@ export function PonerDescuento({ subtotal, onListo, onAtras, marco }: { subtotal
             keyboardType="decimal-pad"
             inputMode="decimal"
             autoComplete="off"
-            inputAccessoryViewID={PAD}
             onChangeText={(t) => {
               setOtra(t);
               setProblema(null);
@@ -206,7 +202,6 @@ export function PonerDescuento({ subtotal, onListo, onAtras, marco }: { subtotal
           }}
         />
       </Parte>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </View>
   );
   const pie = (
