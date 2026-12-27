@@ -65,9 +65,10 @@ export function historyArgs(kitchenId: string, desde: string, hasta: string, per
   return { p_workspace_id: kitchenId, p_from: desde, p_to: hasta, ...(persona === null ? null : { p_person: persona }), ...(sigue === null ? null : { p_after: sigue }), ...(lugar === null ? null : { p_location_id: lugar }) };
 }
 
+export const HISTORIAL_KEY = ['cocina', 'quien-hizo-que'] as const;
 /** Its key: `null` for everybody. */
 export const historialKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, persona: string | null, lugar: string | null) =>
-  ['cocina', 'quien-hizo-que', userId, kitchenId, desde, hasta, persona, lugar] as const;
+  [...HISTORIAL_KEY, userId, kitchenId, desde, hasta, persona, lugar] as const;
 
 // ---- what is answered ----
 

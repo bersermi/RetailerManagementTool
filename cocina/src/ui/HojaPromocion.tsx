@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PromotionRow } from '@/api/promociones';
@@ -11,6 +11,7 @@ import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BandaPromocion } from '@/ui/BandaPromocion';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Modal } from '@/ui/Encima';
 import { Text } from '@/ui/Texto';
 
 // ============================================================================

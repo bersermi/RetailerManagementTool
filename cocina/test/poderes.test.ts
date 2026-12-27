@@ -92,6 +92,7 @@ describe('a permission with a PIN', () => {
     expect(no('cerrado')).toContain('Mari');
     expect(no('sin_pin')).toContain('Mi cocina › Equipo');
     expect(no('no_puede')).toContain('ya no puede');
+    expect(no('otra_sucursal')).toBe('Mari trabaja en otra sucursal.');
     // Refused for a reason this build does not know: never a yes.
     expect(no('otra_cosa')).toBe(ES.permiso.pinMal);
   });

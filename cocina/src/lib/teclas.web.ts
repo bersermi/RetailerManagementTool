@@ -2,16 +2,20 @@
 // The computer's half of `teclas.ts`.
 // ============================================================================
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
+
+import { Debajo } from '@/lib/debajo';
 
 const ESCRIBE = 'input, textarea, select, [contenteditable="true"]';
 
 export function useTeclas(fn: (key: string) => boolean): void {
+  const debajo = useContext(Debajo);
   const ultima = useRef(fn);
   useEffect(() => {
     ultima.current = fn;
   });
   useEffect(() => {
+    if (debajo) return undefined;
     // ⚠️ SOMEBODY WALKING THE BUTTONS WITH Tab KEEPS Enter FOR THE BUTTON SHE IS ON. After a click the
     // button clicked holds the focus too, and there Enter is the pad's: *7*, *3*, Enter is not *7*, *3*, *3*.
     let conTab = false;
@@ -28,5 +32,5 @@ export function useTeclas(fn: (key: string) => boolean): void {
     // and Enter closed the pad with nothing added.
     window.addEventListener('keydown', tecla, true);
     return () => window.removeEventListener('keydown', tecla, true);
-  }, []);
+  }, [debajo]);
 }
