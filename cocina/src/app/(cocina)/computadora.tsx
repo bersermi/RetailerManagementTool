@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { numeroAgrupado, soloDigitos } from '@/api/computadoras';
@@ -14,6 +14,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Formulario } from '@/ui/Formulario';
 import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ABRIR UNA COMPUTADORA* — THE OWNER TYPES THE NUMBER THE COUNTER'S COMPUTER SHOWS (`0139`, card

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { numeroAgrupado } from '@/api/computadoras';
 import { useMiMostrador } from '@/api/hooks';
@@ -13,6 +13,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { HOJA_ANCHO } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE COMPUTER THAT IS NOT OPEN YET (`0139`, card wera-mx/pendientes#52): Wera Tienda's screen, whose
