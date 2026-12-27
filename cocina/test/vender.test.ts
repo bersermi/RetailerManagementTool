@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { VACIA, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, type EstadoDeCola, type DeUnPedido, type Nuevo } from '@/api/cola';
-import { METODOS, pedidoFrom, totalDeRenglon, type PagoNuevo, type Pedido, type Pedidos } from '@/api/pedidos';
+import { APPS_DE_REPARTO, METODOS, PLATAFORMA, pagosNuevosOf, pedidoFrom, totalDeRenglon, type PagoNuevo, type Pedido, type Pedidos } from '@/api/pedidos';
 import type { Grupo, Platillo, Platillos } from '@/api/platillos';
-import { losPorCobrar, pagoTexto, pedidosConCola } from '@/lib/pedidos';
+import { losPorCobrar, metodosDe, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
   COMO_VA, aLas, agregar, billetesPara, cambiar, cobroDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, porPagar, porqueNoSeVende, propinaDe,
@@ -100,10 +100,14 @@ describe('the account', () => {
   it('⚠️ how it goes is said in words the database takes, and an hour goes only with a call', () => {
     const base = sql('0114_a_kitchens_orders.sql');
     const con = { id: 'p1', folio: null, en: las(13) };
-    const de = (tipo: 'llevar' | 'aqui' | 'telefono') => pedidoDe([lineaDe(agua, 'a')], { tipo, nombre: ' Ana ', paraLas: las(14), descuento: null }, con);
+    const de = (tipo: 'llevar' | 'aqui' | 'telefono' | 'app') => pedidoDe([lineaDe(agua, 'a')], { tipo, app: 'rappi', nombre: ' Ana ', paraLas: las(14), descuento: null }, con);
     expect((['llevar', 'aqui', 'telefono'] as const).map((t) => [de(t).canal, de(t).comer, de(t).paraLas])).toEqual([
       ['mostrador', 'llevar', null], ['mostrador', 'aqui', null], ['telefono', 'llevar', las(14).toISOString()],
     ]);
+    const app = de('app');
+    expect([app.canal, app.comer, app.paraLas]).toEqual(['rappi', 'domicilio', null]);
+    for (const palabra of [...APPS_DE_REPARTO, 'domicilio']) expect(base).toContain(`'${palabra}'`);
+    expect(sql('0117_what_an_order_was_paid.sql')).toContain(`'${PLATAFORMA}'`);
     expect(de('aqui').nombre).toBe('Ana');
     expect(pedidoDe([lineaDe(agua, 'a')], COMO_VA, con).nombre).toBeNull();
     for (const palabra of ['mostrador', 'telefono', 'aqui', 'llevar']) expect(base).toContain(`'${palabra}'`);
@@ -121,6 +125,12 @@ describe('charging', () => {
     expect(con({})).toEqual({ monto: 20400, propina: 0, total: 20400, cambio: 0 });
     expect([con({ recibido: 50000 }).cambio, con({ recibido: 20400 }).cambio, con({ recibido: 20000 }).cambio]).toEqual([29600, 0, null]);
     expect(con({ metodo: 'tarjeta', recibido: 100 }).cambio).toBe(0);
+  });
+
+  it('⚠️ what an app charged waits on the phone as the app’s, and only an app’s order is paid so', () => {
+    const pago = { id: 'p', metodo: PLATAFORMA, monto: 20400, propina: 0, recibido: null } as const;
+    expect(pagosNuevosOf([pago])).toEqual([pago]);
+    expect([metodosDe({ canal: 'didi' }), metodosDe({ canal: 'telefono' })]).toEqual([['plataforma', ...METODOS], METODOS]);
   });
 
   it('a tip is whole pesos over what is paid now, or what she writes', () => {

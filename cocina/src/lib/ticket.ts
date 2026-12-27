@@ -1,4 +1,4 @@
-import type { Pedido } from '@/api/pedidos';
+import { PLATAFORMA, type Pedido } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { TINTA, anchoDe, enLineas, escribe, lienzo, pngDe, raya, seEscribe, type Corte, type Lienzo } from '@/lib/dibujo';
 import { pideTexto, subtotalDe } from '@/lib/pedidos';
@@ -19,9 +19,9 @@ export type Renglon =
   | { readonly k: 'fila' | 'total' | 'chica'; readonly texto: string; readonly monto: string }
   | { readonly k: 'raya' };
 
-/** Something was charged and it was not cancelled: there is a ticket to send. */
+/** Something was charged and it was not cancelled: there is a ticket to send. By an app, the app sends its own. */
 export function tieneTicket(p: Pedido): boolean {
-  return p.estado !== 'cancelado' && p.pagos.some((y) => y.devuelve === null) && p.renglones.some((r) => !r.cancelado);
+  return p.estado !== 'cancelado' && p.pagos.some((y) => y.devuelve === null && y.metodo !== PLATAFORMA) && p.renglones.some((r) => !r.cancelado);
 }
 
 /** What it says, from top to bottom. */

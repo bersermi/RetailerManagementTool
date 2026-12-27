@@ -2,9 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
-import { METODOS, type Metodo, type Pedido, type RenglonDePedido } from '@/api/pedidos';
+import { type Metodo, type Pedido, type RenglonDePedido } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
-import { pideTexto, porDevolver } from '@/lib/pedidos';
+import { metodosDe, pideTexto, porDevolver } from '@/lib/pedidos';
 import { DESCUENTOS, descuentoDe, type Descuento } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -234,7 +234,7 @@ export function Devolver({ pedido, onDevolver, onAtras, marco }: { pedido: Pedid
       </View>
       <Parte titulo={ES.pedidos.devolverComo}>
         <Fichas etiqueta={ES.pedidos.devolverComo}>
-          {METODOS.map((m) => (
+          {metodosDe(pedido).map((m) => (
             <Ficha key={m} texto={ES.cobrar.metodo[m]} on={metodo === m} disabled={false} onPress={() => setMetodo(m)} />
           ))}
         </Fichas>

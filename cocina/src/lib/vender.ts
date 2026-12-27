@@ -1,4 +1,4 @@
-import { totalDeRenglon, type Metodo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { totalDeRenglon, type AppDeReparto, type Metodo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
 
@@ -130,8 +130,8 @@ export const cuantosDe = (carro: Carro, platillo: string): number => cuantosVan(
 
 // ---- how it goes ----
 
-/** *Para llevar*, *Comer aquí*, *Por teléfono*. A delivery app's is card E2-12. */
-export const TIPOS_DE_VENTA = ['llevar', 'aqui', 'telefono'] as const;
+/** *Para llevar*, *Comer aquí*, *Por teléfono*, *App de reparto* (card E2-12). */
+export const TIPOS_DE_VENTA = ['llevar', 'aqui', 'telefono', 'app'] as const;
 export type TipoDeVenta = (typeof TIPOS_DE_VENTA)[number];
 
 /** An amount off: a part of what it comes to, or centavos of her own. */
@@ -151,12 +151,14 @@ export function descuentoDe(subtotal: number, d: Pick<Descuento, 'cuanto'>): num
 
 export interface ComoVa {
   readonly tipo: TipoDeVenta;
+  /** Which one it came by, when it came by an app; `null`, not said yet. */
+  readonly app: AppDeReparto | null;
   readonly nombre: string;
   /** When it is for, by telephone; `null`, as soon as it is ready. */
   readonly paraLas: Date | null;
   readonly descuento: Descuento | null;
 }
-export const COMO_VA: ComoVa = { tipo: 'llevar', nombre: '', paraLas: null, descuento: null };
+export const COMO_VA: ComoVa = { tipo: 'llevar', app: null, nombre: '', paraLas: null, descuento: null };
 
 /** What the account comes to, its discount taken. */
 export function porPagar(carro: Carro, como: Pick<ComoVa, 'descuento'>): number {
@@ -169,8 +171,8 @@ export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string;
   return {
     id: con.id,
     folio: con.folio,
-    canal: como.tipo === 'telefono' ? 'telefono' : 'mostrador',
-    comer: como.tipo === 'aqui' ? 'aqui' : 'llevar',
+    canal: como.tipo === 'telefono' ? 'telefono' : como.tipo === 'app' && como.app !== null ? como.app : 'mostrador',
+    comer: como.tipo === 'aqui' ? 'aqui' : como.tipo === 'app' ? 'domicilio' : 'llevar',
     nombre: nombre === '' ? null : nombre,
     nota: null,
     paraLas: como.tipo === 'telefono' && como.paraLas !== null ? como.paraLas.toISOString() : null,

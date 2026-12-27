@@ -33,6 +33,9 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
+- **By a delivery's app** (card E2-12): *App de reparto* asks which one and has one button, *Anotar el pedido*: the order goes in with the app's
+  channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Only such an order offers *App de reparto* to charge
+  or to give back (`metodosDe`). ⚠️ What the app keeps for itself is not asked yet: no column holds it.
 - **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.

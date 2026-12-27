@@ -10,7 +10,7 @@ import { formatMXN } from '@/format/mxn';
 import { useCola } from '@/lib/cola';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { devolucionesDe, porDevolver, quitarDe } from '@/lib/pedidos';
+import { devolucionesDe, metodosDe, porDevolver, quitarDe } from '@/lib/pedidos';
 import { descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -56,6 +56,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
       <Cobro
         key={debe}
         debe={debe}
+        metodos={metodosDe(p)}
         onAtras={alPedido}
         onCobrar={(pago, cambio) => {
           vender?.cobrar(p.id, pago);

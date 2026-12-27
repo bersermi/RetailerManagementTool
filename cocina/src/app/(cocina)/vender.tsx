@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePlatillos, useServicios, useVender } from '@/api/hooks';
-import type { PagoNuevo, RenglonNuevo } from '@/api/pedidos';
+import { PLATAFORMA, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
@@ -159,7 +159,10 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
   function anotar() {
     if (vender === null || carro.length === 0) return;
     const id = vender.tomar(carro, como);
-    setHecha({ id, cobrado: 0, cambio: 0, debe: total });
+    // ⚠️ By an app it is paid already, and it is written down as the app's: it never counts as cash.
+    const porApp = como.tipo === 'app';
+    if (porApp && total > 0) vender.cobrar(id, { id: newId(), metodo: PLATAFORMA, monto: total, propina: 0, recibido: null });
+    setHecha({ id, cobrado: 0, cambio: 0, debe: porApp ? 0 : total });
     limpiar();
     setDonde({ k: 'platillos' });
   }
@@ -368,10 +371,10 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
     );
   }
 
-  const porTelefono = como.tipo === 'telefono';
+  const soloSeAnota = como.tipo === 'telefono' || como.tipo === 'app';
   const verla = (total_: boolean) => (
     <BotonLleno
-      variante={porTelefono || grande ? 'principal' : 'suave'}
+      variante={soloSeAnota || grande ? 'principal' : 'suave'}
       label={total_ ? ES.vender.verCuentaTotal(van, formatMXN(total)) : ES.vender.verCuenta(van)}
       onPress={() => setDonde({ k: 'cuenta' })}
     />
@@ -387,7 +390,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
             <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(formatMXN(total))} onPress={alPedido} />
             {!grande && <BotonLleno label={ES.vender.verNuevo(van)} onPress={() => setDonde({ k: 'cuenta' })} />}
           </>
-        ) : porTelefono || total === 0 || grande ? (
+        ) : soloSeAnota || total === 0 || grande ? (
           verla(true)
         ) : (
           <>

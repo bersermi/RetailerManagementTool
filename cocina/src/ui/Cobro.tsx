@@ -24,8 +24,8 @@ import { Enlace, type Marco } from '@/ui/Paso';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); what it comes to is `@/lib/vender`'s `cobroDe`.
 // ============================================================================
 
-export function Cobro({ debe, onCobrar, onAtras, marco }: { debe: number; onCobrar: (pago: PagoNuevo, cambio: number) => void; onAtras: () => void; marco: Marco }) {
-  const [c, setC] = useState<Cobrando>({ metodo: 'efectivo', recibido: null, propina: 0, parte: null });
+export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { debe: number; metodos?: readonly Metodo[]; onCobrar: (pago: PagoNuevo, cambio: number) => void; onAtras: () => void; marco: Marco }) {
+  const [c, setC] = useState<Cobrando>({ metodo: metodos[0] ?? 'efectivo', recibido: null, propina: 0, parte: null });
   const [otroBillete, setOtroBillete] = useState<string | null>(null);
   const [conPropina, setConPropina] = useState(false);
   const [otraPropina, setOtraPropina] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function Cobro({ debe, onCobrar, onAtras, marco }: { debe: number; onCobr
       </View>
       {varias(
         ES.cobrar.como,
-        METODOS.map((m: Metodo) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
+        metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),
       )}
       {parte !== null && (
         <Campo

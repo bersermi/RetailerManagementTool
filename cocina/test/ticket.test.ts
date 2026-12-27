@@ -40,7 +40,7 @@ describe('what it says', () => {
     expect(dice(ticketDe('K', pedido({ pagos: [pago({ monto: 9000, propina: 500 }), pago({ id: 'z', devuelve: 'p', monto: 1000, propina: 500 })] })))).toEqual(expect.arrayContaining(['Efectivo $95', 'Devuelto: Efectivo −$15']));
   });
   it('there is none before the first payment, nor once it is cancelled', () => {
-    expect([pedido(), pedido({ pagos: [] }), pedido({ estado: 'cancelado' })].map(tieneTicket)).toEqual([true, false, false]);
+    expect([pedido(), pedido({ pagos: [] }), pedido({ estado: 'cancelado' }), pedido({ pagos: [pago({ metodo: 'plataforma' })] })].map(tieneTicket)).toEqual([true, false, false, false]);
   });
 });
 

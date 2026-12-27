@@ -34,7 +34,12 @@ export const DISCOUNT_ORDER = 'discount_order';
 
 /** How it was paid. ⚠️ Never an account, a card's number nor a proof of transfer. */
 export const METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
-export type Metodo = (typeof METODOS)[number];
+/** The delivery apps an order comes from, in the database's words. */
+export const APPS_DE_REPARTO = ['uber_eats', 'rappi', 'didi'] as const;
+export type AppDeReparto = (typeof APPS_DE_REPARTO)[number];
+/** The app of a delivery took the money: only an order of one is paid so. */
+export const PLATAFORMA = 'plataforma';
+export type Metodo = (typeof METODOS)[number] | typeof PLATAFORMA;
 
 /** How far along an order is, in its order. */
 export const ESTADOS_DE_PEDIDO = ['tomado', 'preparando', 'listo', 'entregado'] as const;
@@ -347,7 +352,7 @@ function entero(x: unknown): number {
 }
 
 function metodoDe(x: unknown): Metodo {
-  const metodo = METODOS.find((m) => m === x);
+  const metodo = ([...METODOS, PLATAFORMA] as const).find((m) => m === x);
   exige(metodo !== undefined);
   return metodo;
 }

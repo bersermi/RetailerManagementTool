@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { totalDeRenglon } from '@/api/pedidos';
+import { APPS_DE_REPARTO, totalDeRenglon } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { pideTexto } from '@/lib/pedidos';
 import { TIPOS_DE_VENTA, aLas, porPagar, totalDe, type Carro, type ComoVa } from '@/lib/vender';
@@ -23,6 +23,7 @@ import { Rueda, Ruedas } from '@/ui/Rueda';
 // ============================================================================
 // THE ACCOUNT: what goes in the order, how it goes, and its two ends, charged now or left to charge. Cards 140 and 141 of
 // the board. ⚠️ BY TELEPHONE, ORDERING IT IS THE BUTTON THAT STANDS OUT: who calls pays when they come.
+// ⚠️ BY A DELIVERY'S APP THERE IS NOTHING TO CHARGE: the app took the money, and noting it is its one button (card E2-12).
 // `HojaHora` is the screen's last child, never the account's (`@/ui/HojaRueda`).
 // NO CHECK CAN SEE THIS (ADR-035 §2.11).
 // ============================================================================
@@ -66,6 +67,7 @@ export function Cuenta({
   marco: Marco;
 }) {
   const grande = useLetraGrande();
+  const [faltaApp, setFaltaApp] = useState(false);
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const pagar = porPagar(carro, como);
   const total = formatMXN(pagar);
@@ -80,7 +82,17 @@ export function Cuenta({
         </View>
       </View>
       {como.tipo === 'telefono' && <FilaDeRueda titulo={ES.vender.paraCuando} valor={horaDe(como.paraLas, ahora)} onPress={onHora} />}
-      <Campo label={ES.vender.nombre} placeholder={ES.vender.nombreEjemplo} value={como.nombre} maxLength={60} autoCapitalize="words" onChangeText={(nombre) => onComo({ ...como, nombre })} />
+      {como.tipo === 'app' && (
+        <View style={{ gap: SIZE.rowGap }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.cualApp} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+            {APPS_DE_REPARTO.map((app) => (
+              <Ficha key={app} texto={ES.pedidos.canal[app]} on={como.app === app} disabled={false} onPress={() => onComo({ ...como, app })} />
+            ))}
+          </View>
+          <Text style={quieto}>{ES.vender.appCobra}</Text>
+        </View>
+      )}
+      <Campo label={como.tipo === 'app' ? ES.vender.nombreDeApp : ES.vender.nombre} placeholder={ES.vender.nombreEjemplo} value={como.nombre} maxLength={60} autoCapitalize="words" onChangeText={(nombre) => onComo({ ...como, nombre })} />
     </>
   );
   const cuerpo = (
@@ -135,6 +147,19 @@ export function Cuenta({
   const anotar = <BotonLleno key="anotar" variante={como.tipo === 'telefono' ? 'principal' : 'suave'} label={como.tipo === 'telefono' ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
   if (alPedido !== null) {
     return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(total)} onPress={alPedido} />, atras: onAtras });
+  }
+  if (como.tipo === 'app') {
+    const pie = (
+      <>
+        {faltaApp && como.app === null && (
+          <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>
+            {ES.vender.faltaApp}
+          </Text>
+        )}
+        <BotonLleno variante="principal" label={ES.vender.anotar} onPress={() => (como.app === null ? setFaltaApp(true) : onAnotar())} />
+      </>
+    );
+    return marco({ titulo: ES.vender.cuenta, cuerpo, pie, atras: onAtras });
   }
   // A courtesy leaves nothing to charge.
   if (pagar === 0) return marco({ titulo: ES.vender.cuenta, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.anotar} onPress={onAnotar} />, atras: onAtras });

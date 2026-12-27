@@ -1,6 +1,8 @@
 import { deQuePedido, type DeUnPedido } from '@/api/cola';
 import {
+  APPS_DE_REPARTO,
   METODOS,
+  PLATAFORMA,
   totalDeRenglon,
   type CambioDePedido,
   type DescuentoNuevo,
@@ -184,13 +186,18 @@ function quedaDe(p: Pedido): readonly { readonly id: string; readonly metodo: st
     .reverse();
 }
 
+/** How it is paid or given back: an order of a delivery's app, by the app first. */
+export function metodosDe(p: Pick<Pedido, 'canal'>): readonly Metodo[] {
+  return APPS.includes(p.canal) ? [PLATAFORMA, ...METODOS] : METODOS;
+}
+
 /** What there is to give back: what was charged over what it comes to; the tips too, only of one cancelled. */
 export function porDevolver(p: Pedido): { readonly monto: number; readonly propina: number; readonly metodo: Metodo } {
   const queda = quedaDe(p);
   return {
     monto: Math.max(0, -(p.debe ?? 0)),
     propina: p.estado === 'cancelado' ? suma(queda.map((y) => y.propina)) : 0,
-    metodo: METODOS.find((m) => m === queda[0]?.metodo) ?? 'efectivo',
+    metodo: metodosDe(p).find((m) => m === queda[0]?.metodo) ?? 'efectivo',
   };
 }
 
@@ -298,7 +305,7 @@ export function partesDePedidos(filas: readonly Fila[]): { readonly pendientes: 
 
 /** One filter: the delivery apps go together. */
 export type Canal = 'todos' | 'apps' | (string & {});
-const APPS: readonly string[] = ['uber_eats', 'rappi', 'didi'];
+const APPS: readonly string[] = APPS_DE_REPARTO;
 const ORDEN_DE_CANALES: readonly string[] = ['mostrador', 'telefono', 'mesa', 'wera', 'web', 'apps'];
 const canalDe = (p: { readonly canal: string }): string => (APPS.includes(p.canal) ? 'apps' : p.canal);
 
