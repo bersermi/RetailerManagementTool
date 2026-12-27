@@ -489,16 +489,15 @@ set local role authenticated;
 -- wall came off too.
 -- ⚠️ 468 LINES IN 453 BUCKETS since `0064`: 15 of her store's lines are a void's,
 -- sharing their delivery's day.
-select chk('⚠️ access: a cashier reads HER STORE''s purchase rows since 0040 — 468 lines in 453 buckets, and one location',
-           (select count(*) from product_purchases_daily) = 453
-       and (select count(*) from purchase_line) = 468
-       and (select count(distinct location_id) from product_purchases_daily) = 1,
-           'the fence she may now pass, and the one she still may not: 0040 dropped '
-        || 'the ROLE gate from purchase_select and purchase_line_select and left '
-        || 'my_locations() on both. If distinct_location ever reads 2, the store wall '
-        || 'has gone and this number is the only place it would show');
+-- ⚠️⚠️ AND BACK TO ZERO BY `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she
+-- reads the deliveries SHE recorded, and the seed's cashier recorded none. That she reads her own is
+-- `supabase/tests/0115_…`. Zero ROWS, as before `0040`: never rows with zero money.
+select chk('⚠️ access: a cashier reads no purchase row somebody else recorded (0115)',
+           (select count(*) from product_purchases_daily) = 0
+       and (select count(*) from purchase_line) = 0,
+           'every delivery in the seed is the owner''s or the manager''s');
 
-select chk('access: and the SAME cashier reads gross revenue at her own store — $70 376.39',
+select chk('access: and the SAME cashier reads gross revenue at her own store — $70 376.39, every sale there being hers',
            (select count(*) from product_velocity_daily) = 15099
        and (select sum(revenue_gross) from product_velocity_daily) = 70376.39
        and (select sum(revenue_net)   from product_velocity_daily) = 65549.43

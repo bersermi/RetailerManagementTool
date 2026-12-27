@@ -327,15 +327,17 @@ set local role authenticated;
 --
 -- ⚠️ THIS IS ONE OF THE THREE ASSERTIONS THAT CAUGHT `0040` BY DRIVING A CASHIER
 -- INSTEAD OF READING A POLICY. A grep for `purchase_select` finds none of them.
-select chk('⚠️⚠️ UNFENCED, A CASHIER''S "ALL TRANSACTIONS AND WASTE" IS 1 508 ROWS OF TWO KINDS (0040)',
-           (select count(*) from _export_unfenced) = 1508
-       and (select count(distinct kind) from _export_unfenced) = 2
+-- ⚠️⚠️ AND THEY MOVED BACK WITH `0115` (card wera-mx/pendientes#51): she reads what she recorded, which
+-- in the seed is every sale of her store and no delivery. The conclusion is the same, by one more kind.
+select chk('⚠️⚠️ UNFENCED, A CASHIER''S "ALL TRANSACTIONS AND WASTE" IS 1 040 ROWS OF ONE KIND (0115)',
+           (select count(*) from _export_unfenced) = 1040
+       and (select count(distinct kind) from _export_unfenced) = 1
        and (select count(*) from _export_unfenced where kind = 'waste') = 0,
            (select 'she would download ' || count(*) || ' rows, kinds: '
                 || string_agg(distinct kind, ', ') || ', $' || sum(line_net)
                 || ' — headed "all transactions and waste", with every write-off '
-                || 'silently absent. 0040 let the deliveries in; waste_line kept its '
-                || 'gate, so the document is still incomplete and still misleading'
+                || 'and every delivery somebody else recorded silently absent (0115): '
+                || 'the document is still incomplete and still misleading'
               from _export_unfenced));
 
 -- ⚠️⚠️ AND THIS IS THE ONE THAT SHOWS `0040` DID NOT REACH THE EXPORT SHE CAN

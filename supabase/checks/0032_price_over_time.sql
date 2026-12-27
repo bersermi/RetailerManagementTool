@@ -522,20 +522,20 @@ set local role authenticated;
 -- ✅ She now reads her own store's purchase view too, on the decision maker's
 -- instruction. ⚠️ **The location count is asserted alongside it**, because that is
 -- the fence that did NOT move and a `> 0` would not notice if it did.
-select chk('⚠️⚠️ a CASHIER reads 1 004 sale prices AND 453 purchase rows, all at her own store (0040; 468 until 0064)',
+-- ⚠️⚠️ INVERTED AGAIN BY `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she reads
+-- what she recorded. In the seed every sale of her store is hers and no delivery is.
+select chk('⚠️⚠️ a CASHIER reads the 1 004 sale prices of her own sales and NO purchase row of anybody else''s (0115)',
            (select count(*) from product_velocity_daily) = 15099
        and (select count(*) from product_velocity_daily where sale_price_net is not null) = 1004
-       and (select count(*) from product_purchases_daily) = 453
-       and (select count(distinct location_id) from product_purchases_daily) = 1,
+       and (select count(*) from product_purchases_daily) = 0,
            (select 'velocity rows ' || (select count(*) from product_velocity_daily)
                 || ', priced ' || (select count(*) from product_velocity_daily where sale_price_net is not null)
-                || ', purchases rows ' || (select count(*) from product_purchases_daily)
-                || ', purchase locations ' || (select count(distinct location_id) from product_purchases_daily)));
+                || ', purchases rows ' || (select count(*) from product_purchases_daily)));
 
 -- ⚠️ AND THE MARGIN HALF IS UNTOUCHED BY `0040`, WHICH IS THE ASSERTION THAT MAKES
 -- THIS SECTION STILL MEAN SOMETHING. `product_margin_daily` states its own `has_role`
 -- predicate INSIDE the view (`0009`), so widening two table policies could not reach
--- it — **she reads deliveries and still reads no margin**, which is the line the
+-- it — **she reads the deliveries she recorded and still reads no margin**, which is the line the
 -- decision maker drew and the one this file is now the evidence for.
 select chk('and the sale price grants her NOTHING NEW — and MARGIN is still zero rows after 0040',
            (select count(*) from sale_line where unit_price_net_per_base is not null) = 1040
