@@ -6,7 +6,7 @@
 //   Agua del día vaso $18 litro $35              a dish with two sizes
 //   Chilaquiles - verdes o rojos $75             a dish with two choices
 //
-// ⚠️ NO LINE IS LOST: each one comes back as a category, a dish or a set of choices.
+// ⚠️ NO LINE IS LOST: each one comes back as a category, a dish, a set of choices or an extra.
 // ⚠️ NO PRICE IS GUESSED: every price is one `menuDe` read, or an amount with `$` right after a size
 // this file knows. Anything else is a dish with no price and a `duda`, in her own words.
 // ⚠️ NO SCREEN USES IT YET.
@@ -14,8 +14,12 @@
 
 import { menuDe, type RenglonDeMenu } from '@/vecinos/menu';
 
-/** Why she has to look at a dish: it names no price, or names one that reads more than one way. */
-export type Duda = 'sinPrecio' | 'precioNoClaro';
+/**
+ * Why she has to look at a line: it names no price; it names one that reads more than one way; it is only
+ * a size (*Vaso $18*, under its dish); it tells something and sells nothing (*Envío $20*, *Horario: …*);
+ * or a list may be what a dish brings, and no choice (*Comida corrida: sopa, arroz y agua*).
+ */
+export type Duda = 'sinPrecio' | 'precioNoClaro' | 'pareceTamano' | 'pareceAviso' | 'pareceLoQueTrae';
 
 /** `precio` in integer centavos. */
 export interface TamanoPropuesto {
@@ -26,7 +30,7 @@ export interface TamanoPropuesto {
 export interface PlatilloPropuesto {
   readonly nombre: string;
   readonly descripcion: string | null;
-  /** In integer centavos; `null` when it has sizes or a `duda`. */
+  /** In integer centavos; `null` when it has sizes, or no price that reads one way. */
   readonly precio: number | null;
   readonly tamanos: readonly TamanoPropuesto[];
   /** What she lets them choose, read from her description; it stays in the description too. */
@@ -37,23 +41,40 @@ export interface PlatilloPropuesto {
 export interface GrupoPropuesto {
   readonly titulo: string;
   readonly opciones: readonly string[];
+  readonly duda: Duda | null;
+}
+
+/** What adds to a dish's price: *Con huevo + $15*. In integer centavos. */
+export interface ExtraPropuesto {
+  readonly nombre: string;
+  readonly precio: number;
 }
 
 export interface CategoriaPropuesta {
   readonly titulo: string | null;
   readonly platillos: readonly PlatilloPropuesto[];
   readonly grupos: readonly GrupoPropuesto[];
+  readonly extras: readonly ExtraPropuesto[];
 }
 
-const MEDIDA = '(?:medio|media|1/2|1/4|½|¼|1)\\s+(?:litro|orden|kilo|l|kg)|litro|kilo|vaso|jarra|taza|chic[oa]|median[oa]|grande|individual|familiar|complet[oa]|orden|media|pieza';
+const MEDIDA = '(?:medio|media|1/2|1/4|½|¼|1)\\s+(?:litro|orden|kilo|l|kg)|litro|kilo|vaso|jarra|taza|chic[oa]|median[oa]|grande|individual|familiar|complet[oa]|orden|media|pieza|sencill[oa]|doble|ch|gde';
+const SOLO_MEDIDA = new RegExp(`^(?:${MEDIDA})$`, 'iu');
 /** A size and its amount, `$` required: *vaso $18*, *1/2 orden: $40*. */
 const TAMANO = new RegExp(`(?<![\\p{L}\\d/])(${MEDIDA})\\s*[:=\\-–—.…]*\\s*\\$\\s?(\\d{1,3}(?:,\\d{3})+|\\d{1,5})(?:\\.(\\d{2}))?(?![\\d.,]*\\d)`, 'giu');
 
 /** What may stand between two sizes, or around them. */
 const SEPARADOR = /^[\s,;/|()·.\-–—]*(?:[yo]\s+)?$/iu;
 
-/** A line before a colon that tells something, and offers no choice. */
-const NO_ES_GRUPO = /^(?:incluye|horarios?|abrimos|pedidos?|tel[eé]fono|tel|whatsapp|direcci[oó]n|nota|servicio|env[ií]os?|promoci[oó]n|pago|acepta)/iu;
+const DIA = '(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?)';
+
+/** A line that tells something and sells nothing. */
+const AVISO = new RegExp(
+  `^(?:incluye|horarios?|abrimos|abiert[oa]|cerrad[oa]|pedidos?|tel[eé]fono|tel|cel|whats(?:app)?|direcci[oó]n|ubicad[oa]s?|ubicaci[oó]n|sucursal(?:es)?|estamos|nota|servicio|env[ií]os?|entregas?|promoci[oó]n|pagos?|(?:m[eé]todos?|formas?) de pago|aceptamos|acepta|d[ií]as?|hola|buen[oa]s|gracias|${DIA})(?![\\p{L}])`,
+  'iu',
+);
+
+/** A title that asks to choose, so what follows it is choices. */
+const ELIGE = /^(?:elige|escoge|a elegir|a escoger|opciones|guisados?|salsas?|sabores|rellenos?|carnes?|sopas?|aguas?|tipos? de)(?!\p{L})/iu;
 
 function tieneMonto(linea: string): boolean {
   return /\$|\d\s?(?:pesos|mxn)\b/i.test(linea);
@@ -71,7 +92,8 @@ function tamanosDe(linea: string): { nombre: string; tamanos: TamanoPropuesto[] 
   if (!SEPARADOR.test(linea.slice(hasta))) return null;
 
   const nombre = linea.slice(0, inicio).replace(/[\s.…:,(=\-–—]+$/u, '');
-  if (nombre === '' || tieneMonto(nombre)) return null;
+  // A number left at the end was part of the size: *Barbacoa 2 kilo $600*, *Refresco de 1.5 litro $35*.
+  if (nombre === '' || /[\d½¼]$/.test(nombre) || tieneMonto(nombre)) return null;
   const tamanos = hallados.map((uno) => ({
     nombre: uno[1].charAt(0).toLocaleUpperCase('es-MX') + uno[1].slice(1),
     precio: Number(uno[2].replace(/,/g, '')) * 100 + Number(uno[3] ?? '0'),
@@ -80,6 +102,9 @@ function tamanosDe(linea: string): { nombre: string; tamanos: TamanoPropuesto[] 
   if (new Set(tamanos.map((uno) => uno.nombre.toLocaleLowerCase('es-MX'))).size < tamanos.length) return null;
   return { nombre, tamanos };
 }
+
+/** A day, a way to take it, or doing without: not something she would list to choose. */
+const NO_SE_ELIGE = new RegExp(`^(?:${DIA}|para|sin|aqu[ií]|llevar)(?!\\p{L})`, 'iu');
 
 /** *verdes o rojos, con huevo* → two; *res, pollo o cerdo* → three; anything less clear → none. */
 function opcionesDe(descripcion: string | null): string[] {
@@ -91,20 +116,21 @@ function opcionesDe(descripcion: string | null): string[] {
   const juntas = partes.slice(0, conO + 1).flatMap((parte) => parte.split(/\s+[ou]\s+/iu));
   const limpias = juntas.map((una, i) => (i === 0 ? una.replace(/^(?:a elegir:?|con|de|en)\s+/iu, '') : una).trim());
   if (conO > 0 && /^(?:con|incluye|sopa|arroz|consom[eé])(?:\s|$)/iu.test(partes[0])) return [];
-  const claras = limpias.every((una) => una !== '' && una.split(' ').length <= 3 && !/\sy\s|\d|:/iu.test(una));
+  const claras = limpias.every((una) => una !== '' && una.split(' ').length <= 3 && !/\sy\s|\d|:/iu.test(una) && !NO_SE_ELIGE.test(una));
   return claras ? limpias : [];
 }
 
 function grupoDe(linea: string): GrupoPropuesto | null {
   const m = /^([^:]{2,40}):\s*(\S.*)$/u.exec(linea);
-  if (m === null || tieneMonto(linea) || NO_ES_GRUPO.test(m[1])) return null;
+  if (m === null || tieneMonto(linea) || AVISO.test(m[1])) return null;
   const opciones = m[2]
     .replace(/\.$/, '')
     .split(/\s*[,;/]\s*|\s+[oyu]\s+/iu)
     .map((una) => una.trim())
     .filter((una) => una !== '');
   if (opciones.length < 2 || opciones.some((una) => /\d/.test(una))) return null;
-  return { titulo: m[1].trim(), opciones };
+  const seElige = ELIGE.test(m[1]) || /\s[ou]\s/iu.test(m[2]);
+  return { titulo: m[1].trim(), opciones, duda: seElige ? null : 'pareceLoQueTrae' };
 }
 
 function enMayusculas(linea: string): boolean {
@@ -115,47 +141,110 @@ function escritoDe(renglon: RenglonDeMenu): string {
   return renglon.descripcion === null ? renglon.nombre : `${renglon.nombre} - ${renglon.descripcion}`;
 }
 
-function platilloDe(renglon: RenglonDeMenu): PlatilloPropuesto {
+/** *Pastor $18 c/u* says one price; what follows it adds nothing. */
+function sinCadaUno(renglon: RenglonDeMenu): RenglonDeMenu {
+  if (renglon.precio !== null) return renglon;
+  const linea = renglon.nombre.replace(/\s*(?:c\/u|cada un[oa]|\.-)\.?$/iu, '');
+  return linea === renglon.nombre ? renglon : (leidoSolo(linea) ?? renglon);
+}
+
+/** One line read alone, when it has a price. */
+function leidoSolo(linea: string): RenglonDeMenu | null {
+  const uno = menuDe(linea)[0]?.renglones[0];
+  return uno !== undefined && uno.precio !== null ? uno : null;
+}
+
+function extraDe(linea: string): ExtraPropuesto | null {
+  const m = /^(?:extra:?\s+)?([^+$\d]+?)\s*\+\s*(\$\s?[\d,.]+)$/iu.exec(linea);
+  const leido = m === null ? null : leidoSolo(`${m[1]} ${m[2]}`);
+  return leido === null || leido.precio === null ? null : { nombre: leido.nombre, precio: leido.precio };
+}
+
+function dudaDe({ nombre, precio }: RenglonDeMenu): Duda | null {
+  if (AVISO.test(nombre) || /\d{4}[\s-]?\d{4}/.test(nombre)) return 'pareceAviso';
+  if (SOLO_MEDIDA.test(nombre)) return 'pareceTamano';
+  if (precio !== null) return null;
+  return /\d/.test(nombre) ? 'precioNoClaro' : 'sinPrecio';
+}
+
+function platilloDe(escrito: RenglonDeMenu): PlatilloPropuesto {
+  const renglon = sinCadaUno(escrito);
   if (renglon.precio === null) {
     const conTamanos = tamanosDe(renglon.nombre);
     if (conTamanos !== null) {
       const guion = /^(.*?\S)\s+[-–—]\s+(\S.*)$/u.exec(conTamanos.nombre);
       const descripcion = guion?.[2] ?? null;
-      return { nombre: guion?.[1] ?? conTamanos.nombre, descripcion, precio: null, tamanos: conTamanos.tamanos, opciones: opcionesDe(descripcion), duda: null };
+      const nombre = guion?.[1] ?? conTamanos.nombre;
+      return { nombre, descripcion, precio: null, tamanos: conTamanos.tamanos, opciones: opcionesDe(descripcion), duda: AVISO.test(nombre) ? 'pareceAviso' : null };
     }
   }
-  const duda = renglon.precio !== null ? null : /\d/.test(renglon.nombre) ? 'precioNoClaro' : 'sinPrecio';
-  return { nombre: renglon.nombre, descripcion: renglon.descripcion, precio: renglon.precio, tamanos: [], opciones: opcionesDe(renglon.descripcion), duda };
+  const { nombre, descripcion, precio } = renglon;
+  return { nombre, descripcion, precio, tamanos: [], opciones: opcionesDe(descripcion), duda: dudaDe(renglon) };
+}
+
+interface CategoriaEnCurso {
+  titulo: string | null;
+  readonly platillos: PlatilloPropuesto[];
+  readonly grupos: GrupoPropuesto[];
+  readonly extras: ExtraPropuesto[];
+}
+
+function vacia(titulo: string | null): CategoriaEnCurso {
+  return { titulo, platillos: [], grupos: [], extras: [] };
+}
+
+/** A `#` line. One with a price is a dish too, and one with a list is a set of choices too. */
+function abierta(titulo: string | null): CategoriaEnCurso {
+  if (titulo === null) return vacia(null);
+  const grupo = grupoDe(titulo);
+  if (grupo !== null) return { ...vacia(grupo.titulo), grupos: [grupo] };
+  if (!tieneMonto(titulo)) return vacia(titulo);
+  const platillo = platilloDe(menuDe(titulo)[0].renglones[0]);
+  return { ...vacia(platillo.duda === null ? platillo.nombre : titulo.replace(/\s*[-–—:.…]*\s*\$.*$/u, '')), platillos: [platillo] };
 }
 
 /** Her menu as dishes to correct — `[]` for a text with nothing in it. */
-export function propuestaDe(texto: string): CategoriaPropuesta[] {
-  const propuesta: { titulo: string | null; platillos: PlatilloPropuesto[]; grupos: GrupoPropuesto[] }[] = [];
+export function platillosPropuestos(texto: string): CategoriaPropuesta[] {
+  const propuesta: CategoriaEnCurso[] = [];
   for (const seccion of menuDe(texto)) {
     // Capitals open a category only in a menu whose dishes are not all written that way.
     const gritaTodo = !seccion.renglones.some((uno) => uno.precio !== null && !enMayusculas(uno.nombre));
-    let actual: (typeof propuesta)[number] = { titulo: seccion.titulo, platillos: [], grupos: [] };
-    if (seccion.titulo !== null || seccion.renglones.length > 0) propuesta.push(actual);
-    seccion.renglones.forEach((renglon, i) => {
-      const linea = escritoDe(renglon);
-      const sinMonto = renglon.precio === null && !/\d/.test(linea);
-      const abre = sinMonto && i < seccion.renglones.length - 1 && (/:$/u.test(linea) || (!gritaTodo && renglon.descripcion === null && enMayusculas(linea)));
-      if (abre) {
+    const lineas = seccion.renglones.map(escritoDe);
+    const sinMonto = (i: number) => i < lineas.length && seccion.renglones[i].precio === null && !/\d/.test(lineas[i]);
+    const abre = (i: number) =>
+      sinMonto(i) && i < lineas.length - 1 && (/:$/u.test(lineas[i]) || (!gritaTodo && seccion.renglones[i].descripcion === null && enMayusculas(lineas[i])));
+
+    let actual = abierta(seccion.titulo);
+    propuesta.push(actual);
+    for (let i = 0; i < lineas.length; i += 1) {
+      const linea = lineas[i];
+      if (abre(i)) {
         const titulo = linea.replace(/\s*:$/u, '');
-        if (actual.titulo === null && actual.platillos.length === 0 && actual.grupos.length === 0) propuesta.pop();
-        actual = { titulo, platillos: [], grupos: [] };
+        // *Elige tu guisado:* and a dish a line, none with a price: they are its choices.
+        let hasta = i + 1;
+        while (sinMonto(hasta) && !abre(hasta) && !AVISO.test(lineas[hasta])) hasta += 1;
+        if (ELIGE.test(titulo) && hasta - i > 2) {
+          actual.grupos.push({ titulo, opciones: lineas.slice(i + 1, hasta), duda: null });
+          i = hasta - 1;
+          continue;
+        }
+        if (actual.titulo === null && actual.platillos.length + actual.grupos.length + actual.extras.length === 0) propuesta.pop();
+        actual = vacia(titulo);
         propuesta.push(actual);
-        return;
+        continue;
       }
+      const renglon = seccion.renglones[i];
       const grupo = renglon.precio === null ? grupoDe(linea) : null;
+      const extra = renglon.precio === null ? extraDe(linea) : null;
       if (grupo !== null) actual.grupos.push(grupo);
+      else if (extra !== null) actual.extras.push(extra);
       else actual.platillos.push(platilloDe(renglon));
-    });
+    }
   }
   return propuesta;
 }
 
-/** How many dishes wait for her to look at them. */
+/** How many lines wait for her to look at them. */
 export function porRevisar(propuesta: readonly CategoriaPropuesta[]): number {
-  return propuesta.reduce((suma, categoria) => suma + categoria.platillos.filter((uno) => uno.duda !== null).length, 0);
+  return propuesta.reduce((suma, categoria) => suma + [...categoria.platillos, ...categoria.grupos].filter((uno) => uno.duda !== null).length, 0);
 }
