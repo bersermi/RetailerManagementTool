@@ -171,6 +171,8 @@ signed_in (proname) as (values
   ('kitchen_history'),
   -- the tables (`0127`): any member reads and seats, as her post may; the plan is of whoever runs the kitchen
   ('kitchen_tables'), ('open_sitting'), ('change_sitting'), ('save_tables'),
+  -- the bill of a table (`0128`): any member, as her post may
+  ('kitchen_sitting'), ('seat_order'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),
