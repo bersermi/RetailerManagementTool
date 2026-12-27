@@ -8,7 +8,7 @@ import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
 import { pareceCuenta } from '@/lib/caja';
 import { compartirTexto, seCopia } from '@/lib/compartirTexto';
-import { LAS_UNIDADES, anotadoTexto, cantidadTexto, cuantoDice, cuantoTexto, debiaTexto, dichoTexto, enSuLista, enUnidad, enVentasTexto, listaParaMandar, loQueFalta, nombresDe, paraAgregar, type LoLleva } from '@/lib/insumos';
+import { LAS_UNIDADES, anotadoTexto, cantidadTexto, cuantoDice, cuantoTexto, debiaTexto, dichoTexto, enSuLista, enUnidad, enVentasTexto, listaParaMandar, mideDe, loQueFalta, nombresDe, paraAgregar, type LoLleva } from '@/lib/insumos';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -28,7 +28,7 @@ import { Enlace, type Marco } from '@/ui/Paso';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); its rules are `@/lib/insumos`'.
 // ============================================================================
 
-const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off', mide: 'cantidad' } as const;
+const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
 const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
 const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
 const fila = { flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap } as const;
@@ -210,7 +210,7 @@ export function CuantoDeInsumo({ insumo: i, unidad, que, onListo, onAtras, marco
   const [en, setEn] = useState<Unidad>(unidad);
   const [porque, setPorque] = useState('');
   const [problema, setProblema] = useState<string | null>(null);
-  const cuanto = cuantoDice(escrito);
+  const cuanto = cuantoDice(escrito, en);
   // Bought by the kilo and used by the gram: either, while they measure the same.
   const medidas = LAS_UNIDADES.filter((u) => enUnidad(1, u, unidad) !== null);
   const titulo = { conteo: ES.insumos.contarTitulo, entrada: ES.insumos.entradaTitulo, salida: ES.insumos.salidaTitulo }[que](i.nombre);
@@ -229,6 +229,7 @@ export function CuantoDeInsumo({ insumo: i, unidad, que, onListo, onAtras, marco
         value={escrito}
         autoFocus
         {...numeros}
+        mide={mideDe(en)}
         onSubmitEditing={conEnter(listo)}
         onChangeText={(t) => {
           setEscrito(t);
@@ -296,7 +297,7 @@ export function CambiarInsumo({
   const [unidad, setUnidad] = useState<Unidad | null>(i.unidad);
   const [minimo, setMinimo] = useState(l.minimo === null ? '' : String(l.minimo));
   const [problema, setProblema] = useState<string | null>(null);
-  const suMinimo = minimo.trim() === '' ? null : cuantoDice(minimo);
+  const suMinimo = minimo.trim() === '' ? null : cuantoDice(minimo, unidad);
   const otraMedida = i.unidad !== null && unidad !== null && enUnidad(1, i.unidad, unidad) === null && (l.cantidad !== null || l.antes !== null);
 
   async function guardar() {
@@ -352,6 +353,7 @@ export function CambiarInsumo({
             label={ES.insumos.desdeCuanto}
             value={minimo}
             {...numeros}
+            mide={mideDe(unidad)}
             onChangeText={(t) => {
               setMinimo(t);
               setProblema(null);

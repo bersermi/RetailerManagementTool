@@ -62,7 +62,7 @@ function DeUnaApp({ kitchenId, de }: { kitchenId: string; de: ComisionDeApp }) {
           mal={T.mal}
           mide="cantidad"
           lee={(t) => {
-            const dicho = cuantoDice(t);
+            const dicho = cuantoDice(t, null);
             return dicho === null || dicho > 100 || Math.round(dicho * 10) !== dicho * 10 ? null : dicho;
           }}
           busy={busy}

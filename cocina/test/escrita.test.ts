@@ -7,7 +7,7 @@ import { desechableDe } from '@/api/ajustes';
 import { parsePesos } from '@/api/listing';
 import { seLeyo, sinComas } from '@/format/escrita';
 import { pesosDe } from '@/lib/cambiosDeMenu';
-import { cuantoDice } from '@/lib/insumos';
+import { cuantoDice, mideDe } from '@/lib/insumos';
 
 const PESOS: readonly (readonly [string, number | null])[] = [
   ['65,50', 6550], ['65,5', 6550], ['$ 65,50 ', 6550], ['0,50', 50], [',50', 50], ['65.50', 6550], ['65', 6500],
@@ -24,7 +24,15 @@ describe('one rule for a comma, in every box', () => {
   });
 
   it('of quantities: the same, with thousandths where nothing else fits', () => {
-    expect(['0,250', '2,5', '1,250', '1,250.5', '1,250,125', '12 500', '$5'].map(cuantoDice)).toEqual([0.25, 2.5, 1250, 1250.5, 1250125, null, null].map((x) => (x !== null && x > 999999 ? null : x)));
+    expect(['0,250', '2,5', '1,250', '1,250.5', '1,250,125', '12 500', '$5'].map((t) => cuantoDice(t, 'pza'))).toEqual([0.25, 2.5, 1250, 1250.5, 1250125, null, null].map((x) => (x !== null && x > 999999 ? null : x)));
+  });
+
+  it('⚠️ but in kilos and litres 1,250 is 1.250, as a scale writes it; grams, millilitres and pieces are a thousand', () => {
+    expect((['kg', 'l', 'g', 'ml', 'pza', null] as const).map((u) => cuantoDice('1,250', u))).toEqual([1.25, 1.25, 1250, 1250, 1250, 1250]);
+    expect(['0,250', '2,5', '12,345', '1,250.5', '1,250,125', '1.250', '1250'].map((t) => cuantoDice(t, 'kg'))).toEqual([0.25, 2.5, 12.345, 1250.5, null, 1.25, 1250]);
+    expect((['kg', 'l', 'g'] as const).map((u) => seLeyo('1,250', mideDe(u)))).toEqual(['1.25', '1.25', '1250']);
+    // Money never: three figures after a comma are thousands.
+    expect(parsePesos('1,250')).toBe(125000);
   });
 
   it('and with a comma the box says how it was read; without one, or while it is no figure, nothing', () => {

@@ -97,13 +97,13 @@ export function recetaGuardada(parte: Pick<Parte, 'de' | 'id'>, renglones: reado
     const pide = sePideCuanto(i) && i.unidad !== null;
     if (!pide || r.escrito.trim() === '') {
       // Not by quantity now, but it was: what was written of it is kept for when she turns it on again.
-      const guardada = !pide && r.escrito.trim() !== '' && r.unidad !== null && i.unidad !== null && enUnidad(1, r.unidad, i.unidad) !== null ? cuantoDice(r.escrito) : null;
+      const guardada = !pide && r.escrito.trim() !== '' && r.unidad !== null && i.unidad !== null && enUnidad(1, r.unidad, i.unidad) !== null ? cuantoDice(r.escrito, r.unidad) : null;
       lleva.push({ insumo: r.insumo, cantidad: guardada, unidad: guardada === null ? null : r.unidad });
       continue;
     }
-    const cuanto = cuantoDice(r.escrito);
-    if (cuanto === null || cuanto === 0) return { falta: ES.recetas.faltaCuanto(i.nombre) };
     const unidad = r.unidad !== null && enUnidad(1, r.unidad, i.unidad as Unidad) !== null ? r.unidad : (i.unidad as Unidad);
+    const cuanto = cuantoDice(r.escrito, unidad);
+    if (cuanto === null || cuanto === 0) return { falta: ES.recetas.faltaCuanto(i.nombre) };
     lleva.push({ insumo: r.insumo, cantidad: cuanto, unidad });
   }
   return { receta: { de: parte.de, id: parte.id, lleva } };
