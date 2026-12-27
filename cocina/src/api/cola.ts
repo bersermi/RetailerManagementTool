@@ -642,6 +642,12 @@ export function desenlaceDe(error: unknown, tipo?: Envio['tipo']): Desenlace {
   return { tipo: 'esperar' };
 }
 
+/** Whether the database read the send and refused it, by its code: the link and her sign-in are working. */
+export function contesto(error: unknown): boolean {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && /^(TD|P0|2[0-9]|42)[0-9A-Z]+$/.test(code);
+}
+
 // ----------------------------------------------------------------------------
 // The store
 // ----------------------------------------------------------------------------
@@ -765,6 +771,8 @@ export interface Drenado {
   readonly stop: FlushStop;
   readonly llegaron: number;
   readonly rechazados: number;
+  /** ⚠️ Something did not reach the database, or her sign-in did not. Never said of a send the database read and refused. */
+  readonly cortado?: true;
 }
 
 /** What the drain is handed — every impure thing. `@/lib/cola` binds them. */
@@ -810,6 +818,7 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
     corriendo = true;
     let llegaron = 0;
     let rechazados = 0;
+    let cortado = false;
     try {
       const usuario = puertos.usuario();
       if (usuario === null) return { stop: 'drained', llegaron, rechazados };
@@ -829,8 +838,12 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
           respuesta = await puertos.enviar(llamadaDe(envio));
         } catch (error) {
           const desenlace = desenlaceDe(error, envio.tipo);
-          if (desenlace.tipo === 'senal' || desenlace.tipo === 'sesion') break;
+          if (desenlace.tipo === 'senal' || desenlace.tipo === 'sesion') {
+            cortado = true;
+            break;
+          }
           if (desenlace.tipo === 'esperar') {
+            if (!contesto(error)) cortado = true;
             detenidas.add(tema(envio));
             continue;
           }
@@ -888,7 +901,7 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         }
       }
       const restan = puertos.leer().envios.some((e) => e.usuario === usuario);
-      return { stop: restan ? 'failed' : 'drained', llegaron, rechazados };
+      return { stop: restan ? 'failed' : 'drained', llegaron, rechazados, ...(cortado ? { cortado: true as const } : null) };
     } finally {
       corriendo = false;
     }

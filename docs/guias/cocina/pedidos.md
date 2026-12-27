@@ -28,7 +28,8 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - ⚠️ **A sale, a charge and a cancel always go through the queue** (`toma`, `cobro`, `cancela`), with signal or without, and nothing about
   an order goes ahead of the order. A sale and a charge the database refuses WAIT and stay drawn, unless the kitchen is not hers any
   more: the food went out and the money came in. The price is the one she saw. ⚠️ On a phone with no signal the order is numbered by the
-  phone, its letter and its count (`@/lib/folio`, *B12*); the database numbers the rest. In a browser, no internet stops the whole app.
+  phone, its letter and its count (`@/lib/folio`, *B12*); the database numbers the rest. In a browser, no internet stops the whole app; a send
+  the database read and refused does not (`Drenado.cortado`): it waits, drawn where she made it, and she goes on.
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).

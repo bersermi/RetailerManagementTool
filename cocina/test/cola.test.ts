@@ -333,8 +333,18 @@ describe('the drain', () => {
   it('⚠️ her sign-in not renewed (the publishable key’s “permission denied”): stops, nothing removed, nothing drawn as refused', async () => {
     const b = banco(() => ({ code: '42501', message: 'permission denied for function hand_over_reservation' }));
     b.encola(entrega('r1'), entrega('r2'));
-    expect(await b.drenaje.drenar()).toEqual({ stop: 'failed', llegaron: 0, rechazados: 0 });
+    expect(await b.drenaje.drenar()).toEqual({ stop: 'failed', llegaron: 0, rechazados: 0, cortado: true });
     expect(leerCola(b.store)).toMatchObject({ envios: [{ reserva: 'r1' }, { reserva: 'r2' }], rechazos: [] });
+  });
+
+  it('⚠️⚠️ only what did not arrive says so: a sale the database refused waits, and a computer with internet is not stopped for it', async () => {
+    const con = async (code: string) => {
+      const b = banco(() => ({ code, message: 'x' }));
+      b.encola({ tipo: 'agotado', usuario: 'u1', cocina: 'k1', reserva: 'platillo:p1', en: T0, que: 'platillo', cosa: 'p1', noHay: true });
+      return b.drenaje.drenar();
+    };
+    expect(await con('TD038')).toEqual({ stop: 'failed', llegaron: 0, rechazados: 0 });
+    for (const code of ['PGRST002', '57014', 'PGRST301']) expect(await con(code)).toMatchObject({ stop: 'failed', cortado: true });
   });
 
   it('the database’s last word: removed, drawn on its order, and the drain goes on', async () => {
