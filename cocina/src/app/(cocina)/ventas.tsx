@@ -34,6 +34,7 @@ import { Corte, CorteAlLado, TablaDeCortes } from '@/ui/CortesDeCaja';
 import { DeCualSucursal, useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
+import { Enlace } from '@/ui/Paso';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EstadoDelMes } from '@/ui/EstadoDelMes';
 import { LoQueDeja } from '@/ui/LoQueDeja';
@@ -149,6 +150,13 @@ export default function VentasYCortes() {
       </View>
     );
 
+  // ⚠️ Its row in *Mi cocina* waits for a second person: this one stays, for who works alone and for what somebody who left did.
+  const historial = (
+    <View>
+      <Enlace texto={ES.ventas.quitado} onPress={() => router.push('/quien-hizo-que')} />
+    </View>
+  );
+
   if (ancha) {
     // The latest until she chooses, and again when the days she reads no longer hold the one she chose.
     const caja = leidas.cajas.find((c) => c.id === elegida) ?? leidas.cajas[0];
@@ -166,6 +174,7 @@ export default function VentasYCortes() {
               {numeros}
               {deja}
               {comision}
+              {historial}
             </>
           }
           derecha={
@@ -194,6 +203,7 @@ export default function VentasYCortes() {
       {deja}
       {comision}
       {cortes(leidas.cajas.map((c) => <Corte key={c.id} kitchenId={kitchenId} caja={c} cocina={cocina} ahora={ahora} />))}
+      {historial}
       {estado}
     </PantallaConPie>
   );

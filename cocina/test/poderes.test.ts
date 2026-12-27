@@ -12,12 +12,14 @@ import { ES } from '@/strings';
 // Card 153: what each post sees, and a permission with a PIN (`0121`).
 
 const NO = Object.fromEntries(COSAS.map((c) => [c, 'no']));
-const SQL = readFileSync(new URL('../../supabase/migrations/0121_what_each_post_may_do.sql', import.meta.url), 'utf8');
+const SQL = ['0121_what_each_post_may_do', '0149_each_post_does_its_own'].map((n) => readFileSync(new URL(`../../supabase/migrations/${n}.sql`, import.meta.url), 'utf8')).join('');
 
 describe('what a post may do', () => {
   it('reads the database’s own answer; what it does not say is a no', () => {
     const p = poderesFrom({ powers: { pedir: 'si', cobrar: 'domicilio', devolver: 'pin', agotar: 'quien sabe', algo_nuevo: 'si' }, manager: [] });
-    expect(p).toEqual({ ...NO, pedir: 'si', cobrar: 'domicilio', devolver: 'pin' });
+    // ⚠️ `0149`'s two, of a database without it, are what they were: anybody's.
+    expect(p).toEqual({ ...NO, pedir: 'si', cobrar: 'domicilio', devolver: 'pin', publicar: 'si', insumos: 'si' });
+    expect(poderesFrom({ powers: { publicar: 'no', insumos: 'quien sabe' } })).toEqual(NO);
     for (const mal of [null, {}, { powers: null }, { powers: [] }, 'si']) expect(poderesFrom(mal)).toBeUndefined();
   });
 

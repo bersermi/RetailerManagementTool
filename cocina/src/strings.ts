@@ -1207,6 +1207,8 @@ export const ES = {
     /** What lands in the owner's chat — it names this app, as *¿Olvidaste tu contraseña?* does. */
     ayudaMensaje: 'Hola, necesito ayuda con Wera Cocina.',
     ayudaMensajeConCorreo: (email: string) => `Hola, necesito ayuda con Wera Cocina. Mi correo es ${email}`,
+    comoSeUsa: 'Cómo se usa',
+    comoSeUsaDetalle: 'Tres pasos de cada herramienta que usas',
     aviso: 'Aviso de privacidad',
     cuenta: 'Tu cuenta',
   },
@@ -1703,6 +1705,7 @@ export const ES = {
       cocina: { nombre: 'Cocina', detalle: 'Ve los pedidos y avisa cuando están listos' },
       reparto: { nombre: 'Reparto', detalle: 'Lleva los pedidos y cobra a domicilio' },
       compras: { nombre: 'Compras', detalle: 'Anota lo que se compra' },
+      ofertas: { nombre: 'Ofertas', detalle: 'Publica ofertas para los vecinos y las quita' },
     },
     sinPuesto: 'Hace de todo',
     encargada: 'Es la persona encargada',
@@ -1757,6 +1760,8 @@ export const ES = {
     antetitulo: 'Ayudas en esta cocina',
     enCocina: (cocina: string) => `Ayudas en ${cocina}`,
     ayudas: 'Ayudas aquí: entregas y publicas ofertas',
+    /** Her post does not publish. */
+    ayudasSinPublicar: 'Ayudas aquí',
     ayudasConTarjeta: 'Ayudas aquí: entregas, das sellos y premios, publicas ofertas',
     /** How she signs in, after her address (the drawing's *· entras con Google*). */
     entras: { google: 'entras con Google', apple: 'entras con Apple', email: 'entras con tu correo' },
@@ -3830,8 +3835,10 @@ export const ES = {
     /** Card 128: its row, while she has dishes or none. */
     traer: 'Traer mi menú escrito',
     traerDetalle: 'Pega el texto que mandas por WhatsApp y revisa los precios',
-    menuEscrito: 'Tu menú escrito',
-    menuEscritoDetalle: 'El texto que ya muestra tu página',
+    /** ⚠️ Only while neighbours are shown it: once a dish is sold, they see her dishes. */
+    menuEscrito: 'El texto de tu página',
+    menuEscritoDetalle: 'Tus vecinos leen esto hasta que agregues platillos',
+    losVen: 'Tus vecinos ven este menú en tu página.',
     nuevo: 'Platillo nuevo',
     editar: 'Cambiar platillo',
     eligeUno: 'Toca un platillo para cambiarlo, o agrega otro.',

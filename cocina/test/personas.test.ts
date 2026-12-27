@@ -71,7 +71,7 @@ describe('the names, as the migrations write them', () => {
   });
 
   it('the posts and the owner’s three rules are theirs, and so is a name’s length', () => {
-    expect(migracion('0120_')).toContain(`array[${PUESTOS.map((p) => `'${p}'`).join(', ')}]`);
+    expect(migracion('0149_')).toContain(`array[${PUESTOS.map((p) => `'${p}'`).join(', ')}]`);
     expect(migracion('0121_')).toContain(`array[${REGLAS.map((r) => `'${r}'`).join(', ')}]`);
     expect(migracion('0120_')).toContain(`servicio.menu_words(p_person, 'name', ${NOMBRE_HASTA}, false)`);
   });

@@ -23,7 +23,7 @@ export const MY_POWERS = 'my_powers';
 export const SET_MANAGER_RULES = 'set_manager_rules';
 
 /** The posts, in the order they are offered. */
-export const PUESTOS = ['caja', 'mesas', 'cocina', 'reparto', 'compras'] as const;
+export const PUESTOS = ['caja', 'mesas', 'cocina', 'reparto', 'compras', 'ofertas'] as const;
 export type Puesto = (typeof PUESTOS)[number];
 
 /** What the owner lets her manager do. */
@@ -150,9 +150,14 @@ export function seQuita(m: Miembro, rol: Rol | null | undefined): boolean {
   return m.conCuenta ? rol === 'owner' && m.cuentaId !== null : seCambia(m, rol);
 }
 
+/** Whether anybody else works there, with an account or without. Not read, nobody yet: what waits for a second person fades in. */
+export function trabajanVarios(equipo: Equipo | undefined): boolean {
+  return equipo !== undefined && 1 < equipo.personas.length;
+}
+
 /** ⚠️ Someone cooking alone sees *Mi cocina* as it was: the team's row waits for a second person. */
 export function hayEquipo(equipo: Equipo | undefined): boolean {
-  return equipo !== undefined && equipo.seOfrece && 1 < equipo.personas.length;
+  return equipo?.seOfrece === true && trabajanVarios(equipo);
 }
 
 // ----------------------------------------------------------------------------

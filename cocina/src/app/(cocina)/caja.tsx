@@ -62,6 +62,7 @@ export default function PantallaCaja() {
   const rol = useSuRol(kitchenId).data;
   const duena = esDuena(rol);
   const poderes = usePoderes(kitchenId);
+  const personas = usePersonas(kitchenId).data;
   // Card 153: opening and counting it is not every post's.
   const laLleva = sePuede(poderes, 'caja');
   const lectura = useCajas(kitchenId, { activa: usa });
@@ -94,7 +95,9 @@ export default function PantallaCaja() {
   const banda = <Banda titulo={ES.caja.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.caja.volver, onPress: salir }} />;
   const enCola = cajaEnCola(deLaCocina(cola, userId, kitchenId));
   const suyas = cajas === undefined ? [] : abiertas(cajas);
-  const guardada = kitchenId === null ? null : deAqui(deviceStore(), kitchenId).elegida;
+  const aqui = kitchenId === null ? null : deAqui(deviceStore(), kitchenId);
+  const guardada = aqui?.elegida ?? null;
+  const fuera = cajas === undefined ? null : fueraDeCaja(cajas, aqui?.fuera ?? null);
   // Hers may not have been opened, because another was: then the one this phone goes by.
   const laElegida = suyas.find((c) => elegida !== null && esSuya(c, elegida)) ?? suyas.find((c) => guardada !== null && esSuya(c, guardada));
   const iguales = cajas === undefined ? [] : repetidas(cajas);
@@ -118,6 +121,8 @@ export default function PantallaCaja() {
     const lugar = kitchenId === null ? null : (lugarLeido ?? deAqui(deviceStore(), kitchenId).lugar);
     if (mover === null || lugar === null) return ES.caja.sinLugar;
     asi.usado();
+    // What was charged before is in the money she opens with: it is not said again.
+    if (kitchenId !== null && cajas !== undefined && cajas.sinCaja !== null) guardarDeAqui(deviceStore(), kitchenId, { fuera: { dia: cajas.dia, monto: cajas.sinCaja } });
     setElegida(mover.abrir(lugar, nombre, fondo));
     setDonde(AQUI);
     return null;
@@ -152,6 +157,7 @@ export default function PantallaCaja() {
         <ContarCaja
           key={caja.id}
           cual={`${userId ?? ''}/${caja.id}`}
+          porTotal={personas !== undefined && !trabajanVarios(personas)}
           onAtras={alaCaja}
           onListo={(c) => {
             mover.contar(caja.id, c);
@@ -205,7 +211,7 @@ export default function PantallaCaja() {
       {cerradas.map((c) => (
         <Cerrada key={c.id} kitchenId={kitchenId} puedeJuntar={puedeJuntar} caja={c} conNombre={cajas !== undefined && cajas.cajas.length > 1} aCiegas={cajas?.aCiegas === true} espera={enCola.some((e) => e.tipo === 'cuenta' && e.caja === c.id)} ahora={ahora} />
       ))}
-      {cajas !== undefined && cajas.sinCaja !== null && cajas.sinCaja > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.caja.sinCaja(formatMXN(cajas.sinCaja))}</Text>}
+      {fuera !== null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.caja.sinCaja(formatMXN(fuera))}</Text>}
       {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       <View>
         {suyas.length > 0 && laLleva && cajas?.seOfrece === true && <Enlace texto={ES.caja.abrirOtra} onPress={() => setDonde({ k: 'abrir' })} />}

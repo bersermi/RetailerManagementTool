@@ -1,11 +1,12 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useApartados, useCantidades, useKitchen, useListings, usePage, useWithdraw } from '@/api/hooks';
+import { useApartados, useCantidades, useKitchen, useListings, usePage, usePoderes, useWithdraw } from '@/api/hooks';
 import type { Listing } from '@/api/listing';
 import { EMPTY_PAGE, colorOf, defaultsFor } from '@/api/pagina';
+import { sePuede } from '@/api/poderes';
 import { tomadosDe } from '@/lib/apartados';
 import { anteriores, deHoy, diaDe, hastaTexto, nombreDe } from '@/lib/hoy';
 import { useNota } from '@/lib/NotaProvider';
@@ -47,7 +48,12 @@ import { OfertasAnchas } from '@/ui/OfertasAnchas';
 /** How often the clock is read again while the room is up. */
 const CADA_MEDIO_MINUTO = 30_000;
 
+/** Hers only if her post publishes (`0149`). */
 export default function TusOfertas() {
+  return sePuede(usePoderes(useKitchen()?.id ?? null), 'publicar') ? <Ofertas /> : <Redirect href="/" />;
+}
+
+function Ofertas() {
   const insets = useSafeAreaInsets();
   const kitchen = useKitchen();
   const ancha = useAncha();

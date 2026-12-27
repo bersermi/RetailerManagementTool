@@ -213,7 +213,7 @@ select public.chk('1.3 the six doors: a signed-in person may call each, nobody s
      from unnest(array['public.reserve_plate(uuid, uuid, integer, timestamptz, text, text)',
                        'public.my_reservations()', 'public.cancel_my_reservation(uuid)',
                        'public.confirm_my_pickup(uuid, timestamptz)', 'public.hand_over_reservation(uuid, timestamptz, uuid, uuid)',
-                       'public.set_listing_quantity(uuid, integer, numeric)']::regprocedure[]) f));
+                       'public.set_listing_quantity(uuid, integer, numeric, uuid)']::regprocedure[]) f));
 select public.chk('1.4 the two definitions are granted to nobody who signs in',
   -- 0080 re-created it with a sixth argument, defaulted: who cancelled, for the kitchen's cancel.
   not has_function_privilege('authenticated', 'public.reservation_state(timestamptz, timestamptz, timestamptz, timestamptz, timestamptz, uuid)', 'execute')
@@ -229,7 +229,7 @@ select public.chk('1.5 the states, read from the moments: recogido, cancelado, n
 -- ⚠️ Since `0087` (`10.9g-i`) `publish_listing` takes a sixth argument, defaulted (`p_promotion_id`):
 -- dropped and made again, never an overload, so its grant is read under the signature it has now.
 select public.chk('1.6 the re-created doors keep their signatures and their grants',
-  has_function_privilege('authenticated', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid)', 'execute')
+  has_function_privilege('authenticated', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid, uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.set_kitchen_page(uuid, jsonb)', 'execute')
   and has_function_privilege('authenticated', 'public.on_offer_now()', 'execute')
   and has_function_privilege('authenticated', 'public.delete_my_business(uuid, text)', 'execute')

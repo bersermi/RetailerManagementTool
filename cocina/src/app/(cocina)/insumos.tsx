@@ -78,7 +78,7 @@ export default function PantallaInsumos() {
   const atras = useCallback(() => setDonde((d) => ('de' in d && d.k !== 'uno' ? { k: 'uno', de: d.de } : LISTA)), []);
   useAtras(donde.k === 'lista' ? null : atras);
 
-  if (servicios !== undefined && !usa) return <Redirect href="/" />;
+  if ((servicios !== undefined && !usa) || !sePuede(poderes, 'insumos')) return <Redirect href="/" />;
 
   const leidos = lectura.data;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;

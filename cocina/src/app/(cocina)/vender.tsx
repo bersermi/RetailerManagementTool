@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
-import { useDondeEsta, useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
+import { useDondeEsta, useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePoderes, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { enCurso, guardarEnCurso } from '@/lib/carro';
@@ -134,6 +135,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const cola = useCola();
   useEnVivo(usa ? kitchenId : null);
   const { avisar } = useNota();
+  const vende = sePuede(usePoderes(kitchenId), 'pedir');
   // Whose table it is. ⚠️ Kept once known: freed from another phone while she writes, what she wrote is not lost.
   const sala = useSala(kitchenId, { activa: sentada !== null });
   const [mesa, setMesa] = useState<{ readonly dicha: string; readonly suya: MesaDePedido } | null>(null);
@@ -171,7 +173,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   // In a wide window the dishes never leave, so its back leaves the room unless a step is open.
   useAtras(donde.k === 'platillos' || hora ? null : donde.k === 'cobrar' ? dejarCobro : alosPlatillos);
 
-  if (servicios !== undefined && !usa) return <Redirect href="/" />;
+  if ((servicios !== undefined && !usa) || !vende) return <Redirect href="/" />;
 
   if (sentada !== null && mesa === null && seSento === undefined && sala.data !== undefined) return <Redirect href="/mesas" />;
 

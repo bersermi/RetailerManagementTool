@@ -47,7 +47,8 @@ export function conTarjeta(loQueUsa: LoQueUsa | undefined, hechos: readonly Eleg
 }
 
 /** What she does at this kitchen, under its name in her *Mi cocina*: stamps and rewards only with the card. */
-export function ayudasAqui(loQueUsa: LoQueUsa | undefined, hechos: readonly Elegible[] = construidos()): string {
+export function ayudasAqui(loQueUsa: LoQueUsa | undefined, hechos: readonly Elegible[] = construidos(), publica = true): string {
+  if (!publica) return ES.ayudante.ayudasSinPublicar;
   return conTarjeta(loQueUsa, hechos) ? ES.ayudante.ayudasConTarjeta : ES.ayudante.ayudas;
 }
 

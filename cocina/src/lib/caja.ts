@@ -241,6 +241,8 @@ interface DeAqui {
   readonly elegida: string | null;
   /** The day *Vender* last said that none is open. */
   readonly avisado: string | null;
+  /** What had been charged with no till, that day, when this phone opened one. */
+  readonly fuera: { readonly dia: string; readonly monto: number } | null;
 }
 
 export function deAqui(store: DeviceStore | undefined, kitchenId: string): DeAqui {
@@ -252,11 +254,23 @@ export function deAqui(store: DeviceStore | undefined, kitchenId: string): DeAqu
     // Not readable: nothing kept.
   }
   const dicho = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null);
-  return { lugar: dicho(o.lugar), elegida: dicho(o.elegida), avisado: dicho(o.avisado) };
+  const f = typeof o.fuera === 'object' && o.fuera !== null ? (o.fuera as Record<string, unknown>) : {};
+  const fuera = typeof f.dia === 'string' && typeof f.monto === 'number' ? { dia: f.dia, monto: f.monto } : null;
+  return { lugar: dicho(o.lugar), elegida: dicho(o.elegida), avisado: dicho(o.avisado), fuera };
 }
 
 export function guardarDeAqui(store: DeviceStore | undefined, kitchenId: string, algo: Partial<DeAqui>): void {
   writeKey(store, CAJA_DE_AQUI + kitchenId, JSON.stringify({ ...deAqui(store, kitchenId), ...algo }));
+}
+
+/**
+ * The cash of today that is in no till, to be said while none is open: with one open she counted it in, or it is in *Ventas*. ⚠️ Less what
+ * there was when this phone opened one, which is not news after she closes it.
+ */
+export function fueraDeCaja(cajas: Cajas, visto: DeAqui['fuera']): number | null {
+  if (cajas.sinCaja === null || abiertas(cajas).length > 0) return null;
+  const queda = cajas.sinCaja - (visto?.dia === cajas.dia ? visto.monto : 0);
+  return queda > 0 ? queda : null;
 }
 
 /**

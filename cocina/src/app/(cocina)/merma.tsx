@@ -3,8 +3,9 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { deLaCocina, mermaEnCola } from '@/api/cola';
-import { useAnotarMerma, useInsumos, useKitchen, useMerma, useLugarId, usePlatillos, useQuitarMerma, useServicios } from '@/api/hooks';
+import { useAnotarMerma, useInsumos, useKitchen, useMerma, useLugarId, usePlatillos, usePoderes, useQuitarMerma, useServicios } from '@/api/hooks';
 import type { MermaNueva } from '@/api/merma';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { encolarEnvio, useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
@@ -58,6 +59,7 @@ export default function PantallaMerma() {
   const offline = useSenal() === false;
   const { avisar } = useNota();
   const [puesto, setDonde] = useState<Donde | null>(null);
+  const hace = sePuede(usePoderes(kitchenId), 'insumos');
 
   // ⚠️ From one supply's page: it is chosen as soon as her list is read, and *Volver* leaves.
   const elDe = insumos === undefined || insumo === undefined ? undefined : enSuLista(insumos).find((i) => i.id === insumo);
@@ -67,7 +69,7 @@ export default function PantallaMerma() {
   const sale = donde.k === 'raiz' || (puesto === null && !ancha);
   useAtras(sale ? null : atras);
 
-  if (servicios !== undefined && !usa) return <Redirect href="/" />;
+  if ((servicios !== undefined && !usa) || !hace) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const banda = <Banda titulo={ES.tirado.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.tirado.volver, onPress: salir }} />;

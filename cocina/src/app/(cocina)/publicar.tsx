@@ -1,13 +1,13 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { estrellasDe } from '@/api/calificaciones';
 import { newPicturePath } from '@/api/fotos';
-import { useAjustes, useCalificaciones, useDelMenu, useElecciones, useKitchen, useListings, usePage, usePlace, usePromociones, usePublish, useServicios } from '@/api/hooks';
+import { useAjustes, useCalificaciones, useDelMenu, useElecciones, useKitchen, useListings, usePage, usePlace, usePoderes, usePromociones, usePublish, useServicios } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
 import {
   MAX_LINES,
@@ -27,6 +27,7 @@ import {
 import { EMPTY_PAGE, colorOf, defaultsFor } from '@/api/pagina';
 import { activasEl } from '@/api/promociones';
 import type { Place } from '@/api/place';
+import { sePuede } from '@/api/poderes';
 import { promocionVistaDe } from '@/lib/comoLaVen';
 import { eleccionDe, recordarEleccion } from '@/lib/eleccion';
 import { cambiarMemoria, leerMemoria, ofertaFestejada, ofertaDeEstreno } from '@/lib/empujones';
@@ -112,7 +113,12 @@ import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 // ended meanwhile — is said in words, and her promotions are read again (`usePublish`).
 // ============================================================================
 
+/** Hers only if her post publishes (`0149`). */
 export default function Publicar() {
+  return sePuede(usePoderes(useKitchen()?.id ?? null), 'publicar') ? <Formato /> : <Redirect href="/" />;
+}
+
+function Formato() {
   const { repetir } = useLocalSearchParams<{ repetir?: string }>();
   const kitchen = useKitchen();
   const place = usePlace(kitchen?.id ?? null);
