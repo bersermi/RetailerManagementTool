@@ -1,4 +1,5 @@
 import { EN_NAVEGADOR } from '@/lib/navegador';
+import { deQuienEs } from '@/lib/persona';
 import { deviceStore, readKey, removeKey, writeKey, type DeviceStore } from '@/lib/store';
 
 // ============================================================================
@@ -8,6 +9,8 @@ import { deviceStore, readKey, removeKey, writeKey, type DeviceStore } from '@/l
 // ⚠️ IT GOES THE MOMENT IT IS SENT OR DISCARDED, before anything is drawn, or it would be sold or counted twice.
 // ⚠️ AND BY ITSELF IN HALF A DAY: tomorrow its prices and its bills are others.
 // ⚠️ IN A BROWSER IT IS THE TAB'S ALONE: two windows are two people selling, and neither has the other's order.
+// ⚠️ ON THE KITCHEN'S OWN DEVICE EACH PERSON HAS HER OWN (`@/lib/persona`): what one leaves half done, its amounts with it, the next one
+// neither sees nor sends as hers, and she finds it when she comes back.
 // ⚠️ One key, so *Cerrar sesión* takes it all (`forgetCache`): an order may carry its customer's name. What *Deshacer* would take
 // back on *Menú* (`@/lib/cambiosDeMenu`) is this computer's, not the tab's: the same key in the device's store, forgotten with it.
 // ============================================================================
@@ -37,17 +40,20 @@ function leidas(store: DeviceStore | undefined, ahora: Date): Record<string, AMe
   }
 }
 
+const deElla = (cual: string): string => (deQuienEs() === '' ? cual : `${deQuienEs()}|${cual}`);
+
 /** What was left of that one, and when it was last touched. */
 export function leerAMedias(cual: string, ahora: Date, store = almacenAMedias()): { readonly que: unknown; readonly en: Date } | null {
-  const suya = leidas(store, ahora)[cual];
+  const suya = leidas(store, ahora)[deElla(cual)];
   return suya === undefined ? null : { que: suya.que, en: new Date(suya.en) };
 }
 
 /** `null`: sent or discarded. */
 export function guardarAMedias(cual: string, que: unknown, ahora: Date, store = almacenAMedias()): void {
-  const { [cual]: antes, ...otras } = leidas(store, ahora);
+  const suya = deElla(cual);
+  const { [suya]: antes, ...otras } = leidas(store, ahora);
   if (que === null && antes === undefined) return;
-  const todas = que === null ? otras : { ...otras, [cual]: { en: ahora.getTime(), que } };
+  const todas = que === null ? otras : { ...otras, [suya]: { en: ahora.getTime(), que } };
   if (Object.keys(todas).length === 0) removeKey(store, A_MEDIAS);
   else writeKey(store, A_MEDIAS, JSON.stringify(todas));
 }

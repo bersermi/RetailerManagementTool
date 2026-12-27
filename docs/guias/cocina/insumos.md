@@ -60,6 +60,7 @@ Card 185, on `0141`. ⚠️ Off while Wera's switch `compras` is off; on, it is 
   screen and by the database. It lives in the kitchen's own `provider` rows, which a shop's *Proveedores* never shows: they are two businesses.
 - ⚠️ **Purchases are never kept on the phone.** What was not sent is, in the queue (`compra`), and it is never dropped: a refusal waits, says why
   and is hers to take off. What she was writing is kept half-made until she saves or leaves it.
+  ⚠️ On the kitchen's own device each person has her own, and one that waits, written by another, says no amount (`esDeOtra`, `sinMontos`).
 - `docs/checks/185-purchases-contract.sh` runs `@/api/compras` as it is against the schema: that file imports nothing but types.
 
 ## What she throws away

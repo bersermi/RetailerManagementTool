@@ -184,6 +184,12 @@ describe('what waits', () => {
     expect(compraTexto(vistas[0]!, las(12))).toEqual({ titulo: 'Aceite, Jitomate y 1 más', monto: null, detalle: 'Por enviar' });
     expect(compraTexto(vistas[1]!, las(12))).toMatchObject({ titulo: 'La Paloma', monto: '$400', detalle: expect.stringContaining('Jitomate, Bolsas') });
     expect(comprasConCola([pagina([{ ...FILA, id: 'c1' }])], comprasEnCola(cola.envios))).toHaveLength(1);
+    // ⚠️ Written by the last one at the kitchen's device, and not sent yet: the next one reads it without what was paid, unless she sees everybody's.
+    const ajenas = (montos: boolean) => comprasConCola([{ ...pagina([FILA]), montos }], comprasEnCola(cola.envios), () => true)![0]!;
+    expect(ajenas(false)).toMatchObject({ montos: false, total: null, iva: null, sePuedeQuitar: false });
+    expect(ajenas(false).renglones.every((x) => x.pagado === null)).toBe(true);
+    expect(ajenas(true)).toEqual(vistas[0]);
+    expect(comprasConCola(undefined, comprasEnCola(cola.envios), () => true)![0]).toMatchObject({ montos: false, total: null });
     expect(comprasConCola(undefined, [])).toBeUndefined();
     expect(comprasConCola(undefined, comprasEnCola(cola.envios))).toHaveLength(1);
   });

@@ -1,5 +1,5 @@
 import type { CompraEnCola } from '@/api/cola';
-import { PROVEEDOR_MAXIMO, RENGLONES_MAXIMO, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor, type RenglonDeCompra } from '@/api/compras';
+import { PROVEEDOR_MAXIMO, RENGLONES_MAXIMO, sinMontos, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor, type RenglonDeCompra } from '@/api/compras';
 import { NOMBRE_MAXIMO, UNIDADES, type Insumo, type Insumos, type Unidad } from '@/api/insumos';
 import { parseCount, parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
@@ -171,12 +171,16 @@ export interface ComprasLeidas {
 /** `espera`: on this phone alone, not sent yet. */
 export type CompraVista = Compra & { readonly espera?: CompraEnCola };
 
-export function comprasConCola(paginas: readonly PaginaDeCompras[] | undefined, envios: readonly CompraEnCola[]): readonly CompraVista[] | undefined {
+/** `deOtra`: whether one that waits was written by somebody else on this device. ⚠️ Then its amounts are for who sees everybody's alone. */
+export function comprasConCola(paginas: readonly PaginaDeCompras[] | undefined, envios: readonly CompraEnCola[], deOtra: (e: CompraEnCola) => boolean = () => false): readonly CompraVista[] | undefined {
   const leidas = paginas?.flatMap((p) => p.compras);
   if (leidas === undefined && envios.length === 0) return undefined;
   const esperan = envios
     .filter((e) => leidas?.some((c) => c.id === e.compra.id) !== true)
-    .map((e): CompraVista => ({ ...e.compra, total: totalDe(e.compra), en: new Date(e.en), quien: null, montos: true, quitada: null, sePuedeQuitar: true, espera: e }))
+    .map((e): CompraVista => {
+      const c: CompraVista = { ...e.compra, total: totalDe(e.compra), en: new Date(e.en), quien: null, montos: true, quitada: null, sePuedeQuitar: true, espera: e };
+      return deOtra(e) && paginas?.[0]?.montos !== true ? sinMontos(c) : c;
+    })
     .reverse();
   return [...esperan, ...(leidas ?? [])];
 }

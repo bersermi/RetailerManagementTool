@@ -58,6 +58,9 @@ export interface Compra extends CompraNueva {
   readonly sePuedeQuitar: boolean;
 }
 
+/** As the database says it to whoever is not told what was paid. */
+export const sinMontos = <C extends Compra>(c: C): C => ({ ...c, montos: false, total: null, iva: null, renglones: c.renglones.map((r) => ({ ...r, pagado: null })), sePuedeQuitar: false });
+
 export interface Proveedor {
   readonly id: string;
   readonly nombre: string;

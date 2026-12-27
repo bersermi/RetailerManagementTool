@@ -5,6 +5,7 @@ import type { Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { marcarVistos, useCola } from '@/lib/cola';
 import { lineasDeNoQuedo, loQueNoQuedo } from '@/lib/noQuedo';
+import { useTurno } from '@/lib/turno';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -17,8 +18,10 @@ const A_LA_VISTA = 5;
 export function NoQuedo({ kitchenId, pedidos, insumos, ahora }: { kitchenId: string; pedidos: readonly Pedido[] | undefined; insumos: Insumos | undefined; ahora: Date }) {
   const userId = useAuth().session?.user.id ?? null;
   const lista = loQueNoQuedo(useCola(), userId, kitchenId, pedidos, ahora);
+  // ⚠️ On the kitchen's own device it may have been another's, and who may read what it came to is not known here.
+  const veCompras = useTurno(kitchenId) === null;
   if (lista.length === 0) return null;
-  const lineas = lineasDeNoQuedo(lista, insumos);
+  const lineas = lineasDeNoQuedo(lista, insumos, veCompras);
   const mas = lineas.length - A_LA_VISTA >= 1 ? ES.noQuedo.mas(lineas.length - A_LA_VISTA) : null;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   return (

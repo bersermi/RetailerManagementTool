@@ -458,7 +458,7 @@ describe('the wiring — what no node suite can run, held by its text', () => {
 
   it('a landed send is drawn into the cached read and the cache saved, before the drain removes it', () => {
     const provider = code('lib/ColaProvider.tsx');
-    expect(provider).toMatch(/await dibujarLlegada\(client, envio, respuesta\);\s*guardarYa\(\);/);
+    expect(provider).toMatch(/await dibujarLlegada\(client, envio, respuesta, esDeOtra\(envio\.turno\)\);\s*guardarYa\(\);/);
     expect(code('api/cola.ts')).toMatch(/await puertos\.llego\(envio, respuesta\);/);
     expect(code('lib/cola.ts')).toMatch(/llego: \(envio, respuesta\) => alLlegar\?\.\(envio, respuesta\)/);
     // Until the provider is mounted, nothing is sent — the queue keeps it.
