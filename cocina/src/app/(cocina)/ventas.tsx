@@ -72,7 +72,7 @@ export default function VentasYCortes() {
   const [canales, personas] = [porCanal(ventas), porPersona(ventas)];
 
   return (
-    <PantallaConPie banda={<Banda titulo={ES.ventas.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.ventas.volver, onPress: volver }} />} pie={null} gap={SIZE.space * 1.5}>
+    <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={<Banda titulo={ES.ventas.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.ventas.volver, onPress: volver }} />} pie={null} gap={SIZE.space * 1.5}>
       <View accessibilityRole="radiogroup" accessibilityLabel={ES.historial.cuando} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
         {PLAZOS.map((p) => (
           <Ficha key={p} texto={ES.historial.plazos[p]} on={p === plazo} disabled={false} onPress={() => setPlazo(p)} />

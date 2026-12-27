@@ -1,4 +1,6 @@
 import { permisoDe, temaDe, type Envio } from '@/api/cola';
+import type { MovimientoNuevo } from '@/api/caja';
+import { METODOS, PLATAFORMA, type Metodo, type Pedido } from '@/api/pedidos';
 import type { Permiso } from '@/api/poderes';
 import { formatMXN } from '@/format/mxn';
 import { ES } from '@/strings';
@@ -8,8 +10,9 @@ import { ES } from '@/strings';
 // (`@/api/cola`) and `@/ui/PorAutorizar` asks. `test/porAutorizar.test.ts` pins it.
 //
 // ⚠️ ONE PIN FOR WHAT GOES TOGETHER: an order cancelled and its money given back, or a refund of two payments, are asked at
-// once, with every id and the whole amount. Never what is of two orders, nor of two kinds. ⚠️ The database refuses them one by
-// one: with the first, those still on their way are asked for too, or she would put her PIN for half and be asked again.
+// once, with every id and the whole amount. Never what is of two orders, nor of two kinds, nor two movements of a till: both
+// may be real, and each is asked for with its own amount. ⚠️ The database refuses them one by one: with the first, those still
+// on their way are asked for too, or she would put her PIN for half and be asked again.
 // ============================================================================
 
 /** Up to this long after her tap, the PIN is asked for on its own: whoever is to put it is there. Later, she asks for it. */
@@ -31,7 +34,7 @@ export function porPedir(envios: readonly Envio[]): readonly PorPedir[] {
     const permiso = permisoDe(e);
     if (permiso === null) continue;
     const de = temaDe(e);
-    const cual = `${de}:${permiso.que}`;
+    const cual = `${de}:${permiso.que}${e.tipo === 'mueve' ? `:${e.movimiento.id}` : ''}`;
     const antes = juntos.get(cual);
     const monto = (antes?.permiso.monto ?? 0) + (permiso.monto ?? 0);
     juntos.set(cual, {
@@ -68,9 +71,31 @@ export function faltaPinTexto(p: PorPedir, folio: string | null): string {
       if (e.tipo === 'cancela') return t.paraCancelar(t.elPedido(folio));
       if (e.tipo === 'cambia') return t.paraQuitar(t.delPedido(folio));
       if (e.tipo === 'devuelve') return t.paraDevolver(total, t.delPedido(folio));
-      if (e.tipo === 'mueve') return e.movimiento.que === 'entrada' ? t.paraMeter(formatMXN(e.movimiento.monto)) : t.paraSacar(formatMXN(e.movimiento.monto));
+      if (e.tipo === 'mueve') return paraMover(e.movimiento);
       return t.paraDescontar(total, t.delPedido(folio));
     }),
   );
   return t.falta([...que].join(t.y));
+}
+
+const paraMover = (m: MovimientoNuevo): string => (m.que === 'entrada' ? ES.permiso.paraMeter : ES.permiso.paraSacar)(formatMXN(m.monto), m.porque);
+
+/** What the sheet says over the PIN, so whoever puts it knows which one it is. */
+export function avisoDeLaHoja(p: PorPedir, suyos: readonly Pedido[]): string | null {
+  const mueve = p.envios.find((e) => e.tipo === 'mueve');
+  return mueve !== undefined ? ES.permiso.esPara(paraMover(mueve.movimiento)) : (comoVuelveTexto(p) ?? otroDescuentoTexto(p, suyos));
+}
+
+/** A discount asked for on an order that already has another: from another phone, since here it would not be offered. */
+export function otroDescuentoTexto(p: PorPedir, suyos: readonly Pedido[]): string | null {
+  if (p.permiso.que !== 'descuento') return null;
+  const ya = (suyos.find((x) => x.id === p.de)?.descuentos ?? []).filter((d) => !d.quitado && !p.permiso.de.includes(d.id)).reduce((n, d) => n + d.monto, 0);
+  return ya === 0 ? null : ES.permiso.yaTiene(formatMXN(ya));
+}
+
+/** How what waits is being given back, *Efectivo $65 · Tarjeta $29*, or `null` when it is not money of an order. */
+export function comoVuelveTexto(p: PorPedir): string | null {
+  const porMetodo = new Map<Metodo, number>();
+  for (const e of p.envios) if (e.tipo === 'devuelve') porMetodo.set(e.devolucion.metodo, (porMetodo.get(e.devolucion.metodo) ?? 0) + e.devolucion.monto + e.devolucion.propina);
+  return porMetodo.size === 0 ? null : ([...METODOS, PLATAFORMA] as const).flatMap((m) => (porMetodo.has(m) ? [`${ES.cobrar.metodo[m]} ${formatMXN(porMetodo.get(m) ?? 0)}`] : [])).join(' · ');
 }

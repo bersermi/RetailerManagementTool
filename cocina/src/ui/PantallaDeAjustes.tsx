@@ -94,6 +94,7 @@ export function PantallaDeAjustes({
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
       <Formulario
+        bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
         contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 3 + insets.bottom, gap: SIZE.space * 1.5 }}
       >
         <Llega i={0} style={{ gap: SIZE.space * 1.5 }}>

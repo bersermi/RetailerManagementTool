@@ -1,11 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Text, View } from 'react-native';
 
 import { deLaCocina } from '@/api/cola';
-import type { Pedido } from '@/api/pedidos';
+import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY, type Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { mandarAutorizados, soltarEnvios, useCola } from '@/lib/cola';
-import { faltaPinTexto, laQuePide, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
+import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -48,22 +49,29 @@ export function PorAutorizar({
   que?: 'caja' | 'pedidos';
   /** Not this order's: it is said beside it. */
   menos?: string;
-  /** Her orders as drawn, for the number each is called by. */
+  /** Her orders as drawn, for the number each is called by and what each already has off. */
   suyos?: readonly Pedido[];
   pide?: boolean;
 }) {
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
-  const permiso = usePermiso(kitchenId);
+  const client = useQueryClient();
   const suHoja = useSyncExternalStore(alCambiar, leerHoja, leerHoja);
   const lista = porPedir(deLaCocina(cola, userId, kitchenId)).filter(
     (p) => (de === undefined || p.de === de) && p.de !== menos && (que === undefined || (p.permiso.que === 'movimiento') === (que === 'caja')),
   );
 
+  // ⚠️ Whoever puts the PIN is told which one it is, and of a discount another phone gave meanwhile.
+  const permiso = usePermiso(kitchenId, (suyo) => {
+    const p = lista.find((x) => x.permiso.de.some((id) => suyo.de.includes(id)));
+    return p === undefined ? null : avisoDeLaHoja(p, suyos);
+  });
+
   async function pedir(p: PorPedir) {
     if (hoja.abierta) return;
+    for (const queryKey of [PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY]) void client.invalidateQueries({ queryKey });
     ponerHoja({ abierta: true, pedidas: new Set([...hoja.pedidas, p.clave]) });
-    const si = await permiso.pedir(p.permiso);
+    const si = await permiso.pedir(p.permiso, () => soltarEnvios(p.envios));
     // Sent first: closed, what is still waiting is looked at again.
     if (si) mandarAutorizados(p.envios);
     ponerHoja({ ...hoja, abierta: false });
@@ -85,6 +93,8 @@ export function PorAutorizar({
           <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
             {faltaPinTexto(p, de === undefined ? (suyos.find((x) => x.id === p.de)?.folio ?? null) : null)}
           </Text>
+          {comoVuelveTexto(p) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{comoVuelveTexto(p)}</Text>}
+          {otroDescuentoTexto(p, suyos) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{otroDescuentoTexto(p, suyos)}</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             <Enlace texto={ES.permiso.ponerlo} onPress={() => void pedir(p)} />
             <Enlace apagado texto={ES.permiso.mejorNo} onPress={() => soltarEnvios(p.envios)} />
