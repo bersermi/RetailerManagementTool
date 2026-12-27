@@ -58,7 +58,7 @@ export default function TusOfertas() {
   const { withdraw, busyId } = useWithdraw(kitchen?.id ?? null);
   const { repetir, busyId: repitiendo } = useRepetir(kitchen);
   const apartados = useApartados(kitchen?.id ?? null);
-  const tomados = apartados.data === undefined ? null : tomadosDe(apartados.data.reservas);
+  const tomados = apartados.data === undefined ? null : tomadosDe(apartados.data.todas);
   const { cambiar, ocupadas, problemas } = useCantidades(kitchen?.id ?? null);
   const { avisar } = useNota();
   const [problema, setProblema] = useState<{ readonly id: string; readonly text: string } | null>(null);

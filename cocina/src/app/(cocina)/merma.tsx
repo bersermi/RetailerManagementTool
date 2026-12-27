@@ -6,7 +6,7 @@ import { deLaCocina, mermaEnCola } from '@/api/cola';
 import { useAnotarMerma, useInsumos, useKitchen, useMerma, useLugarId, usePlatillos, useQuitarMerma, useServicios } from '@/api/hooks';
 import type { MermaNueva } from '@/api/merma';
 import { useAuth } from '@/auth/AuthProvider';
-import { soltarEnvios, useCola } from '@/lib/cola';
+import { encolarEnvio, useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { enSuLista, usaInsumos } from '@/lib/insumos';
 import type { Tirado } from '@/lib/merma';
@@ -83,10 +83,11 @@ export default function PantallaMerma() {
   }
 
   async function quitarla(id: string): Promise<string | null> {
-    // Still on this phone alone, it was never thrown away for the database. ⚠️ Looked for now: it may have just been sent.
+    // Still waiting on this phone, it goes with no signal. ⚠️ Looked for now: it may have just been sent.
     const espera = mermaEnCola(deLaCocina(cola, userId, kitchenId)).find((e) => e.merma.id === id);
     if (espera !== undefined) {
-      soltarEnvios([espera]);
+      // ⚠️ Or it was sent and the answer lost: the database is told too, when it can be.
+      if (userId !== null && kitchenId !== null) encolarEnvio({ usuario: userId, cocina: kitchenId, tipo: 'quita', reserva: `${id}:quita`, en: new Date(), que: 'merma', cual: id });
       atras();
       return null;
     }

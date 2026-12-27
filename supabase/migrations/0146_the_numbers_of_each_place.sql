@@ -1,10 +1,10 @@
 -- ============================================================================
 -- 0146 — the numbers of each place. Card 228 of the board (`E8-3`), on `0144`.
 --
--- What was sold, what it left, what the apps kept and who did what, of one place or of all of them.
+-- What was sold, what it left, what the apps kept, who did what, what was bought and what was thrown away, of one place or of all of them.
 --
 -- ⚠️ BORN OFF, with `sucursales`: asked with no place, each answers as it did; `kitchen_sales` says one key more (`places`), and `app_fees` another (`changes`).
--- ⚠️ SIX READS TAKE ONE MORE ARGUMENT, `p_location_id`, and are said again as the database holds them with that alone changed:
+-- ⚠️ EIGHT READS TAKE ONE MORE ARGUMENT, `p_location_id`, and are said again as the database holds them with that alone changed:
 --    `drop` and `create`, never an overload. A place that is not hers answers nothing, as a day with no sales.
 -- ⚠️ A MANAGER OF ONE PLACE reads its profit and what was done there against somebody's post, which `0144` had closed until each was cut by
 --    place. What each supply costs (`supply_prices`) and what an app keeps (`set_app_commission`) are every place's, and stay closed to her.
@@ -52,6 +52,9 @@ begin
     'changes', servicio.may_read(p_workspace_id, p_turn, 'de_todas'),
     'percents', (select$a$),
       ('kitchen_history', null, null),
+      -- Thirty at a time: cut on her phone, a page could come empty with the next one full.
+      ('kitchen_purchases', null, null),
+      ('kitchen_waste', null, null),
       ('done_against_post', $a$'de_todas') then$a$, $a$'historial') then$a$)
     ) as x (f, before, after)
   loop

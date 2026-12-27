@@ -3,7 +3,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
-import { VACIA, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, mermaEnCola } from '@/api/cola';
+import { VACIA, crearDrenaje, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, mermaEnCola } from '@/api/cola';
 import { insumosFrom, insumosKey, type Insumos } from '@/api/insumos';
 import { dibujarLlegada } from '@/api/llegada';
 import { mermaFrom, mermaKey, mermaNuevaOf, saveWasteArgs, unaMermaFrom, type MermaNueva } from '@/api/merma';
@@ -85,10 +85,13 @@ describe('what was thrown away', () => {
 });
 
 describe('with no signal', () => {
+  const memoria = (): DeviceStore => {
+    const cajon = new Map<string, string>();
+    return { getItem: (k: string) => cajon.get(k) ?? null, setItem: (k: string, v: string) => void cajon.set(k, v), removeItem: (k: string) => void cajon.delete(k) } as unknown as DeviceStore;
+  };
   const m = hecha({ insumo: masa }, { cuanto: '500', unidad: 'g' });
   it('waits, whole, and is read back as it was; once, though she taps twice', () => {
-    const cajon = new Map<string, string>();
-    const store = { getItem: (k: string) => cajon.get(k) ?? null, setItem: (k: string, v: string) => void cajon.set(k, v), removeItem: (k: string) => void cajon.delete(k) } as unknown as DeviceStore;
+    const store = memoria();
     const estado = espera(m, espera(m));
     escribirCola(store, estado, las(10));
     expect(mermaEnCola(leerCola(store).envios)).toEqual(mermaEnCola(estado.envios));
@@ -109,13 +112,33 @@ describe('with no signal', () => {
     expect(desenlaceDe({ code: 'TD024', message: 'x' }, 'merma')).toEqual({ tipo: 'esperar' });
     expect(desenlaceDe({ code: '22023', message: 'x' }, 'merma')).toMatchObject({ tipo: 'final' });
   });
+  it('⚠️ taken off while it waited, the database is told too: its answer may have been lost, and that it never arrived is as good', async () => {
+    const quita = encolar(espera(m), { tipo: 'quita', usuario: 'u1', cocina: 'k1', reserva: `${m.id}:quita`, en: las(11), que: 'merma', cual: m.id });
+    expect(quita.envios.map((e) => e.tipo)).toEqual(['quita']);
+    const store = memoria();
+    escribirCola(store, quita, las(11));
+    expect(leerCola(store).envios).toEqual(quita.envios);
+    expect(llamadaDe(quita.envios[0]!, las(12))).toEqual({ tipo: 'quitaMerma', args: { p_workspace_id: 'k1', p_waste_id: m.id } });
+    const manda = async (error: unknown) => {
+      let estado = quita;
+      await crearDrenaje({ leer: () => estado, escribir: (e) => (estado = e), usuario: () => 'u1', enviar: () => Promise.reject(error), llego: () => undefined, ahora: () => las(12) }).drenar();
+      return estado;
+    };
+    expect(await manda({ code: '42501', message: 'cancel_waste: there is no such waste at your places' })).toEqual(VACIA);
+    expect((await manda({ code: '42501', message: 'cancel_waste: whoever runs the kitchen, or who wrote it that day' })).rechazos).toHaveLength(1);
+    expect((await manda(new TypeError('Network request failed'))).envios).toHaveLength(1);
+  });
   it('once it lands, it is in the list and off what there is, without another read', async () => {
     const client = new QueryClient();
     client.setQueryData(mermaKey('u1', 'k1'), { pages: [pagina([FILA])], pageParams: [null] });
+    client.setQueryData(mermaKey('u1', 'k1', 'l1'), { pages: [pagina([FILA])], pageParams: [null] });
+    client.setQueryData(mermaKey('u1', 'k1', 'otra'), { pages: [pagina([])], pageParams: [null] });
     client.setQueryData(insumosKey('u1', 'k1'), insumos);
     const [envio] = espera(m).envios;
     await dibujarLlegada(client, envio, unaMermaFrom({ ...FILA, id: 'm1', supply_id: 'i1', dish_id: null, size_id: null, name: 'Masa', quantity: '500', unit: 'g' }));
     expect(client.getQueryData<MermaLeida>(mermaKey('u1', 'k1'))!.pages[0].merma.map((x) => x.id)).toEqual(['m1', 'm9']);
+    expect(client.getQueryData<MermaLeida>(mermaKey('u1', 'k1', 'l1'))!.pages[0].merma).toHaveLength(2);
+    expect(client.getQueryData<MermaLeida>(mermaKey('u1', 'k1', 'otra'))!.pages[0].merma).toEqual([]);
     expect(aqui(client.getQueryData<Insumos>(insumosKey('u1', 'k1'))!.insumos[0], 'l1').cantidad).toBe(2.5);
   });
 });

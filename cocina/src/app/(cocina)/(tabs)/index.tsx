@@ -272,7 +272,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const cuentas =
     apartados.data === undefined || ordenes === null
       ? null
-      : { tomados: tomadosDe(apartados.data.reservas), entregados: entregadosHoy(ordenes, ahora) };
+      : { tomados: tomadosDe(apartados.data.todas), entregados: entregadosHoy(ordenes, ahora) };
   const sigue = ordenes === null ? null : loQueSigue(ordenes, ahora);
 
   // ⚠️ `10.9a-iii`: the nudges — each waits for the reads it counts.

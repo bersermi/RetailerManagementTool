@@ -93,6 +93,47 @@ revoke all on function servicio.no_place_lead() from public, anon, authenticated
 create trigger a_role_is_the_last_word after update of role, is_active on public.workspace_member
   for each row execute function servicio.no_place_lead();
 
+-- ⚠️ WRITTEN BY WHAT HAPPENS AND NOT BY WHO DOES IT: an invitation and a request (`0036`, `0055`) change where she works too, and
+-- know nothing of this. A shop's rows are left alone.
+create function servicio.a_place_is_left()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    delete from servicio.place_left x using public.workspace_member m
+     where m.id = new.member_id and x.user_id = m.user_id and x.location_id = new.location_id;
+  elsif tg_op = 'DELETE' then
+    -- Her account or the place itself gone, there is nobody or nowhere; and who runs every one has left none.
+    insert into servicio.place_left (workspace_id, user_id, location_id)
+    select old.workspace_id, m.user_id, l.id
+      from public.workspace_member m
+      join public.location l on l.id = old.location_id and l.workspace_id = m.workspace_id
+      join public.workspace w on w.id = m.workspace_id and w.kind = 'cocina'
+     where m.id = old.member_id and m.is_active and m.role = 'staff'
+    on conflict (user_id, location_id) do update set left_at = now();
+  elsif new.role = 'staff' then
+    -- She ran every one, and helps at some: those are written right after, and are not left.
+    insert into servicio.place_left (workspace_id, user_id, location_id)
+    select new.workspace_id, new.user_id, l.id
+      from public.location l join public.workspace w on w.id = l.workspace_id and w.kind = 'cocina'
+     where l.workspace_id = new.workspace_id and not exists (select 1 from public.member_location ml where ml.member_id = new.id and ml.location_id = l.id)
+    on conflict (user_id, location_id) do update set left_at = now();
+  else
+    delete from servicio.place_left x where x.user_id = new.user_id and x.workspace_id = new.workspace_id;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function servicio.a_place_is_left() from public, anon, authenticated;
+create trigger a_place_is_left after insert or delete on public.member_location
+  for each row execute function servicio.a_place_is_left();
+create trigger every_place_is_left after update of role on public.workspace_member
+  for each row when (old.role is distinct from new.role and old.is_active and (old.role = 'staff' or new.role = 'staff'))
+  execute function servicio.a_place_is_left();
+
 
 -- ----------------------------------------------------------------------------
 -- 2. Who works where
@@ -206,7 +247,6 @@ declare
   v_p      servicio.person%rowtype;
   v_m      public.workspace_member%rowtype;
   v_places uuid[];
-  v_before uuid[];
 begin
   if not coalesce(public.has_role(p_workspace_id, 'owner'), false) then
     raise exception 'save_person: only the owner says where somebody works' using errcode = '42501';
@@ -238,13 +278,7 @@ begin
   if v_places is null and servicio.person_level(v_p) = 'staff' then
     raise exception 'save_person: who helps with an account works at the places she is given' using errcode = '22023';
   end if;
-  -- What reaches a place this login leaves today is still written for a while (`places_to_write`).
-  v_before := coalesce(servicio.person_places(v_p), array(select l.id from public.location l where l.workspace_id = p_workspace_id));
-  insert into servicio.place_left (workspace_id, user_id, location_id)
-  select p_workspace_id, v_p.user_id, x from unnest(v_before) x where v_places is not null and x <> all (v_places)
-  on conflict (user_id, location_id) do update set left_at = now();
-  delete from servicio.place_left x where x.user_id = v_p.user_id and (x.location_id = any (v_places) or (v_places is null and x.workspace_id = p_workspace_id));
-
+  -- What reaches a place this login leaves today is still written for a while: `a_place_is_left` says which.
   if servicio.person_level(v_p) = 'manager' then
     -- ⚠️ The role first: the trigger takes the lead off, and it is given after.
     update public.workspace_member m set role = case when v_places is null then 'manager' else 'staff' end::public.workspace_role
@@ -308,7 +342,7 @@ begin
     -- ⚠️ `0144`: a manager of some places leaves alone what is every place's.
     p_what in ('de_todas', 'promociones', 'equipo')
     -- And with her PIN on a login that reaches more places than hers, she reads none of what is by place.
-    or (p_what in ('numeros', 'historial') and exists (select 1 from public.location l
+    or (p_what in ('numeros', 'historial', 'ver_esperado') and exists (select 1 from public.location l
          where l.workspace_id = p_workspace_id and l.id in (select public.my_locations()) and l.id <> all (v_places)))
   ) then
     return 'no';
@@ -558,9 +592,9 @@ begin
 end;
 $function$;
 
--- ⚠️ THE SAME FUNCTIONS WITH ONE THING CHANGED IN EACH, taken from what is there now and not copied: thirteen that write ask
--- `places_to_write()` where they asked `my_locations()`, a sale and its charge ask `sold_there()`, nine ask `de_todas` for what is every
--- place's, and one tells of the people `person_seen` says. Each change is
+-- ⚠️ THE SAME FUNCTIONS WITH ONE THING CHANGED IN EACH, taken from what is there now and not copied: fifteen that write ask
+-- `places_to_write()` where they asked `my_locations()`, a sale and its charge ask `sold_there()`, ten ask `de_todas` for what is every
+-- place's, one tells of the people `person_seen` says, and one whether the team is offered. Each change is
 -- counted, so one that no longer says it stops here.
 do $$
 declare
@@ -574,11 +608,12 @@ begin
       ('servicio.change_order', 'escribe'), ('servicio.cancel_order', 'escribe'), ('servicio.set_order_state', 'escribe'),
       ('servicio.order_mine', 'escribe'), ('servicio.apartado_mine', 'escribe'), ('servicio.till_mine', 'escribe'),
       ('public.mark_lines', 'escribe'), ('public.open_till', 'escribe'), ('public.open_sitting', 'escribe'), ('public.change_sitting', 'escribe'),
+      ('public.hand_over_reservation', 'escribe'), ('servicio.hand_over_reservation', 'escribe'),
       ('public.mark_supply', 'escribe'), ('public.save_purchase', 'escribe'), ('public.save_waste', 'escribe'),
       ('public.save_recipes', 'de_todas'), ('public.save_stations', 'de_todas'), ('public.save_supplier', 'de_todas'),
       ('public.save_supplies', 'de_todas'), ('public.kitchen_supplies', 'de_todas'), ('public.done_against_post', 'de_todas'),
       ('public.set_app_commission', 'numeros'), ('public.supply_prices', 'numeros'), ('public.kitchen_margin', 'numeros'),
-      ('public.kitchen_history', 'gente')
+      ('public.kitchen_history', 'gente'), ('public.my_powers', 'ofrecido'), ('public.kitchen_purchases', 'proveedores')
     ) as x (f, what)
   loop
     select pg_get_functiondef(p.oid) into strict v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -588,6 +623,11 @@ begin
       when 'vende'    then replace(v_def, 'v_o.location_id not in (select public.my_locations())', 'not servicio.sold_there(v_o.location_id, p_order ->> ''taken_at'')')
       when 'cobra'    then replace(v_def, ':= servicio.order_mine(p_workspace_id, p_order_id)', ':= servicio.order_to_charge(p_workspace_id, p_order_id, p_at)')
       when 'de_todas' then regexp_replace(v_def, 'servicio\.may_read\(p_workspace_id, p_turn, ''(?:menu|historial)''\)', 'servicio.may_read(p_workspace_id, p_turn, ''de_todas'')', 'g')
+      -- ⚠️ With the team off every power says yes, which is no answer: whether it is on is said beside them.
+      when 'ofrecido' then replace(v_def, '    ''powers'', (select', '    ''offered'', coalesce((select s.is_on from servicio.feature_switch s where s.name = ''equipo''), false),
+    ''powers'', (select')
+      -- Her suppliers are every place's; taking back what was bought at hers is not.
+      when 'proveedores' then replace(v_def, '''changes'', v_changes', '''changes'', servicio.may_read(p_workspace_id, p_turn, ''de_todas'')')
       when 'gente'    then replace(v_def, 'from servicio.person p where p.workspace_id = p_workspace_id)', 'from servicio.person p where p.workspace_id = p_workspace_id and servicio.person_seen(p))')
       else replace(v_def, 'servicio.may_run(p_workspace_id, p_turn, ''numeros'')',
                           '(servicio.may_run(p_workspace_id, p_turn, ''numeros'') and servicio.may_read(p_workspace_id, p_turn, ''de_todas''))') end;
@@ -628,6 +668,8 @@ begin
   return jsonb_build_object(
     'offered', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'sucursales'), false),
     'changes', coalesce(public.has_role(p_workspace_id, 'owner'), false),
+    -- ⚠️ Whether there are more than hers: at one of several, what she sells and what runs out is of that one.
+    'several', 1 < (select count(*) from public.location l where l.workspace_id = p_workspace_id),
     'places', (select coalesce(jsonb_agg(servicio.place_said(l) order by l.created_at, l.id), '[]'::jsonb)
                  from public.location l where l.workspace_id = p_workspace_id and l.id in (select public.my_locations())));
 end;
@@ -731,7 +773,7 @@ create trigger at_an_open_place before insert on public.listing
   for each row execute function servicio.listing_at_an_open_place();
 
 comment on function public.kitchen_places(uuid) is
-  'Any member, the places where she works: {offered, changes, places: [{id, name, closed_at, street, street_number, colonia}]}, the first one made first. 42501. 0144.';
+  'Any member, the places where she works: {offered, changes, several: whether the kitchen has more than one, hers or not, places: [{id, name, closed_at, street, street_number, colonia}]}, the first one made first. 42501. 0144.';
 comment on function public.save_place(uuid, jsonb) is
   'The owner''s: {id, name, closed}. Adds a place, names it, closes it or opens it again; sent twice it is one. Answers {saved, place} or {saved: false, why: '
   'nombre, ultima, pedidos, mesas, caja or apartados}. 42501, TD013, TD024, 22023. 0144.';

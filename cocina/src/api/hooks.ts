@@ -102,9 +102,9 @@ import {
   type Promos,
 } from '@/api/promos';
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
-import { YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasKey, kitchenPurchasesArgs, saveSupplierArgs, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor } from '@/api/compras';
+import { COMPRAS_KEY, YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasDe, comprasKey, kitchenPurchasesArgs, saveSupplierArgs, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor } from '@/api/compras';
 import { NO_VE_LOS_NUMEROS, kitchenMarginArgs, margenKey, preciosKey } from '@/api/costos';
-import { cancelWasteArgs, kitchenWasteArgs, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
+import { cancelWasteArgs, kitchenWasteArgs, mermaDe, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
@@ -800,10 +800,11 @@ export function useMarcarAgotado(kitchenId: string | null) {
 /**
  * Card 137: her orders (`kitchen_orders`, `0114`): today's and what is still not delivered, or one day's. ⚠️ ASKED ONLY WHILE
  * SHE USES THEM (`activa`): a kitchen that does not makes no call. `alDia`: read again every minute, for the list's own screen.
- * What she tapped and has not been sent is laid over every read.
+ * What she tapped and has not been sent is laid over every read. `deTodas`: of every place of hers, for one opened by its id.
  */
-export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia = false }: { activa: boolean; dia?: string | null; alDia?: boolean }) {
-  const aqui = useAqui(kitchenId);
+export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia = false, deTodas = false }: { activa: boolean; dia?: string | null; alDia?: boolean; deTodas?: boolean }) {
+  const lugar = useAqui(kitchenId);
+  const aqui = deTodas ? null : lugar;
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useQuery<Pedidos>({
@@ -1045,8 +1046,9 @@ export function useCompras(kitchenId: string | null, { activa }: { activa: boole
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useInfiniteQuery({
-    queryKey: comprasKey(userId, kitchenId),
-    queryFn: ({ pageParam }) => kitchenPurchases(kitchenPurchasesArgs(kitchenId as string, pageParam)),
+    queryKey: comprasKey(userId, kitchenId, aqui),
+    // ⚠️ Cut by the database: thirty at a time, a page of another place's would come out empty here.
+    queryFn: ({ pageParam }) => kitchenPurchases(kitchenPurchasesArgs(kitchenId as string, pageParam, aqui)),
     initialPageParam: null as string | null,
     getNextPageParam: (ultima: PaginaDeCompras) => ultima.sigue,
     enabled: ready && userId !== null && kitchenId !== null && activa,
@@ -1078,19 +1080,21 @@ export function useComprar(kitchenId: string | null) {
 export function useCambiarCompras(kitchenId: string | null) {
   const queries = useQueryClient();
   const { session } = useAuth();
-  const key = comprasKey(session?.user.id ?? null, kitchenId);
+  const userId = session?.user.id ?? null;
   const mutation = useMutation({
     mutationFn: async (que: { readonly quita: string } | { readonly proveedor: Proveedor; readonly guardado: boolean }) => {
       if ('quita' in que) {
         const quitada: Compra = await cancelPurchase(cancelPurchaseArgs(kitchenId as string, que.quita));
-        await queries.cancelQueries({ queryKey: key });
-        queries.setQueryData<ComprasLeidas>(key, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, quitada)));
+        for (const key of comprasDe(userId, kitchenId, quitada.lugar)) {
+          await queries.cancelQueries({ queryKey: key });
+          queries.setQueryData<ComprasLeidas>(key, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, quitada)));
+        }
         void queries.invalidateQueries({ queryKey: INSUMOS_KEY });
         return;
       }
       await saveSupplier(saveSupplierArgs(kitchenId as string, que.proveedor, que.guardado));
       // Its name is on what was bought from it too.
-      void queries.invalidateQueries({ queryKey: key });
+      void queries.invalidateQueries({ queryKey: COMPRAS_KEY });
     },
   });
   async function hacer(que: Parameters<typeof mutation.mutateAsync>[0]): Promise<string | null> {
@@ -1115,8 +1119,8 @@ export function useMerma(kitchenId: string | null, { activa }: { activa: boolean
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useInfiniteQuery({
-    queryKey: mermaKey(userId, kitchenId),
-    queryFn: ({ pageParam }) => kitchenWaste(kitchenWasteArgs(kitchenId as string, pageParam)),
+    queryKey: mermaKey(userId, kitchenId, aqui),
+    queryFn: ({ pageParam }) => kitchenWaste(kitchenWasteArgs(kitchenId as string, pageParam, aqui)),
     initialPageParam: null as string | null,
     getNextPageParam: (ultima: PaginaDeMerma) => ultima.sigue,
     enabled: ready && userId !== null && kitchenId !== null && activa,
@@ -1148,12 +1152,14 @@ export function useAnotarMerma(kitchenId: string | null) {
 export function useQuitarMerma(kitchenId: string | null) {
   const queries = useQueryClient();
   const { session } = useAuth();
-  const key = mermaKey(session?.user.id ?? null, kitchenId);
+  const userId = session?.user.id ?? null;
   const mutation = useMutation({
     mutationFn: async (id: string) => {
       const quitada = await cancelWaste(cancelWasteArgs(kitchenId as string, id));
-      await queries.cancelQueries({ queryKey: key });
-      queries.setQueryData<MermaLeida>(key, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, quitada)));
+      for (const key of mermaDe(userId, kitchenId, quitada.lugar)) {
+        await queries.cancelQueries({ queryKey: key });
+        queries.setQueryData<MermaLeida>(key, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, quitada)));
+      }
       void queries.invalidateQueries({ queryKey: INSUMOS_KEY });
     },
   });
@@ -1866,7 +1872,10 @@ export function useCantidades(kitchenId: string | null) {
 
 /** What *Apartados* is drawn from: her kitchen's reservations and what is said of each one's neighbour. */
 export interface Apartados {
+  /** Of the place this phone is at. */
   readonly reservas: readonly Reserva[];
+  /** ⚠️ Of every place of hers: for one looked for by its id or its code, and for what is counted of an offer wherever it was made. */
+  readonly todas: readonly Reserva[];
   readonly vecinos: Readonly<Record<string, SobreElVecino>>;
 }
 
@@ -1928,6 +1937,7 @@ export function useApartadosAlDia(kitchenId: string | null): LecturaDeApartados 
 }
 
 function useLecturas(kitchenId: string | null, alDia: boolean): LecturaDeApartados {
+  const aqui = useAqui(kitchenId);
   const client = useQueryClient();
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
@@ -1991,9 +2001,9 @@ function useLecturas(kitchenId: string | null, alDia: boolean): LecturaDeApartad
   const porEnviar = useMemo(() => deLaCocina(cola, userId, kitchenId), [cola, userId, kitchenId]);
   const data = useMemo(() => {
     if (hoy.data === undefined || antes.data === undefined || vecinos.data === undefined) return undefined;
-    const reservas = reservasConCola(unir(antes.data, hoy.data), porEnviar);
-    return { reservas, vecinos: vecinosConCola(vecinos.data, porEnviar, reservas) };
-  }, [hoy.data, antes.data, vecinos.data, porEnviar]);
+    const todas = reservasConCola(unir(antes.data, hoy.data), porEnviar);
+    return { reservas: deEstaSucursal(todas, aqui, (r) => r.lugar), todas, vecinos: vecinosConCola(vecinos.data, porEnviar, todas) };
+  }, [hoy.data, antes.data, vecinos.data, porEnviar, aqui]);
   const refetch = useCallback(
     () => Promise.all([refetchHoy(), refetchAntes(), refetchVecinos()]),
     [refetchHoy, refetchAntes, refetchVecinos],

@@ -148,10 +148,18 @@ delete from servicio.manager_rule where workspace_id = :'ws' and what = 'numeros
 select public._lee(:jefa, 'sin', :'ws', :'hoy', :'loc') as r6 \gset
 select public.chk('3.4 with the numbers kept from her by the owner, the tills alone', :'r6' = '42501 ok ok 42501 ok 42501' and public._body('sin.kitchen_sales') -> 'sales' = 'null' and public._body('sin.kitchen_sales') -> 'places' = 'null', :'r6');
 
+select public._as(:mari, 'tira', format('select public.save_waste(%L, %L::jsonb)', :'ws', jsonb_build_object('id', public._id('w', 1), 'location_id', :'loc2', 'supply_id', public._id('i', 1), 'name', 'Pollo', 'quantity', '1', 'unit', 'kg', 'reason', 'sobro', 'at', now(), 'sent', now()))) as w1 \gset
+create function public._cuantas(p_ws uuid, p_f text, p_que text, p_loc uuid)
+returns text language sql as $$
+  select public._as('0146aaaa-0000-4000-8000-000000000001', 'son', format('select public.%I(p_workspace_id => %L, p_location_id => %L)', p_f, p_ws, p_loc)) || jsonb_array_length(public._body('son') -> p_que) $$;
+select concat_ws(' ', public._cuantas(:'ws', 'kitchen_purchases', 'purchases', null), public._cuantas(:'ws', 'kitchen_purchases', 'purchases', :'loc'), public._cuantas(:'ws', 'kitchen_purchases', 'purchases', :'loc2'),
+  public._cuantas(:'ws', 'kitchen_waste', 'waste', null), public._cuantas(:'ws', 'kitchen_waste', 'waste', :'loc'), public._cuantas(:'ws', 'kitchen_waste', 'waste', :'loc2')) as w2 \gset
+select public.chk('3.5 what was bought and what was thrown away: of all, and of each', :'w1' = 'ok' and :'w2' = 'ok1 ok1 ok0 ok1 ok0 ok1', :'w1' || ' ' || :'w2');
+
 -- ---- 4. who may call them --------------------------------------------------------------------
-select public.chk('4 one of each, a client''s and nobody''s with no account; what cuts them, nobody''s', (select count(*) = 6 and bool_and(p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
+select public.chk('4 one of each, a client''s and nobody''s with no account; what cuts them, nobody''s', (select count(*) = 8 and bool_and(p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
     and pg_get_function_arguments(p.oid) like '%p_location_id uuid DEFAULT NULL::uuid' and obj_description(p.oid, 'pg_proc') like '%0146.')
-    from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('kitchen_sales', 'kitchen_sales_detail', 'kitchen_margin', 'app_fees', 'kitchen_history', 'done_against_post'))
+    from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('kitchen_sales', 'kitchen_sales_detail', 'kitchen_margin', 'app_fees', 'kitchen_history', 'done_against_post', 'kitchen_purchases', 'kitchen_waste'))
   and not has_function_privilege('authenticated', 'servicio.places_read(uuid)', 'execute'));
 
 
@@ -164,8 +172,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 18 then
-    raise exception 'expected 18 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 19 then
+    raise exception 'expected 19 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

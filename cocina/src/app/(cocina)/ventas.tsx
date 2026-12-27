@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useDetalleDeVentas, useKitchen, usePlatillos, useServicios, useSuRol, useVentas } from '@/api/hooks';
+import { useDetalleDeVentas, useKitchen, usePlatillos, usePoderes, useServicios, useSuRol, useVentas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { usaCaja } from '@/lib/caja';
 import { PLAZOS, diasDe, tieneHistorial, type Plazo } from '@/lib/historial';
@@ -54,7 +54,8 @@ export default function VentasYCortes() {
   const kitchenId = kitchen?.id ?? null;
   const rol = useSuRol(kitchenId).data;
   const servicios = useServicios(kitchenId).data;
-  const suya = tieneHistorial(rol, servicios);
+  const poderes = usePoderes(kitchenId);
+  const suya = tieneHistorial(rol, servicios, poderes);
   const ahora = useAhora(60_000);
   const ancha = useAncha();
   const [plazo, setPlazo] = useState<Plazo>('hoy');
@@ -65,7 +66,8 @@ export default function VentasYCortes() {
   const lectura = useVentas(kitchenId, { activa: suya, ...dias });
   const platillos = usePlatillos(suya ? kitchenId : null).data;
   const detalle = useDetalleDeVentas(kitchenId, { activa: suya && lectura.data !== undefined && lectura.data.ventas !== null && lectura.data.ventas.length > 0, ...dias }).data;
-  if (rol !== undefined && servicios !== undefined && !suya) return <Redirect href="/" />;
+  // A helper's powers not read yet are not a no.
+  if (rol !== undefined && servicios !== undefined && !suya && (rol !== 'staff' || poderes !== undefined)) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/mi-cocina'));

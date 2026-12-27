@@ -1,6 +1,7 @@
 // The body of `docs/checks/185-waste-contract.sh`: Wera Cocina's own `merma.ts` run against a real PostgREST. What it
 // asserts is written there.
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const [file, supplies, recipes, api, key] = process.argv.slice(2);
@@ -87,6 +88,11 @@ if (sola) same(dice(sola), [queso, null, null, 'Queso', null, null, 'accidente',
 const quitada = read(M.CANCEL_WASTE, await rpc(M.CANCEL_WASTE, M.cancelWasteArgs(kitchen, medio.id), fonda), M.unaMermaFrom);
 hay = (await queda())?.cantidad;
 if (quitada) quitada.quitada?.en instanceof Date && quitada.sePuedeQuitar === false && hay === 1.7 ? ok('taken back, it stays, says so, and what it took is there again') : fail(`taken back read ${JSON.stringify([quitada.quitada, quitada.sePuedeQuitar, hay])}`);
+
+// ⚠️ The words the queue knows a thing that never arrived by (`NO_LLEGO`, `@/api/cola`), as it has them.
+const noLlego = new RegExp(/export const NO_LLEGO = \/(.*)\/;/.exec(readFileSync(new URL('../../../cocina/src/api/cola.ts', import.meta.url), 'utf8'))?.[1] ?? '$^');
+const nunca = await rpc(M.CANCEL_WASTE, M.cancelWasteArgs(kitchen, randomUUID()), fonda);
+nunca.body?.code === '42501' && noLlego.test(nunca.body.message) ? ok('one that never arrived has nothing to take back, in the words the queue knows') : fail(`one that never arrived read ${JSON.stringify(nunca)}`);
 
 for (let n = 0; n < 30; n += 1) await guarda(tira({ insumo: queso, porque: 'otro' }));
 const primera = await lee();

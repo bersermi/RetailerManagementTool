@@ -14,6 +14,8 @@ import { formatMXN } from '@/format/mxn';
 // ============================================================================
 
 const DE_UN_PEDIDO: readonly Rechazo['tipo'][] = ['pedido', 'cancela', 'cambia', 'descuenta', 'devuelve'];
+/** Refused, these are on no screen at all: said at once, however late or not. */
+const EN_NINGUNA_PARTE: readonly Rechazo['tipo'][] = ['toma', 'cobro', 'compra', 'merma', 'quita'];
 const UN_DIA_MS = 24 * 60 * 60_000;
 
 /** The oldest first. ⚠️ `pedidos` not read yet: only what is late for certain, or one drawn on its order would be said twice. */
@@ -21,6 +23,7 @@ export function loQueNoQuedo(estado: EstadoDeCola, usuario: string | null, cocin
   return estado.rechazos
     .filter((r) => {
       if (r.usuario !== usuario || r.cocina !== cocina || !seDiceEnHoy(r) || r.hecho === undefined || r.visto === true || ahora.getTime() - Date.parse(r.en) >= RECHAZO_SIN_VER_MS) return false;
+      if (EN_NINGUNA_PARTE.includes(r.tipo)) return true;
       const deUnPedido = DE_UN_PEDIDO.includes(r.tipo);
       if (deUnPedido && pedidos?.some((p) => r.reserva.startsWith(`${p.id}:`)) === true) return false;
       if (Date.parse(r.en) - Date.parse(r.hecho) >= UN_DIA_MS) return true;

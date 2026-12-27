@@ -42,9 +42,10 @@ export function EligeSucursal() {
 
 /** On *Hoy*: where it is, and the way to another. */
 export function EstasEn({ kitchenId }: { kitchenId: string }) {
+  const { data } = useSucursales(kitchenId);
   const { donde } = useDondeEsta(kitchenId);
   const grande = useLetraGrande();
-  if (donde.k !== 'aqui') return null;
+  if (donde.k !== 'aqui' || data === undefined || data.lugares.length < 2) return null;
   return (
     <View
       style={{
@@ -66,7 +67,7 @@ export function EstasEn({ kitchenId }: { kitchenId: string }) {
 export function FilaDeSucursales({ kitchenId }: { kitchenId: string }) {
   const { data } = useSucursales(kitchenId);
   const { donde } = useDondeEsta(kitchenId);
-  if (data === undefined || (donde.k === 'una' && !(data.seOfrece && data.cambia))) return null;
+  if (data === undefined || (data.lugares.length < 2 && !(data.seOfrece && data.cambia))) return null;
   return (
     <Fila
       icono="storefront-outline"

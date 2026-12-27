@@ -1605,6 +1605,7 @@ export const ES = {
       cuenta: 'el conteo de la caja',
       insumo: 'lo que anotaste de un insumo',
       compra: 'una compra',
+      quita: 'quitar algo que habías anotado',
       mesa: 'un cambio en tus mesas',
       comanda: 'marcar una comanda',
       entrega: 'la entrega de un apartado',
@@ -1646,6 +1647,8 @@ export const ES = {
     quedoCerrada: (nombre: string) => `Cerraste ${nombre}`,
     quedoAbierta: (nombre: string) => `${nombre} está abierta`,
     guardada: 'Guardado',
+    /** A code of another place, typed here. */
+    deOtra: (nombre: string) => `Este apartado es de ${nombre}.`,
     /** Whose numbers she reads. */
     deCual: '¿De cuál sucursal?',
     todas: 'Todas',

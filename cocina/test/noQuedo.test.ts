@@ -61,6 +61,11 @@ describe('226.4 · what was not kept is said on Hoy', () => {
     expect(estado.envios).toEqual([]);
     expect(lineasDeNoQuedo(loQueNoQuedo(estado, 'u', 'k', [], AHORA), undefined)).toEqual(['Viernes 18 de diciembre: una compra, $450', 'Sábado 19 de diciembre: Jitomate, que se tiró']);
   });
+  it('⚠️ and at once, not a day later: it is on no screen of its own', async () => {
+    const compra: Nuevo = { ...base, tipo: 'compra', reserva: 'x:compra', en: hace(0, -1), compra: { id: 'x', lugar: 'b', proveedor: null, renglones: [], total: 45000, iva: null } };
+    const estado = await rechazado([compra], { code: '22023', message: 'x' });
+    expect(loQueNoQuedo(estado, 'u', 'k', undefined, AHORA)).toHaveLength(1);
+  });
   it('⚠️ and a supply that is not there holds back nothing behind it', async () => {
     const merma: Nuevo = { ...base, tipo: 'merma', reserva: 'y:merma', en: hace(8), merma: { id: 'y', lugar: 'b', insumo: 'i', platillo: null, tamano: null, nombre: 'Jitomate', cantidad: 2, unidad: 'kg', porque: null } as never };
     const estado = await rechazado([merma, cancela('viejo', hace(8))], { code: '42501', message: 'save_waste: there is no such supply' });

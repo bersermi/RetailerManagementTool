@@ -1,6 +1,7 @@
 // The body of `docs/checks/185-purchases-contract.sh`: Wera Cocina's own `compras.ts` run against a real PostgREST. What it
 // asserts is written there.
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const [file, supplies, api, key] = process.argv.slice(2);
@@ -81,6 +82,11 @@ if (luego) hay === 3.5 ? ok('⚠️ what came in is added to what was counted') 
 
 const quitada = read(C.CANCEL_PURCHASE, await rpc(C.CANCEL_PURCHASE, C.cancelPurchaseArgs(kitchen, toda.id), fonda), C.compraFrom);
 if (quitada) quitada.quitada?.en instanceof Date && quitada.sePuedeQuitar === false && guardada?.sePuedeQuitar === true ? ok('taken back, it stays and says so') : fail(`taken back read ${JSON.stringify([quitada.quitada, quitada.sePuedeQuitar])}`);
+
+// ⚠️ The words the queue knows a thing that never arrived by (`NO_LLEGO`, `@/api/cola`), as it has them.
+const noLlego = new RegExp(/export const NO_LLEGO = \/(.*)\/;/.exec(readFileSync(new URL('../../../cocina/src/api/cola.ts', import.meta.url), 'utf8'))?.[1] ?? '$^');
+const nunca = await rpc(C.CANCEL_PURCHASE, C.cancelPurchaseArgs(kitchen, randomUUID()), fonda);
+nunca.body?.code === '42501' && noLlego.test(nunca.body.message) ? ok('one that never arrived has nothing to take back, in the words the queue knows') : fail(`one that never arrived read ${JSON.stringify(nunca)}`);
 
 await guarda(compra([linea('Pan')], { proveedor: 'Don Beto' }));
 const dos = (await lee())?.proveedores ?? [];

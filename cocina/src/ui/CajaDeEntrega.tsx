@@ -1,3 +1,4 @@
+import { useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { Icono } from '@/ui/Icono';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -116,6 +117,7 @@ export function CajaDeEntrega({
 
   const kitchen = useKitchen();
   const apartados = useApartados(kitchen?.id ?? null);
+  const nombreDe = useNombreDeSucursal(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
   const { entregar } = useEntregar(kitchen?.id ?? null);
   const { calificar } = useCalificarVecino(kitchen?.id ?? null);
@@ -191,7 +193,9 @@ export function CajaDeEntrega({
     );
   }
 
-  const ordenes = ordenesDe(apartados.data.reservas, apartados.data.vecinos, ahora);
+  const ordenes = ordenesDe(apartados.data.todas, apartados.data.vecinos, ahora);
+  // ⚠️ One of another of her places is found all the same, and says whose it is: no two of the kitchen's have a code the same day.
+  const deAqui = new Set(apartados.data.reservas.map((r) => r.id));
   for (const o of ordenes) if (o.vecino !== null) nombres.current.set(o.id, o.vecino);
   // ⚠️ `10.9j-ii-b`: a seal she showed names its order by id — the read's when this phone has it, else the seal's own.
   const leida = sello === null ? null : (ordenes.find((o) => o.id === sello.reservaId) ?? null);
@@ -200,6 +204,7 @@ export function CajaDeEntrega({
     sello === null
       ? buscarCodigo(ordenes, codigo, ahora)
       : (leida ?? ordenDeSello(reservaDeSello(sello, diaTexto), entregadaDelSello));
+  const deOtra = orden === null || !ordenes.includes(orden) || deAqui.has(orden.id) ? null : (nombreDe(orden.lugar ?? null) ?? ES.sucursales.otra);
   const mal = codigo.length === DIGITOS && orden === null;
   const vecino = orden === null ? null : (orden.vecino ?? nombres.current.get(orden.id) ?? null);
   const aqui = orden !== null && entregadaAqui === orden.id;
@@ -301,6 +306,7 @@ export function CajaDeEntrega({
     <>
       {orden !== null ? (
         <Llega i={0} style={{ gap: SIZE.space }}>
+          {deOtra !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>{ES.sucursales.deOtra(deOtra)}</Text>}
           <Encontrada
             orden={orden}
             vecino={vecino}

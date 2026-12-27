@@ -168,7 +168,7 @@ export default function SuEquipo() {
           izquierda={
             <>
               {lista}
-              {abierta?.miembro != null && tieneHistorial(rol, servicios.data) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
+              {abierta?.miembro != null && tieneHistorial(rol, servicios.data, undefined) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
             </>
           }
           derecha={

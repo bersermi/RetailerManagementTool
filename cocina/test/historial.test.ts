@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { historialKey, historyArgs, paginaFrom, type Hecho } from '@/api/historial';
 import { shouldPersistKey } from '@/api/persist';
+import { poderesFrom } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
 import { detallesDe, diasDe, montoTexto, porDia, queTexto, tieneHistorial } from '@/lib/historial';
 
@@ -87,10 +88,15 @@ describe('in words', () => {
     expect(diasDe('semana', AHORA)).toEqual({ desde: '2026-12-21', hasta: '2026-12-27' });
     expect(diasDe('mes', AHORA)).toEqual({ desde: '2026-11-28', hasta: '2026-12-27' });
     const usa = (...estos: ('pedidos' | 'caja' | 'numeros')[]): LoQueUsa => ({ elecciones: Object.fromEntries(estos.map((s) => [s, { estado: 'on' as const, desde: a(9) }])), ofrecidos: estos, proximamente: false, pedidosDeMenu: 0 });
-    expect(tieneHistorial('owner', usa('caja'))).toBe(true);
-    expect(tieneHistorial('manager', usa('pedidos'))).toBe(true);
-    expect(tieneHistorial('staff', usa('pedidos', 'caja'))).toBe(false);
-    expect(tieneHistorial('owner', usa('numeros'))).toBe(false);
-    expect(tieneHistorial(undefined, usa('caja'))).toBe(false);
+    expect(tieneHistorial('owner', usa('caja'), undefined)).toBe(true);
+    expect(tieneHistorial('manager', usa('pedidos'), undefined)).toBe(true);
+    expect(tieneHistorial('staff', usa('pedidos', 'caja'), undefined)).toBe(false);
+    expect(tieneHistorial('owner', usa('numeros'), undefined)).toBe(false);
+    expect(tieneHistorial(undefined, usa('caja'), undefined)).toBe(false);
+    // ⚠️ A manager of some places alone is staff for the shared rule: `my_powers` says it, and only while the team is offered.
+    const dice = (offered: boolean, historial: string) => poderesFrom({ offered, powers: { historial } });
+    expect(tieneHistorial('staff', usa('caja'), dice(true, 'si'))).toBe(true);
+    expect(tieneHistorial('staff', usa('caja'), dice(true, 'no'))).toBe(false);
+    expect(tieneHistorial('staff', usa('caja'), dice(false, 'si'))).toBe(false);
   });
 });

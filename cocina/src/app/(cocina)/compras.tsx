@@ -8,7 +8,7 @@ import { sePuede } from '@/api/poderes';
 import { comprasEnCola, deLaCocina } from '@/api/cola';
 import { useAuth } from '@/auth/AuthProvider';
 import { EN_BLANCO, borradorDe, guardarBorrador, type Borrador } from '@/lib/compras';
-import { soltarEnvios, useCola } from '@/lib/cola';
+import { encolarEnvio, useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { enSuLista, usaInsumos } from '@/lib/insumos';
 import { useNota } from '@/lib/NotaProvider';
@@ -97,10 +97,11 @@ function Compras({ cual }: { cual: string }) {
   }
 
   async function quitarla(id: string): Promise<string | null> {
-    // Still on this phone alone, it was never bought for the database. ⚠️ Looked for now: it may have just been sent.
+    // Still waiting on this phone, it goes with no signal. ⚠️ Looked for now: it may have just been sent.
     const espera = comprasEnCola(deLaCocina(cola, userId, kitchenId)).find((e) => e.compra.id === id);
     if (espera !== undefined) {
-      soltarEnvios([espera]);
+      // ⚠️ Or it was sent and the answer lost: the database is told too, when it can be.
+      if (userId !== null && kitchenId !== null) encolarEnvio({ usuario: userId, cocina: kitchenId, tipo: 'quita', reserva: `${id}:quita`, en: new Date(), que: 'compra', cual: id });
       atras();
       return null;
     }

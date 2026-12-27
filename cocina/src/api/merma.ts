@@ -58,8 +58,10 @@ export interface PaginaDeMerma {
 export interface KitchenWasteArgs {
   readonly p_workspace_id: string;
   readonly p_before: string | null;
+  /** One of her places alone, when there are several. */
+  readonly p_location_id: string | null;
 }
-export const kitchenWasteArgs = (kitchenId: string, antesDe: string | null): KitchenWasteArgs => ({ p_workspace_id: kitchenId, p_before: antesDe });
+export const kitchenWasteArgs = (kitchenId: string, antesDe: string | null, lugar: string | null = null): KitchenWasteArgs => ({ p_workspace_id: kitchenId, p_before: antesDe, p_location_id: lugar });
 
 export interface SaveWasteArgs {
   readonly p_workspace_id: string;
@@ -207,4 +209,6 @@ export const mermaNuevaOf = (v: unknown): MermaNueva | null =>
 
 /** Its read. ⚠️ Never kept on the phone: it names who said each. */
 export const MERMA_KEY = ['cocina', 'merma'] as const;
-export const mermaKey = (userId: string | null, kitchenId: string | null) => [...MERMA_KEY, userId, kitchenId] as const;
+export const mermaKey = (userId: string | null, kitchenId: string | null, lugar: string | null = null) => [...MERMA_KEY, userId, kitchenId, lugar] as const;
+/** The reads that hold what is of that place: its own, and the one of a kitchen with a single place. */
+export const mermaDe = (userId: string | null, kitchenId: string | null, lugar: string) => [mermaKey(userId, kitchenId), mermaKey(userId, kitchenId, lugar)];

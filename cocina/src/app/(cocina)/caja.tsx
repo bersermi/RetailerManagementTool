@@ -202,7 +202,7 @@ export default function PantallaCaja() {
       {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       <View>
         {suyas.length > 0 && laLleva && cajas?.seOfrece === true && <Enlace texto={ES.caja.abrirOtra} onPress={() => setDonde({ k: 'abrir' })} />}
-        {tieneHistorial(rol, servicios) && <Enlace texto={ES.ventas.cortesAntes} onPress={() => router.push('/ventas')} />}
+        {tieneHistorial(rol, servicios, poderes) && <Enlace texto={ES.ventas.cortesAntes} onPress={() => router.push('/ventas')} />}
         {duena && <Enlace apagado texto={quitando ? ES.caja.dejando : ES.caja.dejar} onPress={() => void (quitando ? undefined : dejar())} />}
       </View>
     </>

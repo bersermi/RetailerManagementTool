@@ -418,7 +418,11 @@ begin
    where b.workspace_id = p_workspace_id and b.id = p_purchase_id and b.location_id in (select public.my_locations()) for update;
   v_changes := servicio.may_read(p_workspace_id, p_turn, 'menu');
   v_hers    := v_b.id is not null and servicio.purchase_is_hers(v_b, p_turn);
-  if v_b.id is null or not (v_changes or v_hers) then
+  -- ⚠️ Said apart: a phone that took one off before knowing whether it had arrived is done.
+  if v_b.id is null then
+    raise exception 'cancel_purchase: there is no such purchase at your places' using errcode = '42501';
+  end if;
+  if not (v_changes or v_hers) then
     raise exception 'cancel_purchase: whoever runs the kitchen, or who wrote it that day' using errcode = '42501';
   end if;
   if v_b.cancelled_at is null then

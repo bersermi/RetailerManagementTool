@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useHistorial, useKitchen, useServicios, useSuRol } from '@/api/hooks';
+import { useHistorial, useKitchen, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import { PLAZOS, diasDe, porDia, tieneHistorial, type Plazo } from '@/lib/historial';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
@@ -30,7 +30,8 @@ export default function QuienHizoQue() {
   const kitchenId = kitchen?.id ?? null;
   const rol = useSuRol(kitchenId).data;
   const servicios = useServicios(kitchenId).data;
-  const suya = tieneHistorial(rol, servicios);
+  const poderes = usePoderes(kitchenId);
+  const suya = tieneHistorial(rol, servicios, poderes);
   const ahora = useAhora(60_000);
   const [plazo, setPlazo] = useState<Plazo>('semana');
   // Opened from one of her team (*Tu equipo*), it begins with that person's.
@@ -45,7 +46,8 @@ export default function QuienHizoQue() {
   const varias = lectura.data?.pages[0]?.varias === true;
   if (leidas !== undefined && leidas !== personas) setPersonas(leidas);
 
-  if (rol !== undefined && servicios !== undefined && !suya) return <Redirect href="/" />;
+  // A helper's powers not read yet are not a no.
+  if (rol !== undefined && servicios !== undefined && !suya && (rol !== 'staff' || poderes !== undefined)) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const etiqueta = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;

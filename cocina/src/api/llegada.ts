@@ -29,9 +29,9 @@ import type { Comanda } from '@/lib/comandas';
 import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } from '@/api/mesas';
 import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
 import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
-import { comprasKey, type Compra } from '@/api/compras';
-import { mermaKey, type Merma } from '@/api/merma';
-import { insumosKey, type Insumo, type Insumos } from '@/api/insumos';
+import { COMPRAS_KEY, comprasDe, type Compra } from '@/api/compras';
+import { MERMA_KEY, mermaDe, type Merma } from '@/api/merma';
+import { INSUMOS_KEY, insumosKey, type Insumo, type Insumos } from '@/api/insumos';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
@@ -76,12 +76,19 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     });
     return;
   }
+  // Taken off, it is read again as the database keeps it: struck through, or never there.
+  if (envio.tipo === 'quita') {
+    void client.invalidateQueries({ queryKey: envio.que === 'compra' ? COMPRAS_KEY : MERMA_KEY });
+    void client.invalidateQueries({ queryKey: INSUMOS_KEY });
+    return;
+  }
   if (envio.tipo === 'compra' || envio.tipo === 'merma') {
-    const suyas = envio.tipo === 'compra' ? comprasKey(envio.usuario, envio.cocina) : mermaKey(envio.usuario, envio.cocina);
-    await client.cancelQueries({ queryKey: suyas });
-    const alDia = { updatedAt: client.getQueryState(suyas)?.dataUpdatedAt };
-    if (envio.tipo === 'compra') client.setQueryData<ComprasLeidas>(suyas, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, respuesta as Compra)), alDia);
-    else client.setQueryData<MermaLeida>(suyas, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, respuesta as Merma)), alDia);
+    for (const suyas of envio.tipo === 'compra' ? comprasDe(envio.usuario, envio.cocina, envio.compra.lugar) : mermaDe(envio.usuario, envio.cocina, envio.merma.lugar)) {
+      await client.cancelQueries({ queryKey: suyas });
+      const alDia = { updatedAt: client.getQueryState(suyas)?.dataUpdatedAt };
+      if (envio.tipo === 'compra') client.setQueryData<ComprasLeidas>(suyas, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, respuesta as Compra)), alDia);
+      else client.setQueryData<MermaLeida>(suyas, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, respuesta as Merma)), alDia);
+    }
     // What came in or went out, as her list drew it while it waited: the database's own is read right after.
     const key = insumosKey(envio.usuario, envio.cocina);
     await client.cancelQueries({ queryKey: key });

@@ -23,11 +23,13 @@ export interface Sucursales {
   readonly seOfrece: boolean;
   /** She may open, name and close them: the owner. */
   readonly cambia: boolean;
+  /** The kitchen has more than one, hers or not: what is done here is of this one even when it is the only one she sees. */
+  readonly varias: boolean;
   /** The first one made first. */
   readonly lugares: readonly Sucursal[];
 }
 
-export const UNA_SOLA: Sucursales = { seOfrece: false, cambia: false, lugares: [] };
+export const UNA_SOLA: Sucursales = { seOfrece: false, cambia: false, varias: false, lugares: [] };
 
 export const SUCURSALES_KEY = ['cocina', 'sucursales'] as const;
 export function sucursalesKey(userId: string | null, kitchenId: string | null): readonly unknown[] {
@@ -70,7 +72,7 @@ export function sucursalesFrom(data: unknown): Sucursales | undefined {
   const e = objeto(data);
   if (e === null || typeof e.offered !== 'boolean' || !Array.isArray(e.places)) return undefined;
   const lugares = e.places.map(sucursalFrom);
-  return lugares.some((x) => x === null) ? undefined : { seOfrece: e.offered, cambia: e.changes === true, lugares: lugares as Sucursal[] };
+  return lugares.some((x) => x === null) ? undefined : { seOfrece: e.offered, cambia: e.changes === true, varias: e.several === true || 1 < lugares.length, lugares: lugares as Sucursal[] };
 }
 
 export function sucursalGuardadaFrom(data: unknown): SucursalGuardada | undefined {

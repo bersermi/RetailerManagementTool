@@ -204,7 +204,8 @@ select public.chk('2.2 one more, once though it is sent twice, with the hour of 
   :'t22a' = 'ok' and :'t22b' = 'ok' and public._body('nueva') = public._body('otra vez') and public._body('nueva') #>> '{place,name}' = 'Centro'
   and (select array_agg(timezone) from public.location where workspace_id = :'ws') = array['America/Tijuana', 'America/Tijuana'], :'t22a' || :'t22b' || public._body('nueva')::text);
 select public._toma('cook2', :cook, :'ws', :'loc'), public._toma('jefa2', :jefa, :'ws', :'loc'), public._toma('mari2', :mari, :'ws', :'loc') \gset _
-select public.chk('2.3 who helps at the first reads every single thing as before', public._cambio('cook', 'cook2') = '-', public._cambio('cook', 'cook2'));
+select public.chk('2.3 who helps at the first reads every single thing as before, and that hers is not the only one', public._cambio('cook', 'cook2') = 'kitchen_places'
+  and (select (f.todo #> '{kitchen_places,0,several}') = 'false' and (h.todo #> '{kitchen_places,0}') = (f.todo #> '{kitchen_places,0}') || '{"several": true}' from public._foto f, public._foto h where f.que = 'cook' and h.que = 'cook2'), public._cambio('cook', 'cook2'));
 select public.chk('2.4 for the owner and her manager one more place is there, and nothing else is another',
   public._cambio('jefa', 'jefa2') = 'kitchen_places kitchen_supplies kitchen_tables month_statement' and public._cambio('mari', 'mari2') = 'kitchen_places kitchen_supplies kitchen_tables month_statement', public._cambio('jefa', 'jefa2') || ' / ' || public._cambio('mari', 'mari2'));
 select public._place(:mari, 'igual', :'ws', jsonb_build_object('id', public._id('x', 3), 'name', 'CENTRO')) as t25 \gset
@@ -225,7 +226,7 @@ select concat_ws(' ', public._mesas(:'ws', :'loc2', 11, :mari), public._dia(:otr
 select public.chk('3.0 a day of work at the second, with its own people', :'t30' = 'ok ok ok ok ok ok ok ok ok ok ok ok ok', :'t30');
 select public._toma('cook3', :cook, :'ws', :'loc'), public._toma('otro3', :otro, :'ws', :'loc2'), public._toma('jefa3', :jefa, :'ws', :'loc') \gset _
 select public.chk('3.1 of all that, who helps at the first reads one thing: somebody new who works at both',
-  public._cambio('cook', 'cook3') = 'my_team' and public._nombra('cook3', :'loc2', 'Secreto') = '-', public._cambio('cook', 'cook3') || ' / ' || public._nombra('cook3', :'loc2', 'Secreto'));
+  public._cambio('cook2', 'cook3') = 'my_team' and public._nombra('cook3', :'loc2', 'Secreto') = '-', public._cambio('cook2', 'cook3') || ' / ' || public._nombra('cook3', :'loc2', 'Secreto'));
 select public.chk('3.2 and who helps at the second, nothing of the first', public._nombra('otro3', :'loc', 'Tamal', 'Cook') = '-', public._nombra('otro3', :'loc', 'Tamal', 'Cook'));
 select concat_ws(' ', public._pide(:cook, 'x', :'ws', :'loc2', 90), public._paga(:cook, 'x', :'ws', 12),
   public._as(:cook, 'x', format('select public.till_sheet(%L, %L)', :'ws', public._id('t', 11))), public._as(:cook, 'x', format('select public.kitchen_sitting(%L, %L)', :'ws', public._id('s', 11)))) as t33 \gset
@@ -245,6 +246,9 @@ select public.chk('4.2 given one alone she reads nothing of the other, and is st
 select public.chk('4.3 hers she reads as before: her orders, her tills with what there should be, her numbers, what was done',
   (select bool_and(h.todo -> k = f.todo -> k or (k = 'app_fees' and (h.todo ->> k) = replace(f.todo ->> k, '"changes": true', '"changes": false'))) from public._foto f, public._foto h, unnest(array['kitchen_orders', 'my_tills', 'kitchen_sales', 'kitchen_sales_detail', 'kitchen_waste', 'till_sheet', 'supply_marks', 'app_fees']) k where f.que = 'jefa' and h.que = 'jefa4'),
   public._cambio('jefa', 'jefa4'));
+select public.chk('4.3b her suppliers are every place''s and she changes none; what was bought at hers she takes back',
+  (select f.todo #> '{kitchen_purchases,0,changes}' = 'true' and h.todo #> '{kitchen_purchases,0,changes}' = 'false' and h.todo #> '{kitchen_purchases,0,purchases,0,may_cancel}' = 'true' from public._foto f, public._foto h where f.que = 'jefa' and h.que = 'jefa4'),
+  (select h.todo ->> 'kitchen_purchases' from public._foto h where h.que = 'jefa4'));
 create function public._comun(p_who uuid, p_ws uuid)
 returns text language sql as $$
   select concat_ws(' ', public._as(p_who, 'x', format('select public.save_dishes(%L, ''{"categories": [], "groups": [], "dishes": [], "remove": {"categories": [], "groups": [], "dishes": []}}''::jsonb)', p_ws)),
@@ -266,6 +270,13 @@ select public._pon(:mari, :'ws', public._quien(:'ws', :jefa), jsonb_build_array(
 update public.workspace_member set role = 'staff' where workspace_id = :'ws' and user_id = :jefa;
 select public.chk('4.7 her role said again, by an invitation, is the last word', :'t47' = 'ok' and not exists (select 1 from servicio.place_lead) and servicio.person_level(p) = 'staff', servicio.person_level(p)) from servicio.person p where p.user_id = :jefa;
 
+select public._as(:cook, 'con', format('select public.my_powers(%L)', :'ws')) as p1 \gset
+update servicio.feature_switch set is_on = false where name = 'equipo';
+select public._as(:cook, 'sin', format('select public.my_powers(%L)', :'ws')) as p2 \gset
+update servicio.feature_switch set is_on = true where name = 'equipo';
+select public.chk('4.8 what she may do comes with whether the team is offered: off, every one says yes', :'p1' = 'ok' and :'p2' = 'ok' and public._body('con') -> 'offered' = 'true' and public._body('con') #>> '{powers,historial}' = 'no'
+  and public._body('sin') -> 'offered' = 'false' and public._body('sin') #>> '{powers,historial}' = 'si', concat(public._body('con'), public._body('sin')));
+
 -- ---- 5. what was done with no signal is written ------------------------------------------
 select public._pon(:mari, :'ws', public._quien(:'ws', :cook), jsonb_build_array(:'loc2')) as t50 \gset
 select concat_ws(' ', :'t50', public._pide(:cook, 'x', :'ws', :'loc', 21, 'Tarde', '1 hour'), public._paga(:cook, 'x', :'ws', 21), public._paga(:cook, 'x', :'ws', 2),
@@ -286,6 +297,25 @@ select concat_ws(' ', public._pide(:cook, 'x', :'ws', :'loc', 24, 'Muy tarde', '
   public._as(:cook, 'x', format('select public.cancel_order(%L, %L, %L, %L)', :'ws', public._id('o', 24), 'Ya no', now() - interval '9 days'))) as t55 \gset
 select public.chk('5.5 but a sale made there before she left, and its charge, are written whenever they come; charged now, or cancelled, they are not', :'t55' = 'ok ok ok 42501 42501'
   and (select servicio.order_paid(o) from servicio.kitchen_order o where o.id = public._id('o', 24)) = 20 and not exists (select 1 from servicio.kitchen_order where id = public._id('o', 24) and cancelled_at is not null), :'t55');
+
+-- As `0036` and `0055` do it: the rows are taken off and put again, and nobody says it here.
+create function public._invitada(p_ws uuid, p_user uuid, p_loc uuid, p_role text)
+returns text language plpgsql as $$
+begin
+  update servicio.place_left set left_at = now() - interval '8 days';
+  update public.workspace_member set role = p_role::public.workspace_role where workspace_id = p_ws and user_id = p_user;
+  delete from public.member_location ml using public.workspace_member m where m.id = ml.member_id and m.workspace_id = p_ws and m.user_id = p_user;
+  insert into public.member_location (workspace_id, member_id, location_id) select p_ws, m.id, p_loc from public.workspace_member m where m.workspace_id = p_ws and m.user_id = p_user and p_loc is not null;
+  return (select coalesce(string_agg(x.location_id::text, ' '), '-') from servicio.place_left x where x.user_id = p_user and x.left_at = now());
+end;
+$$;
+select public._invitada(:'ws', :cook, :'loc', 'staff') as i1 \gset
+select public._pide(:cook, 'x', :'ws', :'loc2', 25, 'Tarde') as i2 \gset
+select public._invitada(:'ws', :jefa, null, 'manager') as i3 \gset
+select public._invitada(:'ws', :jefa, :'loc', 'staff') as i4 \gset
+select public._invitada(:'ws', :cook, :'loc2', 'staff') as i5 \gset
+select public.chk('5.6 an invitation that moves her does the same: what she left is written, what she was given is not left; from every place to one, the others',
+  :'i1' = :'loc2' and :'i2' = 'ok' and :'i3' = '-' and :'i4' = :'loc2' and :'i5' = :'loc', concat_ws(' ', :'i1', :'i2', :'i3', :'i4', :'i5'));
 
 -- ---- 6. closing one ----------------------------------------------------------------------
 create function public._cierra(p_who uuid, p_ws uuid, p_loc uuid, p_closed boolean)
@@ -337,7 +367,7 @@ select public.chk('7.1 her PIN enters where she works and not at the other, nor 
   :'t71' = 'ok ok ok ok ok' and public._body('no') = '{"entered": false, "why": "otra_sucursal"}' and public._body('si') ->> 'entered' = 'true' and public._body('suya') ->> 'entered' = 'true'
   and public._body('duena') ->> 'entered' = 'true' and public._body('permite') = '{"allowed": false, "why": "otra_sucursal"}', concat(:'t71', public._body('no'), public._body('si'), public._body('suya'), public._body('permite')));
 select concat_ws(' ', public._as(:mari, 'pu', format('select public.my_powers(%L, %L)', :'ws', public._id('u', 4))), public._as(:otro, 'po', format('select public.my_powers(%L, %L)', :'ws', public._id('u', 3)))) as t72 \gset
-select public.chk('7.2 a manager of one place, on a login that reaches both, reads no numbers; on one of hers, hers', public._body('pu') #>> '{powers,numeros}' = 'no' and public._body('pu') #>> '{powers,historial}' = 'no'
+select public.chk('7.2 a manager of one place, on a login that reaches both, reads no numbers; on one of hers, hers', public._body('pu') #>> '{powers,numeros}' = 'no' and public._body('pu') #>> '{powers,historial}' = 'no' and public._body('pu') #>> '{powers,ver_esperado}' = 'no'
   and public._body('po') #>> '{powers,numeros}' = 'si' and public._body('po') #>> '{powers,de_todas}' = 'no' and public._body('po') #>> '{powers,ver_esperado}' = 'si', concat(public._body('pu') -> 'powers', public._body('po') -> 'powers'));
 
 -- ---- 8. kept -----------------------------------------------------------------------------
@@ -353,8 +383,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 33 then
-    raise exception 'expected 33 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 36 then
+    raise exception 'expected 36 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

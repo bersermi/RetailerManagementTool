@@ -41,6 +41,16 @@ describe('226.2 · which one this phone is at', () => {
     expect(dondeEsta(leidas(LUGAR, norte), 'b')).toMatchObject({ k: 'aqui', sucursal: { id: 'b' } });
     expect(dondeEsta(leidas(LUGAR, norte), 'z')).toEqual({ k: 'falta' });
   });
+  it('⚠️ who works at one of several is never asked, and what she does is of that one', () => {
+    const una = (s: object) => sucursalesFrom({ offered: true, changes: false, several: true, places: [s] });
+    expect(dondeEsta(una(LUGAR), null)).toMatchObject({ k: 'aqui', sucursal: { id: 'a' } });
+    expect(dondeEsta(una(cerrada), null)).toMatchObject({ k: 'aqui', sucursal: { id: 'b' } });
+    expect(dondeEsta(sucursalesFrom({ offered: true, several: false, places: [LUGAR] }), null)).toEqual({ k: 'una' });
+  });
+  it('with every one of hers closed there is still one, and no door with nothing to choose', () => {
+    expect(dondeEsta(leidas({ ...LUGAR, closed_at: cerrada.closed_at }, cerrada), 'b')).toMatchObject({ k: 'aqui', sucursal: { id: 'b' } });
+    expect(dondeEsta(leidas({ ...LUGAR, closed_at: cerrada.closed_at }, cerrada), null)).toMatchObject({ k: 'aqui', sucursal: { id: 'a' } });
+  });
   it('with one left open it is that one, and still told apart from the closed one', () => {
     expect(dondeEsta(leidas(LUGAR, cerrada), 'b')).toMatchObject({ k: 'aqui', sucursal: { id: 'a' } });
   });

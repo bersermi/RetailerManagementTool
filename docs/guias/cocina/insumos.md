@@ -51,6 +51,7 @@ Card 185, on `0141`. ⚠️ Off while Wera's switch `compras` is off; on, it is 
   the sum of what has a price, and the tax is only what the ticket says, never worked out.
 - **What comes in is added to what there is** by the database, as *Entró* is; bought with no quantity, what was low or gone reads *Hay*.
   ⚠️ Taking a purchase back takes off what it added and keeps it on the list as *Quitada*; a *Hay* it caused stays, because nobody knows what there was.
+  ⚠️ One taken off while it still waits on the phone is told to the database too (`quita`, `@/api/cola`): it may have arrived and its answer been lost.
 - ⚠️ **Amounts are told to whoever sees the kitchen's numbers** (`numeros`), and to who wrote a purchase, hers of that day. Anybody else reads
   it without them (`montos`), and the screen says so. The database leaves them out; the screen hides nothing it was given.
 - ⚠️ **A supplier is a name and nothing else**: no phone, no account, no photo of the ticket. A name that reads as a phone number is refused by the

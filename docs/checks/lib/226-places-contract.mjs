@@ -48,7 +48,7 @@ const lee = async () => read(S.KITCHEN_PLACES, await rpc(S.KITCHEN_PLACES, S.kit
 const guarda = async (id, algo) => read(S.SAVE_PLACE, await rpc(S.SAVE_PLACE, S.savePlaceArgs(kitchen, id, algo), fonda), S.sucursalGuardadaFrom);
 const una = await lee();
 const centro = una?.lugares[0]?.id;
-if (una) same([una.seOfrece, una.cambia, una.lugares.length, una.lugares[0]?.cerradaEn], [true, true, 1, null]) ? ok('one place, open, and hers to change') : fail(`one place read ${JSON.stringify(una)}`);
+if (una) same([una.seOfrece, una.cambia, una.varias, una.lugares.length, una.lugares[0]?.cerradaEn], [true, true, false, 1, null]) ? ok('one place, open, and hers to change') : fail(`one place read ${JSON.stringify(una)}`);
 
 const norte = randomUUID();
 await guarda(norte, { nombre: ' Norte ' });

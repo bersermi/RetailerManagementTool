@@ -25,9 +25,13 @@ export type Donde =
 
 export function dondeEsta(s: Sucursales | undefined, guardada: string | null): Donde {
   // ⚠️ Counted with those closed: one closed yesterday still has its orders in the reads, apart from this one's.
-  if (s === undefined || s.lugares.length < 2) return { k: 'una' };
+  if (s === undefined || !s.varias || s.lugares.length === 0) return { k: 'una' };
+  // Who works at one of several is never asked: it is that one.
+  if (s.lugares.length === 1) return { k: 'aqui', sucursal: s.lugares[0] };
   const abiertas = abiertasDe(s);
-  const suya = abiertas.find((x) => x.id === guardada) ?? (abiertas.length === 1 ? abiertas[0] : undefined);
+  // With all of hers closed there is none to choose, and what was done there is still to be read.
+  const entre = abiertas.length === 0 ? s.lugares : abiertas;
+  const suya = entre.find((x) => x.id === guardada) ?? (abiertas.length < 2 ? entre[0] : undefined);
   return suya === undefined ? { k: 'falta' } : { k: 'aqui', sucursal: suya };
 }
 

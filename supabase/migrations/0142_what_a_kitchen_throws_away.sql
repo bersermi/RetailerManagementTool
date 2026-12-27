@@ -296,7 +296,11 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('supplies:' || p_workspace_id::text, 0));
   select m.* into v_m from servicio.waste m
    where m.workspace_id = p_workspace_id and m.id = p_waste_id and m.location_id in (select public.my_locations()) for update;
-  if v_m.id is null or not (servicio.may_read(p_workspace_id, p_turn, 'menu') or servicio.waste_is_hers(v_m, p_turn)) then
+  -- ⚠️ Said apart, as a purchase.
+  if v_m.id is null then
+    raise exception 'cancel_waste: there is no such waste at your places' using errcode = '42501';
+  end if;
+  if not (servicio.may_read(p_workspace_id, p_turn, 'menu') or servicio.waste_is_hers(v_m, p_turn)) then
     raise exception 'cancel_waste: whoever runs the kitchen, or who wrote it that day' using errcode = '42501';
   end if;
   if v_m.cancelled_at is null then

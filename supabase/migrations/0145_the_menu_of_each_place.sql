@@ -36,6 +36,8 @@ create index place_menu_item     on servicio.place_menu (workspace_id, item_id);
 create index place_menu_size     on servicio.place_menu (workspace_id, size_id);
 create index place_menu_option   on servicio.place_menu (workspace_id, option_id);
 alter table servicio.place_menu enable row level security;
+create trigger announced after insert or delete or update on servicio.place_menu
+  for each row execute function servicio.announce_change('menu');
 revoke all on servicio.place_menu from public, anon, authenticated;
 comment on table servicio.place_menu is
   'What one place says of a dish, a size or an option: its own price (null, the menu''s) and what it ran out of. Granted to nobody. 0145.';
@@ -125,10 +127,10 @@ as $$
                             order by x.location_id, x.what, x.id), '[]'::jsonb)
     from (select p.location_id, p.price, coalesce(p.item_id, p.size_id, p.option_id) as id,
                  case when p.item_id is not null then 'platillo' when p.size_id is not null then 'tamano' else 'opcion' end as what
-            from servicio.place_menu p where p.workspace_id = p_workspace_id) x
+            from servicio.place_menu p where p.workspace_id = p_workspace_id and p.location_id in (select public.my_locations())) x
 $$;
 comment on function servicio.place_menu_said(uuid) is
-  'What each place says of the menu: [{location_id, what, id, price, out_on}]. `out_on` is the last word there, the menu''s own if it came later. Granted to nobody. 0145.';
+  'What each place where this login works says of the menu: [{location_id, what, id, price, out_on}]. `out_on` is the last word there, the menu''s own if it came later. Granted to nobody. 0145.';
 
 -- ⚠️ Each is said again as the database holds it, with that alone changed; one that does not say it stops the migration.
 do $$

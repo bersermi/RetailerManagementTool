@@ -80,8 +80,10 @@ export interface PaginaDeCompras {
 export interface KitchenPurchasesArgs {
   readonly p_workspace_id: string;
   readonly p_before: string | null;
+  /** One of her places alone, when there are several. */
+  readonly p_location_id: string | null;
 }
-export const kitchenPurchasesArgs = (kitchenId: string, antesDe: string | null): KitchenPurchasesArgs => ({ p_workspace_id: kitchenId, p_before: antesDe });
+export const kitchenPurchasesArgs = (kitchenId: string, antesDe: string | null, lugar: string | null = null): KitchenPurchasesArgs => ({ p_workspace_id: kitchenId, p_before: antesDe, p_location_id: lugar });
 
 export interface SavePurchaseArgs {
   readonly p_workspace_id: string;
@@ -269,4 +271,6 @@ export const compraNuevaOf = (v: unknown): CompraNueva | null =>
 
 /** Its read. ⚠️ Never kept on the phone: it says what she pays, and to whom. */
 export const COMPRAS_KEY = ['cocina', 'compras'] as const;
-export const comprasKey = (userId: string | null, kitchenId: string | null) => [...COMPRAS_KEY, userId, kitchenId] as const;
+export const comprasKey = (userId: string | null, kitchenId: string | null, lugar: string | null = null) => [...COMPRAS_KEY, userId, kitchenId, lugar] as const;
+/** The reads that hold what is of that place: its own, and the one of a kitchen with a single place. */
+export const comprasDe = (userId: string | null, kitchenId: string | null, lugar: string) => [comprasKey(userId, kitchenId), comprasKey(userId, kitchenId, lugar)];

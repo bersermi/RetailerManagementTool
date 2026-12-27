@@ -181,11 +181,25 @@ select concat_ws(' ', public._as(:otra, 'si', 'select to_jsonb(public.give_my_ye
 select public.chk('4.5 ⚠️⚠️ a reservation at that place is charged what the offer said, whatever its own price is or becomes',
   :'r45' = 'ok ok ok ok' and servicio.apartado_total(public._id('r', 1)) = 70, concat_ws(' ', :'r45', servicio.apartado_total(public._id('r', 1))));
 
+insert into servicio.place_left (workspace_id, user_id, location_id, left_at) values (:'ws', :cook, :'loc2', now() - interval '8 days');
+select public._as(:cook, 'x', format('select to_jsonb(public.hand_over_reservation(%L))', public._id('r', 1))) as h1 \gset
+update servicio.place_left set left_at = now() - interval '1 day' where user_id = :cook;
+select public._as(:cook, 'x', format('select to_jsonb(public.hand_over_reservation(%L))', public._id('r', 1))) as h2 \gset
+select public.chk('4.6 handed over with no signal by who was moved to another place since, it is written, for a week', :'h1' = '42501' and :'h2' = 'ok'
+  and (select handed_over_by from public.reservation where id = public._id('r', 1)) = :cook, :'h1' || :'h2');
+delete from servicio.place_left;
+
 -- ---- 5 ----
 select concat_ws(' ', public._precio(:cook, :'ws', :'loc', 'platillo', public._id('d', 1), '1'), public._precio(:otra, :'ws', :'loc', 'platillo', public._id('d', 1), '1'), public._no(:otra, :'ws', 'platillo', public._id('d', 1), true, :'loc')) as q51 \gset
 select public.chk('5.1 whoever helps does not put a price; nobody of another kitchen anything', :'q51' = '42501 42501 42501', :'q51');
 select public.chk('5.2 nor does she say what ran out where she does not work: answered, and nothing written',
   public._no(:cook, :'ws', 'platillo', public._id('d', 2), true, :'loc2') = 'ok' and public._body('no') ->> 'found' = 'false' and servicio.out_at(:'ws', 'platillo', public._id('d', 2), :'loc2') is null, public._body('no')::text);
+select public._as(:cook, 'carta', format('select public.kitchen_dishes(%L)', :'ws')) as q521 \gset
+select public.chk('5.2b ⚠️ who helps at one is told nothing of what another says', :'q521' = 'ok' and jsonb_array_length(public._body('carta') -> 'places') > 0 and public._body('carta')::text !~ '120.00'
+  and not exists (select 1 from jsonb_array_elements(public._body('carta') -> 'places') e where e ->> 'location_id' <> :'loc'), public._body('carta') ->> 'places');
+select set_config('wera.announced', '', true) \gset _
+select public._no(:cook, :'ws', 'platillo', public._id('d', 2), true, :'loc') as q522 \gset
+select public.chk('5.2c said at a place, every other device of the kitchen reads the menu again', :'q522' = 'ok' and current_setting('wera.announced', true) like '%menu%', current_setting('wera.announced', true));
 update servicio.feature_switch set is_on = false where name = 'sucursales';
 select public._no(:cook, :'ws', 'platillo', public._id('d', 1), false, :'loc') as r53 \gset
 select public.chk('5.3 switched off no price is put, and what there is is still said', public._precio(:mari, :'ws', :'loc2', 'platillo', public._id('d', 1), '1') = 'TD024'
@@ -203,8 +217,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 22 then
-    raise exception 'expected 22 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 25 then
+    raise exception 'expected 25 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

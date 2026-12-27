@@ -21,12 +21,15 @@ import { ES } from '@/strings';
 export const ALLOW_ONCE = 'allow_once';
 
 /** What a post may do or not (`servicio.post_powers`). */
-export const COSAS = ['pedir', 'cobrar', 'devolver', 'descuento', 'comandas', 'agotar', 'caja', 'movimiento', 'cajon', 'compras', 'ver_esperado', 'historial'] as const;
+export const COSAS = ['pedir', 'cobrar', 'devolver', 'descuento', 'comandas', 'agotar', 'caja', 'movimiento', 'cajon', 'compras', 'ver_esperado', 'historial', 'menu'] as const;
 export type Cosa = (typeof COSAS)[number];
 
 /** `pin`: with permission. `domicilio`: only of an order to be delivered. `turno`: her turn has not arrived yet. */
 export type Puede = 'si' | 'pin' | 'domicilio' | 'no' | 'turno';
-export type Poderes = Readonly<Record<Cosa, Puede>>;
+export type Poderes = Readonly<Record<Cosa, Puede>> & {
+  /** The team is offered: only then is a yes an answer, and not what everybody gets. */
+  readonly seOfrece?: boolean;
+};
 
 export const PODERES_KEY = ['cocina', 'poderes'] as const;
 export function poderesKey(userId: string | null, kitchenId: string | null, turno: string | null = null): readonly unknown[] {
@@ -40,7 +43,16 @@ export function poderesFrom(data: unknown): Poderes | undefined {
   const powers = typeof data === 'object' && data !== null ? (data as { powers?: unknown }).powers : undefined;
   if (typeof powers !== 'object' || powers === null || Array.isArray(powers)) return undefined;
   const dice = powers as Record<string, unknown>;
-  return Object.fromEntries(COSAS.map((c) => [c, PUEDEN.includes(dice[c]) ? dice[c] : 'no'])) as unknown as Poderes;
+  const cosas = Object.fromEntries(COSAS.map((c) => [c, PUEDEN.includes(dice[c]) ? dice[c] : 'no'])) as unknown as Poderes;
+  return (data as { offered?: unknown }).offered === true ? { ...cosas, seOfrece: true } : cosas;
+}
+
+/**
+ * Whether she runs the kitchen, or the place where she works: her role; or, for a manager of some places alone — whom the shared
+ * rule counts among the staff (`0144`) —, what `my_powers` says while the team is offered.
+ */
+export function llevaSuLugar(rol: Rol | null | undefined, poderes: Poderes | undefined, cosa: 'historial' | 'menu'): boolean {
+  return rol === 'owner' || rol === 'manager' || (rol === 'staff' && poderes?.seOfrece === true && poderes[cosa] === 'si');
 }
 
 /** The owner's: every one, asked of nobody. */
