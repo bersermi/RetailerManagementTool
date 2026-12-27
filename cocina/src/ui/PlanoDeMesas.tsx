@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { columnasDelPlano, cuadroDe, filasDelPlano, type Mesa, type Zona } from '@/lib/plano';
 import { ESQUINA } from '@/theme/density';
@@ -95,11 +95,17 @@ export function Cuadro({
 /** Its name, as large as the square lets it. */
 export function NombreEnCuadro({ nombre }: { nombre: string }) {
   const corto = nombre.trim().length <= 3;
+  // On a phone a square holds a word of eight letters: a longer one, or larger letters, give way
+  // before the word is cut in two.
+  const { width } = useWindowDimensions();
+  const letras = width < 600 ? Math.max(...nombre.trim().split(/\s+/).map((p) => p.length)) : 0;
+  const talla = letras > 8 ? Math.max(0.75, 8 / letras) : 1;
+  const hasta = corto || letras === 0 ? LETRA_HASTA : Math.min(LETRA_HASTA, Math.max(1, 8 / letras));
   return (
     <Text
       numberOfLines={corto ? 1 : 2}
-      maxFontSizeMultiplier={LETRA_HASTA}
-      style={{ fontSize: corto ? SIZE.bodySize * 1.25 : SIZE.smallSize, fontWeight: '700', textAlign: 'center', color: PALETTE.tinta }}
+      maxFontSizeMultiplier={hasta}
+      style={{ fontSize: corto ? SIZE.bodySize * 1.25 : SIZE.smallSize * talla, fontWeight: '700', textAlign: 'center', color: PALETTE.tinta }}
     >
       {nombre}
     </Text>
