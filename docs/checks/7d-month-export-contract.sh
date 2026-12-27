@@ -449,7 +449,7 @@ verdict "the month added up is the same month" \
 # --- 5. the cashier reads zero rows -----------------------------------------
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_INVITE_TOKEN\"}" > /dev/null
-# ⚠️ HER STORE IS WHAT PROVES SHE JOINED: since `0115` (card wera-mx/pendientes#51) the owner's sales are
+# ⚠️ HER STORE IS WHAT PROVES SHE JOINED: since `0122` (card wera-mx/pendientes#51) the owner's sales are
 # not hers to read, so zero sales would no longer say she never did.
 HER_STORE="$(api GET "/rest/v1/location?select=id&id=eq.$LOCATION_ID")"
 HER_READ="$(read_month "$FROM" "$TO" 0 "$EXPORT_PAGE")"

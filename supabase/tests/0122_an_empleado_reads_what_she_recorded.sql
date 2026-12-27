@@ -1,12 +1,12 @@
 -- ============================================================================
--- Behavioural verification for 0115 — an Empleado reads what she recorded
+-- Behavioural verification for 0122 — an Empleado reads what she recorded
 -- ============================================================================
 -- Card wera-mx/pendientes#51. Every read runs as `authenticated`: as `postgres` all of it would
 -- pass without the migration. One shop with two stores; Ana and Beto work the first, Caro the
 -- second; Dora is the owner and Erika another shop's.
 --
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/_cleanup.sql
---   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/0115_an_empleado_reads_what_she_recorded.sql
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/0122_an_empleado_reads_what_she_recorded.sql
 -- ============================================================================
 \set ON_ERROR_STOP on
 \timing off
@@ -30,9 +30,9 @@ insert into auth.users (id, email) values
   (:ana, 'ana.0112@example.mx'), (:beto, 'beto.0112@example.mx'), (:caro, 'caro.0112@example.mx'),
   (:dora, 'dora.0112@example.mx'), (:erika, 'erika.0112@example.mx');
 
-insert into public.workspace (display_name, code) values ('Tienda 0115', 'V0115XYZ'), ('Ajena 0115', 'V0115ABC');
-select id as ws from public.workspace where code = 'V0115XYZ' \gset
-select id as ws_b from public.workspace where code = 'V0115ABC' \gset
+insert into public.workspace (display_name, code) values ('Tienda 0122', 'V0122XYZ'), ('Ajena 0122', 'V0122ABC');
+select id as ws from public.workspace where code = 'V0122XYZ' \gset
+select id as ws_b from public.workspace where code = 'V0122ABC' \gset
 insert into public.location (workspace_id, name) values (:'ws', 'Centro'), (:'ws', 'Norte'), (:'ws_b', 'Ajena');
 select id as l1 from public.location where workspace_id = :'ws' and name = 'Centro' \gset
 select id as l2 from public.location where workspace_id = :'ws' and name = 'Norte' \gset
@@ -43,10 +43,10 @@ insert into public.member_location (workspace_id, member_id, location_id)
 select :'ws', wm.id, case when wm.user_id = :caro then :'l2'::uuid else :'l1'::uuid end
   from public.workspace_member wm where wm.workspace_id = :'ws' and wm.role = 'staff';
 
-insert into public.provider (workspace_id, name) values (:'ws', 'Bodega 0115');
-select id as prov from public.provider where workspace_id = :'ws' and name = 'Bodega 0115' \gset
-insert into public.product_family (workspace_id, name) values (:'ws', 'Fruta 0115');
-select id as fam from public.product_family where workspace_id = :'ws' and name = 'Fruta 0115' \gset
+insert into public.provider (workspace_id, name) values (:'ws', 'Bodega 0122');
+select id as prov from public.provider where workspace_id = :'ws' and name = 'Bodega 0122' \gset
+insert into public.product_family (workspace_id, name) values (:'ws', 'Fruta 0122');
+select id as fam from public.product_family where workspace_id = :'ws' and name = 'Fruta 0122' \gset
 insert into public.product_variant
   (workspace_id, family_id, name, base_unit_code, purchase_unit_code, sell_unit_code, price_unit_code)
 values (:'ws', :'fam', 'Manzana', 'g', 'kg', 'kg', 'kg'), (:'ws', :'fam', 'Pera', 'g', 'kg', 'kg', 'kg');
@@ -67,7 +67,7 @@ begin
   execute format('insert into public.%I (id, workspace_id, location_id, occurred_at, total_net, total_tax, reversal_of, '
                  'reversal_reason, created_by, payload_hash%s) values ($1,$2,$3,now()-$4,$5,0,$6,$7,$8,$9%s)', p_kind,
                  case when p_kind = 'purchase' then ', provider_id' else '' end,
-                 case when p_kind = 'purchase' then ', (select id from public.provider where name = ''Bodega 0115'')' else '' end)
+                 case when p_kind = 'purchase' then ', (select id from public.provider where name = ''Bodega 0122'')' else '' end)
     using v_id, v_ws, p_loc, p_ago, v_net, v_of, case when p_undoes is null then null else 'error' end, p_who, 'h' || p_n;
   execute format('insert into public.%I (workspace_id, location_id, %I, variant_id, qty_base, qty_display, qty_display_unit, '
                  'unit_price_net_per_base, line_net, tax_amount, tax_rate%s) values ($1,$2,$3,$4,$5,$6,''kg'',$7,$8,0,0%s)',
@@ -134,7 +134,7 @@ select public.chk('2.4 the usual delivery is the median of the three that stand:
      from json_array_elements(public.usual_purchases(:'ws')) e) = '12000.000 0.021000 3',
   public.usual_purchases(:'ws')::text);
 select public.chk('2.5 no answer names a document or a person',
-  concat(public.daily_sales(:'ws', current_date - 28), public.remembered_costs(:'ws', :'prov'), public.usual_purchases(:'ws')) !~ '0115(dddd|aaaa)');
+  concat(public.daily_sales(:'ws', current_date - 28), public.remembered_costs(:'ws', :'prov'), public.usual_purchases(:'ws')) !~ '0122(dddd|aaaa)');
 reset role;
 
 -- ================================================ 3. the other store's Empleado

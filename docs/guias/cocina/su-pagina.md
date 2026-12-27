@@ -36,7 +36,7 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   empty box removes it. Saving the same words moves its date. The owner or a manager writes it (`set_kitchen_menu`); while
   the switch is on, no screen calls it *Próximamente* (`@/lib/loQueUsas`, `seOfrece`). Read by `docs/checks/75-menu-contract.sh`.
   The same text read into dishes, sizes and choices she can correct is `@/lib/propuestaDeMenu` (`test/propuestaDeMenu.test.ts`): no
-  line lost, no price guessed — *Pastor 18* comes back as a `pregunta`, never as a price — and ⚠️ no screen uses it yet.
+  line lost, no price guessed — *Pastor 18* comes back as a `pregunta`, never as a price.
   Whole menus as kitchens write them are in `test/menus/`; a new way of writing one goes there first.
 - **Her dishes** (card 127, `0113`; ⚠️ off while Wera's switch `platillos` is off): `@/api/platillos`
   is her menu as rows — a name and a price are a dish; category, sizes, options, days and hours may be missing. ⚠️ **A dish, a
@@ -66,6 +66,15 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   works after a restart with no signal. Why a dish is out — marked, no size left, or a list they must choose from with nothing left — is
   `porqueNoHay` (`@/lib/agotados`, `test/agotados.test.ts`), the twin of the database's `servicio.dish_out`: change both or neither. A dish
   out for the last two draws its switch off and fixed, and says why. *Hoy*'s tile says how many are out, and nothing of it when none is.
+- ***Traer mi menú escrito*** (card 128, `/traer-menu`; opened from *Menú*, by the owner or a manager, only while
+  `platillos` is offered): the text she already sends, read into dishes she corrects and saves. The rules are `@/lib/traerMenu`'s, pure
+  (`test/traerMenu.test.ts`); the pieces, `@/ui/PorRevisar`; the save and its *Deshacer*, `@/api/useImportar`. ⚠️ **Nothing in doubt is saved,
+  and it holds nothing else back**, except its own dish: one with a size still in doubt waits whole. ⚠️ **What was saved is closed there**
+  (`guardado`), and a choice answered later is added to its dish, sent whole with the version just read. ⚠️ **Her menu is read right before
+  the save**, and a save whose answer was lost is looked for by its ids, so neither a retry nor the same text twice repeats a dish. A dish
+  she renamed is asked about again: only its name says it is the same. ⚠️ *Deshacer* reads the menu first and leaves what somebody changed
+  since, with its category and choices, and names it. Her draft lives in this phone's store, per kitchen, until all of it is saved. A greeting
+  or her hours (`pareceAviso` with no price) start under *Esto no se guarda*, never as a question.
 - **She places her logo in its circle** (cards `wera-mx/pendientes#20` and `#21`; the owner's yes of 2026-12-25, no AI). *Tomar foto* or
   *Elegir* opens `@/ui/HojaLogo`: one finger moves it, two or *Más chico* · *Más grande* size it, *Color de atrás* fills what is behind,
   *Listo* saves the same `720.jpg` and `160.jpg`, so the neighbours' app changes nothing. It opens on a guess (`lugarInicial`): a sign on a

@@ -1193,7 +1193,7 @@ export async function shopProviders(shopId: string): Promise<ProviderRow[]> {
  * never reach this screen does not leave the database.**
  *
  * ⚠️ THE ENCARGADO'S AND THE DUEÑO'S READ. The view is `security_invoker`, so since
- * `0115` it answers an Empleado her own deliveries alone: she asks `rememberedCosts`.
+ * `0122` it answers an Empleado her own deliveries alone: she asks `rememberedCosts`.
  */
 export async function providerMemory(providerId: string): Promise<MemoryRow[]> {
   const { data, error } = await supabase
@@ -1205,7 +1205,7 @@ export async function providerMemory(providerId: string): Promise<MemoryRow[]> {
 }
 
 /**
- * The same memory for an EMPLEADO (`0115`, card wera-mx/pendientes#51): what the provider last
+ * The same memory for an EMPLEADO (`0122`, card wera-mx/pendientes#51): what the provider last
  * charged per product, without the deliveries behind it, so Comprar still offers her a price
  * the shop knows.
  */
@@ -1291,7 +1291,7 @@ export async function variantCosts(variantId: string): Promise<CostLineRow[]> {
  * means): the function reads only `p_workspace_id`'s rows, and
  * `app/test/api-shop-scope.test.ts` holds this read to the open shop.
  *
- * ⚠️ NO LOCATION FILTER AND NO ROLE HERE: the function answers for who asks. Since `0115` an
+ * ⚠️ NO LOCATION FILTER AND NO ROLE HERE: the function answers for who asks. Since `0122` an
  * Empleado gets how many times each product sold, which is Vender's order, and only her own
  * quantities and pesos.
  *
@@ -1526,7 +1526,7 @@ export async function shopMagnitude(shopId: string): Promise<MagnitudeRow[]> {
   return (data ?? []) as unknown as MagnitudeRow[];
 }
 
-/** The same guard for an EMPLEADO: the medians, and no delivery (`0115`; `@/api/magnitude`'s header). */
+/** The same guard for an EMPLEADO: the medians, and no delivery (`0122`; `@/api/magnitude`'s header). */
 export async function usualPurchases(shopId: string): Promise<UsualRow[]> {
   const { data, error } = await supabase.rpc(USUAL_FUNCTION, usualArgs(shopId));
   if (error) throw reported(error);

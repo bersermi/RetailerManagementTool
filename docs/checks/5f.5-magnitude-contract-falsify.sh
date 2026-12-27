@@ -207,7 +207,7 @@ echo "== the database, broken one way =="
 
 # ⚠️⚠️ F7 — `usual_purchases` STOPS ANSWERING HER, WHICH IS THE FIXTURE THAT KEEPS
 # §2.8's OWN PARAGRAPH TRUE. The ADR's error is *a cashier* mistyping. Since
-# `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) she reads no
+# `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) she reads no
 # delivery of anybody else's, so the medians are this answer or nothing: without it
 # every comparison says `none` and the guard is silently dead for exactly her.
 policies_restored=no

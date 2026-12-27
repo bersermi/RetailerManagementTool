@@ -13,7 +13,7 @@
 #
 # ⚠️⚠️ AND ONE FIXTURE MOVES AN APPLIED POLICY, BECAUSE THE ASSERTION THAT
 # MATTERS MOST IN THAT CHECK CANNOT BE FALSIFIED FROM THE CLIENT SIDE AT ALL.
-# The owner ruled on 2026-09-14 that a cashier keeps seeing revenue; since `0115`
+# The owner ruled on 2026-09-14 that a cashier keeps seeing revenue; since `0122`
 # (card wera-mx/pendientes#51, their yes of 2026-12-26) she reads only the sales she
 # recorded. If a later migration widens `sale_select` again NOTHING ELSE HERE WOULD
 # GO RED — a policy that allows MORE breaks no test.

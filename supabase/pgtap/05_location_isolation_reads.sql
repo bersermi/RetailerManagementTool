@@ -226,9 +226,9 @@ create temp table loc_read (
   mg_centro  int not null,   -- the manager, per store                 <- whole
   mg_mercado int not null,
   role_seen  name not null,
-  -- ⚠️ `0115` (card wera-mx/pendientes#51): of the ledger a cashier reads what SHE recorded, so what
+  -- ⚠️ `0122` (card wera-mx/pendientes#51): of the ledger a cashier reads what SHE recorded, so what
   -- `L-own` expects there is counted by author, as postgres. The seed has no purchase or write-off
-  -- of either cashier's: those two are proved row by row in `supabase/tests/0115_…`.
+  -- of either cashier's: those two are proved row by row in `supabase/tests/0122_…`.
   sc_suyo    int not null,
   sm_suyo    int not null
 );
@@ -602,7 +602,7 @@ select is_empty(
 -- `location_id in (select my_locations()) or true`, turns it red.
 -- L-own is the other half, and it is the stronger statement — the cashier's
 -- UNRESTRICTED count over the whole table equals their own store's rows (of the
--- ledger, the rows she recorded: `0115`), so it
+-- ledger, the rows she recorded: `0122`), so it
 -- catches both a wall that shows too much and a DELETED POLICY, which shows
 -- nothing at all (RLS with no policy denies everything, so the count collapses
 -- to zero rather than staying whole).

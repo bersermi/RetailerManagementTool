@@ -14,7 +14,7 @@
 // §2.7's matrix says *"See quantity sold and revenue (Números) — ● assigned
 // locations"* for staff; §2.8's screen table said *"Números — Manager+"*. The
 // owner ruled **every role**, the matrix's reading, and §2.8's cell now says so.
-// ⚠️⚠️ REVERSED FOR AN EMPLEADO BY `0115` (card wera-mx/pendientes#51, the owner's yes of
+// ⚠️⚠️ REVERSED FOR AN EMPLEADO BY `0122` (card wera-mx/pendientes#51, the owner's yes of
 // 2026-12-26): `daily_sales` answers her the shop's `times_sold` and only her own
 // quantities and pesos. The database decides that, so this module carries no role at all.
 //
@@ -76,7 +76,7 @@ import { ES } from '@/strings';
  * order to keep total: `docs/checks/7a-sales-contract.sh` asks for more rows than
  * the cap and gets every one.
  *
- * ⚠️ AN EMPLEADO GETS THE COUNT AND NOT THE MONEY since `0115`: every row's
+ * ⚠️ AN EMPLEADO GETS THE COUNT AND NOT THE MONEY since `0122`: every row's
  * `times_sold` is the shop's, and the quantity and the pesos are her own sales'.
  */
 export const SALES_FUNCTION = 'daily_sales';

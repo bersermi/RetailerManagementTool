@@ -96,7 +96,7 @@ const SCOPED = [
  */
 const SCOPED_BY_ARGUMENT: Readonly<Record<string, RegExp>> = {
   shopSales: /supabase\.rpc\(SALES_FUNCTION, salesArgs\(shopId, /,
-  // An Empleado's medians, since `0115`. Her `rememberedCosts` is one supplier's prices, by its id.
+  // An Empleado's medians, since `0122`. Her `rememberedCosts` is one supplier's prices, by its id.
   usualPurchases: /supabase\.rpc\(USUAL_FUNCTION, usualArgs\(shopId\)/,
   // `0112`: a month added up, for the PDF statement; `supabase/tests/0112_a_month_added_up.sql`.
   monthStatement: /supabase\.rpc\(STATEMENT_FUNCTION, statementArgs\(shopId, /,

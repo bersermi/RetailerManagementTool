@@ -64,9 +64,9 @@
 // argument passed and no new rule.
 //
 // ----------------------------------------------------------------------------
-// ⚠️⚠️ AN EMPLEADO GETS THE MEDIANS AND NOT THE DELIVERIES — `0115`
+// ⚠️⚠️ AN EMPLEADO GETS THE MEDIANS AND NOT THE DELIVERIES — `0122`
 // ----------------------------------------------------------------------------
-// §2.8's paragraph is about **a cashier**. Since `0115` (card
+// §2.8's paragraph is about **a cashier**. Since `0122` (card
 // wera-mx/pendientes#51, the owner's yes of 2026-12-26) the database answers her
 // only the deliveries she recorded, so `typicalFrom` over her own rows would be a
 // guard with almost no history. `usual_purchases` hands her this file's own
@@ -310,7 +310,7 @@ export function typicalFrom(rows: readonly MagnitudeRow[] | null | undefined): T
   return typicals;
 }
 
-/** What an Empleado asks instead of the table: `0115`'s function. */
+/** What an Empleado asks instead of the table: `0122`'s function. */
 export const USUAL_FUNCTION = 'usual_purchases';
 
 /** Its one argument, the open shop. */

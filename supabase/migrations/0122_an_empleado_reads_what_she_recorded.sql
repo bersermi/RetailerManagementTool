@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0115 — an Empleado reads what she recorded, and four answers about the shop
+-- 0122 — an Empleado reads what she recorded, and four answers about the shop
 -- ============================================================================
 -- Card wera-mx/pendientes#51, the owner's yes of 2026-12-26. Until here only the screens held it
 -- (`5R-n`), and in a browser anyone can read what the server answered.
@@ -298,9 +298,9 @@ grant execute on function public.remembered_costs(uuid, uuid) to authenticated;
 grant execute on function public.usual_purchases(uuid) to authenticated;
 
 comment on function public.daily_sales(uuid, date) is
-  'Sales per product, store and day since a date, as one json value (0095). Since 0115 an Empleado '
+  'Sales per product, store and day since a date, as one json value (0095). Since 0122 an Empleado '
   'gets the shop''s times_sold, which is Vender''s order, and only her own quantities and pesos.';
 comment on function public.remembered_costs(uuid, uuid) is
-  'What one supplier last charged per product at the caller''s stores, for Comprar''s price box (0115).';
+  'What one supplier last charged per product at the caller''s stores, for Comprar''s price box (0122).';
 comment on function public.usual_purchases(uuid) is
-  'The median quantity and cost of each product lately, for the three-times-the-usual warning (0115).';
+  'The median quantity and cost of each product lately, for the three-times-the-usual warning (0122).';

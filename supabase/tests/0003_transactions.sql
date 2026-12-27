@@ -363,20 +363,20 @@ select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
 
--- ⚠️⚠️ INVERTED BY `0115` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): an Empleado
--- reads what she recorded, and every document here is the owner's. Her own are `0115`'s suite.
-select chk('RLS staff@A1: reads no sale somebody else recorded (0115)', (select count(*) from sale) = 0);
-select chk('RLS staff@A1: nor its line (0115)',                    (select count(*) from sale_line) = 0);
-select chk('RLS staff@A1: nor a write-off of somebody else''s (0115)', (select count(*) from waste) = 0);
+-- ⚠️⚠️ INVERTED BY `0122` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): an Empleado
+-- reads what she recorded, and every document here is the owner's. Her own are `0122`'s suite.
+select chk('RLS staff@A1: reads no sale somebody else recorded (0122)', (select count(*) from sale) = 0);
+select chk('RLS staff@A1: nor its line (0122)',                    (select count(*) from sale_line) = 0);
+select chk('RLS staff@A1: nor a write-off of somebody else''s (0122)', (select count(*) from waste) = 0);
 -- ⚠️⚠️ INVERTED BY `0040` ON 2026-09-25, ON THE DECISION MAKER'S INSTRUCTION:
 -- *"Empleada should be able to see the both the purchase records and the prices."*
 -- These two read `= 0` from 2026-08-26 until today, and the sentence that justified
 -- it was `0003`'s own — *"the only table carrying what was paid, which is why its
 -- RLS policy is manager-and-above."* **He traded the exposure; the location wall he
 -- did not question, and it is still here.**
-select chk('RLS staff@A1: reads no purchase somebody else recorded (0115)',
+select chk('RLS staff@A1: reads no purchase somebody else recorded (0122)',
                                                                 (select count(*) from purchase) = 0);
-select chk('RLS staff@A1: nor its line, which is where the cost is (0115)',
+select chk('RLS staff@A1: nor its line, which is where the cost is (0122)',
                                                                 (select count(*) from purchase_line) = 0);
 -- ⚠️⚠️ AND THE CONTRAST IS THE POINT, WHICH IS WHY THIS ONE IS LEFT ALONE AND
 -- ASSERTED BESIDE THEM. `waste_line` keeps its `has_role` from `0003` and

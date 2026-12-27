@@ -1766,7 +1766,7 @@ export function useProviders(providerId: string | null = null): {
     staleTime: 5 * 60_000,
   });
   const memory = useQuery({
-    // ⚠️ AN EMPLEADO ASKS A FUNCTION AND NOT THE VIEW (`0115`): the deliveries are not hers to
+    // ⚠️ AN EMPLEADO ASKS A FUNCTION AND NOT THE VIEW (`0122`): the deliveries are not hers to
     // read. The role goes last in the key, so every sweep of `memoryKey(id)` still finds it, and
     // the read waits for the role rather than caching her own few rows as the shop's memory.
     queryKey: [...memoryKey(providerId), ...(empleado ? ['staff'] : [])],
@@ -2204,7 +2204,7 @@ export function useCosts(variantId: string | null): Costs & {
 export function useMagnitude(): Typicals {
   const { session, ready } = useAuth();
   const shopId = useShopId();
-  // An Empleado asks for the medians themselves, since the deliveries are not hers (`0115`).
+  // An Empleado asks for the medians themselves, since the deliveries are not hers (`0122`).
   const role = useMyRole();
   const empleado = role === 'staff';
   const typical = useQuery({

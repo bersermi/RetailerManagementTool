@@ -810,7 +810,7 @@ select b.workspace_id, b.location_id,
 grant select on public._waste_half_gated to authenticated;
 
 begin;
--- ⚠️⚠️ SINCE `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) A CASHIER READS THE
+-- ⚠️⚠️ SINCE `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) A CASHIER READS THE
 -- DELIVERIES SHE RECORDED AND NO OTHERS, and the seed's cashier recorded none. So the danger below is
 -- still real, but only for one who receives deliveries: her store's are hers for the length of this
 -- block, and given back before it commits. A delivery is immutable, so its trigger rests meanwhile.

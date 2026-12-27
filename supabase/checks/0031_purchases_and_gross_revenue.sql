@@ -489,10 +489,10 @@ set local role authenticated;
 -- wall came off too.
 -- ⚠️ 468 LINES IN 453 BUCKETS since `0064`: 15 of her store's lines are a void's,
 -- sharing their delivery's day.
--- ⚠️⚠️ AND BACK TO ZERO BY `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she
+-- ⚠️⚠️ AND BACK TO ZERO BY `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she
 -- reads the deliveries SHE recorded, and the seed's cashier recorded none. That she reads her own is
--- `supabase/tests/0115_…`. Zero ROWS, as before `0040`: never rows with zero money.
-select chk('⚠️ access: a cashier reads no purchase row somebody else recorded (0115)',
+-- `supabase/tests/0122_…`. Zero ROWS, as before `0040`: never rows with zero money.
+select chk('⚠️ access: a cashier reads no purchase row somebody else recorded (0122)',
            (select count(*) from product_purchases_daily) = 0
        and (select count(*) from purchase_line) = 0,
            'every delivery in the seed is the owner''s or the manager''s');

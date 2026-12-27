@@ -570,9 +570,9 @@ begin;
 select set_config('request.jwt.claims',
   '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
--- ⚠️⚠️ REVERSED BY `0115` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): an Empleado reads what she
+-- ⚠️⚠️ REVERSED BY `0122` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): an Empleado reads what she
 -- recorded and none of these deliveries is hers. Comprar's prices reach her through `remembered_costs`.
-select chk('34. a STAFF member at loc_a1 sees NO pair of a delivery somebody else recorded (0115)',
+select chk('34. a STAFF member at loc_a1 sees NO pair of a delivery somebody else recorded (0122)',
   (select count(*) from public.provider_price_memory) = 0,
   (select count(*)::text || ' (manager sees 12 in check 35)'
      from public.provider_price_memory));

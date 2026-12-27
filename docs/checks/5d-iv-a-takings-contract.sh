@@ -25,7 +25,7 @@
 #     answers a void with a SECOND row rather than a delete. That is a claim
 #     about an applied function, and this is the only thing in the repository
 #     that asks it rather than reading its source.
-#   * THE FENCE. Since `0115` (card wera-mx/pendientes#51) `sale_select` answers an
+#   * THE FENCE. Since `0122` (card wera-mx/pendientes#51) `sale_select` answers an
 #     Empleado only the sales she recorded, reversing the ruling of 2026-09-14. A
 #     migration that widened it again would breach nothing any other test reads.
 #
@@ -381,7 +381,7 @@ else
 fi
 
 # --- 9. a cashier does not read the day's takings --------------------------
-# ⚠️⚠️ REVERSED BY `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she reads the sales
+# ⚠️⚠️ REVERSED BY `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she reads the sales
 # she recorded, and these are the owner's. What follows is the ruling it reverses.
 # ⚠️⚠️ THE DECISION OF 2026-09-14 — *"a cashier keeps seeing quantity and
 # revenue"* — measured against the applied policy rather than restated.
@@ -401,10 +401,10 @@ STAFF_READ="$(api GET "$READ_PATH")"
 STAFF_FILE="$(stash staff "$STAFF_READ")"
 STAFF_N="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(len(d) if isinstance(d,list) else -1)" "$STAFF_FILE" 2>/dev/null)"
 if [[ "$(status "$STAFF_READ")" == "200" && "${STAFF_N:-9}" -eq 0 ]]; then
-  ok "a cashier reads none of the sales somebody else recorded (0115)"
+  ok "a cashier reads none of the sales somebody else recorded (0122)"
 else
   fail "a cashier read $(status "$STAFF_READ") with ${STAFF_N:-?} rows"
-  echo "      sale_select is hers alone since 0115: in a browser anyone reads what the"
+  echo "      sale_select is hers alone since 0122: in a browser anyone reads what the"
   echo "      server answers, and the shop's takings are the Encargado's and the Dueño's."
 fi
 

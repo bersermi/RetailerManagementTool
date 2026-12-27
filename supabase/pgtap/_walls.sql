@@ -147,7 +147,24 @@ signed_in (proname) as (values
   -- a kitchen's orders (`0114`): taken, moved and read by every member at the places she works at;
   -- none is taken while Wera's switch `pedidos` is off
   ('take_order'), ('set_order_state'), ('kitchen_orders'),
-  -- what an Empleado reads of the shop (`0115`, card 51): the two sets her policies ask, both
+  -- and changed or cancelled by them, never deleted (`0116`)
+  ('change_order'), ('cancel_order'),
+  -- and charged, given back and discounted by them (`0117`)
+  ('pay_order'), ('refund_payment'), ('discount_order'),
+  -- what is still owed of any day, and an order's name, note and hour (`0118`)
+  ('kitchen_orders_owed'), ('describe_order'),
+  -- orders and apartados in one list (`0119`)
+  ('kitchen_day'),
+  -- the people of a business (`0120`): read by every member, added and changed by its owner or a
+  -- manager (never a manager by a manager); a turn is opened by any member with that person's PIN
+  ('my_team'), ('save_person'), ('remove_person'), ('set_person_pin'), ('link_person'),
+  ('open_turn'), ('close_turn'),
+  -- what each post may do (`0121`): read by every member; the owner alone lets her manager; a
+  -- permission is given by any member's device with the PIN of whoever runs the kitchen
+  ('my_powers'), ('set_manager_rules'), ('allow_once'),
+  -- the sales that arrived already made by who may not make them: whoever runs the kitchen
+  ('done_against_post'),
+  -- what an Empleado reads of the shop (`0122`, card 51): the two sets her policies ask, both
   -- keyed on her membership, and two answers in place of the rows she no longer reads — what a
   -- supplier last charged, and what a product usually arrives as. `daily_sales` is security
   -- definer since then: its order is the shop's, its pesos her own

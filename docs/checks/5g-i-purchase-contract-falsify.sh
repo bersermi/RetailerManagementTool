@@ -21,7 +21,7 @@
 #
 #   * `P8`  narrows `provider_select` to manager-and-above — the cashier's
 #           header picker goes empty and Comprar has no provider to buy from.
-#   * `P9`  ⚠️⚠️ INVERTED TWICE: by `0040`, and by `0115` (card wera-mx/pendientes#51), which made the
+#   * `P9`  ⚠️⚠️ INVERTED TWICE: by `0040`, and by `0122` (card wera-mx/pendientes#51), which made the
 #           NARROW state the shipped one. The fixture WIDENS `purchase_select` and
 #           `purchase_line_select` back to every member: the cashier reads what
 #           everybody bought, and nothing else anywhere would notice.
@@ -275,7 +275,7 @@ SQL
 expect P8 'cashier asymmetry has changed|providers  200 / 0' "$SOURCE"
 restore_provider_policy
 
-# ⚠️⚠️ P9 IS THE SUBTLER HALF, AND THE ONE `5g` SPLIT OVER. Since `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26)
+# ⚠️⚠️ P9 IS THE SUBTLER HALF, AND THE ONE `5g` SPLIT OVER. Since `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26)
 # an Empleado reads only the deliveries she recorded, so the mutation is that wall
 # taken down: a policy that allows more breaks no other test here.
 #

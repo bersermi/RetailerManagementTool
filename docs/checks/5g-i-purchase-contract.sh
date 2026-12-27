@@ -425,7 +425,7 @@ fi
 # back, and a migration that narrowed these two policies would otherwise show up as
 # a screen quietly asking her to type a price the app already knows.
 #
-# ⚠️⚠️ AND IT CHANGED SIDES AGAIN: `0115`, on the owner's yes of 2026-12-26 (card wera-mx/pendientes#51),
+# ⚠️⚠️ AND IT CHANGED SIDES AGAIN: `0122`, on the owner's yes of 2026-12-26 (card wera-mx/pendientes#51),
 # answers an Empleado only the deliveries she recorded. The price memory reaches her through
 # `remembered_costs`, so Comprar still never asks her for a price the app knows.
 #
@@ -459,12 +459,12 @@ if [[ "$(status "$STAFF_MEMORY")" == "200" && "$SM_N" == "0" \
       && "$SP_N" == "2" \
       && "$(status "$STAFF_BUY")" == "200" \
       && "$(status "$STAFF_PURCHASES")" == "200" && "$SQ_N" == "1" ]]; then
-  ok "a cashier reads 2 providers, no delivery of anybody else's, $SC_N remembered cost(s), WRITES a delivery and reads that one back (0115)"
+  ok "a cashier reads 2 providers, no delivery of anybody else's, $SC_N remembered cost(s), WRITES a delivery and reads that one back (0122)"
 else
   fail "what a cashier reads has changed, and Comprar's design rests on it:"
   echo "      providers  $(status "$STAFF_PROVIDERS") / $SP_N rows  (expected 200 / 2)"
   echo "      memory     $(status "$STAFF_MEMORY") / $SM_N rows  (expected 200 / 0: the deliveries so"
-  echo "                 far are the owner's, and since 0115 she reads what she recorded)"
+  echo "                 far are the owner's, and since 0122 she reads what she recorded)"
   echo "      costs      $(status "$STAFF_COSTS") / $SC_N rows  (expected 200 / at least 1, from"
   echo "                 remembered_costs — ZERO here and Comprar asks her to type a price"
   echo "                 the app already knows)"

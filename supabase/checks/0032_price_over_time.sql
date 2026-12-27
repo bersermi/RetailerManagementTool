@@ -522,9 +522,9 @@ set local role authenticated;
 -- ✅ She now reads her own store's purchase view too, on the decision maker's
 -- instruction. ⚠️ **The location count is asserted alongside it**, because that is
 -- the fence that did NOT move and a `> 0` would not notice if it did.
--- ⚠️⚠️ INVERTED AGAIN BY `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she reads
+-- ⚠️⚠️ INVERTED AGAIN BY `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she reads
 -- what she recorded. In the seed every sale of her store is hers and no delivery is.
-select chk('⚠️⚠️ a CASHIER reads the 1 004 sale prices of her own sales and NO purchase row of anybody else''s (0115)',
+select chk('⚠️⚠️ a CASHIER reads the 1 004 sale prices of her own sales and NO purchase row of anybody else''s (0122)',
            (select count(*) from product_velocity_daily) = 15099
        and (select count(*) from product_velocity_daily where sale_price_net is not null) = 1004
        and (select count(*) from product_purchases_daily) = 0,

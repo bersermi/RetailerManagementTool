@@ -16,7 +16,7 @@
 #      (that is what `!inner` is for); another supplier's delivery is never sent.
 #   4. NEWEST FIRST BY THE DOCUMENT'S TIME, and a voided delivery comes back with
 #      its cancellation, so `standing` can leave both out.
-#   5. ⚠️ A CASHIER READS NO LINE SOMEBODY ELSE RECORDED (`0115`), and another shop none.
+#   5. ⚠️ A CASHIER READS NO LINE SOMEBODY ELSE RECORDED (`0122`), and another shop none.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/8g-proveedores-contract.sh
 # Exit: 0 when every group holds; 1 otherwise.
@@ -230,7 +230,7 @@ H_LINES="$(lines "$CHUY")"; H_SHOP="$(body "$(api GET "/rest/v1/location?select=
 note
 # ⚠️ Her store first: a cashier who never joined would read nothing too.
 if [[ "$(status "$H_LINES")" == "200" && "$(body "$H_LINES")" == "[]" && "$H_SHOP" == *"$LOCATION_ID"* ]]; then
-  ok "a cashier of this shop reads no delivery line somebody else recorded (0115)"
+  ok "a cashier of this shop reads no delivery line somebody else recorded (0122)"
 else
   fail "THE CASHIER READS LINES SHE DID NOT RECORD, or is not in the shop: $(status "$H_LINES") $(body "$H_LINES" | head -c 300) shop $H_SHOP"
 fi

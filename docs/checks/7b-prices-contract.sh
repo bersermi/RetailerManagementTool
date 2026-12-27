@@ -32,7 +32,7 @@
 #      zero day (two lines). Both are asserted unfiltered too, so *filtered out*
 #      is not vacuous.
 #
-#   5. ⚠️⚠️ **A CASHIER READS NEITHER SIDE OF WHAT SOMEBODY ELSE RECORDED** (`0115`,
+#   5. ⚠️⚠️ **A CASHIER READS NEITHER SIDE OF WHAT SOMEBODY ELSE RECORDED** (`0122`,
 #      card wera-mx/pendientes#51, the owner's yes of 2026-12-26; every role read both
 #      until then, by `0003` and `0040`). `Precios` is closed to her in the app
 #      (`CERRADAS_AL_EMPLEADO`), so nobody is told *sin compras todavía*. ⚠️ RLS is
@@ -415,7 +415,7 @@ note
 # ⚠️ Her store first: a cashier who never joined would read nothing too.
 if [[ "$HER_SHOP" == *"$LOCATION_ID"* && "$(status "$HER_SALE")$(status "$HER_BUY")$(status "$HER_EGGS")" == "200200200" \
       && "$(body "$HER_SALE")$(body "$HER_BUY")$(body "$HER_EGGS")" == "[][][]" ]]; then
-  ok "a cashier of this shop reads no price of what somebody else sold or bought, on either side (0115)"
+  ok "a cashier of this shop reads no price of what somebody else sold or bought, on either side (0122)"
 else
   fail "THE CASHIER READS PRICES SHE DID NOT RECORD, or is not in the shop: shop $HER_SHOP / sale $(body "$HER_SALE") / purchase $(body "$HER_BUY") / eggs $(body "$HER_EGGS")"
 fi

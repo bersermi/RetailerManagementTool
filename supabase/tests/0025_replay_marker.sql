@@ -1282,9 +1282,9 @@ commit;
 begin;
 select set_config('request.jwt.claims', :jwt_cashier, true);
 set local role authenticated;
--- ⚠️⚠️ REVERSED BY `0115` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are not hers.
+-- ⚠️⚠️ REVERSED BY `0122` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are not hers.
 select chk('10.3 a CASHIER of workspace A reads neither the marker on sales somebody '
-           'else recorded (0115) nor the dead letter (owner-only)',
+           'else recorded (0122) nor the dead letter (owner-only)',
            (select count(*) = 0 from public.sale s
              where s.replay_of_failed_write_id is not null)
            and (select count(*) = 0 from public.failed_write),

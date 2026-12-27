@@ -255,7 +255,7 @@ describe('outsized — §2.8’s comparison', () => {
   });
 });
 
-describe('usualFrom — the medians an Empleado is handed, because the deliveries are not hers (0115)', () => {
+describe('usualFrom — the medians an Empleado is handed, because the deliveries are not hers (0122)', () => {
   const row = { variant_id: 'v', qty_base: '2000.000', unit_price_net_per_base: '0.018000', deliveries: 4 };
 
   it('reads the same figure `typicalFrom` takes off the same history', () => {

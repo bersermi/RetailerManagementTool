@@ -764,8 +764,8 @@ verdict "the parent limit counts DOCUMENTS and never truncates their lines" \
   "$SCRATCH/limit.py" "$SLICED_FILE" "$PURCHASE_LINE_TABLE"
 
 # --- 10. an Empleada reads neither, because the owner recorded them ---------
-# ⚠️⚠️ REVERSED BY `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26). That she reads
-# her OWN, lines and all, is `supabase/tests/0115_…` and the corrections contract (`5h-ii-b`).
+# ⚠️⚠️ REVERSED BY `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26). That she reads
+# her OWN, lines and all, is `supabase/tests/0122_…` and the corrections contract (`5h-ii-b`).
 # ⚠️⚠️ THIS IS THE ASSERTION THAT KEEPS THE LIST REACHABLE BY THE PERSON WHO MAKES
 # THE MISTAKE. `sale_select` / `sale_line_select` admit any member at their own
 # location with no role gate (`0003`), and `0040` made the purchase pair match on
@@ -804,11 +804,11 @@ import json, sys
 for label, path in (('deliveries', sys.argv[1]), ('sales', sys.argv[2])):
     rows = json.load(open(path))
     if rows != []:
-        print('the Empleada read %s somebody else recorded: %r. `0115` narrowed both policies to her own'
+        print('the Empleada read %s somebody else recorded: %r. `0122` narrowed both policies to her own'
               % (label, rows)); raise SystemExit
 print('ok — nothing the owner recorded, 200 and an empty list')
 PY
-verdict "an Empleada reads no document somebody else recorded (0115)" \
+verdict "an Empleada reads no document somebody else recorded (0122)" \
   "$SCRATCH/staff.py" "$STAFF_PURCHASES_FILE" "$STAFF_SALES_FILE"
 
 # --- 11. another shop reads none of it --------------------------------------

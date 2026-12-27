@@ -427,7 +427,7 @@ PY
 verdict "the order and the limit compose — *trailing* is real" "$SCRATCH/slice.py" "$SLICE_FILE" "$WRONG_FILE"
 
 # --- 8. an Empleada reads none of it, and the guard still works for her -----
-# ⚠️⚠️ SINCE `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) she reads only the
+# ⚠️⚠️ SINCE `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) she reads only the
 # deliveries she recorded, and the medians reach her as an answer: `usual_purchases`.
 # ⚠️⚠️ THIS IS THE ASSERTION THAT KEEPS §2.8's PARAGRAPH TRUE. The ADR's error is
 # *a cashier* mistyping; before `0040` her read was 200-and-empty, so every median
@@ -465,7 +465,7 @@ cat > "$SCRATCH/staff.py" <<'PY'
 import json, sys
 rows, usual = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
 if rows != []:
-    print('the Empleada read %r of the lines the owner recorded; `0115` narrowed them to her own' % (rows,)); raise SystemExit
+    print('the Empleada read %r of the lines the owner recorded; `0122` narrowed them to her own' % (rows,)); raise SystemExit
 if not isinstance(usual, list) or not usual:
     print('usual_purchases answered her %r: §2.8\'s guard is silently dead for the one role the ADR '
           'names — *"a cashier meaning 1.5 kg who types 15"*' % (usual,)); raise SystemExit
@@ -476,7 +476,7 @@ for row in usual:
         print('usual_purchases answered a row the app does not read: %r' % (row,)); raise SystemExit
 print('ok — no line of anybody else\'s, and the usual of %d product(s)' % len(usual))
 PY
-verdict "an Empleada gets the guard's medians and none of the history (0115)" "$SCRATCH/staff.py" "$STAFF_FILE" "$USUAL_FILE"
+verdict "an Empleada gets the guard's medians and none of the history (0122)" "$SCRATCH/staff.py" "$STAFF_FILE" "$USUAL_FILE"
 
 # --- 9. another shop reads none of it --------------------------------------
 signup "mag-stranger-$STAMP@example.com"

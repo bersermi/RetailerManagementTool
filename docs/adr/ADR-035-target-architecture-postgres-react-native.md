@@ -69,7 +69,19 @@
   total is added up, never stored. ⚠️ **This is the first amount of money kept for a kitchen**, which until now kept only how it is
   paid: it stays off until the privacy notice says so, and an account, a card number or a proof of transfer is never kept. Every
   row has its login (`by_user`) and an empty place for a person with a PIN (`by_person`), since a past order could never learn
-  who took it. Evidence under §9: `supabase/tests/0114_a_kitchens_orders.sql`.
+  who took it. **Nothing of an order is deleted or edited** (`wera-mx/pendientes#136`, `0116`): a line changed is cancelled and
+  names the one in its place, and a trigger refuses a delete from any role while the kitchen exists. **A payment is a row never
+  edited** (`wera-mx/pendientes#142`, `0117`): a mistake is a second row that gives the money back, the tip is apart from the
+  amount, and money that changed hands is kept even when it is more than was owed. **An apartado's payment is written when it
+  is handed over** (`wera-mx/pendientes#138`, `0119`), only at a kitchen that turned Pedidos on.
+  **A person is not a login** (`wera-mx/pendientes#148`, `0120`; switched off apart, with `equipo`): a business has people, some
+  with a login and some with only a PIN on its device, and who signs is written when it happens, so linking one to an account
+  later rewrites nobody else's past. The device's turn travels with each write and never refuses it: with no signal the order may
+  come first. **What a post may do is one table in the
+  database** (`wera-mx/pendientes#152`, `0121`), asked in front of every write and read by the app: posts limit, and a turn gives
+  more than its login only when the database itself checked the PIN. What needs a manager is allowed once, for one thing. Evidence under §9:
+  `supabase/tests/0121_what_each_post_may_do.sql`,
+  `supabase/tests/0120_the_people_of_a_business.sql`, `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
   maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So
@@ -1884,7 +1896,7 @@ answered the wide reading. **`0040` drops `has_role(workspace_id, 'manager')` fr
 cashier reads the deliveries at **her own stores** and the price memory Comprar
 prefills from.
 
-⚠️⚠️ **AMENDED AGAIN 2026-12-26, ON THE DECISION MAKER'S YES (`0115`, card wera-mx/pendientes#51): the
+⚠️⚠️ **AMENDED AGAIN 2026-12-26, ON THE DECISION MAKER'S YES (`0122`, card wera-mx/pendientes#51): the
 database answers an Empleado only the sales, purchases and write-offs she recorded**, and whatever cancels one of
 them, whoever did. It reverses, for that role, *a cashier may see revenue* (2026-09-14) and the paragraph above. The
 reason is the computer: in a browser anyone reads what the server answered, and until here only the screens hid it.

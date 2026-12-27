@@ -14,7 +14,7 @@
 #      A STRING (`::text`) — a JSON number is a double before `parseDecimal` sees it.
 #   3. ⚠️ THE REVERSAL READ NAMES WHAT WAS UNDONE, so `standing` can leave a
 #      voided delivery, write-off or sale out of its month (`8p`).
-#   4. ⚠️⚠️ A CASHIER READS ONLY WHAT SHE RECORDED (`0115`, card wera-mx/pendientes#51; the same
+#   4. ⚠️⚠️ A CASHIER READS ONLY WHAT SHE RECORDED (`0122`, card wera-mx/pendientes#51; the same
 #      rows as the owner until then): no delivery, no sale and no delivery price of
 #      anybody else's, and her own write-off WITH ITS LINES. The lines come off
 #      `waste_reason_line` (`0041`) because `waste_line` is manager-only: an embed of
@@ -326,7 +326,7 @@ if len(lines) != 2:
     print('THE CASHIER READS HER WRITE-OFF WITHOUT ITS LINES: %r' % (waste,)); raise SystemExit
 print('ok — her own write-off with its 2 lines, and nothing the owner recorded')
 PY
-verdict "a cashier reads her own write-off, lines included, and nothing somebody else recorded (0115)" "$SCRATCH/hers.py" \
+verdict "a cashier reads her own write-off, lines included, and nothing somebody else recorded (0122)" "$SCRATCH/hers.py" \
   "$W_HERS" "$(stash h_buy "$H_BUY")" "$(stash h_sale "$H_SALE")" "$(stash h_waste_r "$H_WASTE_R")" \
   "$(stash h_rise "$H_RISE")" "$(stash h_waste "$H_WASTE")"
 

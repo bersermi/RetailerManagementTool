@@ -220,7 +220,7 @@ expect "F8  the limit narrowed to one" \
 echo
 echo "== the database, broken once =="
 
-# ⚠️⚠️ F9 — THE WALL `0115` PUT UP, TAKEN DOWN (card wera-mx/pendientes#51, the owner's yes of
+# ⚠️⚠️ F9 — THE WALL `0122` PUT UP, TAKEN DOWN (card wera-mx/pendientes#51, the owner's yes of
 # 2026-12-26): an Empleada reads only what she recorded, and this gives her everybody's deliveries again.
 sql <<SQL
 drop policy if exists purchase_select on public.purchase;
@@ -232,7 +232,7 @@ create policy purchase_select on public.purchase
   );
 SQL
 policies_restored=no
-expect "F9  0115 reverted — purchase_select open to every member" \
+expect "F9  0122 reverted — purchase_select open to every member" \
   'read deliveries somebody else recorded' \
   "$SOURCE"
 restore_policies

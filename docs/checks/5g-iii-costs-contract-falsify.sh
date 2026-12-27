@@ -270,7 +270,7 @@ expect "S3  the bound on a bare occurred_at" \
 echo
 echo "== the database, broken one way =="
 
-# ⚠️⚠️ P1 — THE WALL TAKEN DOWN. Since `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) an
+# ⚠️⚠️ P1 — THE WALL TAKEN DOWN. Since `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) an
 # Empleada reads only the deliveries she recorded; this is `0040`'s state again,
 # where every member read what the shop paid.
 #
@@ -289,7 +289,7 @@ create policy purchase_line_select on public.purchase_line for select to authent
   using (workspace_id in (select public.my_workspaces())
          and location_id in (select public.my_locations()));
 SQL
-expect "P1  the wall 0115 put up, taken down" \
+expect "P1  the wall 0122 put up, taken down" \
   'an Empleada read [0-9]+ deliveries somebody else recorded' "$SOURCE"
 restore_policies
 

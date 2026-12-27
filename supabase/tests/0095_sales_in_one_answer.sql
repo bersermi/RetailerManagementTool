@@ -331,7 +331,7 @@ select public.chk('1.1 exactly ONE daily_sales: (p_workspace_id uuid, p_since da
   (select string_agg(pg_get_function_identity_arguments(oid) || ' -> ' || prorettype::regtype::text, ' | ')
      from pg_proc where pronamespace = 'public'::regnamespace and proname = 'daily_sales'));
 
-select public.chk('1.2 ⚠️ security DEFINER since 0115, with the fence in its body (sections 4 and 5) — stable, empty search_path',
+select public.chk('1.2 ⚠️ security DEFINER since 0122, with the fence in its body (sections 4 and 5) — stable, empty search_path',
   (select prosecdef and provolatile = 's' and 'search_path=""' = any(proconfig)
      from pg_proc where pronamespace = 'public'::regnamespace and proname = 'daily_sales'));
 
@@ -453,7 +453,7 @@ reset role;
 -- ============================================================ 4. a cashier ===
 select set_config('request.jwt.claims', :jwt_staff, false);
 set role authenticated;
--- ⚠️⚠️ REVERSED BY `0115` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are
+-- ⚠️⚠️ REVERSED BY `0122` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are
 -- the owner's, so she reads the ORDER they give Vender and none of their pesos.
 select public.chk('4.1 ⚠️ a cashier reads her store''s rows only, and how many times each sold',
   json_array_length(public.daily_sales(:'ws', :'d1')) = 3

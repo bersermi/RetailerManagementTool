@@ -620,14 +620,14 @@ import json, sys
 rows = json.load(open(sys.argv[1]))
 if not isinstance(rows, list):
     print('the cashier`s read came back as an error: %r' % (rows,)); raise SystemExit
-# ⚠️ REVERSED BY `0115` (card wera-mx/pendientes#51): every delivery here is the owner's.
+# ⚠️ REVERSED BY `0122` (card wera-mx/pendientes#51): every delivery here is the owner's.
 if rows:
-    print('an Empleada read %d deliveries somebody else recorded. `0115` narrowed purchase_select and '
+    print('an Empleada read %d deliveries somebody else recorded. `0122` narrowed purchase_select and '
           'purchase_line_select to what she recorded; in a browser anyone reads what the server answers' % len(rows))
     raise SystemExit
 print('ok — an Empleada reads no delivery somebody else recorded')
 PY
-  verdict "an Empleada does not read what the shop paid for somebody else's delivery (0115)" "$SCRATCH/staff.py" "$STAFF_FILE"
+  verdict "an Empleada does not read what the shop paid for somebody else's delivery (0122)" "$SCRATCH/staff.py" "$STAFF_FILE"
 fi
 
 # --- 10. another shop reads none of it -------------------------------------

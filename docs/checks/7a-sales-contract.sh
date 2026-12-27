@@ -356,7 +356,7 @@ else
 fi
 
 # --- 4. the cashier reads the order, and none of the pesos ------------------
-# ⚠️⚠️ SINCE `0115` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26). Every sale here is the owner's.
+# ⚠️⚠️ SINCE `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26). Every sale here is the owner's.
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_INVITE_TOKEN\"}" > /dev/null
 HER_READ="$(read_sales "$WORKSPACE_ID" "$SINCE")"
@@ -369,7 +369,7 @@ if not hers or que(hers) != que(theirs): print("her order is not the shop\u0027s
 elif {(r["qty_base_sold"], r["revenue_gross"]) for r in hers} != {("0.000", "0.00")}: print("she read a figure of somebody else\u0027s sale")
 else: print("ok")' "$OWNER_FILE" 2>&1 | tail -1)"
 if [[ "$(status "$HER_READ")" == "200" && "$HER_VERDICT" == "ok" ]]; then
-  ok "a cashier gets how many times each product sold, Vender's order, and no peso of a sale that is not hers (0115)"
+  ok "a cashier gets how many times each product sold, Vender's order, and no peso of a sale that is not hers (0122)"
 else
   fail "WHAT THE CASHIER READS: $HER_VERDICT — $(status "$HER_READ") $(body "$HER_READ" | head -c 400)"
 fi
