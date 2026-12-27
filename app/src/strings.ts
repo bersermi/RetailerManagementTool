@@ -17,6 +17,8 @@
 // ============================================================================
 
 export const ES = {
+  /** A price's question or name, with how its figure was read when it has a comma (`seLeyo`). */
+  seLee: (de: string, leido: string | null) => (leido === null ? de : `${de}${de.endsWith('?') ? '' : ':'} ${leido}`),
   /** Tab-bar labels. C12.1: the icon NEVER appears without its word. */
   tabs: {
     inicio: 'Inicio',
@@ -1197,6 +1199,8 @@ export const ES = {
     more: 'Más',
     /** The quantity box, to a screen reader — the unit is read out beside it. */
     qty: 'Cantidad',
+    /** Under the search box at a computer, when the number before the star is past what a line holds. */
+    tooMany: 'Hasta 99,999 por producto. Revisa la cantidad.',
     /**
      * ⚠️⚠️ THE WAY OFF THE NUMBER PAD, AND IT IS IN `counter` BECAUSE BOTH SCREENS
      * NEED IT — the owner's own report of 2026-09-25: *"The numerical Keypad isn't

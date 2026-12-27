@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { deLaCocina, noEntroDe, pedidosEnCola } from '@/api/cola';
+import { deLaCocina, noEntroDe, pedidosEnCola, sigueAqui } from '@/api/cola';
 import { useDondeEsta, useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePoderes, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
@@ -359,6 +359,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
           {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : hecha.cobrado === 0 ? ES.vender.quedoAnotado : ES.vender.quedoCobrado(formatMXN(hecha.cobrado)), ...(entregada ? [ES.vender.quedoEntregado] : [])].join(' · ')}
         </Text>
+        {sigueAqui(cola.envios, hecha.id, senal, ahora) && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tinta }}>{ES.vender.sigueAqui}</Text>}
         {hecha.cambio > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
             <Text style={texto}>{ES.cobrar.cambio}</Text>

@@ -53,6 +53,7 @@ import { useRef, useState } from 'react';
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 
 import type { CatalogEntry, UnitFactors } from '@/api/catalog';
+import { pasaDelTope } from '@/cart/captura';
 import { stepOf, type Scope } from '@/cart/cart';
 import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useCartStore } from '@/cart/store';
@@ -163,6 +164,8 @@ export function Cantidad({
   };
 
   const typeInto = (text: string) => {
+    // As on the pads: a digit past the ceiling is not taken.
+    if (pasaDelTope(text, unit)) return;
     setDraft(text);
     if (text.trim() === '') {
       put(0);

@@ -906,6 +906,14 @@ export function porEnviarSolos(envios: readonly Envio[]): readonly Envio[] {
   return envios.filter((e) => e.pidePin !== true && e.noEntra !== true && !sinTomar.has(temaDe(e)));
 }
 
+/** How long what goes on its own may take before she is told it has not gone. */
+const TARDA_MS = 8_000;
+
+/** Whether something of this order is on this phone still: at once with no signal, and with it once it takes longer than a send. */
+export function sigueAqui(envios: readonly Envio[], pedido: string, senal: boolean | null, ahora: Date): boolean {
+  return porEnviarSolos(envios).some((e) => deQuePedido(e) === pedido && (senal === false || TARDA_MS < ahora.getTime() - new Date(e.en).getTime()));
+}
+
 /** The orders and the charges the database will not take as they are. */
 export const losQueNoEntran = (envios: readonly Envio[]): readonly (TomaEnCola | CobroEnCola)[] =>
   envios.filter((e): e is TomaEnCola | CobroEnCola => e.noEntra === true && (e.tipo === 'toma' || e.tipo === 'cobro'));
