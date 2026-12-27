@@ -2422,7 +2422,20 @@ export const ES = {
     vueltos: 'Pedidos volvió a tu Hoy',
     noVolvieron: (porque: string) => `No pudimos regresarlo. ${porque}`,
   },
-  /** Cards 156 and 157: her till. */
+  /** Card E2-10: the picture of a charged order. ⚠️ `noEsFactura` is on every one. */
+  ticket: {
+    compartir: 'Compartir ticket',
+    preparando: 'Preparando…',
+    copiada: 'Ticket copiado. Pégalo en WhatsApp.',
+    bajada: 'El ticket se guardó en tus descargas.',
+    fallo: 'No pudimos hacer el ticket. Intenta otra vez.',
+    archivo: (folio: string) => `Ticket ${folio}`.trim(),
+    cuando: (dia: string, hora: string) => `${dia}, ${hora}`,
+    descuento: 'Descuento',
+    propina: 'Propina',
+    falta: 'Falta pagar',
+    noEsFactura: 'Este ticket no es una factura.',
+  },
   /** Card 154: who did what with the money. ⚠️ It says what happened and judges nobody. */
   historial: {
     titulo: 'Quién hizo qué',

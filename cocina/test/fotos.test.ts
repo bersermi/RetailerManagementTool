@@ -190,10 +190,13 @@ describe('the wiring, read as text', () => {
   }
 
   it('one module opens the camera and the gallery, Wera’s arrangement — and the camera’s two halves, a phone’s and a computer’s', () => {
-    const importers = sources()
-      .filter((path) => /from 'expo-image-(picker|manipulator)'/.test(readFileSync(path, 'utf8')))
-      .map((path) => path.slice(SRC.length + 1));
-    expect(importers).toEqual(['lib/camara.ts', 'lib/camara.web.ts', 'lib/foto.ts']);
+    const importers = (que: RegExp) =>
+      sources()
+        .filter((path) => que.test(readFileSync(path, 'utf8')))
+        .map((path) => path.slice(SRC.length + 1));
+    expect(importers(/from 'expo-image-picker'/)).toEqual(['lib/camara.ts', 'lib/camara.web.ts', 'lib/foto.ts']);
+    // The ticket's picture is made into a file with it (card E2-10): the app drew it, nobody's camera did.
+    expect(importers(/from 'expo-image-manipulator'/)).toEqual(['lib/compartirImagen.ts', 'lib/foto.ts']);
   });
 
   it('asks no photo-library permission, and the build still asks for none', () => {

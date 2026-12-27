@@ -18,6 +18,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cancelar, Devolver, PonerDescuento, Quitar } from '@/ui/CambiosDePedido';
 import { Cobro } from '@/ui/Cobro';
+import { CompartirTicket } from '@/ui/CompartirTicket';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 
@@ -120,6 +121,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
           </Text>
         )}
         <DetalleDePedido pedido={p} hoy={hoy} />
+        <CompartirTicket pedido={p} />
         {seCambia && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />

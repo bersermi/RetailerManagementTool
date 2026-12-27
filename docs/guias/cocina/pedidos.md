@@ -47,6 +47,11 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   also be put on the account before it is taken, and follows it as it changes.
 - ⚠️ **These go through the queue too** (`cambia`, `descuenta`, `devuelve`). Refused because another phone got there first (`TD034`,
   `TD036`, `TD037`) they are dropped and the order says so (`rechazoDePedido`); refused for a word this build does not know, they wait.
+- **The ticket** (card E2-10, `@/ui/CompartirTicket`; what it says in `@/lib/ticket`, `test/ticket.test.ts`): *Compartir ticket* once
+  something was charged, after the sale and in the order. ⚠️ **The app draws the picture itself** (`@/lib/dibujo`, from Archivo's outlines in
+  `letrasDelTicket.json`, written by `scripts/letras-del-ticket.py`): no build carries a module that turns a screen into one. A phone opens its
+  share sheet; a computer copies it, to paste in WhatsApp, or downloads it (`@/lib/compartirImagen`). ⚠️ It carries nobody's name, no note
+  and no reason of a discount, and always says it is not a *factura*. An emoji is left out.
 - The steps of a sale are never a `Modal`: a phone gives each the screen, a wide window the box beside the list (`@/ui/Paso`).
 - **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado* when
   another took its place.

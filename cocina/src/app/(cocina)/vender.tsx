@@ -47,6 +47,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { CajaDeBusqueda } from '@/ui/Buscador';
 import { PonerDescuento } from '@/ui/CambiosDePedido';
 import { Cobro } from '@/ui/Cobro';
+import { CompartirTicket } from '@/ui/CompartirTicket';
 import { Cuenta, HojaHora } from '@/ui/Cuenta';
 import { DosLados } from '@/ui/DosLados';
 import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
@@ -293,6 +294,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
             }}
           />
         )}
+        {suPedido !== undefined && <CompartirTicket pedido={suPedido} />}
         {suPedido !== undefined && <Enlace texto={ES.vender.verPedido} onPress={() => router.push({ pathname: '/pedido', params: { id: hecha.id } })} />}
       </View>
     </View>
