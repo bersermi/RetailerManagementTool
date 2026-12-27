@@ -72,7 +72,8 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   one field of one dish, with what it was**, laid over the menu read the moment before: a field somebody else changed is never written over, saving or
   taking back. Saving is all or nothing and asks; *Deshacer* takes back the rest and names what stayed. ⚠️ `save_dishes` refuses the whole save
   if a dish moved after the read, so nothing fits between the two. *Deshacer* is the last save's, half a day, on that computer, until she signs out;
-  what she has not saved is the tab's. ⚠️ **No *Quitar* for many**: a dish erased leaves its sales with no dish in her numbers.
+  what she has not saved is the tab's. What another device changes is drawn at once (`useEnVivo`), under what she typed and never over it. In a small
+  window (a browser made larger) the part goes under the name and what is over the rows goes up with them. ⚠️ **No *Quitar* for many**: a dish erased leaves its sales with no dish in her numbers.
 - **Her menu in Excel** (*Bajar en Excel*, *Traer mi Excel*, in that table; `@/lib/menuEnExcel` on `@/lib/libroDeExcel`, which has no library): the file
   carries each row's *Clave* and, in *Así estaba*, the menu as it left with its kitchen and `FORMATO`. ⚠️ Only a cell she changed is a change; changed in
   both places, or a price that may be two (*1,250* as a word), she is asked. Another kitchen's file stops before anything is compared; a row erased erases

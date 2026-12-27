@@ -11,6 +11,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
 import { useCola } from '@/lib/cola';
+import { useEnVivo } from '@/lib/enVivo';
 import { useNota } from '@/lib/NotaProvider';
 import { enCuantos, opcionesTexto, reglaTexto } from '@/lib/opciones';
 import { partesDe, precioTexto } from '@/lib/platillos';
@@ -74,6 +75,9 @@ export default function Menu() {
   const [pendiente, setPendiente] = useState<Abierto | 'volver' | 'tabla' | null>(null);
   const [enTabla, setEnTabla] = useState(false);
   const onCambio = useCallback((algo: boolean) => setSucio(algo), []);
+
+  // ⚠️ What another device changes is drawn a moment later; what she is writing, in the table or in a dish, is hers and stays.
+  useEnVivo(kitchenId);
 
   const menu = platillos.data;
   const senal = useSenal();

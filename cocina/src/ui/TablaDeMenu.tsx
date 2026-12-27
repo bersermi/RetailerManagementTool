@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import type { Kitchen } from '@/api/kitchen';
 import { parsePesos, pesosText } from '@/api/listing';
@@ -33,6 +33,7 @@ import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { cabeLaTabla } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CajaDeBusqueda } from '@/ui/Buscador';
 import { CambioEnGrupo } from '@/ui/CambioEnGrupo';
@@ -59,6 +60,8 @@ const COLUMNA = { elegir: 44, parte: 170, precio: 200, seVende: 110 } as const;
 const CAJA = 92;
 const fila = { flexDirection: 'row', alignItems: 'center', gap: SIZE.space, paddingHorizontal: SIZE.space } as const;
 const cabeza = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
+/** Lower than this (a browser made larger, a small laptop), what is over the rows goes up with them, or one dish would be in sight. */
+const ALTO_FIJO = 640;
 const TODO = '';
 const SIN_PARTE = 'sin';
 
@@ -91,6 +94,11 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
   const cuantos = cuantosPlatillos(Object.values(escritos));
   const marcados = menu.platillos.filter((p) => elegidos.has(p.id));
   const aQuienes = marcados.length > 0 ? marcados : vistos;
+
+  const { width, height } = useWindowDimensions();
+  // Narrower, its part goes under its name: a dish is never left without one.
+  const conParte = cabeLaTabla(width);
+  const fijo = height >= ALTO_FIJO;
 
   const cajas = useRef(new Map<string, TextInput>());
   const orden = useRef<readonly string[]>([]);
@@ -186,44 +194,63 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
     );
   }
 
+  const barra = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
+      <View style={{ width: 280 }}>
+        <CajaDeBusqueda texto={busca} onTexto={setBusca} onFoco={() => {}} onBorrar={() => setBusca('')} onBuscar={() => {}} hint={T.buscar} etiqueta={T.buscar} />
+      </View>
+      {partes.length > 2 && (
+        <View accessibilityRole="radiogroup" accessibilityLabel={T.partes} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap, flexShrink: 1 }}>
+          {partes.map((p) => (
+            <Ficha key={p.id} texto={p.nombre} on={parte === p.id} disabled={false} onPress={() => setParte(p.id)} />
+          ))}
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', gap: SIZE.rowGap, marginLeft: 'auto' }}>
+        <BotonLleno variante="discreto" label={X.bajar} onPress={conLaMesaLimpia(bajarExcel)} />
+        <BotonLleno variante="discreto" label={X.traer} onPress={conLaMesaLimpia(() => void traerExcel())} />
+      </View>
+    </View>
+  );
+  const titulos = (
+    <View style={{ ...fila, minHeight: SIZE.tapTarget, borderBottomWidth: 1, borderBottomColor: PALETTE.linea }}>
+      <Marca
+        on={todosElegidos}
+        label={todosElegidos ? T.elegirNinguno : T.elegirTodos}
+        onPress={() => setElegidos(todosElegidos ? new Set() : new Set(vistos.map((p) => p.id)))}
+      />
+      <Text style={{ ...cabeza, flex: 1 }}>{T.platillo}</Text>
+      {conParte && <Text style={{ ...cabeza, width: COLUMNA.parte }}>{T.parte}</Text>}
+      <View style={{ width: COLUMNA.precio }}>
+        <Text style={{ ...cabeza, width: CAJA, textAlign: 'right' }}>{T.precio}</Text>
+      </View>
+      <Text style={{ ...cabeza, width: COLUMNA.seVende }}>{ES.platillos.seVende}</Text>
+    </View>
+  );
+  const grupo = aQuienes.length > 0 && <CambioEnGrupo platillos={aQuienes} elegidos={marcados.length} categorias={menu.categorias} onCambiar={cambiar} />;
+
   return (
     <View style={{ flex: 1, paddingHorizontal: SIZE.space * 1.5, gap: SIZE.space }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
-        <View style={{ width: 280 }}>
-          <CajaDeBusqueda texto={busca} onTexto={setBusca} onFoco={() => {}} onBorrar={() => setBusca('')} onBuscar={() => {}} hint={T.buscar} etiqueta={T.buscar} />
-        </View>
-        {partes.length > 2 && (
-          <View accessibilityRole="radiogroup" accessibilityLabel={T.partes} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap, flexShrink: 1 }}>
-            {partes.map((p) => (
-              <Ficha key={p.id} texto={p.nombre} on={parte === p.id} disabled={false} onPress={() => setParte(p.id)} />
-            ))}
-          </View>
-        )}
-        <View style={{ flexDirection: 'row', gap: SIZE.rowGap, marginLeft: 'auto' }}>
-          <BotonLleno variante="discreto" label={X.bajar} onPress={conLaMesaLimpia(bajarExcel)} />
-          <BotonLleno variante="discreto" label={X.traer} onPress={conLaMesaLimpia(() => void traerExcel())} />
-        </View>
-      </View>
+      {fijo && barra}
 
       <View style={{ flex: 1, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-        {aQuienes.length > 0 && <CambioEnGrupo platillos={aQuienes} elegidos={marcados.length} categorias={menu.categorias} onCambiar={cambiar} />}
-        <View style={{ ...fila, minHeight: SIZE.tapTarget, borderBottomWidth: 1, borderBottomColor: PALETTE.linea }}>
-          <Marca
-            on={todosElegidos}
-            label={todosElegidos ? T.elegirNinguno : T.elegirTodos}
-            onPress={() => setElegidos(todosElegidos ? new Set() : new Set(vistos.map((p) => p.id)))}
-          />
-          <Text style={{ ...cabeza, flex: 1 }}>{T.platillo}</Text>
-          <Text style={{ ...cabeza, width: COLUMNA.parte }}>{T.parte}</Text>
-          <View style={{ width: COLUMNA.precio }}>
-            <Text style={{ ...cabeza, width: CAJA, textAlign: 'right' }}>{T.precio}</Text>
-          </View>
-          <Text style={{ ...cabeza, width: COLUMNA.seVende }}>{ES.platillos.seVende}</Text>
-        </View>
+        {fijo && grupo}
+        {fijo && titulos}
         <FlatList
           data={filas}
           keyExtractor={(f) => f.clave}
           initialNumToRender={24}
+          ListHeaderComponent={
+            fijo ? null : (
+              <View style={{ backgroundColor: PALETTE.fondo, gap: SIZE.space }}>
+                {barra}
+                <View style={{ backgroundColor: PALETTE.superficie }}>
+                  {grupo}
+                  {titulos}
+                </View>
+              </View>
+            )
+          }
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<Text style={{ padding: SIZE.space * 1.5, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{T.nada}</Text>}
           renderItem={({ item: f }) => {
@@ -239,6 +266,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
                 malo={malos.has(clavePrecio)}
                 parte={parteId === null ? T.sinParte : nombreDeParte.get(parteId) ?? T.sinParte}
                 parteCambia={parteEscrita !== undefined}
+                conParte={conParte}
                 activo={suya('activo')?.a as boolean | undefined}
                 otro={chocaron.find((c) => c.cambio.platillo === f.platillo.id && (c.cambio.campo === 'precio' ? c.cambio.tamano === (f.tamano?.id ?? null) : f.primera))}
                 onElegir={onElegir}
@@ -292,6 +320,7 @@ const Fila = memo(function Fila({
   malo,
   parte,
   parteCambia,
+  conParte,
   activo,
   otro,
   onElegir,
@@ -307,6 +336,8 @@ const Fila = memo(function Fila({
   malo: boolean;
   parte: string;
   parteCambia: boolean;
+  /** In a column of its own; under the name if not. */
+  conParte: boolean;
   activo: boolean | undefined;
   /** What somebody else left there, told once when saving. */
   otro: Choque | undefined;
@@ -321,11 +352,16 @@ const Fila = memo(function Fila({
   const nombre = tamano === null ? p.nombre : `${p.nombre} ${tamano.nombre}`;
   const siguiente = (pasos: 1 | -1) => onMover(clave, pasos);
   const nuevo = precio === undefined ? null : parsePesos(precio);
+  const laParte = (
+    <Text numberOfLines={1} style={{ width: conParte ? COLUMNA.parte : undefined, fontSize: SIZE.bodySize - 1, fontWeight: parteCambia ? '700' : '400', color: parteCambia ? PALETTE.accion : PALETTE.tintaApagada }}>
+      {parte}
+    </Text>
+  );
   return (
     <View style={{ borderTopWidth: primera ? 1 : 0, borderTopColor: PALETTE.linea, backgroundColor: elegido ? PALETTE.accionSuave : PALETTE.superficie }}>
       <View style={{ ...fila, minHeight: SIZE.tapTarget + SIZE.rowGap }}>
         {primera ? <Marca on={elegido} label={T.elegir(p.nombre)} onPress={() => onElegir(p.id)} /> : <View style={{ width: COLUMNA.elegir }} />}
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
+        <View style={{ flex: 1, paddingVertical: conParte ? 0 : SIZE.rowGap, flexDirection: conParte ? 'row' : 'column', alignItems: conParte ? 'center' : 'flex-start', columnGap: SIZE.space }}>
           {primera && (
             <Pressable accessibilityRole="button" accessibilityLabel={ES.platillos.editarAyuda(p.nombre)} onPress={() => onAbrir(p)} style={{ flexShrink: 1, minHeight: SIZE.tapTarget, justifyContent: 'center' }}>
               <Text numberOfLines={2} style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: vende ? PALETTE.tinta : PALETTE.tintaApagada }}>
@@ -334,10 +370,9 @@ const Fila = memo(function Fila({
             </Pressable>
           )}
           {tamano !== null && <Text style={{ fontSize: SIZE.bodySize - 1, color: PALETTE.tintaApagada, marginLeft: primera ? 0 : SIZE.space }}>{tamano.nombre}</Text>}
+          {!conParte && primera && laParte}
         </View>
-        <Text numberOfLines={1} style={{ width: COLUMNA.parte, fontSize: SIZE.bodySize - 1, fontWeight: parteCambia ? '700' : '400', color: parteCambia ? PALETTE.accion : PALETTE.tintaApagada }}>
-          {primera ? parte : ''}
-        </Text>
+        {conParte && (primera ? laParte : <View style={{ width: COLUMNA.parte }} />)}
         <View style={{ width: COLUMNA.precio, flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
           <TextInput
             ref={(caja) => onCaja(clave, caja)}
