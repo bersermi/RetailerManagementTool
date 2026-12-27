@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { rechazoDePedido } from '@/api/cola';
+import { noEntroDe, rechazoDePedido } from '@/api/cola';
 import { usePoderes, useSala, useVender } from '@/api/hooks';
 import { YA_LE_DESCONTARON, type EstadoDePedido, type Pedido } from '@/api/pedidos';
 import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
@@ -34,7 +34,7 @@ import { PorAutorizar } from '@/ui/PorAutorizar';
 
 type Donde = 'pedido' | 'cobrar' | 'cancelar' | 'quitar' | 'descuento' | 'devolver';
 
-export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: { kitchenId: string; pedido: Pedido; hoy: string; onEstado?: (estado: EstadoDePedido) => void; marco: Marco }) {
+export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { kitchenId: string; pedido: Pedido; hoy: string; onEstado?: (estado: EstadoDePedido) => void; marco: Marco }) {
   const [donde, setDonde] = useState<Donde>('pedido');
   const vender = useVender(kitchenId);
   const cola = useCola();
@@ -42,6 +42,9 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   const { avisar } = useNota();
   const alPedido = useCallback(() => setDonde('pedido'), []);
   useAtras(donde === 'pedido' ? null : alPedido);
+  // ⚠️ Not taken, nothing of it is done nor charged: it shows what it holds, to write it again, and only its notice acts on it.
+  const sinTomar = noEntroDe(cola.envios, pedido.id) === 'toma';
+  const p: Pedido = sinTomar ? { ...pedido, pagos: [], debe: null } : pedido;
   const debe = p.debe ?? 0;
   const sala = useSala(kitchenId, { activa: p.sentada != null }).data;
   const mesa = p.sentada == null ? null : (nombresDeSentadas(sala).get(p.sentada) ?? null);
@@ -141,7 +144,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
           </Text>
         )}
         <DetalleDePedido pedido={p} hoy={hoy} mesa={mesa} />
-        <CompartirTicket pedido={p} />
+        {!sinTomar && <CompartirTicket pedido={p} />}
         {seCambia && !ya.cancelar && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             {sePuede(poderes, 'pedir') && <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />}
@@ -165,7 +168,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
       </>
     ),
     pie:
-      debe > 0 || porDevolver(ya.conLoDevuelto).monto > 0 || (vivo && p.estado !== 'entregado') ? (
+      debe > 0 || porDevolver(ya.conLoDevuelto).monto > 0 || (vivo && p.estado !== 'entregado' && !sinTomar) ? (
         <>
           <PasoDePedido kitchenId={kitchenId} pedido={p} onListo={onEstado} />
           {debe > 0 && sePuede(poderes, 'cobrar', p.comer === 'domicilio') && <BotonLleno variante={p.estado === 'entregado' ? 'principal' : 'suave'} label={ES.vender.cobrar(formatMXN(debe))} onPress={() => setDonde('cobrar')} />}

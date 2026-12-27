@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { deLaCocina, noEntroDe, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
@@ -324,7 +324,8 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   );
 
   const suPedido = hecha === null ? undefined : pedidos.data?.pedidos.find((p) => p.id === hecha.id);
-  const laHecha = hecha !== null && (
+  // What the database would not take is said by its notice (`NoEntro`), and never here as sold.
+  const laHecha = hecha !== null && noEntroDe(cola.envios, hecha.id) === null && (
     <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: hecha.debe > 0 ? PALETTE.marcaSuave : PALETTE.accionSuave }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
