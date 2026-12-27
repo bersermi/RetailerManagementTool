@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardarPlano } from '@/api/hooks';
@@ -398,13 +398,13 @@ function HojaDeMesa({ onCerrar, children }: { onCerrar: () => void; children: Re
   const insets = useSafeAreaInsets();
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onCerrar}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={ES.plano.listo} onPress={onCerrar} style={{ flexGrow: 1, minHeight: insets.top + SIZE.space }} />
+      {/* Nothing resizes a Modal for Android's keyboard, so it pads on both phones, as `Cuentanos` does. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top, backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={ES.plano.listo} onPress={onCerrar} style={{ flexGrow: 1, minHeight: SIZE.space }} />
         <View style={{ flexShrink: 1, backgroundColor: PALETTE.fondo, borderTopLeftRadius: ESQUINA.hoja, borderTopRightRadius: ESQUINA.hoja }}>
           <ScrollView
             bounces={false}
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
             style={{ flexGrow: 0 }}
             contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: insets.bottom + SIZE.space * 1.5, gap: SIZE.space }}
           >
@@ -414,7 +414,7 @@ function HojaDeMesa({ onCerrar, children }: { onCerrar: () => void; children: Re
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
