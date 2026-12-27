@@ -1275,7 +1275,7 @@ export const ES = {
     seguir: 'Seguir escribiendo',
     reglasTitulo: 'Lo que puede la persona encargada',
     reglas: {
-      promociones: { nombre: 'Promociones', detalle: 'Hacerlas y quitarlas' },
+      promociones: { nombre: 'Promociones y tarjeta de lealtad', detalle: 'Hacerlas, cambiarlas y quitarlas' },
       numeros: { nombre: 'Tus números', detalle: 'Ver cuánto vende tu cocina' },
       equipo: { nombre: 'Equipo', detalle: 'Agregar y quitar personas, y cambiar sus PIN' },
     },
