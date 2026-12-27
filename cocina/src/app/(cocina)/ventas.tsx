@@ -7,6 +7,7 @@ import { useDetalleDeVentas, useHojaDeCaja, useKitchen, usePlatillos, useServici
 import { formatMXN } from '@/format/mxn';
 import { cierreDe, diferenciaTexto, usaCaja } from '@/lib/caja';
 import { PLAZOS, diasDe, tieneHistorial, type Plazo } from '@/lib/historial';
+import { usaInsumos } from '@/lib/insumos';
 import { fecha, usaPedidos } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
 import { momentOf } from '@/lib/ventana';
@@ -36,6 +37,7 @@ import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EstadoDelMes } from '@/ui/EstadoDelMes';
+import { LoQueDeja } from '@/ui/LoQueDeja';
 import { NumerosDeVentas } from '@/ui/NumerosDeVentas';
 import { Enlace } from '@/ui/Paso';
 
@@ -111,6 +113,7 @@ export default function VentasYCortes() {
           ) : (
             leidas?.ventas !== null && usaPedidos(servicios) && <Text style={texto}>{ES.ventas.nada}</Text>
           )}
+          {leidas.ventas !== null && usaPedidos(servicios) && usaInsumos(servicios) && <LoQueDeja key={`deja-${plazo}`} kitchenId={kitchenId} {...dias} />}
           {kitchenId !== null && leidas.ventas !== null && usaPedidos(servicios) && <ComisionDeApps kitchenId={kitchenId} {...dias} />}
           {(usaCaja(servicios) || leidas.cajas.length > 0) && (
             <View style={{ gap: SIZE.rowGap }}>

@@ -185,6 +185,7 @@ import {
   type SaveSuppliesArgs,
   type SupplyMarksArgs,
 } from '@/api/insumos';
+import { KITCHEN_MARGIN, SUPPLY_PRICES, margenFrom, preciosFrom, supplyPricesArgs, type KitchenMarginArgs, type Margen, type Precios } from '@/api/costos';
 import { KITCHEN_RECIPES, SAVE_RECIPES, kitchenRecipesArgs, recetasFrom, type Recetas, type SaveRecipesArgs } from '@/api/recetas';
 import {
   COUNT_TILL,
@@ -930,6 +931,9 @@ export const saveSupplier = (args: SaveSupplierArgs): Promise<readonly Proveedor
 export const kitchenWaste = (args: KitchenWasteArgs): Promise<PaginaDeMerma> => deInsumos(KITCHEN_WASTE, args, mermaFrom);
 export const saveWaste = (args: SaveWasteArgs): Promise<Merma> => deInsumos(SAVE_WASTE, args, unaMermaFrom);
 export const cancelWaste = (args: CancelWasteArgs): Promise<Merma> => deInsumos(CANCEL_WASTE, args, unaMermaFrom);
+/** Card 185: what was last paid for each supply, and what was left between two days (`0143`): whoever may see the numbers. */
+export const supplyPrices = (kitchenId: string): Promise<Precios> => deInsumos(SUPPLY_PRICES, supplyPricesArgs(kitchenId), preciosFrom);
+export const kitchenMargin = (args: KitchenMarginArgs): Promise<Margen> => deInsumos(KITCHEN_MARGIN, args, margenFrom);
 export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deInsumos(SUPPLY_MARKS, args, anotadoFrom);
 
 /**

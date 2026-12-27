@@ -68,3 +68,19 @@ Card 185, on `0142`. ⚠️ No switch of its own: it is there wherever *Insumos*
 - ⚠️ **Whoever runs the kitchen reads it all; anybody else, what she wrote that day.** It is never kept on the phone; what was not sent is, in the queue (`merma`).
 - ⚠️ **The screen never says *merma* nor *sobró*** (`test/palabras.test.ts`): it is *Lo que se tiró*, and what nobody bought *No se vendió*.
 - `docs/checks/185-waste-contract.sh` runs `@/api/merma` as it is against the schema: that file imports nothing but types.
+
+## What a dish costs and what it leaves
+
+Card 185, on `0143`. ⚠️ Off with `compras`: with no price of what she buys there is nothing to say. Only whoever may see the numbers reads it; for
+anybody else the database refuses and nothing of it is drawn.
+
+- **Today's cost** (`@/lib/costos`, `test/costos.test.ts`; `@/ui/CuantoCuesta` under *Qué lleva*, and in the dish's own line): what it takes, each at
+  what was last paid for it, by size, and from the least to the most by what they may choose. It is of what is saved: while she has something else
+  written it is not drawn.
+- **What the past days left** (`@/ui/LoQueDeja`, in *Ventas y cortes*): the database's, each sale by the recipe of then and at its own day's price, with
+  the discounts off. A purchase written late, or taken back, puts it right.
+- ⚠️ **A cost with something missing is never said as if it were whole.** A supply with no price, or a dish with no recipe: no cost, and it says what is
+  missing. The amount at the top counts only what has its whole cost, and says how much was sold beside it. What was lost is *Al menos* then.
+- ⚠️ **What a recipe only names (*Sal*) is not in the cost, and it always says so.** Asking for its price would stop every dish for a pinch of salt.
+- ⚠️ **It counts supplies alone**, and says so: not gas, rent, wages, *apartados* nor what the apps charge. The screen says *te deja*, never *margen* nor *utilidad*.
+- `docs/checks/185-costs-contract.sh` runs `@/api/costos` as it is against the schema: that file imports nothing but types.

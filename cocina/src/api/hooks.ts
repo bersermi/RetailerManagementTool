@@ -103,6 +103,7 @@ import {
 } from '@/api/promos';
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
 import { YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasKey, kitchenPurchasesArgs, saveSupplierArgs, type Compra, type CompraNueva, type PaginaDeCompras, type Proveedor } from '@/api/compras';
+import { NO_VE_LOS_NUMEROS, kitchenMarginArgs, margenKey, preciosKey } from '@/api/costos';
 import { cancelWasteArgs, kitchenWasteArgs, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
 import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
@@ -196,7 +197,9 @@ import {
   cancelPurchase,
   cancelWaste,
   kitchenPurchases,
+  kitchenMargin,
   kitchenWaste,
+  supplyPrices,
   kitchenSupplies,
   saveRecipes,
   saveSupplier,
@@ -1042,6 +1045,36 @@ export function useRecetas(kitchenId: string | null, { activa }: { activa: boole
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useQuery<Recetas>({ queryKey: recetasKey(userId, kitchenId), queryFn: () => kitchenRecipes(kitchenId as string), enabled: ready && userId !== null && kitchenId !== null && activa });
+}
+
+/** Not asked again: she may not see the numbers. */
+const noVeLosNumeros = (error: unknown): boolean => (error as { code?: unknown } | null)?.code === NO_VE_LOS_NUMEROS;
+
+/** Card 185: what was last paid for each supply. ⚠️ Nothing, for whoever may not see the numbers; never kept on the phone. */
+export function usePrecios(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: preciosKey(userId, kitchenId),
+    queryFn: () => supplyPrices(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+    retry: (failures, error) => failures < 2 && !noVeLosNumeros(error),
+  });
+}
+
+/** Card 185: what was left between two days. `noEsSuyo`: she may not see the numbers, and nothing of it is drawn. */
+export function useMargen(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lectura = useQuery({
+    queryKey: margenKey(userId, kitchenId, desde, hasta),
+    queryFn: () => kitchenMargin(kitchenMarginArgs(kitchenId as string, desde, hasta)),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+    retry: (failures, error) => failures < 2 && !noVeLosNumeros(error),
+  });
+  return { ...lectura, noEsSuyo: noVeLosNumeros(lectura.error) };
 }
 
 /** Card 206: one of them, whole. Answers `null`, or why it was not kept. */

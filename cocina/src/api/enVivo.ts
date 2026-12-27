@@ -14,6 +14,7 @@ import { APARTADOS_KEY } from '@/api/apartados';
 import { CAJA_KEY } from '@/api/caja';
 import { COMANDAS_KEY } from '@/api/comandas';
 import { COMPRAS_KEY } from '@/api/compras';
+import { COSTOS_KEY } from '@/api/costos';
 import { INSUMOS_KEY } from '@/api/insumos';
 import { MENU_KEY } from '@/api/menu';
 import { MERMA_KEY } from '@/api/merma';
@@ -35,7 +36,7 @@ export const SE_LEE = {
   caja: [CAJA_KEY],
   apartados: [APARTADOS_KEY],
   menu: [PLATILLOS_KEY, MENU_KEY],
-  insumos: [INSUMOS_KEY, RECETAS_KEY, COMPRAS_KEY, MERMA_KEY],
+  insumos: [INSUMOS_KEY, RECETAS_KEY, COMPRAS_KEY, MERMA_KEY, COSTOS_KEY],
 } as const satisfies Record<string, readonly Clave[]>;
 
 export const JUNTA_MS = 200;

@@ -192,6 +192,9 @@ on:
       - "docs/checks/185-waste-contract.sh"
       - "docs/checks/185-waste-contract-falsify.sh"
       - "docs/checks/lib/185-waste-contract.mjs"
+      - "docs/checks/185-costs-contract.sh"
+      - "docs/checks/185-costs-contract-falsify.sh"
+      - "docs/checks/lib/185-costs-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -2977,6 +2980,12 @@ jobs:
 
       - name: Contract — can the waste check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/185-waste-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/costos.ts read what a dish costs and leaves by the names 0143 answers (card 185)
+        run: bash docs/checks/185-costs-contract.sh
+
+      - name: Contract — can the costs check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/185-costs-contract-falsify.sh
 
       - name: Stop
         if: always()
