@@ -144,6 +144,20 @@ select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'pers
 insert into servicio.person (workspace_id, id, user_id)
 select m.workspace_id, gen_random_uuid(), m.user_id from public.workspace_member m;
 
+-- ⚠️ A DEVICE WITH AN ACCOUNT OF ITS OWN IS NOBODY: it is not in the team, and what is done on
+-- it with nobody entered is signed with the account alone. There is none yet: whoever makes
+-- them (`wera-mx/pendientes#50`) writes this function again to know its own.
+create function servicio.is_device(p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select false $$;
+comment on function servicio.is_device(uuid) is
+  'Whether an account is a device''s and not a person''s. None is, until devices exist. Granted to nobody. 0120.';
+revoke all on function servicio.is_device(uuid) from public, anon, authenticated;
+
 create function servicio.person_of_a_member()
 returns trigger
 language plpgsql
@@ -151,6 +165,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  if servicio.is_device(new.user_id) then
+    return null;
+  end if;
   insert into servicio.person (workspace_id, id, user_id) values (new.workspace_id, gen_random_uuid(), new.user_id)
   on conflict (workspace_id, user_id) where user_id is not null do nothing;
   return null;
