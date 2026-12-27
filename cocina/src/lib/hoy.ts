@@ -37,7 +37,10 @@ import {
   type Listing,
   type PublishBody,
 } from '@/api/listing';
+import type { Elecciones } from '@/api/guisados';
+import type { Platillos } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
+import { choicesDe, conLoRepetido, revisarElige } from '@/lib/guisados';
 import { checkVentana, clockOf, dayOf, daysFrom } from '@/lib/ventana';
 import { ES } from '@/strings';
 
@@ -276,14 +279,19 @@ export function planDeRepetir(
   now: Date,
   mint: () => string,
   cocina: ComoSeCome | null = null,
+  guisados: { readonly elecciones: Elecciones | undefined; readonly menu: Platillos | undefined } | null = null,
 ): PlanDeRepetir {
   if (placeId === null) return { kind: 'formulario' };
   if (cocina === null && listing.lines.some((line) => !line.surprise && (line.aqui === true || line.llevar === false))) return { kind: 'formulario' };
   const draft = repeatDraft(listing, now, mint, cocina);
+  // Card 133: ⚠️ not read yet, the form opens: published without them, nobody would be asked what she asked.
+  if (guisados !== null && guisados.elecciones === undefined) return { kind: 'formulario' };
+  const lines = guisados === null ? draft.lines : conLoRepetido(draft.lines, listing, guisados.elecciones, guisados.menu);
+  if (lines.some((line) => revisarElige(line) !== null)) return { kind: 'formulario' };
   if (daysFrom(now, draft.ventana.start) !== 0) return { kind: 'formulario' };
   if (checkLines(draft.lines, cocina) !== null) return { kind: 'formulario' };
   if (checkVentana(draft.ventana, now) !== null) return { kind: 'formulario' };
-  return { kind: 'publicar', body: publishBody(placeId, draft.lines, draft.ventana, cocina) };
+  return { kind: 'publicar', body: publishBody(placeId, lines, draft.ventana, cocina, null, choicesDe(lines)) };
 }
 
 // ----------------------------------------------------------------------------

@@ -164,6 +164,14 @@ signed_in (proname) as (values
   ('my_powers'), ('set_manager_rules'), ('allow_once'),
   -- the sales that arrived already made by who may not make them: whoever runs the kitchen
   ('done_against_post'),
+  -- what an Empleado reads of the shop (`0122`, card 51): the two sets her policies ask, both
+  -- keyed on her membership, and two answers in place of the rows she no longer reads — what a
+  -- supplier last charged, and what a product usually arrives as. `daily_sales` is security
+  -- definer since then: its order is the shop's, its pesos her own
+  ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
+  -- choosing when reserving (`0123`): any member publishes with choices and reads what was chosen at
+  -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
+  ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
   -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
   -- in it is answered only to whoever runs the kitchen
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
