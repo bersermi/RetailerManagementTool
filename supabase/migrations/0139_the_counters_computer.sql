@@ -420,6 +420,31 @@ end;
 $$;
 
 
+-- ⚠️ NOR DOES ANYBODY DELETE IT, whoever stands at the counter included: `delete_my_account` answers for
+-- it as for any login. Held on the login itself, so no door has to remember it. The business
+-- deleted, its row in `servicio.counter` went first and nothing is held.
+create function servicio.counter_is_kept()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if servicio.is_device(old.id) then
+    raise exception 'a counter''s computer is closed from a phone, never deleted' using errcode = '42501';
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function servicio.counter_is_kept() from public, anon, authenticated;
+
+create trigger counter_is_kept
+  before delete on auth.users
+  for each row when (old.is_anonymous)
+  execute function servicio.counter_is_kept();
+
+
 -- ----------------------------------------------------------------------------
 -- 6. The doors
 -- ----------------------------------------------------------------------------

@@ -161,6 +161,12 @@ select public.chk('⚠️ an account with no data still enters no shop by anothe
 select public.chk('it opens no computer itself', public._open(:pc, :'loc', '123456') = '{"error": "42501"}');
 
 
+select public.chk('⚠️ whoever stands at it cannot delete its account, and it goes on selling',
+  public._as(:pc, 'select public.delete_my_account()') = '{"error": "42501"}'
+  and exists (select 1 from auth.users where id = :pc)
+  and public._as(:pc, 'select public.my_counter()') ->> 'state' = 'abierta');
+
+
 -- ---- 5. the list and closing -----------------------------------------------------------
 select public._as(:ana, format('select jsonb_agg(c) from public.counters_of(%L) c', :'ws')) as lista \gset
 select public.chk('the Dueño sees it: who opened it, and its last sale',
@@ -246,8 +252,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 43 then
-    raise exception 'expected 43 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 44 then
+    raise exception 'expected 44 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
