@@ -1635,6 +1635,11 @@ export const ES = {
     quedoCerrada: (nombre: string) => `Cerraste ${nombre}`,
     quedoAbierta: (nombre: string) => `${nombre} está abierta`,
     guardada: 'Guardado',
+    /** Whose numbers she reads. */
+    deCual: '¿De cuál sucursal?',
+    todas: 'Todas',
+    /** One this phone has not read yet. */
+    otra: 'Otra sucursal',
     enCual: '¿En cuál sucursal estás?',
     enCualTexto: 'Lo que registres en este equipo se guarda ahí. Puedes cambiarla en «Mi cocina».',
     porques: {
@@ -3006,6 +3011,7 @@ export const ES = {
     como: 'Cómo pagaron',
     deDonde: 'De dónde vino',
     quien: 'Quién cobró',
+    porSucursal: 'De cada sucursal',
     propina: (monto: string) => `+ ${monto} de propina`,
     propinaDevuelta: (monto: string) => `−${monto} de propina`,
     cobros: (n: number) => (n === 1 ? '1 cobro' : `${n} cobros`),
@@ -3082,6 +3088,7 @@ export const ES = {
     columnas: {
       forma: 'Forma de pago',
       origen: 'De dónde',
+      sucursal: 'Sucursal',
       cobros: 'Cobros',
       cobrado: 'Se cobró',
       propinas: 'Propinas',

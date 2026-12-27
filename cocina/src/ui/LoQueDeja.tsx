@@ -21,10 +21,10 @@ import { Enlace } from '@/ui/Paso';
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); what it says is `@/lib/costos`'s.
 // ============================================================================
 
-export function LoQueDeja({ kitchenId, desde, hasta }: { kitchenId: string | null; desde: string; hasta: string }) {
+export function LoQueDeja({ kitchenId, desde, hasta, lugar }: { kitchenId: string | null; desde: string; hasta: string; lugar: string | null }) {
   const [todos, setTodos] = useState(false);
   const grande = useLetraGrande();
-  const { data: m, isError, isFetching, noEsSuyo, refetch } = useMargen(kitchenId, { activa: true, desde, hasta });
+  const { data: m, isError, isFetching, noEsSuyo, refetch } = useMargen(kitchenId, { activa: true, desde, hasta, lugar });
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const tarjeta = { borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie } as const;

@@ -105,7 +105,7 @@ describe('the contract', () => {
   const margin = { offered: true, from: '2026-12-01', to: '2026-12-27', sold: '200.00', known: { sold: '120.00', cost: '45.50' }, dishes: [plato], cancelled: { cost: '0.00', whole: true }, thrown: { cost: '5.00', whole: false } };
 
   it('asks by the names it has, and never sends a turn of its own', () => {
-    expect([supplyPricesArgs('k'), kitchenMarginArgs('k', 'a', 'b')]).toEqual([{ p_workspace_id: 'k' }, { p_workspace_id: 'k', p_from: 'a', p_to: 'b' }]);
+    expect([supplyPricesArgs('k'), kitchenMarginArgs('k', 'a', 'b', null)]).toEqual([{ p_workspace_id: 'k' }, { p_workspace_id: 'k', p_from: 'a', p_to: 'b' }]);
   });
 
   it('reads what was paid and what was left, in centavos', () => {

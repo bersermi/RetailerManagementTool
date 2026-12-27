@@ -75,9 +75,16 @@ export interface KitchenMarginArgs {
   readonly p_workspace_id: string;
   readonly p_from: string;
   readonly p_to: string;
+  /** `0146`. */
+  readonly p_location_id?: string;
 }
 /** Both days counted, a month at most. */
-export const kitchenMarginArgs = (kitchenId: string, desde: string, hasta: string): KitchenMarginArgs => ({ p_workspace_id: kitchenId, p_from: desde, p_to: hasta });
+export const kitchenMarginArgs = (kitchenId: string, desde: string, hasta: string, lugar: string | null): KitchenMarginArgs => ({
+  p_workspace_id: kitchenId,
+  p_from: desde,
+  p_to: hasta,
+  ...(lugar === null ? null : { p_location_id: lugar }),
+});
 
 // ---- what is answered ----
 
@@ -179,4 +186,4 @@ export const margenFrom = (v: unknown): Margen | undefined =>
 /** Its reads. ⚠️ Never kept on the phone. */
 export const COSTOS_KEY = ['cocina', 'costos'] as const;
 export const preciosKey = (userId: string | null, kitchenId: string | null) => [...COSTOS_KEY, 'precios', userId, kitchenId] as const;
-export const margenKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => [...COSTOS_KEY, 'margen', userId, kitchenId, desde, hasta] as const;
+export const margenKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, lugar: string | null) => [...COSTOS_KEY, 'margen', userId, kitchenId, desde, hasta, lugar] as const;

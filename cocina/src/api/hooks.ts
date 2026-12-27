@@ -920,13 +920,21 @@ export function useCambiarPromos(kitchenId: string | null) {
   };
 }
 
+/** Some days, both counted; `lugar` `null`, of every place where she works. */
+interface DeUnosDias {
+  readonly activa: boolean;
+  readonly desde: string;
+  readonly hasta: string;
+  readonly lugar: string | null;
+}
+
 /** Card E2-12: what each app keeps, between two days. ⚠️ Read each time, never kept on the phone. */
-export function useComisiones(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+export function useComisiones(kitchenId: string | null, { activa, desde, hasta, lugar }: DeUnosDias) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useQuery({
-    queryKey: comisionesKey(userId, kitchenId, desde, hasta),
-    queryFn: () => appFees(appFeesArgs(kitchenId as string, desde, hasta)),
+    queryKey: comisionesKey(userId, kitchenId, desde, hasta, lugar),
+    queryFn: () => appFees(appFeesArgs(kitchenId as string, desde, hasta, lugar)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });
@@ -1185,12 +1193,12 @@ export function usePrecios(kitchenId: string | null, { activa }: { activa: boole
 }
 
 /** Card 185: what was left between two days. `noEsSuyo`: she may not see the numbers, and nothing of it is drawn. */
-export function useMargen(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+export function useMargen(kitchenId: string | null, { activa, desde, hasta, lugar }: DeUnosDias) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useQuery({
-    queryKey: margenKey(userId, kitchenId, desde, hasta),
-    queryFn: () => kitchenMargin(kitchenMarginArgs(kitchenId as string, desde, hasta)),
+    queryKey: margenKey(userId, kitchenId, desde, hasta, lugar),
+    queryFn: () => kitchenMargin(kitchenMarginArgs(kitchenId as string, desde, hasta, lugar)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
     retry: (failures, error) => failures < 2 && !noVeLosNumeros(error),
@@ -1238,12 +1246,12 @@ export function useAnotado(kitchenId: string | null, insumo: string, lugar: stri
 }
 
 /** Card 154: who did what with the money between two days, a page at a time. ⚠️ Read each time, never kept on the phone. */
-export function useHistorial(kitchenId: string | null, { activa, desde, hasta, persona }: { activa: boolean; desde: string; hasta: string; persona: string | null }) {
+export function useHistorial(kitchenId: string | null, { activa, desde, hasta, lugar, persona }: DeUnosDias & { readonly persona: string | null }) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useInfiniteQuery({
-    queryKey: historialKey(userId, kitchenId, desde, hasta, persona),
-    queryFn: ({ pageParam }) => kitchenHistory(historyArgs(kitchenId as string, desde, hasta, persona, pageParam)),
+    queryKey: historialKey(userId, kitchenId, desde, hasta, persona, lugar),
+    queryFn: ({ pageParam }) => kitchenHistory(historyArgs(kitchenId as string, desde, hasta, persona, pageParam, lugar)),
     initialPageParam: null as HastaDonde | null,
     getNextPageParam: (ultima: Pagina) => ultima.sigue,
     enabled: ready && userId !== null && kitchenId !== null && activa,
@@ -1252,24 +1260,24 @@ export function useHistorial(kitchenId: string | null, { activa, desde, hasta, p
 }
 
 /** Card E3-11: what was charged between two days, and the tills closed. ⚠️ Read each time, never kept on the phone. */
-export function useVentas(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+export function useVentas(kitchenId: string | null, { activa, desde, hasta, lugar }: DeUnosDias) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useQuery({
-    queryKey: ventasKey(userId, kitchenId, desde, hasta),
-    queryFn: () => kitchenSales(salesArgs(kitchenId as string, desde, hasta)),
+    queryKey: ventasKey(userId, kitchenId, desde, hasta, lugar),
+    queryFn: () => kitchenSales(salesArgs(kitchenId as string, desde, hasta, lugar)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });
 }
 
 /** Card E7-4: the same days by day, by hour and by dish. ⚠️ Asked only once `useVentas` said she may see the numbers. */
-export function useDetalleDeVentas(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+export function useDetalleDeVentas(kitchenId: string | null, { activa, desde, hasta, lugar }: DeUnosDias) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   return useQuery({
-    queryKey: detalleDeVentasKey(userId, kitchenId, desde, hasta),
-    queryFn: () => kitchenSalesDetail(salesArgs(kitchenId as string, desde, hasta)),
+    queryKey: detalleDeVentasKey(userId, kitchenId, desde, hasta, lugar),
+    queryFn: () => kitchenSalesDetail(salesArgs(kitchenId as string, desde, hasta, lugar)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });
@@ -1277,15 +1285,15 @@ export function useDetalleDeVentas(kitchenId: string | null, { activa, desde, ha
 
 /** Card 201: a month read whole when she asks for its page, or `null`: never a page with a part missing. */
 export function useEstadoDelMes(kitchenId: string | null) {
-  return async ({ desde, hasta }: { readonly desde: string; readonly hasta: string }) => {
+  return async ({ desde, hasta, lugar }: Omit<DeUnosDias, 'activa'>) => {
     if (kitchenId === null) return null;
     try {
       const [lo, detalle, comisiones] = await Promise.all([
-        kitchenSales(salesArgs(kitchenId, desde, hasta)),
-        kitchenSalesDetail(salesArgs(kitchenId, desde, hasta)),
-        appFees(appFeesArgs(kitchenId, desde, hasta)),
+        kitchenSales(salesArgs(kitchenId, desde, hasta, lugar)),
+        kitchenSalesDetail(salesArgs(kitchenId, desde, hasta, lugar)),
+        appFees(appFeesArgs(kitchenId, desde, hasta, lugar)),
       ]);
-      return lo.ventas === null ? null : { ventas: lo.ventas, cajas: lo.cajas, detalle, comisiones };
+      return lo.ventas === null ? null : { ventas: lo.ventas, lugares: lo.lugares, cajas: lo.cajas, detalle, comisiones };
     } catch {
       return null;
     }

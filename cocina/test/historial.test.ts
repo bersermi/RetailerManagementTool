@@ -20,7 +20,7 @@ const deCaja = { order_id: null, folio: null, day: null, till_id: 't1' };
 describe('what the database answers', () => {
   it('is read whole, a person with no name left out of who may be chosen', () => {
     expect(paginaFrom(RESPUESTA)).toEqual({
-      hechos: [{ que: 'cancelado', id: 'o1', en: a(14, 5), monto: 8000, porque: 'Se equivocó', detalle: null, quien: 'Beto', cuenta: 'Beto', sinRevisar: false, permitio: null, pedido: { id: 'o1', folio: '12', dia: '2026-12-27' }, deApartado: false }],
+      hechos: [{ que: 'cancelado', id: 'o1', en: a(14, 5), monto: 8000, porque: 'Se equivocó', detalle: null, quien: 'Beto', cuenta: 'Beto', sinRevisar: false, permitio: null, pedido: { id: 'o1', folio: '12', dia: '2026-12-27' }, deApartado: false, lugar: null }],
       sigue: null,
       personas: [{ id: 'p1', nombre: 'Beto' }],
       varias: true,
@@ -32,8 +32,8 @@ describe('what the database answers', () => {
     const p = paginaFrom({ ...RESPUESTA, rows: [FILA, nueva], more: true })!;
     expect(p.hechos.map((h) => h.id)).toEqual(['o1']);
     expect(p.sigue).toEqual({ at: '2026-12-27T20:05:00.123456+00:00', id: 'x', what: 'propina' });
-    expect(historyArgs('k1', '2026-12-21', '2026-12-27', 'p1', p.sigue)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-21', p_to: '2026-12-27', p_person: 'p1', p_after: p.sigue });
-    expect(historyArgs('k1', '2026-12-27', '2026-12-27', null, null)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-27', p_to: '2026-12-27' });
+    expect(historyArgs('k1', '2026-12-21', '2026-12-27', 'p1', p.sigue, null)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-21', p_to: '2026-12-27', p_person: 'p1', p_after: p.sigue });
+    expect(historyArgs('k1', '2026-12-27', '2026-12-27', null, null, null)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-27', p_to: '2026-12-27' });
   });
 
   it('what it cannot read is not half read', () => {
@@ -41,7 +41,7 @@ describe('what the database answers', () => {
   });
 
   it('⚠️ is never kept on the phone: it names people', () => {
-    expect(shouldPersistKey(historialKey('u1', 'k1', '2026-12-27', '2026-12-27', null))).toBe(false);
+    expect(shouldPersistKey(historialKey('u1', 'k1', '2026-12-27', '2026-12-27', null, null))).toBe(false);
   });
 });
 

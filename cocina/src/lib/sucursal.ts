@@ -12,6 +12,10 @@ export const LUGAR_DE_AQUI = 'cocina.sucursal.';
 
 export const abiertasDe = (s: Sucursales | undefined): readonly Sucursal[] => (s === undefined ? [] : s.lugares.filter((x) => x.cerradaEn === null));
 
+/** What one of several is called; `null` with one place alone, or for one she does not know. */
+export const nombreDeSucursal = (s: Sucursales | undefined, lugar: string | null): string | null =>
+  s === undefined || s.lugares.length < 2 ? null : (s.lugares.find((x) => x.id === lugar)?.nombre ?? null);
+
 export type Donde =
   /** One place, or not read: everything is as it was before there were several. */
   | { readonly k: 'una' }

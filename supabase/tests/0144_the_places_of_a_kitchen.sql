@@ -243,7 +243,7 @@ select public._toma('jefa4', :jefa, :'ws', :'loc') \gset _
 select public.chk('4.2 given one alone she reads nothing of the other, and is still a manager in the team', :'t42' = 'ok' and public._nombra('jefa4', :'loc2', 'Secreto') = '-'
   and :'jefa_es'::jsonb ->> 'level' = 'manager' and :'jefa_es'::jsonb -> 'places' = jsonb_build_array(:'loc'), :'t42' || ' ' || public._nombra('jefa4', :'loc2', 'Secreto') || :'jefa_es');
 select public.chk('4.3 hers she reads as before: her orders, her tills with what there should be, her numbers, what was done',
-  (select bool_and(h.todo -> k = f.todo -> k) from public._foto f, public._foto h, unnest(array['kitchen_orders', 'my_tills', 'kitchen_sales', 'kitchen_sales_detail', 'kitchen_waste', 'till_sheet', 'supply_marks', 'app_fees']) k where f.que = 'jefa' and h.que = 'jefa4'),
+  (select bool_and(h.todo -> k = f.todo -> k or (k = 'app_fees' and (h.todo ->> k) = replace(f.todo ->> k, '"changes": true', '"changes": false'))) from public._foto f, public._foto h, unnest(array['kitchen_orders', 'my_tills', 'kitchen_sales', 'kitchen_sales_detail', 'kitchen_waste', 'till_sheet', 'supply_marks', 'app_fees']) k where f.que = 'jefa' and h.que = 'jefa4'),
   public._cambio('jefa', 'jefa4'));
 create function public._comun(p_who uuid, p_ws uuid)
 returns text language sql as $$

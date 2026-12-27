@@ -14,6 +14,7 @@ import {
   porCanal,
   porMetodo,
   porPersona,
+  porSucursal,
   promedio,
   totalDeVentas,
   type Parte,
@@ -28,6 +29,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { Corte, CorteAlLado, TablaDeCortes } from '@/ui/CortesDeCaja';
+import { DeCualSucursal, useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -57,7 +59,9 @@ export default function VentasYCortes() {
   const ancha = useAncha();
   const [plazo, setPlazo] = useState<Plazo>('hoy');
   const [elegida, setElegida] = useState<string | null>(null);
-  const dias = diasDe(plazo, ahora);
+  const [lugar, setLugar] = useState<string | null>(null);
+  const sucursal = useNombreDeSucursal(kitchenId);
+  const dias = { ...diasDe(plazo, ahora), lugar };
   const lectura = useVentas(kitchenId, { activa: suya, ...dias });
   const platillos = usePlatillos(suya ? kitchenId : null).data;
   const detalle = useDetalleDeVentas(kitchenId, { activa: suya && lectura.data !== undefined && lectura.data.ventas !== null && lectura.data.ventas.length > 0, ...dias }).data;
@@ -73,11 +77,14 @@ export default function VentasYCortes() {
 
   const banda = <Banda titulo={ES.ventas.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.ventas.volver, onPress: volver }} />;
   const cuando = (
-    <View accessibilityRole="radiogroup" accessibilityLabel={ES.historial.cuando} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-      {PLAZOS.map((p) => (
-        <Ficha key={p} texto={ES.historial.plazos[p]} on={p === plazo} disabled={false} onPress={() => setPlazo(p)} />
-      ))}
-    </View>
+    <>
+      <View accessibilityRole="radiogroup" accessibilityLabel={ES.historial.cuando} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+        {PLAZOS.map((p) => (
+          <Ficha key={p} texto={ES.historial.plazos[p]} on={p === plazo} disabled={false} onPress={() => setPlazo(p)} />
+        ))}
+      </View>
+      <DeCualSucursal kitchenId={kitchenId} de={lugar} onElegir={setLugar} />
+    </>
   );
   if (leidas === undefined) {
     return (
@@ -110,16 +117,18 @@ export default function VentasYCortes() {
       {total.devuelto > 0 && <Text style={texto}>{ES.ventas.yaSinDevuelto(formatMXN(total.devuelto))}</Text>}
     </View>
   );
+  const sucursales = porSucursal(leidas.lugares, sucursal);
   const partes = [
+    ...(sucursales.length > 0 ? [<Partes key="sucursal" titulo={ES.ventas.porSucursal} partes={sucursales} />] : []),
     <Partes key="como" titulo={ES.ventas.como} partes={porMetodo(ventas)} nota={detalle === undefined ? undefined : notaDeCobros(ventas, detalle.ventas)} />,
     ...(canales.length > 1 ? [<Partes key="donde" titulo={ES.ventas.deDonde} partes={canales} />] : []),
     ...(personas.length > 1 ? [<Partes key="quien" titulo={ES.ventas.quien} partes={personas} />] : []),
   ];
   const nada = veNumeros && <Text style={texto}>{ES.ventas.nada}</Text>;
-  const numeros = ventas.length > 0 && detalle !== undefined && <NumerosDeVentas key={plazo} detalle={detalle} menu={platillos?.platillos} {...dias} />;
-  const deja = veNumeros && usaInsumos(servicios) && <LoQueDeja key={`deja-${plazo}`} kitchenId={kitchenId} {...dias} />;
+  const numeros = ventas.length > 0 && detalle !== undefined && <NumerosDeVentas key={`${plazo}-${lugar}`} detalle={detalle} menu={platillos?.platillos} {...dias} />;
+  const deja = veNumeros && usaInsumos(servicios) && <LoQueDeja key={`deja-${plazo}-${lugar}`} kitchenId={kitchenId} {...dias} />;
   const comision = kitchenId !== null && veNumeros && <ComisionDeApps kitchenId={kitchenId} {...dias} />;
-  const estado = veNumeros && <EstadoDelMes ahora={ahora} />;
+  const estado = veNumeros && <EstadoDelMes ahora={ahora} de={lugar} />;
   const cocina = kitchen?.displayName ?? '';
   const cortes = (cajas: ReactNode) =>
     (usaCaja(servicios) || leidas.cajas.length > 0) && (
@@ -143,7 +152,7 @@ export default function VentasYCortes() {
               {cuando}
               {ventas.length > 0 ? cobrado : nada}
               {ventas.length > 0 && <Rejilla>{partes}</Rejilla>}
-              {cortes(<TablaDeCortes cajas={leidas.cajas} elegida={caja?.id ?? null} ahora={ahora} onElegir={setElegida} />)}
+              {cortes(<TablaDeCortes kitchenId={kitchenId} cajas={leidas.cajas} elegida={caja?.id ?? null} ahora={ahora} onElegir={setElegida} />)}
               {numeros}
               {deja}
               {comision}

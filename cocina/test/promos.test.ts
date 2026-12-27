@@ -130,7 +130,7 @@ describe('what an app keeps', () => {
     expect(comisionesFrom({ percents: {}, orders: [{ id: '1' }] })).toBeUndefined();
   });
   it('is written by the names of the database', () => {
-    expect([appFeesArgs('k', 'a', 'b'), setAppCommissionArgs('k', 'rappi', 27.5), correctAppFeeArgs('k', 'o', 2550), correctAppFeeArgs('k', 'o', null).p_fee]).toEqual([
+    expect([appFeesArgs('k', 'a', 'b', null), setAppCommissionArgs('k', 'rappi', 27.5), correctAppFeeArgs('k', 'o', 2550), correctAppFeeArgs('k', 'o', null).p_fee]).toEqual([
       { p_workspace_id: 'k', p_from: 'a', p_to: 'b' }, { p_workspace_id: 'k', p_app: 'rappi', p_percent: 27.5 }, { p_workspace_id: 'k', p_order_id: 'o', p_fee: '25.50' }, null,
     ]);
   });

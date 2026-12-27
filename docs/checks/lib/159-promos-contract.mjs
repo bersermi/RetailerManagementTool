@@ -84,7 +84,7 @@ const puesto = await rpc(C.SET_APP_COMMISSION, C.setAppCommissionArgs(kitchen, '
 if (puesto.status >= 300) fail(`${C.SET_APP_COMMISSION} answered ${puesto.status}: ${JSON.stringify(puesto.body)}`);
 await rpc(P.TAKE_ORDER, P.takeOrderArgs(kitchen, despues), fonda);
 const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-const comisiones = async (token = fonda) => rpc(C.APP_FEES, C.appFeesArgs(kitchen, dia(-2), dia(1)), token);
+const comisiones = async (token = fonda) => rpc(C.APP_FEES, C.appFeesArgs(kitchen, dia(-2), dia(1), null), token);
 const vistas = (c) => [c.porcientos, [antes, despues].map((n) => c.pedidos.find((p) => p.id === n.id)).map((p) => [p?.app, p?.total, p?.comision, p?.corregida])];
 const primeras = read(C.APP_FEES, await comisiones(), C.comisionesFrom);
 if (primeras) same(vistas(primeras), [{ rappi: 27.5 }, [['rappi', 8000, null, false], ['rappi', 8000, 2200, false]]]) ? ok('⚠️ what the app keeps: from the order after she said it, and one before it is not known, never nothing') : fail(`what an app keeps read ${JSON.stringify(vistas(primeras))}`);

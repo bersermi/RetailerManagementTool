@@ -49,7 +49,7 @@ if (typeof kitchen !== 'string') { fail('her kitchen could not be made'); proces
 const hecho = (r, que) => { if (r.status !== 200) { fail(`${que}: ${JSON.stringify(r.body).slice(0, 200)}`); process.exit(1); } return r.body; };
 // Her kitchen's day, by the database: a run near midnight must ask for the same one.
 const hoy = P.pedidosFrom(hecho(await rpc(P.KITCHEN_ORDERS, P.kitchenOrdersArgs(kitchen, null), fonda), 'her day could not be read')).hoy;
-const margen = async (token = fonda) => rpc(C.KITCHEN_MARGIN, C.kitchenMarginArgs(kitchen, hoy, hoy), token);
+const margen = async (token = fonda) => rpc(C.KITCHEN_MARGIN, C.kitchenMarginArgs(kitchen, hoy, hoy, null), token);
 const precios = async (token = fonda) => rpc(C.SUPPLY_PRICES, C.supplyPricesArgs(kitchen), token);
 
 const nada = [read(C.SUPPLY_PRICES, await precios(), C.preciosFrom), read(C.KITCHEN_MARGIN, await margen(), C.margenFrom)];

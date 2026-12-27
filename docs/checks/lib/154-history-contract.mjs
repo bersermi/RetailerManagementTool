@@ -41,7 +41,7 @@ function read(name, r, reader) {
 
 const dia = (dias) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
 const [DESDE, HASTA] = [dia(-2), dia(1)];
-const historia = (kitchen, token, { desde = DESDE, hasta = HASTA, persona = null, sigue = null } = {}) => rpc(H.KITCHEN_HISTORY, H.historyArgs(kitchen, desde, hasta, persona, sigue), token);
+const historia = (kitchen, token, { desde = DESDE, hasta = HASTA, persona = null, sigue = null } = {}) => rpc(H.KITCHEN_HISTORY, H.historyArgs(kitchen, desde, hasta, persona, sigue, null), token);
 
 if (state !== undefined) {
   // ⚠️ The neighbour, made a helper of that kitchen by the shell: what was done there is not hers to read.

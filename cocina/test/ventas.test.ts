@@ -39,8 +39,8 @@ describe('what was charged', () => {
   });
   it('an answer half read is not read', () => {
     expect(ventasFrom({ sales: [{ by: 'a', channel: 'wera', method: 'efectivo', payments: 1, charged: '1.00', tips: '0.00', refunded: '0.00' }], tills: [] })).toBeUndefined();
-    expect(ventasFrom({ sales: [], tills: [] })).toEqual({ ventas: [], cajas: [] });
-    expect(ventasFrom({ sales: null, tills: [] })).toEqual({ ventas: null, cajas: [] });
+    expect(ventasFrom({ sales: [], tills: [] })).toEqual({ ventas: [], lugares: [], cajas: [] });
+    expect(ventasFrom({ sales: null, tills: [] })).toEqual({ ventas: null, lugares: [], cajas: [] });
     expect(hojaDeCajaFrom({ cash: { charged: '1.00', tips: '0.00' }, others: [], outside: '0.00', shared: false, people: [] })).toBeUndefined();
   });
 });

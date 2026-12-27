@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { useEstadoDelMes, useKitchen, useLogoDelCartel, usePage, usePlace } from '@/api/hooks';
+import { useEstadoDelMes, useKitchen, useLogoDelCartel, usePage, usePlace, useSucursales } from '@/api/hooks';
 import { colorOf, kitchenInitials } from '@/api/pagina';
 import { compartirPdf } from '@/lib/compartirPdf';
 import { archivoDelMes, estadoHtml, mesDe, nombreDelMes } from '@/lib/estado';
+import { nombreDeSucursal } from '@/lib/sucursal';
 import { direccionCorta } from '@/lib/tarjeta';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
@@ -24,11 +25,12 @@ import { Enlace } from '@/ui/Paso';
 const DE_ENTRADA = [0, 1, 2];
 const UN_ANIO = Array.from({ length: 13 }, (_, atras) => atras);
 
-export function EstadoDelMes({ ahora }: { ahora: Date }) {
+export function EstadoDelMes({ ahora, de }: { ahora: Date; de: string | null }) {
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
   const pagina = usePage(kitchenId).data;
   const lugar = usePlace(kitchenId).data;
+  const sucursales = useSucursales(kitchenId).data;
   const logo = useLogoDelCartel(kitchenId, pagina?.logo ?? null).data;
   const leer = useEstadoDelMes(kitchenId);
   const [atras, setAtras] = useState(0);
@@ -36,13 +38,14 @@ export function EstadoDelMes({ ahora }: { ahora: Date }) {
   const [haciendo, setHaciendo] = useState(false);
   const [problema, setProblema] = useState<string | null>(null);
   if (kitchen === null) return null;
+  const varias = (sucursales?.lugares.length ?? 0) > 1;
 
   async function hacer() {
     if (haciendo || kitchen === null) return;
     setProblema(null);
     setHaciendo(true);
     const mes = mesDe(atras, ahora);
-    const leido = await leer(mes);
+    const leido = await leer({ ...mes, lugar: de });
     if (leido === null) setProblema(ES.ventas.sinLeer);
     else if (leido.ventas.length === 0) setProblema(ES.estado.sinVentas(nombreDelMes(mes)));
     else {
@@ -52,7 +55,10 @@ export function EstadoDelMes({ ahora }: { ahora: Date }) {
         iniciales: kitchenInitials(kitchen.displayName),
         color: pagina === undefined ? PALETTE.accion : HUES[colorOf(pagina, kitchen.giroPrincipal)],
         logo: logo ?? null,
-        direccion: direccionCorta(lugar?.address ?? null),
+        // ⚠️ `usePlace` is where this phone is: of several, the month's own, or none for all of them together.
+        direccion: varias ? (sucursales?.lugares.find((s) => s.id === de)?.direccion ?? null) : direccionCorta(lugar?.address ?? null),
+        sucursal: (id) => nombreDeSucursal(sucursales, id),
+        de,
         mes,
         hecho: ahora,
       });

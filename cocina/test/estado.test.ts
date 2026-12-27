@@ -17,7 +17,8 @@ const DATOS: DatosDelEstado = {
   ventas: [venta({ cobrado: 102000, propinas: 5000, devuelto: 2000, cobros: 30 }), venta({ quien: 'Beto', canal: 'rappi', metodo: 'plataforma', cobrado: 50000, cobros: 10 })],
   cajas: [{ id: 'c', lugar: 'l', nombre: 'Caja', abiertaEn: new Date(2026, 10, 3, 9), cerradaEn: new Date(2026, 10, 3, 18), fondo: 50000, abrio: 'Mari Pérez', debe: null, movimientos: [], conteos: [{ id: 'k', cierra: true, contado: 148000, nota: 'Beto se llevó 20', en: new Date(2026, 10, 3, 18), quien: 'Beto', debia: 150000, diferencia: -2000, tarde: 0 }] }],
   detalle,
-  comisiones: { porcientos: {}, pedidos: [] },
+  comisiones: { cambia: true, porcientos: {}, pedidos: [] },
+  lugares: [], sucursal: () => null, de: null,
   hecho: new Date(2026, 11, 27),
 };
 const hojas = (html: string) => html.split('<div class="pg').slice(1);

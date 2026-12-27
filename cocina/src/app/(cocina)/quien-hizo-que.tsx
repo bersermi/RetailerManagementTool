@@ -11,6 +11,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { DeCualSucursal, useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { Ficha } from '@/ui/Ficha';
 import { LineaDeHistorial } from '@/ui/LineaDeHistorial';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -35,7 +36,9 @@ export default function QuienHizoQue() {
   // Opened from one of her team (*Tu equipo*), it begins with that person's.
   const { persona: deUna } = useLocalSearchParams<{ persona?: string }>();
   const [persona, setPersona] = useState<string | null>(deUna ?? null);
-  const lectura = useHistorial(kitchenId, { activa: suya, ...diasDe(plazo, ahora), persona });
+  const [lugar, setLugar] = useState<string | null>(null);
+  const sucursal = useNombreDeSucursal(kitchenId);
+  const lectura = useHistorial(kitchenId, { activa: suya, ...diasDe(plazo, ahora), lugar, persona });
   // The people of the last answer stay while the next one comes, so the row does not jump.
   const [personas, setPersonas] = useState<readonly { readonly id: string; readonly nombre: string }[]>([]);
   const leidas = lectura.data?.pages[0]?.personas;
@@ -61,6 +64,7 @@ export default function QuienHizoQue() {
           ))}
         </View>
       </View>
+      <DeCualSucursal kitchenId={kitchenId} de={lugar} onElegir={setLugar} />
       {personas.length > 0 && (varias || personas.length > 1 || persona !== null) && (
         <View style={{ gap: SIZE.rowGap }}>
           <Text style={etiqueta}>{ES.historial.deQuien}</Text>
@@ -86,7 +90,7 @@ export default function QuienHizoQue() {
             </Text>
             <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
               {d.hechos.map((h, i) => (
-                <LineaDeHistorial key={`${h.que}:${h.id}`} hecho={h} primera={i === 0} varias={varias} />
+                <LineaDeHistorial key={`${h.que}:${h.id}`} hecho={h} primera={i === 0} varias={varias} sucursal={lugar === null ? sucursal(h.lugar) : null} />
               ))}
             </View>
           </View>
