@@ -19,6 +19,7 @@ export function useDetenida(): Detencion | null | undefined {
   const senal = useSenal();
   const [mia, setMia] = useState<boolean | null>(null);
   // ⚠️ THE BROWSER ONLY KNOWS ITS CABLE: what tells the truth is a send that did not get through.
+  // One the database refused did get through: it waits, drawn where she made it, and never stops the rest.
   const [atorada, setAtorada] = useState(false);
   const [llena, setLlena] = useState(noGuarda);
 
@@ -33,7 +34,7 @@ export function useDetenida(): Detencion | null | undefined {
     });
     return () => clearTimeout(espera);
   }, []);
-  useEffect(() => onDrain(({ stop }) => stop !== 'busy' && setAtorada(stop === 'failed')), []);
+  useEffect(() => onDrain(({ stop, cortado }) => stop !== 'busy' && setAtorada(cortado)), []);
   useEffect(() => alFallar(() => setLlena(true)), []);
 
   if (mia === null) return undefined;

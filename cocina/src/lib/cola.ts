@@ -87,7 +87,7 @@ export function setAlLlegar(fn: ((envio: Envio, respuesta: unknown) => Promise<v
 let drenaje: { drenar(): Promise<Drenado> } | null = null;
 
 /** The app's one drain, as the signal calls it. */
-export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: number }> {
+export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: number; cortado: boolean }> {
   if (drenaje === null) {
     drenaje = crearDrenaje({
       leer: actual,
@@ -136,5 +136,5 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
     });
   }
   const drenado = await drenaje.drenar();
-  return { stop: drenado.stop, landed: drenado.llegaron };
+  return { stop: drenado.stop, landed: drenado.llegaron, cortado: drenado.cortado === true };
 }
