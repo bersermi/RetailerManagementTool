@@ -124,11 +124,14 @@ describe('the opening starts where the splash leaves her', () => {
     expect(apertura).toMatch(/tintColor: VACA_DEL_SPLASH/);
   });
 
-  it('is Wera Cocina’s part, but for the cow’s first colour — every fix its phones needed comes with it', () => {
+  it('is Wera Cocina’s part, but for the cow’s first colour and a tablet’s buttons — every fix its phones needed comes with it', () => {
     const otra = fold(read('cocina/src/ui/Apertura.tsx'))
       .replace('tintColor: PALETTE.accion', 'tintColor: VACA_DEL_SPLASH')
       .replace(/\bverde\b/g, 'delSplash')
-      .replace('SQUARE_SIDE, esperaDe,', 'SQUARE_SIDE, VACA_DEL_SPLASH, esperaDe,');
+      .replace('SQUARE_SIDE, esperaDe,', 'SQUARE_SIDE, VACA_DEL_SPLASH, esperaDe,')
+      // Wera Cocina is drawn for a tablet too, where its buttons are no wider than a sheet: this app is a phone's.
+      .replace("import { HOJA_ANCHO } from '@/theme/ventanaAncha'; ", '')
+      .replace("style={[{ width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' }, abajo]}", 'style={abajo}');
     expect(fold(read('itacate/src/ui/Apertura.tsx'))).toBe(otra);
   });
 });

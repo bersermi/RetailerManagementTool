@@ -11,12 +11,14 @@
 
 import { Icono } from '@/ui/Icono';
 import { useState, type Ref } from 'react';
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
+import { seLeyo, type Mide } from '@/format/escrita';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 export function Campo({
   label,
@@ -25,6 +27,7 @@ export function Campo({
   mostrable = false,
   accion = null,
   alto = SIZE.tapTarget,
+  mide = 'pesos',
   ...input
 }: TextInputProps & {
   label: string;
@@ -34,16 +37,21 @@ export function Campo({
   accion?: { readonly etiqueta: string; readonly dice?: string; readonly onPress: () => void } | null;
   /** Card 75: how tall the box starts — a box for a whole menu; it still grows with what she writes. */
   alto?: number;
+  /** What a box of figures holds. ⚠️ With a comma in it, its label says how it was read (`seLeyo`): *1,250* could be either. */
+  mide?: Mide;
 }) {
   const [visible, setVisible] = useState(false);
   const secret = input.secureTextEntry === true && !(mostrable && visible);
+  const leido = input.keyboardType === 'decimal-pad' ? seLeyo(input.value ?? '', mide) : null;
+  // On its label and not under it: beside another box, both stay level.
+  const arriba = leido === null ? label : ES.publicar.seLee(label, leido);
   return (
     <View style={{ gap: SIZE.rowGap / 2, flex: grows ? 1 : undefined }}>
       {accion === null ? (
-        <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
+        <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }} accessibilityLiveRegion={leido === null ? 'none' : 'polite'}>{arriba}</Text>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.space }}>
-          <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{label}</Text>
+          <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }} accessibilityLiveRegion={leido === null ? 'none' : 'polite'}>{arriba}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={accion.dice ?? accion.etiqueta} onPress={accion.onPress} hitSlop={SIZE.rowGap}>
             <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.accion }}>{accion.etiqueta}</Text>
           </Pressable>

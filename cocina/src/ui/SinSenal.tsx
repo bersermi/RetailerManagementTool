@@ -1,11 +1,12 @@
 import { Icono } from '@/ui/Icono';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import type { Envio } from '@/api/cola';
+import { porEnviarSolos, type Envio } from '@/api/cola';
 import { cuantosPorEnviar, porEnviarTexto, sinSenalTexto, todasFemeninas } from '@/lib/apartados';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT THE COUNTER SAYS WHEN THE PHONE IS ALL SHE HAS. Plan task `10.5b-iv-b`. On
@@ -36,7 +37,7 @@ export function SinSenal({
   cola?: boolean;
 }) {
   // What waits for a PIN does not go by itself, and is said where it is asked for (`@/ui/PorAutorizar`).
-  const porEnviar = enCola.filter((e) => e.pidePin !== true);
+  const porEnviar = porEnviarSolos(enCola);
   const espera = cola ? porEnviarTexto(porEnviar) : null;
   if (!sinSenal && espera === null) return null;
   const quiet = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;

@@ -1,7 +1,9 @@
+import { LO_MAS } from '@/api/caja';
 import { pesosText } from '@/api/listing';
 import { totalDeRenglon, type AppDeReparto, type EnvioNuevo, type MesaDePedido, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
+import type { DePedido } from '@/lib/dividir';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
 import { SIN_DECIR, envioDe, type Domicilio, type EnvioDicho, type Llevar } from '@/lib/domicilio';
@@ -245,7 +247,7 @@ const BILLETES = [2_000, 5_000, 10_000, 20_000, 50_000, 100_000] as const;
 
 /** What she may be handed for an amount, one tap each: the next bills that cover it, at most three. Exact cash is no tap at all. */
 export function billetesPara(monto: number): readonly number[] {
-  const cubren = BILLETES.flatMap((b) => [b, Math.ceil(monto / b) * b]).filter((x) => x > monto && x <= Math.max(100_000, monto + 100_000));
+  const cubren = BILLETES.flatMap((b) => [b, Math.ceil(monto / b) * b]).filter((x) => x > monto && x <= LO_MAS && x <= Math.max(100_000, monto + 100_000));
   return [...new Set(cubren)].sort((a, b) => a - b).slice(0, 3);
 }
 
@@ -269,6 +271,21 @@ export function cobroDe(debe: number, c: Cobrando): { readonly monto: number; re
   return { monto, propina, total, cambio: queda < 0 ? null : queda, falta: Math.max(0, -queda) };
 }
 
+/**
+ * Why it cannot be charged as it stands, in words, or `null`. `escrito`: what she typed and is no figure, and `sinCaja`, that no till is said for the cash.
+ * ⚠️ THE DATABASE TAKES UP TO `LO_MAS` IN EACH AMOUNT, the tip and what she was handed too: past it the charge would never be kept.
+ */
+export function noSeCobra(debe: number, c: Cobrando, escrito: { readonly parteMal: boolean; readonly montoMal: boolean; readonly sinCaja: boolean }): string | null {
+  if (escrito.sinCaja && c.metodo === 'efectivo') return ES.cobrar.faltaCualCaja;
+  const tope = Math.min(debe, LO_MAS);
+  if (escrito.parteMal || (c.parte !== null && c.parte > tope)) return ES.cobrar.parteMal(formatMXN(tope));
+  if (escrito.montoMal) return ES.cobrar.monto;
+  const { monto, propina, cambio, falta } = cobroDe(debe, c);
+  if (monto > LO_MAS) return ES.cobrar.enPartes(formatMXN(LO_MAS));
+  if (propina > LO_MAS || (c.metodo === 'efectivo' && c.recibido !== null && c.recibido > LO_MAS)) return ES.cobrar.hasta(formatMXN(LO_MAS));
+  return cambio === null ? ES.cobrar.faltan(formatMXN(falta)) : null;
+}
+
 /** *Cobrado $60 · Cambio $40*. */
 export const cobradoTexto = (pago: Pick<PagoNuevo, 'monto' | 'propina'>, cambio: number): string =>
   [ES.vender.quedoCobrado(formatMXN(pago.monto + pago.propina)), ...(cambio > 0 ? [`${ES.cobrar.cambio} ${formatMXN(cambio)}`] : [])].join(' · ');
@@ -285,22 +302,23 @@ export function otraCantidadDe(escrita: string | null, recibido: number | null, 
 /**
  * One payment over what several orders owe, the oldest first: each is paid on its own, so each can be given back on its
  * own (`0134`). ⚠️ To the centavo: the parts are the whole. The tip, and what the bill had over, go with the last.
+ * `de`: split by dish, what is paid of each and the lines it covers (`@/lib/dividir`).
  */
-export function repartir(pago: PagoNuevo, pedidos: readonly { readonly id: string; readonly debe: number }[], id: () => string): readonly { readonly pedido: string; readonly pago: PagoNuevo }[] {
-  const partes: { pedido: string; monto: number }[] = [];
-  let queda = pago.monto;
+export function repartir(pago: PagoNuevo, pedidos: readonly { readonly id: string; readonly debe: number }[], id: () => string, de: readonly DePedido[] | null = null): readonly { readonly pedido: string; readonly pago: PagoNuevo }[] {
+  const partes: { pedido: string; monto: number; lineas?: DePedido['lineas'] }[] = de === null ? [] : [...de];
+  let queda = de === null ? pago.monto : 0;
   for (const p of pedidos) {
     const monto = Math.min(queda, Math.max(p.debe, 0));
     if (monto === 0) continue;
     partes.push({ pedido: p.id, monto });
     queda -= monto;
   }
-  return partes.map(({ pedido, monto }, i) => {
+  return partes.map(({ pedido, monto, lineas }, i) => {
     const ultima = i === partes.length - 1;
     const antes = partes.slice(0, i).reduce((n, x) => n + x.monto, 0);
     return {
       pedido,
-      pago: { id: i === 0 ? pago.id : id(), metodo: pago.metodo, monto, propina: ultima ? pago.propina : 0, recibido: pago.recibido === null ? null : ultima ? pago.recibido - antes : monto },
+      pago: { id: i === 0 ? pago.id : id(), metodo: pago.metodo, monto, propina: ultima ? pago.propina : 0, recibido: pago.recibido === null ? null : ultima ? pago.recibido - antes : monto, ...(lineas === undefined ? null : { lineas }) },
     };
   });
 }

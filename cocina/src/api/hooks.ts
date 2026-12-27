@@ -103,7 +103,8 @@ import {
   type Promo,
   type Promos,
 } from '@/api/promos';
-import { YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
+import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
+import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EnvioDePedido, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
@@ -193,7 +194,9 @@ import {
   savePromo,
   setAppCommission,
   myTills,
+  kitchenRecipes,
   kitchenSupplies,
+  saveRecipes,
   saveSupplies,
   supplyMarks,
   kitchenOrders,
@@ -742,7 +745,7 @@ export function useVender(kitchenId: string | null) {
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
         encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa, envio: llevado === null ? null : { id: newId(), costo: llevado.costo, zona: llevado.zona } }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
-        if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
+        if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false, visto: 0 });
         return id;
       },
       cobrar(pedido: string, pago: PagoNuevo): void {
@@ -896,6 +899,8 @@ export function useGuardarInsumos(kitchenId: string | null) {
       // A read that had started before it would write the list back as it was.
       await queries.cancelQueries({ queryKey: key });
       queries.setQueryData<Insumos>(key, leidos);
+      // Measured otherwise, what a dish takes of it has to be written again.
+      void queries.invalidateQueries({ queryKey: RECETAS_KEY });
     },
   });
   async function guardar(cambios: CambiosDeInsumos): Promise<string | null> {
@@ -905,6 +910,38 @@ export function useGuardarInsumos(kitchenId: string | null) {
       return null;
     } catch (thrown) {
       return (thrown as { code?: unknown } | null)?.code === YA_HAY_UNO ? ES.insumos.yaHayUno : servicioErrorMessage(thrown);
+    }
+  }
+  return { guardar, busy: mutation.isPending };
+}
+
+/** Card 206: what each dish takes. ⚠️ Not kept on the phone: only whoever runs the kitchen reads it, and changing it needs signal. */
+export function useRecetas(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Recetas>({ queryKey: recetasKey(userId, kitchenId), queryFn: () => kitchenRecipes(kitchenId as string), enabled: ready && userId !== null && kitchenId !== null && activa });
+}
+
+/** Card 206: one of them, whole. Answers `null`, or why it was not kept. */
+export function useGuardarReceta(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = recetasKey(session?.user.id ?? null, kitchenId);
+  const mutation = useMutation({
+    mutationFn: async (receta: RecetaNueva) => {
+      const leidas = await saveRecipes(saveRecipesArgs(kitchenId as string, [receta]));
+      await queries.cancelQueries({ queryKey: key });
+      queries.setQueryData<Recetas>(key, leidas);
+      void queries.invalidateQueries({ queryKey: INSUMOS_KEY });
+    },
+  });
+  async function guardar(receta: RecetaNueva): Promise<string | null> {
+    if (kitchenId === null) return apiErrorMessage(null);
+    try {
+      await mutation.mutateAsync(receta);
+      return null;
+    } catch (thrown) {
+      return (thrown as { code?: unknown } | null)?.code === YA_NO_ESTA_EN_EL_MENU ? ES.recetas.yaNoEsta : servicioErrorMessage(thrown);
     }
   }
   return { guardar, busy: mutation.isPending };

@@ -1,6 +1,6 @@
 import { Stack, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, Text, View, type TextInput } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, View, type TextInput } from 'react-native';
 
 import { useDomicilio, useGuardarDomicilio, useKitchen, useSuRol } from '@/api/hooks';
 import { alVolver } from '@/lib/atras';
@@ -22,6 +22,7 @@ import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *A DOMICILIO*, `/domicilio`: what she charges to deliver. Card 213 of the board, on `0138`; ⚠️ off for everyone while

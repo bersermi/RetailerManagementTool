@@ -1,6 +1,6 @@
 import { Stack, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useKitchen, useMesas, useSuRol } from '@/api/hooks';
 import { alVolver } from '@/lib/atras';
@@ -11,6 +11,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { EditorDelPlano } from '@/ui/EditorDelPlano';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TUS MESAS*, `/plano`: who runs the kitchen draws them. Card 196 of the board, on `0133`; ⚠️ off for

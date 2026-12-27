@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
+import { LO_MAS } from '@/api/caja';
 import { type Pedido, type RenglonDePedido } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { comoSeDevuelve, pideTexto, porDevolver, type ComoSeDevuelve } from '@/lib/pedidos';
@@ -17,6 +18,7 @@ import { Cuantos } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import type { Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT IS PUT RIGHT ON AN ORDER, a step each: cancelled, something of it taken off, an amount off, money given back.
@@ -161,8 +163,9 @@ export function PonerDescuento({ subtotal, onListo, onAtras, marco }: { subtotal
   const [otra, setOtra] = useState<string | null>(null);
   const [porque, setPorque] = useState('');
   const [problema, setProblema] = useState<string | null>(null);
+  const tope = Math.min(subtotal, LO_MAS);
   const escrito = otra === null ? null : parsePesos(otra);
-  const cuanto = otra !== null ? (escrito === null || escrito <= 0 || escrito > subtotal ? null : { centavos: escrito }) : porciento === null ? null : { porciento };
+  const cuanto = otra !== null ? (escrito === null || escrito <= 0 || escrito > tope ? null : { centavos: escrito }) : porciento === null ? null : { porciento };
   const monto = cuanto === null ? 0 : descuentoDe(subtotal, { cuanto });
   const elegir = (n: number | null) => {
     setPorciento(n);
@@ -213,7 +216,7 @@ export function PonerDescuento({ subtotal, onListo, onAtras, marco }: { subtotal
         variante="principal"
         label={monto === 0 ? ES.pedidos.descuento : ES.pedidos.descuentoSi(formatMXN(monto))}
         onPress={() => {
-          if (cuanto === null || monto === 0) return setProblema(ES.pedidos.descuentoMal(formatMXN(subtotal)));
+          if (cuanto === null || monto === 0 || monto > LO_MAS) return setProblema(ES.pedidos.descuentoMal(formatMXN(tope)));
           if (porque === '') return setProblema(ES.pedidos.faltaMotivo);
           onListo({ cuanto, porque });
         }}

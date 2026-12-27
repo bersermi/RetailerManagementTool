@@ -40,6 +40,8 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   ⚠️⚠️ **What waits is not offered again** (`loYaPedido`, `@/lib/pedidos`): the same money was asked for twice, $188 of $94, because the order is
   drawn as if nothing had been asked. *Devolver dinero* asks only for what no refund waiting covers, and is read from the queue at the tap too;
   a discount, a line taken off and a cancelling that wait hide their button, and a second discount takes the place of the first (`encolar`).
+  ⚠️ From another phone in the same second it is the database that refuses it (`TD044`): each discount says what was already off when she gave it (`visto`), or, with a PIN, what
+  the sheet said was. The order says so, and she may still give it, now knowing.
   The card says how it goes back. The sheet closes with *Pedirlo después* (it keeps waiting) or *Mejor no* (it is taken back). A discount
   another phone gave meanwhile is said on the card and the sheet (`otroDescuentoTexto`), read again as it opens. Two movements of a till may both
   be real: each has its own card, with its reason, and its own PIN.
@@ -51,6 +53,12 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Her promotions do not go on it, and the account says so when one would (`sinPromo`). Only such an order offers *App de reparto* to charge
   or to give back (`metodosDe`). What the app keeps for itself is estimated in *Ventas y cortes* (`caja.md`).
 - **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
+  **In parts** (card 198; pure in `@/lib/dividir`, `test/dividir.test.ts`): equal ones, *Por platillo* or a *Monto*, one person after another on the
+  same sheet, which says what is left and keeps how it is split. Equal parts begin with the people of the table less those who paid, in whole
+  pesos. By dish, each payment says the lines it covers (`lines` of `pay_order`). ⚠️ **That is a note and never a check**: what is owed is the
+  order's `due`. A dish is worth its part of what its order comes to, so a discount falls on each alike, and whoever pays the last dishes pays
+  the `due`. ⚠️ One payment for several orders goes as one `pay_order` each, the oldest first, the tip and the change with the last
+  (`repartir`). Not offered by dish on an answer with no `covered` (older than `0134`), whose `pay_order` would refuse the lines.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.
 - **An order put right** (cards 136 and 142, `@/ui/CambiosDePedido`; pure in `@/lib/pedidos`): dishes added (`/vender?pedido=…`, an
@@ -86,3 +94,12 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - The steps of a sale are never a `Modal`: a phone gives each the screen, a wide window the box beside the list (`@/ui/Paso`).
 - **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado* when
   another took its place.
+
+- ⚠️⚠️ **An order refused something is read again before the refusal is drawn** (`setAlRechazar` in `@/lib/ColaProvider`): two phones discount
+  at once, the second is refused, and the total from before would be charged. A drain that only refused reads again as one that landed.
+- ⚠️ **What the database will never take as it is does not wait as if it were the signal** (`NUNCA` in `@/api/cola`: `22…`, `23502`, `23514`). An
+  order or a charge is kept and marked (`noEntra`), is not drawn as charged, is asked again only when the app opens or she says so, and
+  `@/ui/NoEntro` says it with a way to put it right. Anything else is refused for good.
+- **Each amount goes up to `LO_MAS`**, the tip and what she was handed too (`noSeCobra`); more is charged in parts. A new money box asks the same.
+- **The sale just made says when it is still on the phone** (`sigueAqui`): at once with no signal, and with it once it takes longer than a send, as when the
+  database refuses it for something that clears by itself.

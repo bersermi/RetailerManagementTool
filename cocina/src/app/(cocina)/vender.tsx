@@ -1,10 +1,10 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { deLaCocina, noEntroDe, pedidosEnCola, sigueAqui } from '@/api/cola';
 import { useDomicilio, useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
-import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
@@ -13,7 +13,7 @@ import { useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { usaDomicilio, usaPedidos } from '@/lib/pedidos';
+import { conDescuento, pedidoTomado, usaDomicilio, usaPedidos } from '@/lib/pedidos';
 import { partesDe, precioTexto } from '@/lib/platillos';
 import { nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
@@ -38,6 +38,7 @@ import {
   type Carro,
   type ComoVa,
   type Cuentas,
+  pedidoDe,
 } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -57,10 +58,12 @@ import { CompartirTicket } from '@/ui/CompartirTicket';
 import { Cuenta, HojaHora } from '@/ui/Cuenta';
 import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
+import { NoEntro } from '@/ui/NoEntro';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *VENDER*: her dishes to touch, the account, and the charge. Cards 140, 141 and 143 of the board, on `0114` and `0117`.
@@ -153,12 +156,20 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const ponComo = (c: ComoVa) => setCuenta((antes) => ({ ...antes, como: c }));
   const alosPlatillos = useCallback(() => setDonde({ k: 'platillos' }), []);
   const salir = () => (router.canGoBack() ? router.back() : router.replace(sentada === null ? '/pedidos' : '/mesas'));
+  // ⚠️ In parts, what is owed is the order's as it is now: another phone may have added to it, or charged of it.
+  const enPartes = donde.k === 'cobrar' && donde.pedido !== null ? pedidos.data?.pedidos.find((p) => p.id === donde.pedido) : undefined;
+  const porCobrar = donde.k === 'cobrar' ? (enPartes?.debe ?? donde.debe) : 0;
+  if (donde.k === 'cobrar' && donde.pedido !== null && porCobrar <= 0) {
+    setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: 0 });
+    setDonde({ k: 'platillos' });
+  }
+
   // Half charged and left: what is owed stays on the order, and the dishes say so.
   const dejarCobro = useCallback(() => {
     if (donde.k !== 'cobrar') return;
-    if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: donde.debe });
+    if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: enPartes?.debe ?? donde.debe });
     setDonde({ k: donde.pedido === null && donde.deLaCuenta === true ? 'cuenta' : 'platillos' });
-  }, [donde]);
+  }, [donde, enPartes?.debe]);
   // In a wide window the dishes never leave, so its back leaves the room unless a step is open.
   useAtras(donde.k === 'platillos' || hora ? null : donde.k === 'cobrar' ? dejarCobro : alosPlatillos);
 
@@ -217,7 +228,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     const id = donde.pedido ?? tomar(vender, donde.vista ?? { cuentas, en: ahora });
     vender.cobrar(id, pago);
     if (donde.pedido === null) limpiar();
-    const debe = donde.debe - pago.monto;
+    const debe = porCobrar - pago.monto;
     const cobrado = donde.cobrado + pago.monto + pago.propina;
     if (debe > 0) {
       // ⚠️ In parts, her change of this one is said too: the next one opens at once.
@@ -226,6 +237,14 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     }
     setHecha({ id, cobrado, cambio, debe: 0 });
     setDonde({ k: 'platillos' });
+  }
+
+  /** The order being charged: taken already, or the account as she saw it, not taken until she charges. */
+  function elCobrado({ pedido, vista }: Extract<Donde, { k: 'cobrar' }>): readonly Pedido[] {
+    if (pedido !== null) return (pedidos.data?.pedidos ?? []).filter((p) => p.id === pedido);
+    const { cuentas: c, en } = vista ?? { cuentas, en: ahora };
+    const nuevo = pedidoTomado(pedidoDe(carro, como, { id: '', folio: null, en, promo: c.promo?.promo ?? null }));
+    return [c.descuento === 0 ? nuevo : conDescuento(nuevo, { id: '', monto: c.descuento, porque: '', quita: false, visto: 0 })];
   }
 
   function vaciar() {
@@ -269,7 +288,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       );
     }
     if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
-    if (donde.k === 'cobrar') return <Cobro key={donde.debe} debe={donde.debe} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
+    if (donde.k === 'cobrar') return <Cobro kitchenId={kitchenId ?? ''} debe={porCobrar} pedidos={elCobrado(donde)} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
     if (carro.length === 0) return null;
     if (donde.k === 'descuento') {
       return (
@@ -328,12 +347,14 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   );
 
   const suPedido = hecha === null ? undefined : pedidos.data?.pedidos.find((p) => p.id === hecha.id);
-  const laHecha = hecha !== null && (
+  // What the database would not take is said by its notice (`NoEntro`), and never here as sold.
+  const laHecha = hecha !== null && noEntroDe(cola.envios, hecha.id) === null && (
     <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: hecha.debe > 0 ? PALETTE.marcaSuave : PALETTE.accionSuave }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
           {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : hecha.cobrado === 0 ? ES.vender.quedoAnotado : ES.vender.quedoCobrado(formatMXN(hecha.cobrado))].join(' · ')}
         </Text>
+        {sigueAqui(cola.envios, hecha.id, senal, ahora) && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tinta }}>{ES.vender.sigueAqui}</Text>}
         {hecha.cambio > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
             <Text style={texto}>{ES.cobrar.cambio}</Text>
@@ -361,14 +382,17 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
 
   const suelto = <Enlace texto={ES.vender.suelto} onPress={() => setDonde({ k: 'suelto' })} />;
   const seVenden = menu === undefined || !menu.seOfrecen ? [] : menu.platillos.filter((p) => p.activo);
+  const noEntro = kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={pedidos.data?.pedidos} />;
   const lista = (
     <>
       {senal === false && (
         <SinSenal sinSenal leidoEn={menu === undefined ? null : new Date(platillos.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {!ancha && noEntro}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" suyos={pedidos.data?.pedidos} pide />}
-      {para === null && kitchenId !== null && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
-      {laHecha}
+      {/* Not while she charges: the bill asks which till itself. */}
+      {para === null && kitchenId !== null && donde.k !== 'cobrar' && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
+      {!ancha && laHecha}
       {menu === undefined ? (
         platillos.isError || platillos.fetchStatus === 'paused' ? (
           <>
@@ -455,7 +479,9 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       lista={lista}
       // Beside the list the bill is always in sight; on a phone it is a step of its own.
       paso={ancha ? paso(EnCaja) : donde.k === 'platillos' ? null : paso(enPantalla)}
-      sinPaso={hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>}
+      // ⚠️ The change she owes, and an order or a charge that never went in, are said where she charged: over the list, scrolled down, they would be out of sight.
+      sobre={noEntro}
+      sinPaso={laHecha === false ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text> : laHecha}
       angosto={angosto}
     >
       {hoja}

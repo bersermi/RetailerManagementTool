@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PromotionRow } from '@/api/promociones';
@@ -11,6 +11,7 @@ import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BandaPromocion } from '@/ui/BandaPromocion';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TU PROMOCIÓN* — THE SHEET A ROW OF *PROMOCIONES* OPENS (the family-shell page's `promoSheet`). Plan task

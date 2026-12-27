@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
@@ -49,6 +49,7 @@ import { MarcaDePedido } from '@/ui/DetalleDePedido';
 import { Cuarto } from '@/ui/Cuarto';
 import { Ficha } from '@/ui/Ficha';
 import { Grupo } from '@/ui/Grupo';
+import { NoEntro } from '@/ui/NoEntro';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
 import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
@@ -56,6 +57,7 @@ import { PorAutorizar } from '@/ui/PorAutorizar';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *PEDIDOS*: what is still to hand over on top, what was handed over under it. Card 137 of the
@@ -161,6 +163,7 @@ export default function Pedidos() {
       {senal === false && (
         <SinSenal sinSenal leidoEn={leidos === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {kitchenId !== null && <NoEntro kitchenId={kitchenId} menos={enLaCaja?.id} suyos={deHoy.data?.pedidos} />}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" menos={enLaCaja?.id} suyos={deHoy.data?.pedidos} />}
       {asi.visible && kitchenId !== null && <AsiFunciona servicio="pedidos" onCerrar={asi.cerrar} />}
       {deHoy.data !== undefined && hoy !== null && conDias(ayer ? 0 : (delDia?.length ?? 0), ayer) && (

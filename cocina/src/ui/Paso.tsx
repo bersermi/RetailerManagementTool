@@ -1,11 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Formulario } from '@/ui/Formulario';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE STEP OF SOMETHING LONGER — the account, a dish's options, the charge — handed to who frames it: a phone gives it

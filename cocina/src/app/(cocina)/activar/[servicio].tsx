@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useElegirServicios, useKitchen, useServicios } from '@/api/hooks';
@@ -14,6 +14,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Llega } from '@/ui/Llega';
 import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ACTIVAR* — WHAT A FEATURE IS, WHAT IT ASKS OF HER, AND ONE BUTTON. Plan task `10.9a-ii`,

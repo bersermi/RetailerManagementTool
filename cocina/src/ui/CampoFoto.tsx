@@ -1,7 +1,7 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ratioOf, type Forma, type Foto as Slot } from '@/api/fotos';
 import { EN_NAVEGADOR } from '@/lib/navegador';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Foto } from '@/ui/Foto';
+import { Text } from '@/ui/Texto';
 import { ZonaDeFoto } from '@/ui/ZonaDeFoto';
 
 // ============================================================================
@@ -49,6 +50,9 @@ function Boton({
         flexDirection: 'row',
         alignItems: 'center',
         gap: SIZE.rowGap / 2,
+        // Very large letters: its words go down a line, and never off the screen.
+        maxWidth: '100%',
+        paddingVertical: SIZE.rowGap / 2,
         paddingHorizontal: SIZE.space,
         borderRadius: ESQUINA.boton,
         borderWidth: 1,
@@ -58,7 +62,7 @@ function Boton({
       }}
     >
       <Icono name={icon} size={SIZE.iconSize - 2} color={PALETTE.accion} />
-      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.accion }}>{label}</Text>
+      <Text style={{ flexShrink: 1, fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.accion }}>{label}</Text>
     </Pressable>
   );
 }

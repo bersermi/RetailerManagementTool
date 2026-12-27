@@ -75,6 +75,7 @@ import { SCALE, formatDecimal, parseDecimal } from '@tienda/money';
 
 import { apiErrorMessage } from '@/api/errors';
 import { NINGUNA, guardada, pathOf, porSubir, type Foto, type FotoNueva } from '@/api/fotos';
+import { sinComas } from '@/format/escrita';
 import { formatMXN } from '@/format/mxn';
 import { repeatVentana, type Ventana } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -366,19 +367,14 @@ export function fotosPorSubir(lines: readonly LineDraft[]): FotoNueva[] {
   return porSubir(lines.map((line) => line.foto));
 }
 
-/** What a typed price is once the decoration is off — Wera's `cleanPesos`, to the character. */
-function cleanPesos(typed: string): string {
-  return typed.replace(/[\s,$]/g, '');
-}
-
 /**
- * A typed price as integer centavos, or `null` when it is not one — Wera's
- * `parsePesos`: three decimals, a minus sign, an exponent or a word are refused,
+ * A typed price as integer centavos, or `null` when it is not one. A comma is read by the
+ * one rule of every box (`sinComas`: *65,50* is 65.50); three decimals, a minus sign, an exponent or a word are refused,
  * never repaired. A price this app guessed at is a price she charges.
  */
 export function parsePesos(typed: string): number | null {
-  const figure = cleanPesos(typed);
-  if (figure === '') return null;
+  const figure = sinComas(typed, 2);
+  if (figure === null || figure === '') return null;
   try {
     const centavos = parseDecimal(figure, SCALE.money);
     return centavos < 0 ? null : centavos;
@@ -418,12 +414,12 @@ export function checkLine(line: LineDraft, cocina: ComoSeCome | null = null): Li
   if (name === '') return 'name';
   if (name.length > NAME_MAX) return 'nameLong';
   if (line.description.trim().length > DESCRIPTION_MAX) return 'descriptionLong';
-  if (cleanPesos(line.price) === '') return 'price';
+  if (sinComas(line.price, 2) === '') return 'price';
   const price = parsePesos(line.price);
   if (price === null || price <= 0 || price >= PRICE_CEILING_CENTAVOS) return 'priceShape';
   if (line.count.trim() === '') return 'count';
   if (parseCount(line.count) === null) return 'countShape';
-  if (cleanPesos(line.usual) === '') return 'usual';
+  if (sinComas(line.usual, 2) === '') return 'usual';
   const usual = parsePesos(line.usual);
   if (usual === null || usual >= PRICE_CEILING_CENTAVOS) return 'usualShape';
   if (usual <= price) return 'usualLow';

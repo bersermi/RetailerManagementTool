@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { APPS_DE_REPARTO, totalDeRenglon } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
@@ -21,6 +21,7 @@ import { FilaDeRueda } from '@/ui/FilaDeRueda';
 import { HojaRueda } from '@/ui/HojaRueda';
 import { Enlace, type Marco } from '@/ui/Paso';
 import { Rueda, Ruedas } from '@/ui/Rueda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE ACCOUNT: what goes in the order, how it goes, and its two ends, charged now or left to charge. Cards 140 and 141 of

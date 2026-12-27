@@ -5,7 +5,7 @@ import { diaTexto, type Reserva } from '@/api/apartados';
 import type { Listing } from '@/api/listing';
 import type { LoQueUsa } from '@/api/servicios';
 import { DONDE_SE_HACE, deHoy, deshecha, faltanDe, type Estado, type Pendiente } from '@/lib/hoy';
-import { construidos, elegibles, type Elegible } from '@/lib/loQueUsas';
+import { construidos, elegibles, type ConAsiFunciona, type Elegible } from '@/lib/loQueUsas';
 import { deviceStore, readKey, writeKey, type DeviceStore } from '@/lib/store';
 
 // ============================================================================
@@ -78,7 +78,7 @@ export interface Memoria {
   /** ⚠️ `10.9e-ii`: her card's first stamp — the zero seen in its counts, then done. */
   readonly sello: Primera | null;
   /** The features whose *Así funciona* she used or closed. */
-  readonly vistos: readonly Elegible[];
+  readonly vistos: readonly ConAsiFunciona[];
 }
 
 export const MEMORIA_VACIA: Memoria = {
@@ -108,6 +108,7 @@ const dias = (v: unknown): string[] => (Array.isArray(v) ? v.filter(esDia) : [])
 const primera = (v: unknown): Primera | null => (v === 'cero' || v === 'hecha' ? v : null);
 const PENDIENTES_DE_PAGINA: readonly Pendiente[] = ['nombreGiro', 'direccion', 'frase', 'oferta', 'portada'];
 const ELEGIBLES: readonly Elegible[] = ['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas', 'domicilio'];
+const CON_ASI_FUNCIONA: readonly ConAsiFunciona[] = [...ELEGIBLES.filter((s) => s !== 'domicilio'), 'menu', 'equipo', 'ventas'];
 
 /** A record read back — anything it cannot read is left out, never an error. */
 export function memoriaDe(texto: string | null): Memoria {
@@ -138,7 +139,7 @@ export function memoriaDe(texto: string | null): Memoria {
     apartado: primera(m.apartado),
     sello: primera(m.sello),
     entrega: primera(m.entrega),
-    vistos: Array.isArray(m.vistos) ? ELEGIBLES.filter((s) => (m.vistos as unknown[]).includes(s)) : [],
+    vistos: Array.isArray(m.vistos) ? CON_ASI_FUNCIONA.filter((s) => (m.vistos as unknown[]).includes(s)) : [],
   };
 }
 
@@ -377,11 +378,11 @@ export function primerSelloDe(m: Memoria, cuentas: { readonly cards: number; rea
 // ----------------------------------------------------------------------------
 
 /** The strip shows until she uses the feature or closes it. */
-export function asiFuncionaVisible(m: Memoria, servicio: Elegible): boolean {
+export function asiFuncionaVisible(m: Memoria, servicio: ConAsiFunciona): boolean {
   return !m.vistos.includes(servicio);
 }
 
 /** Used or closed: the strip never shows again on this phone. */
-export function asiFuncionaVisto(m: Memoria, servicio: Elegible): Memoria {
+export function asiFuncionaVisto(m: Memoria, servicio: ConAsiFunciona): Memoria {
   return m.vistos.includes(servicio) ? m : { ...m, vistos: [...m.vistos, servicio] };
 }

@@ -18,6 +18,7 @@ import {
   type PriceInsert,
   type VariantInsert,
 } from '@/api/catalogWrite';
+import { sinComas } from '@/format/escrita';
 
 /** One line of hers. `precio` is `null` when it has none, and `''` when it has one nobody can read. */
 export interface Renglon {
@@ -41,16 +42,26 @@ const PRECIO_MAX_CIFRAS = 6;
 const plegado = (text: string) =>
   text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.:]/g, '').trim();
 
+/**
+ * A name with its accents off, to tell hers from what she pasted: people write *Aguayon* for *Aguayón*. ⚠️ `\u00f1` IS A LETTER AND NOT AN ACCENT:
+ * *caña* and *cana* are two products, so this is neither `plegado` nor `searchTerm`. ⚠️ The database keeps the two spellings apart
+ * (`normalize_name`), so nothing refuses a second one: this is what stops it.
+ */
+export function sinAcentos(name: string): string {
+  // What a Mac copies brings the accent as a letter of its own.
+  return Array.from(searchKey(name.normalize('NFC')), (c) => (c === '\u00f1' ? c : c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).join('');
+}
+
 function unidadDe(text: string): string | null {
   return UNIDADES[plegado(text).replace(/^(por|el|la|x|\/)\s*/, '')] ?? null;
 }
 
 /** *$1,250.00*, *19,50* and *24* as `parsePesos` reads them; `null` when it is no number. */
 export function precioEscrito(text: string): string | null {
-  const limpio = text.replace(/[$\s]|mxn/gi, '');
+  const limpio = text.replace(/[$\s]|mxn/gi, '').replace(/,$/, '');
   if (!/^\d[\d.,]*$/.test(limpio)) return null;
-  const conPunto = /^\d+,\d{1,2}$/.test(limpio) ? limpio.replace(',', '.') : limpio.replace(/,/g, '');
-  if (!/^\d+(\.\d*)?$/.test(conPunto) || conPunto.split('.')[0].length > PRECIO_MAX_CIFRAS) return null;
+  const conPunto = sinComas(limpio, 2);
+  if (conPunto === null || !/^\d+(\.\d*)?$/.test(conPunto) || conPunto.split('.')[0].length > PRECIO_MAX_CIFRAS) return null;
   return conPunto;
 }
 
@@ -169,7 +180,7 @@ export function leerLista(texto: string): readonly Renglon[] {
     .filter((uno): uno is Renglon => uno !== null);
 }
 
-export type Estado = 'nuevo' | 'cambia' | 'igual' | 'sinPrecio' | 'ilegible' | 'otraUnidad' | 'retirado' | 'repetido';
+export type Estado = 'nuevo' | 'cambia' | 'igual' | 'sinPrecio' | 'ilegible' | 'otraUnidad' | 'retirado' | 'repetido' | 'dudoso';
 
 export interface Visto {
   readonly nombre: string;
@@ -180,23 +191,35 @@ export interface Visto {
   readonly estado: Estado;
   /** The product she already has, on a line that names one. */
   readonly entry: CatalogEntry | null;
+  /** Two or more of hers it may be, told apart by an accent alone: she says which. */
+  readonly entre: readonly CatalogEntry[];
 }
 
-/** Each line against what the shop has. `sinUnidad` is what a new product sells by when its line does not say. */
+/** Which of hers she said a line is, by `sinAcentos` of the line. */
+export type Elegidos = Readonly<Record<string, string>>;
+
+/** Each line against what the shop has: the same name, or the same but for its accents. `sinUnidad` is what a new product sells by when its line does not say. */
 export function verLista(
   renglones: readonly Renglon[],
   entries: readonly CatalogEntry[],
   retirados: readonly string[],
   factors: UnitFactors,
   sinUnidad: string,
+  elegidos: Elegidos = {},
 ): readonly Visto[] {
   const suyos = new Map(entries.map((entry) => [searchKey(entry.name), entry]));
-  const fuera = new Set(retirados.map(searchKey));
+  const parecidos = new Map<string, CatalogEntry[]>();
+  for (const entry of entries) parecidos.set(sinAcentos(entry.name), [...(parecidos.get(sinAcentos(entry.name)) ?? []), entry]);
+  const fuera = new Set(retirados.map(sinAcentos));
   const ya = new Set<string>();
   return renglones.map(({ nombre: crudo, precio, unidad: dicha, pasillo }) => {
-    const nombre = crudo.replace(/\s+/g, ' ').trim();
-    const key = searchKey(nombre);
-    const entry = suyos.get(key) ?? null;
+    const nombre = crudo.normalize('NFC').replace(/\s+/g, ' ').trim();
+    const llano = sinAcentos(nombre);
+    const iguales = parecidos.get(llano) ?? [];
+    // Written just as one of hers, it is that one.
+    const entry = suyos.get(searchKey(nombre)) ?? (iguales.length === 1 ? iguales[0] : iguales.find(({ id }) => id === elegidos[llano])) ?? null;
+    const entre = suyos.has(searchKey(nombre)) || iguales.length < 2 ? [] : iguales;
+    const key = entry?.id ?? llano;
     const unidad = dicha ?? entry?.priceUnit ?? sinUnidad;
     const leido = precio === null || precio === '' ? null : parsePesos(precio);
     const centavos = leido !== null && pricePerBase(leido, factors[unidad] ?? '') !== null ? leido : null;
@@ -204,13 +227,14 @@ export function verLista(
     ya.add(key);
     const estado = (): Estado => {
       if (repetido) return 'repetido';
-      if (precio === null || leido === 0) return entry === null ? 'sinPrecio' : 'igual';
+      if (precio === null || leido === 0) return iguales.length === 0 ? 'sinPrecio' : 'igual';
       if (centavos === null) return 'ilegible';
-      if (entry === null) return fuera.has(key) ? 'retirado' : 'nuevo';
+      if (entry === null && entre.length > 0) return 'dudoso';
+      if (entry === null) return fuera.has(llano) ? 'retirado' : 'nuevo';
       if (entry.priceUnit !== unidad) return 'otraUnidad';
       return entry.centavos === centavos ? 'igual' : 'cambia';
     };
-    return { nombre, centavos, unidad, pasillo, estado: estado(), entry };
+    return { nombre, centavos, unidad, pasillo, estado: estado(), entry, entre };
   });
 }
 
@@ -246,17 +270,19 @@ export function altasDe(
   today: string,
   newId: () => string,
 ): Altas {
-  const porNombre = new Map(familias.map((una) => [searchKey(una.name), una.id]));
+  // As its products: *Lacteos* goes to the *Lácteos* she has. Written just as one of hers, that one.
+  const porNombre = new Map(familias.map((una) => [sinAcentos(una.name), una.id]));
+  const exactas = new Map(familias.map((una) => [searchKey(una.name), una.id]));
   const altas = { familias: [] as Altas['familias'][number][], productos: [] as Altas['productos'][number][], precios: [] as Altas['precios'][number][] };
   for (const visto of vistos) {
     if (visto.estado !== 'nuevo' || visto.centavos === null) continue;
     const perBase = pricePerBase(visto.centavos, factors[visto.unidad] ?? '');
     if (perBase === null) continue;
     const pasillo = visto.pasillo ?? visto.nombre;
-    let familyId = porNombre.get(searchKey(pasillo));
+    let familyId = exactas.get(searchKey(pasillo)) ?? porNombre.get(sinAcentos(pasillo));
     if (familyId === undefined) {
       familyId = newId();
-      porNombre.set(searchKey(pasillo), familyId);
+      porNombre.set(sinAcentos(pasillo), familyId);
       altas.familias.push({ id: familyId, ...familyRow(workspaceId, pasillo) });
     }
     const id = newId();

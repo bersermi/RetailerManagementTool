@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { useApartados, useKitchen, useListings, useLlaveSellar, usePage, useServicios, useTarjeta } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
@@ -18,6 +18,7 @@ import { TITULO } from '@/theme/letra';
 import { SIZE } from '@/theme/palette';
 import { CodigoParaSellar } from '@/ui/CodigoParaSellar';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT HER CUSTOMERS SEE (card wera-mx/pendientes#55; the page the owner approved on 2026-12-25):

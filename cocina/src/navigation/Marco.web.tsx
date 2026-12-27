@@ -7,7 +7,7 @@ import '@/lib/lectores.web';
 
 import { usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { groupOf } from '@/auth/guard';
 import { useCola } from '@/lib/cola';
@@ -18,6 +18,7 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { PARA_CLIENTES } from '@/theme/ventanaAncha';
 import { Detenida } from '@/ui/Detenida';
+import { Text } from '@/ui/Texto';
 
 export function Marco({ children }: { children: ReactNode }) {
   const group = groupOf(useSegments());

@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useKitchen, usePersonas, useReglas, useServicios, useSuRol } from '@/api/hooks';
 import { REGLAS, avisoDePin, llevaElEquipo, queHace, seCambia, type Miembro } from '@/api/personas';
 import { podraTexto } from '@/lib/ayudante';
+import { tieneHistorial } from '@/lib/historial';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cuarto } from '@/ui/Cuarto';
@@ -18,8 +20,10 @@ import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Grupo } from '@/ui/Grupo';
 import { HojaInvitar } from '@/ui/HojaInvitar';
 import { Icono } from '@/ui/Icono';
+import { LoQueHizo } from '@/ui/LoQueHizo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { useAtras } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *EQUIPO*: who works in her kitchen, what each one does, and their PIN. Card 150 of the board, on
@@ -29,7 +33,7 @@ import { useAtras } from '@/ui/Paso';
 // *Agregar a alguien* asks a name; *Invitar con un código* is the invitation there was already, for who
 // uses Wera Cocina on her own phone, and it is the owner's alone (`0083`).
 // ⚠️ ON A PHONE a person opens a screen of its own (`/persona`); IN A WIDE WINDOW it opens beside the
-// list. Another one tapped with something unsaved asks first.
+// list, and what she did these seven days under it. Another one tapped with something unsaved asks first.
 // ⚠️ WHAT THE MANAGER MAY DO IS THE OWNER'S TO SAY, and it is only drawn once there is a manager.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
 // ============================================================================
@@ -114,6 +118,7 @@ export default function SuEquipo() {
   const hayEncargada = equipo.personas.some((m) => m.nivel === 'manager');
   const lista = (
     <>
+      <AsiFuncionaVacia kitchenId={kitchen.id} servicio="equipo" vacia={equipo.personas.length <= 1} />
       <Grupo>
         {equipo.personas.map((m) => (
           <Renglon key={m.id} miembro={m} elegida={ancha && abierta?.miembro?.id === m.id} onPress={seCambia(m, rol) ? () => abrir(m) : undefined} />
@@ -165,7 +170,12 @@ export default function SuEquipo() {
   return (
     <Cuarto
       banda={banda}
-      lista={lista}
+      lista={
+        <>
+          {lista}
+          {abierta?.miembro != null && tieneHistorial(rol, servicios.data) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
+        </>
+      }
       sobre={agregar}
       paso={
         abierta === null ? null : (

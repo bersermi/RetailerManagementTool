@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { useEffect } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,9 @@ import { NOTA } from '@/theme/movimiento';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useAncha } from '@/theme/useAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { HOJA_ANCHO, MENU_ANCHO } from '@/theme/ventanaAncha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TOAST ITSELF — the family-shell page's `.toast`: a dark strip at the foot, a
@@ -47,6 +49,8 @@ export function Nota({
   const tinta = festejo ? PALETTE.sobreAccion : PALETTE.fondo;
   const deshacerColor = festejo ? PALETTE.sobreAccion : PALETTE.sobreAccionApagada;
   const ancha = useAncha();
+  // Very large letters: *Deshacer* goes under what happened, whole, or it leaves the strip.
+  const apilada = useLetraGrande() && conDeshacer;
   const insets = useSafeAreaInsets();
   const llegada = useSharedValue(0);
 
@@ -75,9 +79,9 @@ export function Nota({
       <View
         accessibilityLiveRegion="polite"
         style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: SIZE.space,
+          flexDirection: apilada ? 'column' : 'row',
+          alignItems: apilada ? 'stretch' : 'center',
+          gap: apilada ? 0 : SIZE.space,
           minHeight: SIZE.tapTarget + SIZE.rowGap,
           ...(ancha ? { width: '90%', maxWidth: HOJA_ANCHO } : null),
           paddingLeft: SIZE.space,
@@ -86,23 +90,25 @@ export function Nota({
           backgroundColor: festejo ? PALETTE.accion : PALETTE.tinta,
         }}
       >
-        {festejo ? (
-          <Image source={VACA} accessibilityIgnoresInvertColors style={{ width: 26, height: 26 }} resizeMode="contain" />
-        ) : (
-          <Icono name="check-circle" size={20} color={PALETTE.sobreAccionApagada} />
-        )}
-        <Text
-          style={{
-            flex: 1,
-            paddingVertical: SIZE.rowGap,
-            fontSize: SIZE.bodySize - 1,
-            lineHeight: 20,
-            fontWeight: festejo ? '700' : '400',
-            color: tinta,
-          }}
-        >
-          {texto}
-        </Text>
+        <View style={{ flex: apilada ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
+          {festejo ? (
+            <Image source={VACA} accessibilityIgnoresInvertColors style={{ width: 26, height: 26 }} resizeMode="contain" />
+          ) : (
+            <Icono name="check-circle" size={20} color={PALETTE.sobreAccionApagada} />
+          )}
+          <Text
+            style={{
+              flex: 1,
+              paddingVertical: SIZE.rowGap,
+              fontSize: SIZE.bodySize - 1,
+              lineHeight: 20,
+              fontWeight: festejo ? '700' : '400',
+              color: tinta,
+            }}
+          >
+            {texto}
+          </Text>
+        </View>
         {conDeshacer && (
           <Pressable
             accessibilityRole="button"
@@ -111,7 +117,7 @@ export function Nota({
             disabled={deshaciendo}
             onPress={onDeshacer}
             hitSlop={SIZE.rowGap}
-            style={{ minHeight: SIZE.tapTarget, minWidth: SIZE.tapTarget, justifyContent: 'center', paddingHorizontal: SIZE.rowGap }}
+            style={{ minHeight: SIZE.tapTarget, minWidth: SIZE.tapTarget, alignSelf: apilada ? 'flex-end' : undefined, justifyContent: 'center', paddingHorizontal: SIZE.rowGap }}
           >
             {deshaciendo ? (
               <ActivityIndicator color={deshacerColor} />

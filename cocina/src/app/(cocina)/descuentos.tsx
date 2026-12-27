@@ -1,8 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useCambiarPromos, useKitchen, useLleva, usePlatillos, usePromos, useServicios } from '@/api/hooks';
+import { LO_MAS } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
 import { DIAS, type Dia, type Horas } from '@/api/promociones';
 import { TIPOS_DE_PROMO, type Promo, type Regla, type TipoDePromo } from '@/api/promos';
@@ -26,6 +27,7 @@ import { Ficha } from '@/ui/Ficha';
 import { HojaHoras, HorasDePromocion } from '@/ui/HorasDePromocion';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Enlace, useAtras } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *2×1 Y DESCUENTOS*: what comes off an account by itself, and one more. Card wera-mx/pendientes E3-12, on `0127`.
@@ -193,7 +195,7 @@ function Nueva({
 
   const activos = menu?.platillos.filter((p) => p.activo) ?? [];
   const valor = tipo === 'pesos' ? parsePesos(cuanto) : tipo === 'porciento' && /^\d{1,3}$/.test(cuanto.trim()) ? Number(cuanto) : null;
-  const vale = tipo === 'pesos' ? valor !== null && valor > 0 : tipo === 'porciento' ? valor !== null && valor >= 1 && valor <= 100 : true;
+  const vale = tipo === 'pesos' ? valor !== null && valor > 0 && valor <= LO_MAS : tipo === 'porciento' ? valor !== null && valor >= 1 && valor <= 100 : true;
   const regla: Regla = { tipo, valor: tipo === 'pesos' || tipo === 'porciento' ? valor : null };
   const propuesto = vale ? nombreDePromo(regla, suyos === null ? null : suyos.map((x) => activos.find((p) => p.id === x)?.nombre)) : '';
   const nombre = suNombre ?? propuesto;

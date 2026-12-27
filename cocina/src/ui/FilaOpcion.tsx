@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE OPTION OF FEW — *Ajustes de apartados › Quién puede apartar* (`10.5b-iv-c`), as

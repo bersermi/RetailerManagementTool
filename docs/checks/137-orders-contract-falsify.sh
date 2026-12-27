@@ -54,7 +54,7 @@ run C6 red "an earlier tap sent later moved it" "s/, p_at: cuando\\.toISOString(
 echo "C7  the total owed read from the total asked for"
 run C7 red "a payment was read" "s/saldo(o\\.due)/saldo(o.total)/"
 echo "C8  the cash handed over never sent"
-run C8 red "a payment was read" "s/, tendered: p\\.recibido === null ? null : pesos(p\\.recibido) }/ }/"
+run C8 red "a payment was read" "/^ *tendered: p\\.recibido === null/d"
 echo "C9  a phone's own number sent under another name"
 run C9 red "take_order answered 400" "s/{ folio: n\\.folio }/{ number: n.folio }/"
 echo "C10 the line in its place under another name"
@@ -63,11 +63,17 @@ echo "C11 a discount taken back read as standing"
 run C11 red "a discount taken back read" "s/quitado: typeof d\\.cancelled_at === 'string'/quitado: false/"
 echo "C12 the payment a refund came from read from another key — the answer unread"
 run C12 red "refund_payment: the app cannot read the answer" "s/texto(y\\.refund_of)/texto(y.refund_id)/"
-echo "C13 where it is delivered read from another key"
-run C13 red "a delivery was read" "s/dicho(e\\.area)/dicho(e.zone)/"
+echo "C13 ⚠️ what she had seen taken off never sent"
+run C13 red "a discount given blind answered" "s/{ seen: pesos(d\\.visto) }/{}/"
+echo "C14 ⚠️ what a payment covers sent under another name"
+run C14 red "pay_order answered 400" "s/quantity: l\\.cantidad }/cantidad: l.cantidad }/"
+echo "C15 what is covered read from another key"
+run C15 red "what it covers was read" "s/cubiertos: l\\.covered }/cubiertos: 0 }/"
+echo "C16 where it is delivered read from another key"
+run C16 red "a delivery was read" "s/dicho(e\\.area)/dicho(e.zone)/"
 
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 14 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 14."; exit 1; }
+(( pass + fail == 17 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 17."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the orders' contract check can still fail, and fails for the stated reason."

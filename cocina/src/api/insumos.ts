@@ -45,6 +45,15 @@ export interface EnLugar {
   readonly faltaContar: boolean;
   /** What there was by the last count, when that no longer says it. */
   readonly antes: number | null;
+  /** What sales took since it was counted, and what was made and then cancelled. Off `cantidad` already. */
+  readonly vendido: number | null;
+  readonly cancelado: number | null;
+}
+
+/** What takes it: a dish, one of its sizes, or an option (`@/api/recetas`), by its id in her menu. */
+export interface SeUsaEn {
+  readonly de: 'platillo' | 'tamano' | 'opcion';
+  readonly id: string;
 }
 
 export interface Insumo {
@@ -54,6 +63,7 @@ export interface Insumo {
   readonly porCantidad: boolean;
   /** Off her list; what was said of it stays. */
   readonly guardado: boolean;
+  readonly usadoEn: readonly SeUsaEn[];
   readonly lugares: readonly EnLugar[];
 }
 
@@ -212,6 +222,11 @@ function insumo(v: unknown): Insumo {
     unidad: siLoDice(i.unit, (u) => unaDe(UNIDADES, u)),
     porCantidad,
     guardado: siono(i.away),
+    // A list kept on the phone from before recipes says nothing of it.
+    usadoEn: lista(i.used_in ?? []).map((w) => {
+      const u = objeto(w);
+      return { de: unaDe(['platillo', 'tamano', 'opcion'] as const, u.kind), id: texto(u.of) };
+    }),
     lugares: lista(i.places).map((w) => {
       const p = objeto(w);
       return {
@@ -225,6 +240,8 @@ function insumo(v: unknown): Insumo {
         // ⚠️ Said of every one kept by quantity: without it, nobody would be told that it needs counting.
         faltaContar: porCantidad ? siono(p.needs_count) : false,
         antes: siLoDice(p.before, cantidad),
+        vendido: siLoDice(p.sold, cantidad),
+        cancelado: siLoDice(p.wasted, cantidad),
       };
     }),
   };
@@ -248,6 +265,9 @@ export interface Anotado {
   readonly unidad: Unidad | null;
   /** Of a count: what there should have been. */
   readonly debia: number | null;
+  /** Of a count: what sales had taken since the one before, and what was made and then cancelled. */
+  readonly vendido: number | null;
+  readonly cancelado: number | null;
   readonly porque: string | null;
   readonly en: Date;
   readonly quien: string | null;
@@ -270,6 +290,8 @@ export function anotadoFrom(v: unknown): PaginaDeAnotado | undefined {
         cantidad: siLoDice(k.quantity, cantidad),
         unidad: siLoDice(k.unit, (u) => unaDe(UNIDADES, u)),
         debia: siLoDice(k.expected, cantidad),
+        vendido: siLoDice(k.sold, cantidad),
+        cancelado: siLoDice(k.wasted, cantidad),
         porque: dichoPor(k.reason),
         en: momento(k.at),
         quien: dichoPor(k.by),

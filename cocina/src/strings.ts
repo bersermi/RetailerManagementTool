@@ -629,6 +629,8 @@ export const ES = {
     vale: 'Lo que vale normalmente',
     /** The drawing's two hints — muted ink in the boxes, and the card's figures until she types hers. */
     precioEjemplo: '60',
+    /** How a figure with a comma was read, on its box's label. */
+    seLee: (de: string, leido: string) => `${de}${de.endsWith('?') ? '' : ':'} ${leido}`,
     valeEjemplo: '120',
     etiquetas: 'Avisa si pica o si lleva (opcional)',
     etiqueta: {
@@ -845,6 +847,9 @@ export const ES = {
       insumos: ['Escribes lo que usas', 'Tocas lo que ya no hay o queda poco', 'Mandas la lista de lo que falta'],
       mesas: ['Tocas una mesa y dices cuántos son', 'Anotas lo que van pidiendo', 'Les cobras y la mesa queda libre'],
       comandas: ['Cada pedido llega solo a la cocina', 'Ves cuánto lleva esperando', 'Lo tocas cuando está listo'],
+      menu: ['Escribes lo que vendes y su precio', 'Queda listo para anotar tus pedidos', 'Marcas lo que hoy ya no hay'],
+      equipo: ['Agregas a quien te ayuda, con su PIN', 'Eliges qué hace cada quien', 'Cada quien entra con su PIN'],
+      ventas: ['Cobras un pedido y se suma solo', 'Ves cuánto fue, cómo y quién lo cobró', 'Eliges de qué días'],
     },
   },
 
@@ -1319,6 +1324,17 @@ export const ES = {
    * and rewards only once her kitchen uses the card this build carries.
    */
   /** Card 153: the PIN of whoever runs the kitchen, for one thing. */
+  /** What the database will not take as it is (`@/ui/NoEntro`). */
+  noEntro: {
+    cobro: (monto: string, metodo: string, folio: string | null) => `${folio === null ? 'Un cobro' : `Un cobro del pedido ${folio}`} no se guardó: ${monto} · ${metodo}. Revisa las cantidades y cóbralo otra vez.`,
+    toma: (folio: string | null) => `${folio === null ? 'Este pedido' : `El pedido ${folio}`} no se guardó, y sus cobros tampoco. Anota lo que lleva, quítalo y tómalo otra vez.`,
+    cobrar: 'Cobrar otra vez',
+    ver: 'Ver pedido',
+    reintentar: 'Intentar de nuevo',
+    quitar: 'Quitar pedido',
+    quitarSi: 'Sí, quitarlo',
+    quitarNo: 'Mejor no',
+  },
   permiso: {
     titulo: {
       devolver: (monto: string | null) => (monto === null ? 'Autorizar la cancelación' : `Autorizar devolver ${monto}`),
@@ -2917,6 +2933,7 @@ export const ES = {
     deMas: 'Se cobró de más',
     porDevolverMarca: 'Por devolver',
     /** The order had changed already, and is drawn as it stands. ⚠️ Not by whom: the database does not say. */
+    yaLeDescontaron: 'Tu descuento no se hizo, porque desde otro teléfono ya le habían descontado. Así quedó.',
     noSePudo: 'Lo último que hiciste no se guardó, porque el pedido ya había cambiado. Así quedó.',
     canceladoYa: (folio: string) => `${unPedido(folio)}: cancelado`,
     eligeUno: 'Toca un pedido para verlo.',
@@ -3046,6 +3063,7 @@ export const ES = {
     deDosDias: (abrio: string, cerro: string) => `Abrió ${abrio} y cerró ${cerro}. Arriba, cada cobro está en el día en que se hizo.`,
     cortes: 'Cortes de caja',
     corte: 'Corte de caja',
+    seCerro: 'Se cerró',
     cortesAntes: 'Ventas y cortes anteriores',
     sinCortes: 'No se cerró ninguna caja en estos días.',
     verCorte: 'Ver el corte',
@@ -3145,6 +3163,9 @@ export const ES = {
     nadaDetalle: 'Aquí aparece cuando alguien cancela, devuelve, descuenta, mete o saca dinero, o cuenta una caja que no cuadra. Nadie lo puede borrar.',
     masAntes: 'Ver más',
     verPedido: 'Ver el pedido',
+    loQueHizo: (nombre: string) => `${nombre}, estos 7 días`,
+    nadaSuyo: 'Nada que contar: ni cancelaciones, ni devoluciones, ni descuentos, ni caja.',
+    verTodoLoSuyo: 'Ver quién hizo qué',
     elPedido: (folio: string) => (folio === '' ? 'un pedido' : `el pedido ${folio}`),
     unApartado: 'un apartado',
     algo: 'algo',
@@ -3223,6 +3244,8 @@ export const ES = {
     sinCuentas: 'No escribas aquí un número de tarjeta ni de cuenta.',
     /** Counting it. ⚠️ What should be there is never said here. */
     contarTitulo: 'Contar la caja',
+    /** Beside what waits for a PIN, while she counts. */
+    porPinAlContar: 'Si ya moviste ese dinero, la cuenta no va a salir hasta que lo autoricen.',
     contarAyuda: 'Escribe cuántos hay de cada uno. Los que no haya, déjalos vacíos.',
     piezas: (valor: string) => `Cuántos de ${valor}`,
     piezasMal: 'Escribe solo cuántos hay, como 3 o 12.',
@@ -3234,6 +3257,7 @@ export const ES = {
     notaEjemplo: 'Faltó un vale',
     cerrar: (monto: string) => `Cerrar con ${monto}`,
     soloConteo: 'Guardar sin cerrar',
+    totalMal: (monto: string) => `Escribe cuánto contaste, como 1250 o 1250.50. Hasta ${monto}.`,
     faltaContar: 'Falta contar. Si no hay nada, escribe 0.',
     /** Half counted and left: it is there when she comes back. */
     seguias: (hora: string) => `Aquí sigue lo que ya habías contado a las ${hora}.`,
@@ -3274,6 +3298,45 @@ export const ES = {
     dejados: 'Caja ya no está en tu Hoy. No se borró nada',
     vueltos: 'Caja volvió a tu Hoy',
     noVolvieron: (porque: string) => `No pudimos regresarla. ${porque}`,
+  },
+  /** *Qué lleva* (card 206). */
+  recetas: {
+    titulo: 'Qué lleva',
+    volver: 'Volver',
+    /** Its row in a dish. */
+    nada: 'Escribe sus insumos y bajan solos al vender',
+    cuantos: (n: number) => (n === 1 ? '1 insumo' : `${n} insumos`),
+    otraVez: 'Cambiaste cómo mides uno. Escríbelo otra vez',
+    /** Its parts. */
+    intro: 'Cada vez que vendes uno, sus insumos bajan solos. Lo de su tamaño y lo que eligen se suma.',
+    introUno: 'Cada vez que vendes uno, sus insumos bajan solos.',
+    siempre: 'Lleva siempre',
+    ademas: (tamano: string) => `Además, en ${tamano}`,
+    sinEscribir: 'Nada todavía',
+    eligeUna: 'Toca una parte para escribir qué lleva.',
+    enCuantos: (nombre: string, n: number) => `${nombre} se elige en ${n} platillos. Lo que escribas vale en todos.`,
+    /** Written. */
+    cuanto: '¿Cuánto?',
+    cuantoDe: (nombre: string) => `Cuánto ${nombre}`,
+    enQue: (nombre: string) => `En qué mides ${nombre}`,
+    quitar: (nombre: string) => `Quitar ${nombre}`,
+    sinCantidad: 'Si no escribes cuánto, no baja al vender.',
+    soloNombre: 'No llevas su cantidad, así que no baja al vender.',
+    llevar: 'Llevar su cantidad',
+    llevarDe: (nombre: string) => `Llevar la cantidad de ${nombre}`,
+    llevarEn: (nombre: string) => `¿Cómo cuentas ${nombre}?`,
+    agregar: 'Agrega un insumo',
+    agregarEjemplo: 'Busca o escribe uno nuevo',
+    nuevo: (nombre: string) => `Agregar «${nombre}» a tus insumos`,
+    hayMas: (n: number) => (n === 1 ? 'Hay 1 más. Escribe su nombre.' : `Hay ${n} más. Escribe su nombre.`),
+    muchos: (n: number) => `Caben ${n} insumos.`,
+    faltaCuanto: (nombre: string) => `Escribe cuánto de ${nombre}, como 2 o 150.`,
+    guardaste: (nombre: string) => `Guardaste qué lleva: ${nombre}`,
+    yaNoEsta: 'Eso ya no está en tu menú.',
+    sinLeer: 'No pudimos leer qué lleva. Revisa tu conexión a internet.',
+    noSeOfrece: 'Esto no está disponible por ahora.',
+    soloQuienLleva: 'Solo quien lleva la cocina puede escribirlo.',
+    salirTexto: 'Se pierde lo que escribiste de sus insumos.',
   },
   insumos: {
     titulo: 'Insumos',
@@ -3367,6 +3430,19 @@ export const ES = {
     salio: (cuanto: string) => `Salió: ${cuanto}`,
     debia: (cuanto: string) => `Debía haber ${cuanto}`,
     faltabaAnotar: 'Había salido más de lo anotado',
+    /** What the orders took of it, by what each dish takes. */
+    desdeElConteo: 'Desde que se contó',
+    enVentas: (cuanto: string) => `En ventas: ${cuanto}`,
+    enCancelados: (cuanto: string) => `En pedidos cancelados ya hechos: ${cuanto}`,
+    apartadosNo: 'Lo que vendes por apartado todavía no baja solo. Anótalo en «Salió».',
+    /** What is made with it. */
+    loLlevan: (cuales: string) => `Lo llevan: ${cuales}`,
+    siguen: (cuales: string) => `Siguen a la venta: ${cuales}`,
+    yaNoSalen: (nombre: string) => `Sin ${nombre}, ¿qué ya no sale hoy?`,
+    yaNoSalenAyuda: 'Apaga lo que ya no tengas. Mañana aparece otra vez.',
+    vuelvenASalir: 'Apagaste estos por hoy',
+    vuelvenASalirAyuda: 'Enciende los que ya puedas hacer.',
+    hoyYaNoHay: 'Hoy ya no hay',
     verMas: 'Ver más',
     /** What is missing, sent. */
     faltaTitulo: 'Lo que falta',
@@ -3406,6 +3482,7 @@ export const ES = {
     sueltoQue: 'Qué es',
     sueltoCuanto: 'Cuánto cuesta',
     sueltoFalta: 'Escribe qué es y cuánto cuesta.',
+    sueltoHasta: (monto: string) => `El precio puede ser de hasta ${monto}.`,
     tamano: 'Tamaño',
     elige: (n: number) => (n === 1 ? 'Elige 1' : `Elige ${n}`),
     hasta: (n: number) => `Hasta ${n}`,
@@ -3446,6 +3523,8 @@ export const ES = {
     anotadoEn: (mesa: string) => `${mesa}: pedido anotado`,
     /** Over the dishes, once a sale is done and until the next one starts. */
     quedoCobrado: (monto: string) => `Cobrado ${monto}`,
+    /** Under it, while the database does not have it yet. */
+    sigueAqui: `Todavía está en ${AQUI}. Se envía solo.`,
     quedoPorCobrar: (monto: string) => `Anotado. Falta cobrar ${monto}`,
     verPedido: 'Ver el pedido',
     yaLoEntregue: 'Ya lo entregué',
@@ -3462,6 +3541,8 @@ export const ES = {
   },
   cobrar: {
     titulo: 'Cobrar',
+    /** Two open, and this phone has not said into which it charges. */
+    faltaCualCaja: 'Elige en cuál caja entra el efectivo.',
     metodo: { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', plataforma: 'App de reparto' },
     otroMetodo: 'Otra forma',
     como: '¿Cómo paga?',
@@ -3486,8 +3567,24 @@ export const ES = {
     varias: 'Pagar en partes',
     unaSola: 'Pagar todo junto',
     cuantoDeEsto: '¿Cuánto paga así?',
+    /** Card 198: a table that pays each their own. */
+    comoSeDivide: '¿Cómo se divide?',
+    division: { iguales: 'Partes iguales', platillo: 'Por platillo', cantidad: 'Monto' },
+    entreCuantos: '¿Cuántos faltan de pagar?',
+    personas: 'Personas',
+    ultimaParte: 'Es la última parte: paga lo que falta.',
+    queComio: '¿Qué paga esta persona?',
+    tocaPlatillos: 'Toca los platillos que paga esta persona.',
+    conSuDescuento: 'Cada precio ya trae su parte del descuento.',
+    deCuantos: (n: number, cada: string) => `Quedan ${n} · ${cada} cada uno`,
+    yaPagados: (cuales: string) => `Ya pagados: ${cuales}`,
+    faltanDe: (falta: string, total: string) => `Faltan ${falta} de ${total}`,
+    despuesQuedan: (monto: string) => `Después de este cobro quedan ${monto}`,
     parteMal: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
     monto: 'Escribe una cantidad, como 50 o 50.50.',
+    hasta: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
+    /** Its button is under it (`varias`). */
+    enPartes: (monto: string) => `Se cobra hasta ${monto} cada vez. Toca «Pagar en partes».`,
     cobrar: (monto: string) => `Cobrar ${monto}`,
     devuelto: (que: string) => `Devuelto: ${que}`,
   },
@@ -3578,6 +3675,114 @@ export const ES = {
       precioRaroDe: (tamano: string) => `Revisa el precio de ${tamano}: solo números, como 75 o 75.50.`,
       largo: (max: number) => `Es muy largo: hasta ${max} letras.`,
       muchasListas: (max: number) => `Un platillo lleva hasta ${max} listas de opciones.`,
+    },
+  },
+
+  /** Her menu in a table, and one change to many dishes: a wide window alone. */
+  tablaMenu: {
+    vistas: { lista: 'Lista', tabla: 'Tabla' },
+    buscar: 'Buscar platillo',
+    todo: 'Todo',
+    partes: 'Parte del menú',
+    platillo: 'Platillo',
+    parte: 'Parte',
+    precio: 'Precio',
+    sinParte: 'Sin parte',
+    nada: 'Ningún platillo con ese nombre.',
+    elegir: (nombre: string) => `Elegir ${nombre}`,
+    elegirTodos: 'Elegir todos los que ves',
+    elegirNinguno: 'No elegir ninguno',
+    precioDe: (nombre: string) => `Precio de ${nombre}`,
+    seVendeAyuda: (nombre: string) => `Se vende ${nombre}`,
+    era: (precio: string) => `era ${precio}`,
+    otroPrecio: (precio: string) => `Alguien lo cambió hace un momento: ahora está en ${precio}. Si guardas, queda el tuyo.`,
+    loCambiaron: 'Alguien lo cambió hace un momento. Si guardas, queda lo tuyo.',
+    yaNoEsta: 'Alguien lo quitó del menú.',
+    como: 'Escribe los precios como en una hoja de cálculo. Nada cambia hasta que guardes.',
+    malos: (n: number) => (n === 1 ? 'Revisa 1 precio: solo números, como 75 o 75.50.' : `Revisa ${n} precios: solo números, como 75 o 75.50.`),
+    cambiaste: (n: number) => (n === 1 ? '1 platillo por guardar' : `${n} platillos por guardar`),
+    descartar: 'No guardar',
+    guardaste: (n: number, hora: string) => (n === 1 ? `Cambiaste 1 platillo a las ${hora}` : `Cambiaste ${n} platillos a las ${hora}`),
+    chocaron: (n: number) => (n === 1 ? 'No se guardó nada: alguien cambió 1 platillo. Míralo antes de guardar.' : `No se guardó nada: alguien cambió ${n} platillos. Míralos antes de guardar.`),
+    deshecho: 'Listo: quedó como estaba.',
+    quedaron: (nombres: string) => `Listo. Se quedó lo que alguien cambió después: ${nombres}.`,
+    noSeDeshizo: (porque: string) => `No se pudo deshacer. ${porque}`,
+    grupo: {
+      aCuantos: (n: number, elegidos: boolean) =>
+        elegidos ? (n === 1 ? 'Cambiar el platillo elegido' : `Cambiar los ${n} elegidos`) : n === 1 ? 'Cambiar el platillo que ves' : `Cambiar los ${n} que ves`,
+      que: 'Qué cambiar',
+      ques: { precio: 'Precio', parte: 'Parte del menú', vender: 'Si se vende' },
+      sentidos: 'Subir o bajar',
+      sentido: { subir: 'Subir', bajar: 'Bajar' },
+      cuanto: 'Cuánto',
+      medidas: 'Porcentaje o pesos',
+      medida: { porciento: '%', pesos: '$' },
+      ver: 'Ver los precios',
+      dejar: 'Dejar de vender',
+      volver: 'Volver a vender',
+    },
+  },
+
+  /**
+   * Her menu in an Excel file. ⚠️ `hoja`, `columnas`, `si` and `no` are the file's FORMAT (`@/lib/menuEnExcel`): people keep these files.
+   * Renaming one raises `FORMATO`, and the old name is still read.
+   */
+  menuEnExcel: {
+    hoja: 'Menú',
+    hojaDeAntes: 'Así estaba',
+    noTocar: 'Esta hoja la usa Wera para saber qué cambiaste. Déjala como está.',
+    columnas: { platillo: 'Platillo', tamano: 'Tamaño', precio: 'Precio', parte: 'Parte', descripcion: 'Descripción', seVende: 'Se vende', clave: 'Clave (no la cambies)' },
+    si: 'sí',
+    no: 'no',
+    bajar: 'Bajar en Excel',
+    traer: 'Traer mi Excel',
+    archivo: (cocina: string, dia: string) => `Menú ${cocina} ${dia}`,
+    bajado: 'Listo: está en tus descargas. Cambia lo que quieras, guárdalo y tráelo aquí.',
+    noBajo: 'No se pudo bajar el archivo. Intenta de nuevo.',
+    porqueNo: {
+      ilegible: 'No pudimos abrir ese archivo. Guárdalo como Excel (.xlsx) y tráelo otra vez.',
+      noEsMenu: 'Ese archivo no tiene las columnas Platillo y Precio. Baja tu menú en Excel y cambia ese.',
+      otraCocina: 'Ese archivo es del menú de otra cocina. No cambiamos nada.',
+      masNuevo: 'Ese archivo se hizo con una versión más nueva de Wera. Actualiza esta página y tráelo otra vez.',
+    },
+    titulo: 'Revisa antes de guardar',
+    nada: 'Ese archivo dice lo mismo que tu menú. No hay nada que guardar.',
+    resumen: (cambian: number, nuevos: number) =>
+      [cambian === 0 ? null : cambian === 1 ? 'Cambia 1 platillo' : `Cambian ${cambian} platillos`, nuevos === 0 ? null : nuevos === 1 ? '1 platillo nuevo' : `${nuevos} platillos nuevos`]
+        .filter((x) => x !== null)
+        .join(' y '),
+    nadaTodavia: 'Todavía no hay nada que guardar',
+    porResponder: (n: number) => (n === 1 ? '1 pregunta sin responder no se guarda.' : `${n} preguntas sin responder no se guardan.`),
+    ausentes: (n: number) => (n === 1 ? '1 platillo de tu menú no viene en el archivo: se queda como está.' : `${n} platillos de tu menú no vienen en el archivo: se quedan como están.`),
+    nuevo: 'Nuevo',
+    sinNombre: 'Sin nombre',
+    grande: 'Cambio grande',
+    deA: (que: string, antes: string, ahora: string, grande: boolean) => `${que}: era ${antes === '' ? 'nada' : antes}, queda ${ahora === '' ? 'nada' : ahora}${grande ? '. Cambio grande' : ''}`,
+    antesGuarda: 'Guarda primero lo que cambiaste en la tabla, o toca No guardar.',
+    vacio: 'nada',
+    campos: { precio: 'Precio', parte: 'Parte', activo: 'Se vende', nombre: 'Nombre', descripcion: 'Descripción', tamano: 'Tamaño' },
+    duda: (escrito: string) => `Dice ${escrito}. ¿Cuánto es?`,
+    ambos: (campo: string, tamano: string | null) => `${campo}${tamano === null ? '' : ` de ${tamano}`}: cambió en Wera después de que bajaste el archivo. ¿Cuál dejas?`,
+    delArchivo: (que: string) => `El del archivo: ${que === '' ? 'nada' : que}`,
+    elDeAhora: (que: string) => `El de Wera: ${que === '' ? 'nada' : que}`,
+    renglon: (n: number) => `Renglón ${n}`,
+    cambio: 'Alguien cambió tu menú hace un momento. No se guardó nada: revisa otra vez.',
+    noCabe: 'No caben tantos en un menú: hasta 400 platillos.',
+    cancelar: 'Cancelar',
+    cerrar: 'Cerrar',
+    guardar: 'Guardar',
+    /** Why something of a row is not saved; the rest is. */
+    falta: {
+      nombre: 'Falta el nombre.',
+      precio: (tamano: string) => (tamano === '' ? 'Falta el precio.' : `Falta el precio de ${tamano}.`),
+      precioRaro: (escrito: string) => `«${escrito}» no es un precio. Escribe solo números, como 75 o 75.50.`,
+      tamano: (max: number) => `Cada tamaño necesita su nombre, de hasta ${max} letras.`,
+      tamanoNuevo: 'Ya tienes un platillo con ese nombre. Para ponerle otro tamaño, ábrelo en tu menú.',
+      largo: (columna: string, max: number) => `${columna}: es muy largo, hasta ${max} letras.`,
+      seVende: (escrito: string) => `Se vende dice «${escrito}». Escribe sí o no.`,
+      dosCosas: (columna: string) => `${columna} dice cosas distintas en sus renglones.`,
+      repetido: 'Está dos veces en el archivo.',
+      yaNoEsta: 'Ya no está en tu menú. Si lo quieres otra vez, borra su clave y tráelo como nuevo.',
     },
   },
 

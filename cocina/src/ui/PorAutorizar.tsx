@@ -1,17 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { View } from 'react-native';
 
 import { deLaCocina } from '@/api/cola';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY, type Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { mandarAutorizados, soltarEnvios, useCola } from '@/lib/cola';
-import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
+import { avisoDeLaHoja, comoVuelveTexto, faltaPinTexto, laQuePide, otroDescuento, otroDescuentoTexto, porPedir, type HojaDePin, type PorPedir } from '@/lib/porAutorizar';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { usePermiso } from '@/ui/HojaPermiso';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT SHE DID THAT WAITS FOR THE PIN OF WHOEVER RUNS THE KITCHEN, over the order or the till it is about. Card 153 of the
@@ -41,6 +42,7 @@ export function PorAutorizar({
   menos,
   suyos = [],
   pide = false,
+  nota,
 }: {
   kitchenId: string;
   /** Only what is about this order or till. */
@@ -52,6 +54,8 @@ export function PorAutorizar({
   /** Her orders as drawn, for the number each is called by and what each already has off. */
   suyos?: readonly Pedido[];
   pide?: boolean;
+  /** Said in each card, under what it is for. */
+  nota?: string;
 }) {
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
@@ -67,13 +71,19 @@ export function PorAutorizar({
     return p === undefined ? null : avisoDeLaHoja(p, suyos);
   });
 
+  // Her orders as this draws them last, which is what the sheet says: `pedir` began before they were read again.
+  const dibujados = useRef(suyos);
+  useEffect(() => {
+    dibujados.current = suyos;
+  });
+
   async function pedir(p: PorPedir) {
     if (hoja.abierta) return;
     for (const queryKey of [PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY]) void client.invalidateQueries({ queryKey });
     ponerHoja({ abierta: true, pedidas: new Set([...hoja.pedidas, p.clave]) });
     const si = await permiso.pedir(p.permiso, () => soltarEnvios(p.envios));
     // Sent first: closed, what is still waiting is looked at again.
-    if (si) mandarAutorizados(p.envios);
+    if (si) mandarAutorizados(p.envios, otroDescuento(p, dibujados.current));
     ponerHoja({ ...hoja, abierta: false });
   }
 
@@ -91,10 +101,11 @@ export function PorAutorizar({
       {lista.map((p) => (
         <View key={p.clave} accessibilityLiveRegion="polite" style={{ gap: 2, padding: SIZE.space, paddingBottom: SIZE.rowGap, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave }}>
           <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
-            {faltaPinTexto(p, de === undefined ? (suyos.find((x) => x.id === p.de)?.folio ?? null) : null)}
+            {faltaPinTexto(p, de === undefined ? (suyos.find((x) => x.id === p.de)?.folio || null) : null)}
           </Text>
           {comoVuelveTexto(p) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{comoVuelveTexto(p)}</Text>}
           {otroDescuentoTexto(p, suyos) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{otroDescuentoTexto(p, suyos)}</Text>}
+          {nota !== undefined && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{nota}</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             <Enlace texto={ES.permiso.ponerlo} onPress={() => void pedir(p)} />
             <Enlace apagado texto={ES.permiso.mejorNo} onPress={() => soltarEnvios(p.envios)} />

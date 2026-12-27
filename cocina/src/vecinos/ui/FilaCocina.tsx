@@ -1,6 +1,7 @@
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/ui/Texto';
 import type { Kitchen } from '@/vecinos/cocinas';
 import { distanciaYEstrellas } from '@/vecinos/paginas';
 import { VECINOS as ES } from '@/strings';

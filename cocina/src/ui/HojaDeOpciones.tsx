@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardarPlatillos } from '@/api/hooks';
@@ -30,6 +30,7 @@ import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Grupo as Filas } from '@/ui/Grupo';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE LIST OF OPTIONS, WRITTEN OR CHANGED, on a sheet over *Menú* or over the dish she was writing,

@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { formatMXN } from '@/format/mxn';
 import { horaTexto, nombreTexto, prontoTexto, queTexto, type Orden } from '@/lib/apartados';
@@ -6,6 +6,7 @@ import { ES } from '@/strings';
 import { FAMILIA_NUMERO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // AN ORDER STILL TO HAND OVER, ON ONE LINE — a wide window's lists (card wera-mx/pendientes#54, the

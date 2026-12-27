@@ -1,8 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A ROW THAT OPENS A WHEEL (`@/ui/HojaRueda`) — its question over it, what she chose in it. Plan task `10.9o`: one row in

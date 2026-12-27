@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { guardada } from '@/api/fotos';
@@ -60,6 +60,7 @@ import { FilaDeEquipo, QuienTrabajaAqui } from '@/ui/QuienTrabajaAqui';
 import { EnColumnas } from '@/ui/Rejilla';
 import { Salidas } from '@/ui/Salidas';
 import { SusAvisos } from '@/ui/SusAvisos';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MI COCINA* — WHAT SHE SETS ONCE. Plan task `10.5-v-c-i`, the owner's rulings of

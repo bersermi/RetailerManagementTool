@@ -1,14 +1,16 @@
 import { Icono } from '@/ui/Icono';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EN_USO, type Pestana } from '@/navigation/pestanas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { useAncha } from '@/theme/useAncha';
 import { Trazo } from '@/ui/Mostrador';
 import { Cuenta } from '@/ui/Segmento';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TAB BAR ITSELF. Plan task `10.5-v-c-i`: Itacate's bar (`itacate/src/ui/Pestanas.tsx`,
@@ -85,7 +87,7 @@ export function Pestanas({ state, navigation, cuentas = {}, visibles = EN_USO }:
                 </View>
               )}
             </View>
-            <Text style={{ fontSize: 12, fontWeight: enUso ? '700' : '500', color, textAlign: 'center' }}>{pestana.label}</Text>
+            <Text style={{ fontSize: 12, fontWeight: enUso ? '700' : '500', color, textAlign: 'center' }} maxFontSizeMultiplier={TITULO_HASTA}>{pestana.label}</Text>
             <Trazo on={enUso} color={PALETTE.accion} />
           </Pressable>
         );

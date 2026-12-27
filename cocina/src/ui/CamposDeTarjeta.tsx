@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { CONDICION_MAX, PREMIO_MAX } from '@/api/tarjeta';
 import { tarjetaIntacta, type tarjetaPropuesta } from '@/lib/propuestas';
@@ -11,6 +11,7 @@ import { FilaDeRueda } from '@/ui/FilaDeRueda';
 import { HojaDias } from '@/ui/HojaDias';
 import { HojaAlDia, HojaPlazo, HojaSellos } from '@/ui/HojasDeTarjeta';
 import { Propuesta } from '@/ui/Propuesta';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT HER CARD ASKS, and the sheets its rows open: *Tu tarjeta de lealtad*'s

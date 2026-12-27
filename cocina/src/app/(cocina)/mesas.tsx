@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { deLaCocina, losQueNoEntran, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
 import { seDibuja, sePuede } from '@/api/poderes';
@@ -13,7 +13,7 @@ import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
 import { losPorCobrar, pendiente, usaPedidos } from '@/lib/pedidos';
-import { deMesas, nombresDeSentadas, planoDe, type Grupo, type PasoDeMesa } from '@/lib/sala';
+import { deMesas, gruposDe, nombresDeSentadas, planoDe, type Grupo, type PasoDeMesa } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { cobradoTexto, repartir } from '@/lib/vender';
@@ -21,16 +21,19 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cobro } from '@/ui/Cobro';
 import { DejarDeUsar } from '@/ui/DejarDeUsar';
 import { Fila } from '@/ui/Fila';
 import { Grupo as Renglones } from '@/ui/Grupo';
+import { NoEntro } from '@/ui/NoEntro';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, useAtras, type Marco } from '@/ui/Paso';
 import { SalaDelDia } from '@/ui/SalaDelDia';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MESAS*, `/mesas`: which are free, who is at the others and what they owe. Card 197 of the board, on
@@ -94,6 +97,7 @@ export default function Mesas() {
           {mesas !== undefined ? (
             <>
               <Text style={texto}>{!mesas.seOfrece ? ES.plano.apagado : lleva ? t.ninguna : t.ningunaAyudante}</Text>
+              {mesas.seOfrece && lleva && kitchenId !== null && <AsiFuncionaVacia kitchenId={kitchenId} servicio="mesas" vacia />}
               {mesas.seOfrece && lleva && <BotonLleno variante="principal" label={t.ponerlas} onPress={aPlano} />}
               {alPie}
             </>
@@ -180,14 +184,16 @@ export default function Mesas() {
   );
   const paso = (cerrar: () => void) => (
     <Cobro
-      key={aCobrar}
+      kitchenId={kitchenId ?? ''}
       debe={aCobrar}
+      pedidos={cobrados}
+      personas={gruposDe(mesas.sentadas ?? []).find((g) => g.raiz.id === cobrando)?.personas ?? null}
       onAtras={dejarCobro}
-      onCobrar={(pago, cambio) => {
+      onCobrar={(pago, cambio, de) => {
         if (vender === null) return;
-        const partes = repartir(pago, cobrados.map((p) => ({ id: p.id, debe: p.debe ?? 0 })), newId);
+        const partes = repartir(pago, cobrados.map((p) => ({ id: p.id, debe: p.debe ?? 0 })), newId, de);
         for (const parte of partes) vender.cobrar(parte.pedido, parte.pago);
-        if (pago.monto < aCobrar) return;
+        if (pago.monto < aCobrar) return avisar(cobradoTexto(pago, cambio));
         setCobrando(null);
         cerrar();
         avisar(cobradoTexto(pago, cambio));
@@ -210,11 +216,19 @@ export default function Mesas() {
         banda={banda}
         aviso={senal === false || espera ? <SinSenal sinSenal={senal === false} leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={[...sala.porEnviar, ...pedidosEnCola(deLaCocina(cola, userId, kitchenId))]} ahora={ahora} /> : null}
         arriba={
-          rechazo !== undefined && (
-            <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
-              <Text style={texto}>{porque}</Text>
-            </View>
-          )
+          <>
+            {kitchenId !== null && seDibuja(poderes, 'pedir') && <AsiFuncionaVacia kitchenId={kitchenId} servicio="mesas" vacia={mesas.sentadas === undefined ? undefined : mesas.sentadas.length === 0} />}
+            {(rechazo !== undefined || losQueNoEntran(cola.envios).length > 0) && (
+              <View style={{ gap: SIZE.rowGap }}>
+                {kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={deEsoDias} />}
+                {rechazo !== undefined && (
+                  <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
+                    <Text style={texto}>{porque}</Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </>
         }
         onPaso={seDibuja(poderes, 'pedir') ? hacer : null}
         acciones={usa ? acciones : undefined}

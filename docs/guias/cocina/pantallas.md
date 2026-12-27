@@ -71,6 +71,9 @@ follows it, as `itacate/CLAUDE.md`'s does:
   has no plain `linea` edge (five keep one — a map's frame, two things over the map, a box she fills, a photo slot — each named with its reason), the header (`@/ui/Banda`) no line under it, the tab bar a white sheet
   with a `linea` top edge; her phrase in Mansalva (`@/theme/frase`, its file `src/marca/frase/` = `brand/letras/`'s, loaded with Wera's two by
   `@/marca/fuenteDeFrase`) on her page's copy and in `@/ui/Portada`; all held by `test/esquinas.test.ts`. The counter poster's inks are the palette's.
+  ⚠️ **`Text` comes from `@/ui/Texto`, never from `react-native`** (card 198, 2026-12-27; `test/renglon.test.ts` holds it): an iPhone at its
+  largest letters cut a tile's last line, and a `lineHeight` that is a whole number of points once scaled draws it. Android and a computer
+  get the phone's own `Text`, untouched. Itacate has the same file for what both apps share (`test/gemelos.test.ts`), not yet for its other screens.
   ⚠️ **Since `11.8-i` the counter's objects** — `@/ui/Mostrador`, one file with Itacate's (`test/mostrador.test.ts`), its pictures
   `brand/mostrador/png/`'s byte for byte in `src/marca/mostrador/` and its measures `objetos.json`'s: a TICKET (`Boleto`: square, a notch
   picture at each end of its band, the perforation as views, a stub of its own that holds what she does) for her offer on *Hoy* (green),
@@ -105,7 +108,10 @@ What she needs while she types stands beside the box or over it, never under it:
 
 ## In a wide window (cards wera-mx/pendientes#54 to #59)
 
-- `useAncha()` decides it (a browser, 900 points or more), never the device; a phone's layout stays the file's other branch, word for word.
+- `useAncha()` decides it: a browser 900 points wide or more, and an Android tablet lying down (card wera-mx/pendientes#174). Standing, the tablet is the phone's; a phone and an iPad never are wide.
+- ⚠️ **A tablet turns in the middle of things.** A room with a list and something open from it is `@/ui/Cuarto`, one tree for both shapes: two
+  returns, one per width, lose what she typed. What takes the rest of a row uses `EL_RESTO`, never `flex: 1`. A sheet that only the narrow shape
+  has asks `useIsFocused()`: its room may be under another one when the tablet turns. Turn one to see it: no check does.
 - **Which rooms are wide is one list**, `theme/ventanaAncha.ts`'s `MOSTRADOR`: a route missing there is drawn in a reading column of 680.
 - Three shapes: `@/ui/DosLados` (what she does at the left, what it makes at the right), `@/ui/Rejilla` (cards in columns; `EnColumnas` is the
   same sections stacked on a phone), and `Banda`'s `accion`, the screen's button at the top right.

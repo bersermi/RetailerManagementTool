@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { pesosText } from '@/api/listing';
 import type { EnvioDePedido } from '@/api/pedidos';
@@ -12,6 +12,7 @@ import { CajaDeBusqueda } from '@/ui/Buscador';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import type { Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT ONE ORDER IS CHARGED FOR DELIVERING IT: to which of her neighbourhoods or how far, and how much. Card 214 of the board.

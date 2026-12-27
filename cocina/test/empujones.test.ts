@@ -133,7 +133,7 @@ describe('the record — this phone’s, one per kitchen, nothing sent anywhere'
         apartado: 'cero',
         entrega: 'quizá',
         sello: 'hecha',
-        vistos: ['tarjeta', 'menu'],
+        vistos: ['tarjeta', 'otra'],
       }),
     );
     expect(leida).toEqual({
@@ -426,6 +426,8 @@ describe('Así funciona — until she uses the feature or closes it, on this pho
     expect(asiFuncionaVisible(visto, 'tarjeta')).toBe(false);
     expect(asiFuncionaVisible(visto, 'numeros')).toBe(true);
     expect(asiFuncionaVisto(visto, 'tarjeta')).toBe(visto);
+    // The menu, the team and what was sold are no feature of *Lo que usas*, and are remembered too.
+    expect(asiFuncionaVisible(asiFuncionaVisto(visto, 'equipo'), 'equipo')).toBe(false);
   });
 
   it('three pictures per feature, the page’s words', () => {

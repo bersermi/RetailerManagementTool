@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { DetalleDeVentas } from '@/api/caja';
 import type { Platillo } from '@/api/platillos';
@@ -12,6 +12,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHEN SHE SELLS AND WHAT, inside *Ventas y cortes*. Card wera-mx/pendientes E7-4, on `0130`.

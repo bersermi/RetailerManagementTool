@@ -1,17 +1,17 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { rechazoDePedido } from '@/api/cola';
+import { noEntroDe, rechazoDePedido } from '@/api/cola';
 import { useDomicilio, usePoderes, useSala, useServicios, useVender } from '@/api/hooks';
-import type { EstadoDePedido, Pedido } from '@/api/pedidos';
+import { YA_LE_DESCONTARON, type EstadoDePedido, type Pedido } from '@/api/pedidos';
 import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { colaAhora, useCola } from '@/lib/cola';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { devolucionesDe, loYaPedido, metodosDe, platillosDe, porDevolver, quitarDe, seLleva, usaDomicilio } from '@/lib/pedidos';
+import { devolucionesDe, loYaPedido, metodosDe, platillosDe, porDevolver, quitarDe, seLleva, usaDomicilio, yaDescontado } from '@/lib/pedidos';
 import { mesaDePedido, nombresDeSentadas } from '@/lib/sala';
 import { cobradoTexto, descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
@@ -21,10 +21,12 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Cancelar, Devolver, PonerDescuento, Quitar } from '@/ui/CambiosDePedido';
 import { Cobro } from '@/ui/Cobro';
 import { CompartirTicket } from '@/ui/CompartirTicket';
+import { NoEntro } from '@/ui/NoEntro';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { PonerEnvio } from '@/ui/EnvioDelPedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER AND WHAT IS DONE WITH IT: its next step, its charge, and what is put right on it (`@/ui/CambiosDePedido`).
@@ -34,7 +36,7 @@ import { PorAutorizar } from '@/ui/PorAutorizar';
 
 type Donde = 'pedido' | 'cobrar' | 'cancelar' | 'quitar' | 'descuento' | 'devolver' | 'envio';
 
-export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: { kitchenId: string; pedido: Pedido; hoy: string; onEstado?: (estado: EstadoDePedido) => void; marco: Marco }) {
+export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { kitchenId: string; pedido: Pedido; hoy: string; onEstado?: (estado: EstadoDePedido) => void; marco: Marco }) {
   const [donde, setDonde] = useState<Donde>('pedido');
   const vender = useVender(kitchenId);
   const cola = useCola();
@@ -42,6 +44,9 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   const { avisar } = useNota();
   const alPedido = useCallback(() => setDonde('pedido'), []);
   useAtras(donde === 'pedido' ? null : alPedido);
+  // ⚠️ Not taken, nothing of it is done nor charged: it shows what it holds, to write it again, and only its notice acts on it.
+  const sinTomar = noEntroDe(cola.envios, pedido.id) === 'toma';
+  const p: Pedido = sinTomar ? { ...pedido, pagos: [], debe: null } : pedido;
   const debe = p.debe ?? 0;
   const sala = useSala(kitchenId, { activa: p.sentada != null }).data;
   const mesa = mesaDePedido(p, nombresDeSentadas(sala));
@@ -72,8 +77,10 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   if (donde === 'cobrar' && debe > 0) {
     return (
       <Cobro
-        key={debe}
+        kitchenId={kitchenId}
         debe={debe}
+        pedidos={[p]}
+        personas={sala?.sentadas?.find((s) => s.id === p.sentada)?.personas ?? null}
         metodos={metodosDe(p)}
         onAtras={alPedido}
         onCobrar={(pago, cambio) => {
@@ -109,7 +116,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
         onListo={(d) => {
           // Another screen asked for one meanwhile: this one takes its place (`encolar`), and she is told.
           if (loYaPedido(p, colaAhora().envios).descuento) avisar(ES.permiso.enLugar);
-          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(platillosDe(p), d), porque: d.porque, quita: false });
+          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(platillosDe(p), d), porque: d.porque, quita: false, visto: yaDescontado(p) });
           setDonde('pedido');
         }}
         marco={marco}
@@ -151,14 +158,15 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
     titulo: ES.pedidos.pedido(p.folio),
     cuerpo: (
       <>
+        <NoEntro kitchenId={kitchenId} de={p.id} onCobrar={() => setDonde('cobrar')} />
         <PorAutorizar kitchenId={kitchenId} de={p.id} suyos={[p]} pide />
         {rechazo !== undefined && (
           <Text accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave, fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
-            {rechazo.codigo === NO_ES_DE_SU_PUESTO ? ES.permiso.noEsTuyo : ES.pedidos.noSePudo}
+            {rechazo.codigo === NO_ES_DE_SU_PUESTO ? ES.permiso.noEsTuyo : rechazo.codigo === YA_LE_DESCONTARON ? ES.pedidos.yaLeDescontaron : ES.pedidos.noSePudo}
           </Text>
         )}
         <DetalleDePedido pedido={p} hoy={hoy} mesa={mesa} />
-        <CompartirTicket pedido={p} />
+        {!sinTomar && <CompartirTicket pedido={p} />}
         {seCambia && !ya.cancelar && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             {sePuede(poderes, 'pedir') && <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />}
@@ -183,7 +191,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
       </>
     ),
     pie:
-      debe > 0 || porDevolver(ya.conLoDevuelto).monto > 0 || (vivo && p.estado !== 'entregado') ? (
+      debe > 0 || porDevolver(ya.conLoDevuelto).monto > 0 || (vivo && p.estado !== 'entregado' && !sinTomar) ? (
         <>
           <PasoDePedido kitchenId={kitchenId} pedido={p} onListo={onEstado} />
           {debe > 0 && sePuede(poderes, 'cobrar', p.comer === 'domicilio') && <BotonLleno variante={p.estado === 'entregado' ? 'principal' : 'suave'} label={ES.vender.cobrar(formatMXN(debe))} onPress={() => setDonde('cobrar')} />}

@@ -161,6 +161,7 @@ import {
   type SaveSuppliesArgs,
   type SupplyMarksArgs,
 } from '@/api/insumos';
+import { KITCHEN_RECIPES, SAVE_RECIPES, kitchenRecipesArgs, recetasFrom, type Recetas, type SaveRecipesArgs } from '@/api/recetas';
 import {
   COUNT_TILL,
   MOVE_TILL,
@@ -895,6 +896,9 @@ async function deInsumos<T>(fn: string, args: object, lee: (v: unknown) => T | u
 export const kitchenSupplies = (kitchenId: string): Promise<Insumos> => deInsumos(KITCHEN_SUPPLIES, kitchenSuppliesArgs(kitchenId), insumosFrom);
 export const saveSupplies = (args: SaveSuppliesArgs): Promise<Insumos> => deInsumos(SAVE_SUPPLIES, args, insumosFrom);
 export const markSupply = (args: MarkSupplyArgs): Promise<Insumo> => deInsumos(MARK_SUPPLY, args, insumoFrom);
+/** Card 206: what each dish takes (`0137`), whoever runs the kitchen. */
+export const kitchenRecipes = (kitchenId: string): Promise<Recetas> => deInsumos(KITCHEN_RECIPES, kitchenRecipesArgs(kitchenId), recetasFrom);
+export const saveRecipes = (args: SaveRecipesArgs): Promise<Recetas> => deInsumos(SAVE_RECIPES, args, recetasFrom);
 export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deInsumos(SUPPLY_MARKS, args, anotadoFrom);
 
 /**

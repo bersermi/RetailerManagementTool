@@ -133,7 +133,7 @@ export function pedidoTomado(n: PedidoNuevo): Pedido {
   });
 }
 
-const renglonTomado = (r: RenglonNuevo): RenglonDePedido => ({ ...r, total: totalDeRenglon(r), cancelado: false, cambiado: false, porque: null });
+const renglonTomado = (r: RenglonNuevo): RenglonDePedido => ({ ...r, total: totalDeRenglon(r), cancelado: false, cambiado: false, porque: null, cubiertos: 0 });
 
 const suma = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 
@@ -173,7 +173,11 @@ export function conCambio(p: Pedido, c: CambioDePedido): Pedido {
         const q = c.quita.find((x) => x.id === r.id);
         return q === undefined || r.cancelado ? r : { ...r, cancelado: true, cambiado: q.por !== null, porque: q.porque };
       }),
-      ...nuevos.map(renglonTomado),
+      // What was paid of one stays paid of the one in its place, as `line_covered` counts it.
+      ...nuevos.map((r) => {
+        const antes = c.quita.filter((q) => q.por === r.id).flatMap((q) => p.renglones.filter((x) => x.id === q.id));
+        return { ...renglonTomado(r), cubiertos: Math.min(r.cantidad, suma(antes.map((x) => x.cubiertos ?? 0))) };
+      }),
     ],
   });
 }
@@ -186,6 +190,9 @@ export function quitarDe(r: RenglonDePedido, cuantos: number, porque: string, id
   const enPromo = r.enPromo === true ? { enPromo: true } : null;
   return { agrega: [{ id, platillo, tamanoId, nombre, tamano, precio, cantidad: r.cantidad - cuantos, nota, elecciones, ...enPromo }], quita: [{ id: r.id, porque, por: id }] };
 }
+
+/** What is off that order by hand, centavos: neither a promotion's nor those of `menos`. */
+export const yaDescontado = (p: Pedido, menos: readonly string[] = []): number => p.descuentos.filter((d) => !d.quitado && !menos.includes(d.id)).reduce((n, d) => n + d.monto, 0);
 
 /** An amount off, or that one taken back, as `discount_order` does. */
 export function conDescuento(p: Pedido, d: DescuentoNuevo): Pedido {
@@ -286,10 +293,14 @@ function porqueSeDevuelve(p: Pedido): string {
 /** Charged, as `pay_order` does: a payment it already has is counted once. */
 export function conPagos(p: Pedido, pagos: readonly PagoNuevo[]): Pedido {
   const nuevos = pagos.filter((y) => !p.pagos.some((x) => x.id === y.id));
+  const cubren = nuevos.flatMap((y) => y.lineas ?? []);
   return {
     ...p,
     debe: p.debe === null ? null : p.debe - nuevos.reduce((suma, y) => suma + y.monto, 0),
-    pagos: [...p.pagos, ...nuevos.map((y) => ({ ...y, devuelve: null }))],
+    pagos: [...p.pagos, ...nuevos.map(({ id, metodo, monto, propina, recibido }) => ({ id, metodo, monto, propina, recibido, devuelve: null }))],
+    ...(cubren.length === 0
+      ? null
+      : { renglones: p.renglones.map((r) => ({ ...r, cubiertos: Math.min(r.cantidad, (r.cubiertos ?? 0) + suma(cubren.filter((l) => l.id === r.id).map((l) => l.cantidad))) })) }),
   };
 }
 
