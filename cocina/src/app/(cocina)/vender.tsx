@@ -17,6 +17,7 @@ import { partesDe, precioTexto } from '@/lib/platillos';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import {
+  cobradoTexto,
   COMO_VA,
   SIN_BUSCADOR,
   agregar,
@@ -189,7 +190,11 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
     if (donde.pedido === null) limpiar();
     const debe = donde.debe - pago.monto;
     const cobrado = donde.cobrado + pago.monto + pago.propina;
-    if (debe > 0) return setDonde({ k: 'cobrar', vista: null, pedido: id, debe, cobrado });
+    if (debe > 0) {
+      // ⚠️ In parts, her change of this one is said too: the next one opens at once.
+      avisar(cobradoTexto(pago, cambio));
+      return setDonde({ k: 'cobrar', vista: null, pedido: id, debe, cobrado });
+    }
     setHecha({ id, cobrado, cambio, debe: 0 });
     setDonde({ k: 'platillos' });
   }

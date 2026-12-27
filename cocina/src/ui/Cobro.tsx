@@ -6,7 +6,7 @@ import { METODOS, type Metodo, type PagoNuevo } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
-import { PROPINAS, billetesPara, cobroDe, propinaDe, type Cobrando } from '@/lib/vender';
+import { PROPINAS, billetesPara, cobroDe, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -41,6 +41,9 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
 
   const mal = parte !== null && (c.parte === null || c.parte > debe);
   const cobro = cobroDe(debe, mal ? { ...c, parte: null } : c);
+  const otra = otraCantidadDe(otroBillete, c.recibido, cobro.total);
+  // Nothing typed yet, or a part that is not said: there is no change to say.
+  const sinCuenta = c.recibido === null || mal;
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const rotulo = { ...quieto, fontWeight: '600' } as const;
   const varias = (etiqueta: string, fichas: ReactNode) => (
@@ -60,7 +63,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
     if ((c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null)) {
       return setProblema(ES.cobrar.monto);
     }
-    if (cobro.cambio === null) return setProblema(ES.cobrar.noAlcanza);
+    if (cobro.cambio === null) return setProblema(ES.cobrar.faltan(formatMXN(cobro.falta)));
     onCobrar({ id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null }, cobro.cambio);
   }
 
@@ -68,10 +71,12 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
     <View
       accessible
       accessibilityLiveRegion="polite"
-      style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: c.recibido === null ? PALETTE.superficie : cobro.cambio === null ? PALETTE.errorSuave : PALETTE.accionSuave }}
+      style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: sinCuenta ? PALETTE.superficie : cobro.cambio === null ? PALETTE.errorSuave : PALETTE.accionSuave }}
     >
-      <Text style={{ ...quieto, color: PALETTE.tinta }}>{cobro.cambio === null ? ES.cobrar.noAlcanza : ES.cobrar.cambio}</Text>
-      {cobro.cambio !== null && <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(cobro.cambio)}</Text>}
+      <Text style={{ ...quieto, color: PALETTE.tinta }}>{sinCuenta || cobro.cambio !== null ? ES.cobrar.cambio : ES.cobrar.falta}</Text>
+      <Text style={{ ...letraNumero(SIZE), color: sinCuenta ? PALETTE.tintaApagada : cobro.cambio === null ? PALETTE.error : PALETTE.accion }}>
+        {sinCuenta ? ES.cobrar.todaviaNo : formatMXN(cobro.cambio ?? cobro.falta)}
+      </Text>
     </View>
   );
 
@@ -94,8 +99,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
           {...numeros}
           onChangeText={(texto) => {
             setParte(texto);
-            setOtroBillete(null);
-            poner({ parte: cifra(texto) === 0 ? null : cifra(texto), recibido: null });
+            poner({ parte: cifra(texto) === 0 ? null : cifra(texto) });
           }}
         />
       )}
@@ -106,7 +110,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
             <>
               <Ficha
                 texto={ES.cobrar.exacto}
-                on={otroBillete === null && c.recibido === null}
+                on={otra === null && c.recibido === null}
                 disabled={false}
                 onPress={() => {
                   setOtroBillete(null);
@@ -117,7 +121,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
                 <Ficha
                   key={b}
                   texto={formatMXN(b)}
-                  on={otroBillete === null && c.recibido === b}
+                  on={otra === null && c.recibido === b}
                   disabled={false}
                   onPress={() => {
                     setOtroBillete(null);
@@ -127,9 +131,10 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
               ))}
               <Ficha
                 texto={ES.cobrar.otraCantidad}
-                on={otroBillete !== null}
+                on={otra !== null}
                 disabled={false}
                 onPress={() => {
+                  if (otra !== null) return;
                   setOtroBillete('');
                   poner({ recibido: null });
                 }}
@@ -137,15 +142,16 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
             </>,
           )}
           {/* ⚠️ Her change is beside what she types, or over it with very large letters: under it, the keyboard hid it. */}
-          {otroBillete === null ? (
+          {otra === null ? (
             c.recibido !== null && cambio
           ) : (
             <View style={{ flexDirection: grande ? 'column-reverse' : 'row', alignItems: grande ? 'stretch' : 'flex-start', gap: SIZE.rowGap }}>
               <Campo
                 grows={!grande}
                 label={ES.cobrar.otraCantidad}
-                autoFocus
-                value={otroBillete}
+                // Not when a tip put it there: she tapped a tip, not this.
+                autoFocus={otroBillete !== null}
+                value={otra}
                 {...numeros}
                 onSubmitEditing={conEnter(cobrar)}
                 onChangeText={(texto) => {
@@ -174,7 +180,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
                   disabled={false}
                   onPress={() => {
                     setOtraPropina(null);
-                    poner({ propina: n, recibido: null });
+                    poner({ propina: n });
                   }}
                 />
               );
@@ -185,7 +191,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
               disabled={false}
               onPress={() => {
                 setOtraPropina('');
-                poner({ propina: { centavos: 0 }, recibido: null });
+                poner({ propina: { centavos: 0 } });
               }}
             />
           </>,
@@ -198,7 +204,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
           {...numeros}
           onChangeText={(texto) => {
             setOtraPropina(texto);
-            poner({ propina: { centavos: cifra(texto) ?? 0 }, recibido: null });
+            poner({ propina: { centavos: cifra(texto) ?? 0 } });
           }}
         />
       )}
@@ -208,8 +214,7 @@ export function Cobro({ debe, metodos = METODOS, onCobrar, onAtras, marco }: { d
           texto={parte === null ? ES.cobrar.varias : ES.cobrar.unaSola}
           onPress={() => {
             setParte(parte === null ? '' : null);
-            setOtroBillete(null);
-            poner({ parte: null, recibido: null });
+            poner({ parte: null });
           }}
         />
       </View>

@@ -3075,7 +3075,10 @@ export const ES = {
     exacto: 'Exacto',
     otraCantidad: 'Otra cantidad',
     cambio: 'Cambio',
-    noAlcanza: 'Eso no alcanza para cubrirlo.',
+    /** The cash does not cover it: by how much. */
+    falta: 'Falta',
+    faltan: (monto: string) => `No alcanza: falta ${monto}.`,
+    todaviaNo: '—',
     /** ⚠️ She checks it herself: Wera sees no payment. */
     revisa: { tarjeta: 'Cóbralo en tu terminal y luego márcalo aquí.', transferencia: 'Revisa en tu banco que haya llegado y luego márcalo aquí.', plataforma: 'Lo cobra la app. No se suma a tu efectivo.' },
     ponerPropina: 'Agregar propina',
