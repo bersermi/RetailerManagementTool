@@ -39,7 +39,7 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ES } from '@/strings';
@@ -59,6 +59,7 @@ export function Buscador({
   onChange,
   box,
   placeholder,
+  onEnter = null,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -77,8 +78,11 @@ export function Buscador({
    * decided becomes a DECISION, which a default would hide.
    */
   placeholder: string;
+  /** A counter's keyboard: Enter is an act, and the box keeps the cursor. A phone's closes its keyboard. */
+  onEnter?: (() => void) | null;
 }) {
   const { scale } = useDensity();
+  const [dentro, setDentro] = useState(false);
   return (
     <View
       style={{
@@ -99,7 +103,7 @@ export function Buscador({
           paddingHorizontal: scale.space,
           borderRadius: ESQUINA.campo,
           borderWidth: 1,
-          borderColor: PALETTE.linea,
+          borderColor: onEnter !== null && dentro ? PALETTE.accion : PALETTE.linea,
           backgroundColor: PALETTE.superficie,
         }}
       >
@@ -124,10 +128,15 @@ export function Buscador({
           // one thing a person actually wants from that key here is the keyboard
           // out of the way, and now it says so.
           returnKeyType="done"
-          onSubmitEditing={() => Keyboard.dismiss()}
+          blurOnSubmit={onEnter === null}
+          onFocus={() => setDentro(true)}
+          onBlur={() => setDentro(false)}
+          onSubmitEditing={onEnter ?? (() => Keyboard.dismiss())}
           accessibilityLabel={placeholder}
           style={{
             flex: 1,
+            // The whole box says the cursor is in it, not a second one inside.
+            ...(onEnter === null ? {} : ({ outlineStyle: 'solid', outlineWidth: 0 } as const)),
             paddingVertical: scale.rowGap,
             fontSize: scale.bodySize,
             color: PALETTE.tinta,

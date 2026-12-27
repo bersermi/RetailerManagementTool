@@ -19,8 +19,9 @@
 // in on this phone.
 // ============================================================================
 
+import { TAKEN_NAMES_KEY } from '@/api/suLista';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { apiErrorKey, apiErrorMessage, type ApiMessageKey } from '@/api/errors';
@@ -133,6 +134,7 @@ import {
   type SettingsPatch,
   type VariantSettingsRow,
 } from '@/api/catalogEdit';
+import { LAST_COST_COLUMNS, costsSince, lastCostsKey, ultimosCostos } from '@/api/priceTable';
 import { withWaitingPrices } from '@/api/shelfPrice';
 import {
   COLLECTION_KEY,
@@ -169,6 +171,8 @@ import {
   catalogVariants,
   createInvite,
   createProduct,
+  createProducts,
+  takenNames,
   createProvider,
   importCatalog,
   myAccessRequests,
@@ -2066,6 +2070,26 @@ export function useEditProduct(variantId: string | null) {
 // THE UNIT FACTORS, ON THEIR OWN. Plan task `5f-i`.
 // ============================================================================
 
+/** Her own list, on the computer (card wera-mx/pendientes#61): what it is checked against, and the send. */
+export function useSuLista() {
+  const queries = useQueryClient();
+  const shopId = useShopId();
+  const factors = useUnitFactors();
+  const bases = useUnitBases();
+  const taken = useQuery({
+    queryKey: shopKey(TAKEN_NAMES_KEY, shopId),
+    queryFn: () => takenNames(shopId as string),
+    enabled: shopId !== null,
+    staleTime: 0,
+  });
+  const crear = useMutation({ mutationFn: createProducts });
+  const refrescar = useCallback(
+    () => Promise.all([CATALOG_KEY, TAKEN_NAMES_KEY].map((queryKey) => queries.invalidateQueries({ queryKey }))),
+    [queries],
+  );
+  return { shopId, factors, bases, taken: taken.data ?? null, failed: taken.error, crear: crear.mutateAsync, busy: crear.isPending, refrescar };
+}
+
 /**
  * `unit.factor_to_base` keyed by code — the map `@/offline/deadLetters` has
  * taken as an ARGUMENT since 2026-09-22 with nothing to hand it.
@@ -2408,6 +2432,22 @@ export function usePurchasePrices(): {
     staleTime: 5 * 60_000,
   });
   return { rows: rows.data ?? null, failed: rows.error ? apiErrorKey(rows.error) : null };
+}
+
+/** What each product cost at its last delivery, for the computer's table of prices (`@/api/priceTable`). */
+export function useLastCosts(): ReadonlyMap<string, number> {
+  const { session, ready } = useAuth();
+  const shopId = useShopId();
+  const { entries } = useCatalog();
+  const factors = useUnitFactors();
+  const since = costsSince(isoDay(new Date()));
+  const rows = useQuery({
+    queryKey: shopKey(lastCostsKey(since), shopId),
+    queryFn: () => purchasePricesSince(shopId as string, since, LAST_COST_COLUMNS),
+    enabled: ready && session !== null && shopId !== null,
+    staleTime: 60_000,
+  });
+  return ultimosCostos(rows.data, entries, factors);
 }
 
 /**

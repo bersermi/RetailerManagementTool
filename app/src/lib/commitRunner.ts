@@ -65,3 +65,10 @@ export function commitPrice(price: QueuedPrice): void {
   announcePricesChanged();
   queued();
 }
+
+/** Many prices saved together: one drain and one redraw for all of them. */
+export function commitPrices(prices: readonly QueuedPrice[]): void {
+  for (const price of prices) enqueuePrice(outboxDb(), price);
+  announcePricesChanged();
+  queued();
+}

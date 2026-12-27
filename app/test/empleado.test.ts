@@ -11,6 +11,7 @@ import {
   INICIO_DOORS,
   INICIO_EMPLEADO,
   bloquesDe,
+  enDosLados,
   cerradaAlEmpleado,
   doorsFor,
   loQueRegistro,
@@ -50,6 +51,13 @@ describe('her Inicio', () => {
     expect(bloquesDe('manager')).toEqual(INICIO_BLOCKS);
     expect(veTodoElInicio('owner')).toBe(true);
     expect(veTodoElInicio('manager')).toBe(true);
+  });
+
+  it('on a computer both sides together hold exactly the same bands', () => {
+    for (const role of ['owner', 'manager', 'staff', null] as const) {
+      const { izquierda, derecha } = enDosLados(role);
+      expect([...izquierda, ...derecha].sort()).toEqual([...bloquesDe(role)].sort());
+    }
   });
 
   it('is her work for an Empleado, and for a role not yet read: never a figure of the shop', () => {
