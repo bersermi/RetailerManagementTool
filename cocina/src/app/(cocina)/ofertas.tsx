@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useApartados, useCantidades, useKitchen, useListings, useWithdraw } from '@/api/hooks';
+import { useApartados, useCantidades, useKitchen, useListings, usePage, useWithdraw } from '@/api/hooks';
 import type { Listing } from '@/api/listing';
+import { EMPTY_PAGE, colorOf, defaultsFor } from '@/api/pagina';
 import { tomadosDe } from '@/lib/apartados';
 import { anteriores, deHoy, diaDe, hastaTexto, nombreDe } from '@/lib/hoy';
 import { useNota } from '@/lib/NotaProvider';
@@ -13,6 +14,7 @@ import { useRepetir } from '@/lib/useRepetir';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
 import { Anterior } from '@/ui/Anterior';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -20,6 +22,7 @@ import { DibujoVacio } from '@/ui/Dibujo';
 import { Grupo } from '@/ui/Grupo';
 import { Llega } from '@/ui/Llega';
 import { OfertaDeHoy } from '@/ui/OfertaDeHoy';
+import { OfertasAnchas } from '@/ui/OfertasAnchas';
 
 // ============================================================================
 // *TUS OFERTAS* — A ROOM OF ITS OWN. Plan task `10.5-v-c-i`, the owner's direction of
@@ -46,6 +49,8 @@ const CADA_MEDIO_MINUTO = 30_000;
 export default function TusOfertas() {
   const insets = useSafeAreaInsets();
   const kitchen = useKitchen();
+  const ancha = useAncha();
+  const page = usePage(kitchen?.id ?? null).data;
   const listings = useListings(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
   const { withdraw, busyId } = useWithdraw(kitchen?.id ?? null);
@@ -111,6 +116,44 @@ export default function TusOfertas() {
         ? ES.hoy.terminado
         : ES.hoy.nada;
 
+  if (ancha) {
+    return (
+      <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+        <Banda
+          titulo={ES.ofertas.titulo}
+          antetitulo={kitchen.displayName}
+          accion={<BotonLleno variante="principal" icon="plus" label={ES.publicar.abrir} onPress={() => router.push('/publicar')} />}
+        />
+        <ScrollView contentContainerStyle={{ paddingHorizontal: SIZE.space * 1.5, paddingBottom: SIZE.space * 3, gap: SIZE.space * 1.5 }}>
+          <Text style={quiet}>{resumen}</Text>
+          <OfertasAnchas
+            hoy={hoy}
+            pasadas={pasadas}
+            ahora={ahora}
+            cocinaId={kitchen.id}
+            fondo={{ dibujo: defaultsFor(kitchen.giroPrincipal).dibujo, color: colorOf(page ?? EMPTY_PAGE, kitchen.giroPrincipal) }}
+            tomados={tomados}
+            ocupadas={ocupadas}
+            problemas={problemas}
+            busyId={busyId}
+            problema={problema}
+            repitiendo={repitiendo}
+            onCantidad={(listing, lineNo, paso, count, taken) => cambiar(listing.id, lineNo, paso, count, taken)}
+            onTerminar={(listing) => void terminar(listing)}
+            onAsiLaVen={asiLaVen}
+            onRepetir={(listing) => void repetir(listing)}
+          />
+          {pasadas.length > 0 ? <Text style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada }}>{ES.ofertas.nota}</Text> : null}
+          {hoy.length === 0 && pasadas.length === 0 && (
+            <View style={{ alignItems: 'center', gap: SIZE.space }}>
+              <DibujoVacio dibujo="pizarron" />
+              <Text style={{ ...quiet, textAlign: 'center' }}>{ES.ofertas.ninguna}</Text>
+            </View>
+          )}
+        </ScrollView>
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}

@@ -150,6 +150,14 @@ export const ES = {
     giroLeyendo: 'Buscando la lista…',
     giroSinLeer: 'No pudimos leer la lista. Revisa tu conexión a internet.',
     donde: '¿Dónde está tu cocina?',
+    /** A computer's one screen (card wera-mx/pendientes#59): her kitchen at the left, her card at the right. */
+    juntos: {
+      titulo: 'Registra tu cocina y abre tu tarjeta de lealtad',
+      cocina: 'Tu cocina',
+      registrar: 'Registrar mi cocina',
+      sinTarjeta: 'Dejar la tarjeta para después',
+      noQuedo: 'Tu cocina ya está. La tarjeta no se guardó: ábrela en Tarjeta de lealtad.',
+    },
     siguiente: 'Siguiente: tu dirección',
     /** `10.9b-iii`: back to the fork, *¿Qué quieres hacer?*. */
     volver: 'Volver',
@@ -253,7 +261,9 @@ export const ES = {
   mapa: {
     titulo: 'Ajusta el punto',
     volver: 'Volver',
-    /** On a computer, until its own map arrives (`MapaPunto.web`): the phone's map library draws on no browser. */
+    /** On a computer, while its page has no key of its own for the map (`ElMapa.web`): the phone's map library draws on no browser. */
+    /** A browser whose map did not come: no signal, or Google refused it. */
+    sinMapa: 'Ahora no podemos mostrar el mapa. Puedes seguir sin él.',
     enElTelefono: 'El mapa se ve y se mueve en Wera Cocina de tu teléfono.',
     /** The search box's hint, in muted ink — the magnifier says what the box is for. */
     buscar: 'Busca tu calle y número',
@@ -342,6 +352,9 @@ export const ES = {
     portada: 'Foto de portada',
     tomar: 'Tomar foto',
     elegir: 'Elegir',
+    /** On a computer, from its files (card wera-mx/pendientes#56). */
+    elegirOArrastrar: 'Elige una foto o arrástrala',
+    sueltala: 'Suéltala aquí',
     quitar: 'Quitar',
     color: 'Tu color',
     colores: {
@@ -363,6 +376,7 @@ export const ES = {
       boton: 'Acomodar',
       titulo: 'Acomoda tu logo',
       ayuda: 'Muévelo con un dedo. Con dos dedos lo haces más grande o más chico.',
+      ayudaMouse: 'Arrástralo a su lugar. Con los botones lo haces más grande o más chico.',
       circulo: 'Tu logo en su círculo',
       masChico: 'Más chico',
       masGrande: 'Más grande',
@@ -844,6 +858,9 @@ export const ES = {
     volver: 'Hoy',
     hoy: 'Hoy',
     anteriores: 'Anteriores',
+    /** Today's table in a wide window (the page the owner approved on 2026-12-25). */
+    tabla: { oferta: 'Oferta', cuando: 'Cuándo pasan', precio: 'Precio', quedan: 'Quedan', apartadas: 'Apartadas' },
+    nDe: (quedan: number, de: number) => `${quedan} de ${de}`,
     estado: { oferta: 'En oferta', terminada: 'Terminada' },
     yaSeTermino: 'Ya se terminó',
     pregunta: '¿La quitas de Wera?',

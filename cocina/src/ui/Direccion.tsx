@@ -51,11 +51,17 @@ const PAD_ID = 'cocina.address.pad';
 
 const ORDER: readonly (keyof AddressForm)[] = ['street', 'number', 'colonia', 'city', 'postalCode'];
 
+/** How much of a row each takes in a wide window: the street beside its number, the city beside its postal code. */
+const EN_PARES: Readonly<Record<keyof AddressForm, `${number}%`>> = { street: '62%', number: '28%', colonia: '100%', city: '56%', postalCode: '34%' };
+
 export function Direccion({
   value,
   onChange,
   editable = true,
+  enPares = false,
 }: {
+  /** Two boxes to a row, for a wide window. */
+  enPares?: boolean;
   value: AddressForm;
   /** Every change of a box; after a pick, the pick too — its place is the small map's, never saved. */
   onChange: (next: AddressForm, elegido?: Lugar) => void;
@@ -70,7 +76,7 @@ export function Direccion({
     extra: { keyboardType?: 'default' | 'number-pad'; maxLength?: number; autoCapitalize?: 'words' | 'none' } = {},
   ) => {
     const next = ORDER[ORDER.indexOf(key) + 1];
-    return (
+    const caja = (
       <Campo
         key={key}
         ref={(box) => {
@@ -91,10 +97,17 @@ export function Direccion({
         inputAccessoryViewID={extra.keyboardType === 'number-pad' ? PAD_ID : undefined}
       />
     );
+    return enPares ? (
+      <View key={key} style={{ flexGrow: 1, flexBasis: EN_PARES[key] }}>
+        {caja}
+      </View>
+    ) : (
+      caja
+    );
   };
 
   return (
-    <View style={{ gap: SIZE.space }}>
+    <View style={enPares ? { flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space, rowGap: SIZE.space } : { gap: SIZE.space }}>
       {CLAVE !== null && (
         <BuscaTuDireccion value={value} onChange={onChange} editable={editable} abierta={abierta} onAbierta={setAbierta} />
       )}
@@ -160,7 +173,7 @@ function BuscaTuDireccion({
   }
 
   return (
-    <View style={{ gap: SIZE.rowGap }}>
+    <View style={{ width: '100%', gap: SIZE.rowGap }}>
       <CajaDeBusqueda
         caja={caja}
         texto={texto}

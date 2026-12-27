@@ -1,15 +1,14 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { esDuena } from '@/api/equipo';
 import { useGuardarTerminos, useKitchen, usePage, usePlace, useSuRol, useTarjeta } from '@/api/hooks';
 import { colorOf } from '@/api/pagina';
-import { CONDICION_MAX, PREMIO_MAX } from '@/api/tarjeta';
 import { useNota } from '@/lib/NotaProvider';
-import { tarjetaIntacta, tarjetaPropuesta } from '@/lib/propuestas';
+import { tarjetaPropuesta } from '@/lib/propuestas';
 import { deviceStore } from '@/lib/store';
 import {
   avisoAlGuardar,
@@ -23,7 +22,6 @@ import {
   marcarCartel,
   previaDe,
   revisarBorrador,
-  textoDeDias,
   type Borrador,
 } from '@/lib/tarjeta';
 import { ES } from '@/strings';
@@ -33,15 +31,11 @@ import { ESQUINA } from '@/theme/density';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { Campo } from '@/ui/Campo';
+import { CamposDeTarjeta } from '@/ui/CamposDeTarjeta';
 import { DosLados } from '@/ui/DosLados';
-import { FilaDeRueda } from '@/ui/FilaDeRueda';
 import { Formulario } from '@/ui/Formulario';
-import { HojaDias } from '@/ui/HojaDias';
-import { HojaAlDia, HojaPlazo, HojaSellos } from '@/ui/HojasDeTarjeta';
 import { Llega } from '@/ui/Llega';
 import { Mosaicos } from '@/ui/Mosaicos';
-import { Propuesta } from '@/ui/Propuesta';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 
 // ============================================================================
@@ -72,10 +66,6 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 // screen says whose it is. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11): the phone is its instrument.
 // ============================================================================
 
-type Hoja =
-  | { readonly cual: 'sellos' | 'alDia' | 'plazo' }
-  | { readonly cual: 'escribir'; readonly inicial: number | null; readonly desdePrimero: boolean };
-
 export default function PrepararTarjeta() {
   const insets = useSafeAreaInsets();
   const ancha = useAncha();
@@ -91,10 +81,7 @@ export default function PrepararTarjeta() {
   const [problema, setProblema] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   // `10.9o`: what is open over the screen — a wheel, or the days' box with the way of counting chosen on its wheel.
-  const [hoja, setHoja] = useState<Hoja | null>(null);
   // The box opens with the keyboard up only when she taps *+ Agregar una condición* — never when the screen opens.
-  const [enfocarCondicion, setEnfocarCondicion] = useState(false);
-  const cerrarHoja = useCallback(() => setHoja(null), []);
   const enviando = useRef(false);
 
   // Filled once, from the card as it is read: empty the first time, her terms after (`borradorDe`).
@@ -183,7 +170,6 @@ export default function PrepararTarjeta() {
   const previa = previaDe(borrador);
   const direccion = direccionCorta(place.data?.address ?? null);
   const linea = lineaDelCambio(tarjeta.data, borrador);
-  const propuesta = tarjetaPropuesta(kitchen.giroPrincipal);
   const etiqueta = busy
     ? primera
       ? ES.prepararTarjeta.activando
@@ -223,75 +209,7 @@ export default function PrepararTarjeta() {
     volver();
   }
 
-  const campos = (
-    <>
-      {primera && tarjetaIntacta(borrador) && (
-        <Propuesta
-          texto={ES.propuesta.tarjeta(propuesta.sellos ?? 0, propuesta.premio, textoDeDias(propuesta.dias ?? 0))}
-          onUsar={() => cambiar(propuesta)}
-        />
-      )}
-      <View style={{ gap: 4 }}>
-        <Campo
-          label={ES.prepararTarjeta.premio}
-          placeholder={ES.prepararTarjeta.premioEjemplo}
-          value={borrador.premio}
-          maxLength={PREMIO_MAX}
-          autoCapitalize="sentences"
-          autoComplete="off"
-          onChangeText={(premio) => cambiar({ premio })}
-        />
-        <Text style={{ alignSelf: 'flex-end', fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>
-          {ES.prepararTarjeta.cuenta(borrador.premio.length, PREMIO_MAX)}
-        </Text>
-      </View>
-      <FilaDeRueda
-        titulo={ES.prepararTarjeta.sellos}
-        valor={borrador.sellos === null ? ES.prepararTarjeta.elige : ES.prepararTarjeta.sellosN(borrador.sellos)}
-        falta={borrador.sellos === null}
-        onPress={() => setHoja({ cual: 'sellos' })}
-      />
-      <FilaDeRueda titulo={ES.prepararTarjeta.alDia} valor={ES.prepararTarjeta.alDiaN(borrador.alDia)} onPress={() => setHoja({ cual: 'alDia' })} />
-      <FilaDeRueda
-        titulo={ES.prepararTarjeta.dias}
-        valor={borrador.dias === null ? ES.prepararTarjeta.elige : textoDeDias(borrador.dias)}
-        nota={borrador.dias === null || borrador.dias === 0 ? null : borrador.desdePrimero ? ES.prepararTarjeta.delPrimero : ES.prepararTarjeta.delUltimo}
-        falta={borrador.dias === null}
-        onPress={() => setHoja({ cual: 'plazo' })}
-      />
-      {borrador.condicion === null ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={ES.prepararTarjeta.agregarCondicion}
-          onPress={() => {
-            setEnfocarCondicion(true);
-            cambiar({ condicion: '' });
-          }}
-          hitSlop={SIZE.rowGap}
-          style={{ alignSelf: 'flex-start', minHeight: SIZE.tapTarget - 8, justifyContent: 'center' }}
-        >
-          <Text style={{ fontSize: SIZE.smallSize + 1, fontWeight: '600', color: PALETTE.accion }}>{ES.prepararTarjeta.agregarCondicion}</Text>
-        </Pressable>
-      ) : (
-        <View style={{ gap: 4 }}>
-          <Campo
-            label={ES.prepararTarjeta.condicion}
-            accion={{ etiqueta: ES.prepararTarjeta.quitar, onPress: () => cambiar({ condicion: null }) }}
-            placeholder={ES.prepararTarjeta.condicionEjemplo}
-            value={borrador.condicion}
-            maxLength={CONDICION_MAX}
-            autoCapitalize="sentences"
-            autoComplete="off"
-            autoFocus={enfocarCondicion}
-            onChangeText={(condicion) => cambiar({ condicion })}
-          />
-          <Text style={{ alignSelf: 'flex-end', fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>
-            {ES.prepararTarjeta.cuenta(borrador.condicion.length, CONDICION_MAX)}
-          </Text>
-        </View>
-      )}
-    </>
-  );
+  const campos = <CamposDeTarjeta borrador={borrador} propuesta={primera ? tarjetaPropuesta(kitchen.giroPrincipal) : null} onCambio={cambiar} />;
   const vista = (
     <>
       <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -358,52 +276,6 @@ export default function PrepararTarjeta() {
             {guardarla}
           </View>
         </>
-      )}
-      {hoja?.cual === 'sellos' && (
-        <HojaSellos
-          sellos={borrador.sellos}
-          alDia={borrador.alDia}
-          premio={previa.premio}
-          onCerrar={cerrarHoja}
-          onListo={(sellos) => {
-            setHoja(null);
-            cambiar({ sellos });
-          }}
-        />
-      )}
-      {hoja?.cual === 'alDia' && (
-        <HojaAlDia
-          alDia={borrador.alDia}
-          sellos={borrador.sellos}
-          onCerrar={cerrarHoja}
-          onListo={(alDia) => {
-            setHoja(null);
-            cambiar({ alDia });
-          }}
-        />
-      )}
-      {hoja?.cual === 'plazo' && (
-        <HojaPlazo
-          dias={borrador.dias}
-          desdePrimero={borrador.desdePrimero}
-          onCerrar={cerrarHoja}
-          onListo={(dias, desdePrimero) => {
-            setHoja(null);
-            cambiar({ dias, desdePrimero });
-          }}
-          onEscribir={(inicial, desdePrimero) => setHoja({ cual: 'escribir', inicial, desdePrimero })}
-        />
-      )}
-      {hoja?.cual === 'escribir' && (
-        <HojaDias
-          inicial={hoja.inicial}
-          desdePrimero={hoja.desdePrimero}
-          onCerrar={cerrarHoja}
-          onListo={(dias) => {
-            setHoja(null);
-            cambiar({ dias, desdePrimero: hoja.desdePrimero });
-          }}
-        />
       )}
     </View>
   );

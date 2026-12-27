@@ -40,6 +40,7 @@ import type { Defaults } from '@/api/pagina';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Dibujo } from '@/ui/Dibujo';
@@ -57,6 +58,7 @@ export function Renglon({
   nota,
   onFoto,
   cocina = null,
+  onSoltar,
 }: {
   line: LineDraft;
   n: number;
@@ -72,13 +74,16 @@ export function Renglon({
   onFoto: (tomar: boolean) => void;
   /** `10.5b-iv-c`: her kitchen's ways, once read — the dish is asked only when both are on. */
   cocina?: ComoSeCome | null;
+  /** A photo dropped from a computer's files, for this line. */
+  onSoltar?: (uri: string) => void;
 }) {
+  const ancha = useAncha();
   const kind = line.surprise ? 'bolsa' : 'platillo';
   const toggle = (tag: Tag) =>
     onChange((now) => ({ tags: now.tags.includes(tag) ? now.tags.filter((t) => t !== tag) : [...now.tags, tag] }));
   const pill = (on: boolean) =>
     ({
-      minHeight: SIZE.tapTarget,
+      minHeight: ancha ? 40 : SIZE.tapTarget,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: SIZE.space,
@@ -89,14 +94,67 @@ export function Renglon({
       opacity: editable ? 1 : 0.6,
     }) as const;
 
+  const foto = (
+    <CampoFoto
+      label={ES.publicar.foto}
+      forma="platillo"
+      foto={line.foto}
+      defecto={<Dibujo dibujo={fondo.dibujo} color={fondo.color} modo="cuadro" />}
+      nota={nota ?? (line.foto.kind === 'ninguna' ? ES.publicar.sinFoto : null)}
+      busy={!editable}
+      onTomar={() => onFoto(true)}
+      onElegir={() => onFoto(false)}
+      onQuitar={() => onChange(() => ({ foto: NINGUNA }))}
+      onSoltar={onSoltar}
+    />
+  );
+  const avisos = (
+    <>
+      <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{ES.publicar.etiquetas}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+        {TAGS.map((tag) => {
+          const on = line.tags.includes(tag);
+          return (
+            <Pressable
+              key={tag}
+              accessibilityRole="checkbox"
+              accessibilityLabel={ES.publicar.etiqueta[tag]}
+              accessibilityState={{ checked: on, disabled: !editable }}
+              disabled={!editable}
+              onPress={() => toggle(tag)}
+              style={pill(on)}
+            >
+              <Text style={{ fontSize: SIZE.bodySize, fontWeight: on ? '700' : '400', color: PALETTE.tinta }}>
+                {ES.publicar.etiqueta[tag]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
+  );
+  // In a wide window the two prices stand side by side, and the photo beside the warnings.
+  const vale = (
+    <Campo
+      grows={ancha}
+      label={ES.publicar.vale}
+      value={line.usual}
+      onChangeText={(usual) => onChange(() => ({ usual }))}
+      placeholder={ES.publicar.valeEjemplo}
+      keyboardType="decimal-pad"
+      inputAccessoryViewID={padId}
+      editable={editable}
+    />
+  );
+
   return (
     <View
       style={{
         borderWidth: 1,
         borderColor: PALETTE.linea,
         borderRadius: ESQUINA.hoja,
-        backgroundColor: PALETTE.fondo,
-        padding: SIZE.space,
+        backgroundColor: ancha ? PALETTE.superficie : PALETTE.fondo,
+        padding: ancha ? SIZE.space * 1.5 : SIZE.space,
         gap: SIZE.space,
       }}
     >
@@ -156,17 +214,7 @@ export function Renglon({
         autoCapitalize="sentences"
         editable={editable}
       />
-      <CampoFoto
-        label={ES.publicar.foto}
-        forma="platillo"
-        foto={line.foto}
-        defecto={<Dibujo dibujo={fondo.dibujo} color={fondo.color} modo="cuadro" />}
-        nota={nota ?? (line.foto.kind === 'ninguna' ? ES.publicar.sinFoto : null)}
-        busy={!editable}
-        onTomar={() => onFoto(true)}
-        onElegir={() => onFoto(false)}
-        onQuitar={() => onChange(() => ({ foto: NINGUNA }))}
-      />
+      {!ancha && foto}
       <View style={{ flexDirection: 'row', gap: SIZE.space }}>
         <Campo
           grows
@@ -178,6 +226,7 @@ export function Renglon({
           inputAccessoryViewID={padId}
           editable={editable}
         />
+        {ancha && vale}
         <Campo
           grows
           label={ES.publicar.cuantos}
@@ -189,37 +238,16 @@ export function Renglon({
           editable={editable}
         />
       </View>
-      <Campo
-        label={ES.publicar.vale}
-        value={line.usual}
-        onChangeText={(usual) => onChange(() => ({ usual }))}
-        placeholder={ES.publicar.valeEjemplo}
-        keyboardType="decimal-pad"
-        inputAccessoryViewID={padId}
-        editable={editable}
-      />
+      {!ancha && vale}
 
-      <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada }}>{ES.publicar.etiquetas}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-        {TAGS.map((tag) => {
-          const on = line.tags.includes(tag);
-          return (
-            <Pressable
-              key={tag}
-              accessibilityRole="checkbox"
-              accessibilityLabel={ES.publicar.etiqueta[tag]}
-              accessibilityState={{ checked: on, disabled: !editable }}
-              disabled={!editable}
-              onPress={() => toggle(tag)}
-              style={pill(on)}
-            >
-              <Text style={{ fontSize: SIZE.bodySize, fontWeight: on ? '700' : '400', color: PALETTE.tinta }}>
-                {ES.publicar.etiqueta[tag]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {ancha ? (
+        <View style={{ flexDirection: 'row', gap: SIZE.space * 1.5 }}>
+          <View style={{ flex: 1 }}>{foto}</View>
+          <View style={{ flex: 1, gap: SIZE.rowGap }}>{avisos}</View>
+        </View>
+      ) : (
+        avisos
+      )}
 
       {ofreceLasDos(cocina) &&
         (line.surprise ? (

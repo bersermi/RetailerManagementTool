@@ -11,9 +11,11 @@ import { useBorrador } from '@/lib/borrador';
 import { pasoDe } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { CocinaNueva } from '@/ui/CocinaNueva';
 import { Formulario } from '@/ui/Formulario';
 import { Giros } from '@/ui/Giros';
 import { Salidas } from '@/ui/Salidas';
@@ -41,7 +43,12 @@ import { Salidas } from '@/ui/Salidas';
 // on a form — *Cerrar sesión*, and since `10.4b-iii-c` *Eliminar mi cuenta*,
 // which names her shop when she alone owns one and asks its name (`0073`).
 // ============================================================================
+/** Card wera-mx/pendientes#59: a wide window asks for all of it on one screen. */
 export default function Registro() {
+  return useAncha() ? <CocinaNueva /> : <RegistroPorPasos />;
+}
+
+function RegistroPorPasos() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const giros = useKitchenGiros();

@@ -74,3 +74,9 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   `test/comoLaVen.test.ts`). ⚠️ **Since `10.5b-iii-a` the dish page takes a foot (`pie`) that only Itacate's route fills** — the
   preview draws none, so no *Apartar* here. The copies draw the stars and *Cómo pagas aquí* in Itacate's amber (`estrella`,
   `estrellaApagada`).
+
+## In a wide window (card wera-mx/pendientes#56)
+
+- *Tus ofertas* is a table (`@/ui/OfertasAnchas`), with *Repetir* as cards; publishing has the form at the left and *Así la verán en Wera* at the
+  right. The hours are two lists (`@/ui/HorarioAncho.web`) over the same `lib/ventana.ts`.
+- A photo can be dropped on its slot (`@/ui/ZonaDeFoto.web`), and then passes through the same cut and sizes as one she chose (`lib/foto.ts`).

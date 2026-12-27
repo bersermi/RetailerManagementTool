@@ -7,6 +7,8 @@ import type { LogoAbierto } from '@/lib/foto';
 import { ES } from '@/strings';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { HOJA_ANCHO } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 
 // ============================================================================
@@ -62,6 +64,7 @@ export function HojaLogo({
   onListo: (lugar: Lugar, fondo: Fondo) => Promise<boolean>;
   onCerrar: () => void;
 }) {
+  const ancha = useAncha();
   const insets = useSafeAreaInsets();
   const [hueco, setHueco] = useState(0);
   const lado = Math.max(LADO_MIN, Math.min(hueco, LADO_MAX));
@@ -135,12 +138,13 @@ export function HojaLogo({
           paddingBottom: insets.bottom + SIZE.space * 2,
           paddingHorizontal: SIZE.space * 2,
           gap: SIZE.space,
+          ...(ancha ? { width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' } : null),
         }}
       >
         <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
           {ES.pagina.acomodar.titulo}
         </Text>
-        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.pagina.acomodar.ayuda}</Text>
+        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ancha ? ES.pagina.acomodar.ayudaMouse : ES.pagina.acomodar.ayuda}</Text>
 
         <View
           {...manos.panHandlers}

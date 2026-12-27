@@ -98,6 +98,19 @@ export function limitesDe(cual: Extremo, v: Ventana, now: Date): Limites {
   return { min: earliestEnd(v, now), max: latestEnd(v) };
 }
 
+/** The quarters an hour may be, by day: a computer's two lists (`@/ui/HorarioAncho`). */
+export function cuartosDe(cual: Extremo, v: Ventana, now: Date): Date[][] {
+  const { min, max } = limitesDe(cual, v, now);
+  const dias: Date[][] = [];
+  for (let at = min; at <= max; at += STEP_MINUTES * 60_000) {
+    const cuarto = new Date(at);
+    const ultimo = dias.at(-1);
+    if (ultimo !== undefined && daysFrom(ultimo[0], cuarto) === 0) ultimo.push(cuarto);
+    else dias.push([cuarto]);
+  }
+  return dias;
+}
+
 /** The nearest moment within the limits. */
 function traer(at: number, { min, max }: Limites): number {
   return Math.min(max, Math.max(min, at));
