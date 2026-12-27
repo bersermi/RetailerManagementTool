@@ -399,8 +399,11 @@ select public._gerente(:otro, :'ws') as g8 \gset
 select public.chk('6.3 taken back, one at a time; and no other rule', public._body('reglas') = '["equipo", "promociones"]' and :'g7' = '22023' and split_part(:'g8', ' ', 1) = '42501' and split_part(:'g8', ' ', 3) = 'ok', :'g8');
 update servicio.feature_switch set is_on = false where name = 'equipo';
 select public._gerente(:otro, :'ws') as g9 \gset
+select public._powers(:otro, 'apagado', :'ws') as g10 \gset
 update servicio.feature_switch set is_on = true where name = 'equipo';
-select public.chk('6.4 ⚠️ with the team switched off the owner''s alone are hers again', :'g9' = '42501 42501 42501', :'g9');
+select public._powers(:otro, 'encendido', :'ws') as g11 \gset
+select public.chk('6.4 ⚠️ with the team switched off the owner''s alone are hers again, and the app reads it', :'g9' = '42501 42501 42501'
+  and :'g10' || :'g11' = 'okok' and public._body('apagado') -> 'manager' = '[]' and public._body('encendido') -> 'manager' = '["equipo", "promociones"]', :'g9' || ' | ' || (public._body('apagado') ->> 'manager'));
 select public._powers(:cook, 'pc', :'ws', public._id('t', 1)) as gq \gset
 select public._powers(:tendera, 'x', :'ws') as gr \gset
 select public.chk('6.5 the app reads the same table: Caja''s, in her turn; another business''s, nothing', :'gq' = 'ok' and :'gr' = '42501'
