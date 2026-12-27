@@ -410,6 +410,7 @@ import {
   type RegisterArgs,
 } from '@/api/push';
 import { KITCHEN_CHOICES, NADA_QUE_ELEGIR, PUBLISH_CHOOSING, conLoElegido, eleccionesFrom, kitchenChoicesArgs, type Elecciones } from '@/api/guisados';
+import { OFFER_DISHES, offerDishesArgs, platillosDeOfertasFrom, type PlatilloDeOferta } from '@/api/ofertaDelMenu';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '@/lib/supabase';
 
 /**
@@ -557,6 +558,15 @@ export async function myReservations(kitchenId: string, desde: string, antes: st
   // Card 133: ⚠️ AFTER the reservations, so one made in between is never said to choose at pickup.
   if (reservas.length === 0) return reservas;
   return conLoElegido(reservas, await kitchenChoices(kitchenId, new Date(Math.min(...reservas.map((r) => r.hora.getTime())))));
+}
+
+/** Card 208: which dish of her menu each of her offers is (`0148`). */
+export async function offerDishes(kitchenId: string): Promise<readonly PlatilloDeOferta[]> {
+  const { data, error } = await supabase.rpc(OFFER_DISHES, offerDishesArgs(kitchenId));
+  if (error) throw error;
+  const leidos = platillosDeOfertasFrom(data);
+  if (leidos === undefined) throw new TypeError(`${OFFER_DISHES}: an answer this build cannot read`);
+  return leidos;
 }
 
 /**

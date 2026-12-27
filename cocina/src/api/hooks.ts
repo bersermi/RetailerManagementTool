@@ -183,6 +183,7 @@ import {
   kitchenSales,
   kitchenSalesDetail,
   tillSheet,
+  offerDishes,
   joinTills,
   splitTills,
   appFees,
@@ -269,7 +270,8 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
-import { insumosConCola } from '@/lib/insumos';
+import { insumosConCola, usaInsumos } from '@/lib/insumos';
+import { DEL_MENU_KEY, delMenuKey, type PlatilloDeOferta } from '@/api/ofertaDelMenu';
 import { cajasConCola, conCaja, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
@@ -522,6 +524,7 @@ export function usePublish(kitchenId: string | null) {
     onSettled: () => {
       void queries.invalidateQueries({ queryKey: LISTINGS_KEY });
       void queries.invalidateQueries({ queryKey: ELECCIONES_KEY });
+      void queries.invalidateQueries({ queryKey: DEL_MENU_KEY });
     },
   });
 
@@ -670,6 +673,24 @@ export function useElecciones(kitchenId: string | null) {
   // database from before there were dishes is an answer: she uses none.
   const nadieUsa = (sinMenu as { code?: unknown } | null)?.code === 'PGRST202';
   return { activa, porLeer: menu === undefined && !nadieUsa, noSeLeyo: sinMenu !== null, elecciones: data, menu, isError };
+}
+
+/**
+ * Card 208: her menu to say which dish an offer is, and which her last ones were. ⚠️ ONLY WHILE SHE KEEPS SUPPLIES and has dishes: `menu` is
+ * `null` to anybody else, nothing is drawn, and no call is made. `porLeer`: which they were is on its way.
+ */
+export function useDelMenu(kitchenId: string | null): { readonly menu: Platillos | null; readonly dichos: readonly PlatilloDeOferta[] | undefined; readonly porLeer: boolean } {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lleva = usaInsumos(useServicios(kitchenId).data);
+  const { data: menu, isLoading: sinMenu } = usePlatillos(lleva ? kitchenId : null);
+  const activa = lleva && usaPlatillos(menu);
+  const { data, isLoading } = useQuery({
+    queryKey: delMenuKey(userId, kitchenId),
+    queryFn: () => offerDishes(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+  });
+  return { menu: activa && menu !== undefined ? menu : null, dichos: data, porLeer: sinMenu || isLoading };
 }
 
 /** Card 131: *Hoy ya no hay* of one thing, or that there is again — on the phone before this returns, then sent. */

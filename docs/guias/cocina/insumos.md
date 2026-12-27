@@ -35,8 +35,9 @@ Cards 206 and 207, on `0137`. ⚠️ No switch of its own: it is there while she
   without it the supply is only named, and selling takes nothing off.
 - ⚠️ **Selling writes nothing about supplies.** What went out is worked out when somebody asks, from the orders and the recipe there was at the
   moment of each: a recipe changed counts from then on. What was cancelled before anybody began it comes back; once made, it is told apart.
-- **What sales took is said** under what there is (*Desde que se contó*) and under each count of *Lo que se anotó*. ⚠️ An apartado does not say which dish
-  it is and takes nothing off: the screen says so, and *Salió* is for that.
+- **What sales took is said** under what there is (*Desde que se contó*) and under each count of *Lo que se anotó*. ⚠️ An apartado takes off
+  what its dish takes when the offer said which one it is (`publicar.md`, `0148`), from the moment it is reserved; cancelled, or not collected in
+  time, it comes back. Of one that did not say it, the screen says to use *Salió*.
 - ⚠️ **No dish is ever taken off sale by itself.** With *No hay*, the list says what is still sold with it, and the supply's page has each one's *Hoy ya no hay*,
   the same switch as the menu's, through the same queue. When there is again, those she turned off are offered back (`loLlevan`).
 - ⚠️ The line of what takes a supply is there whether there is any or not: one that came and went would move the rows under her finger.

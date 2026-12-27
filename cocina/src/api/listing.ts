@@ -70,6 +70,7 @@
 // ============================================================================
 
 import type { ChoiceBody } from '@/api/guisados';
+import { delMenuBody, type DelMenu, type DelMenuBody } from '@/api/ofertaDelMenu';
 import type { Elige } from '@/lib/guisados';
 import { SCALE, formatDecimal, parseDecimal } from '@tienda/money';
 
@@ -340,6 +341,8 @@ export interface LineDraft {
   readonly aqui: boolean;
   /** Card 133: what a neighbour chooses with it, from a list of her menu; none until she says so (`@/lib/guisados`). */
   readonly elige?: Elige | null;
+  /** Card 208: the dish of her menu it is; `null`, none, as she said; not there, the one of its name (`@/lib/ofertaDelMenu`). */
+  readonly delMenu?: DelMenu | null;
 }
 
 /** The ways her kitchen hands plates over — `@/api/ajustes`' `Ajustes` is one. */
@@ -478,7 +481,8 @@ export interface PublishArgs {
   readonly p_location_id: string;
   readonly p_pickup_start: string;
   readonly p_pickup_end: string;
-  readonly p_lines: readonly LineBody[];
+  /** ⚠️ Card 208: with which dish of her menu each is, only when it is one (`@/api/ofertaDelMenu`). */
+  readonly p_lines: readonly (LineBody & DelMenuBody)[];
   /**
    * `0087` (`10.9g-i`): the promotion this offer joins — *¿Es parte de una promoción?* (G30) — SENT
    * ONLY WHEN SHE PICKED ONE; the database's default is none, so a body without it is today's, byte
@@ -528,7 +532,7 @@ function required<T>(value: T | null, what: string): T {
 }
 
 /** A checked line as the database is sent it: trimmed, money as two-decimal text, tags in the fixed order. */
-export function lineBody(line: LineDraft, cocina: ComoSeCome | null = null): LineBody {
+export function lineBody(line: LineDraft, cocina: ComoSeCome | null = null): LineBody & DelMenuBody {
   const description = line.description.trim();
   const usual = required(parsePesos(line.usual), 'a vale');
   return {
@@ -541,6 +545,7 @@ export function lineBody(line: LineDraft, cocina: ComoSeCome | null = null): Lin
     usual_price: formatDecimal(usual, SCALE.money),
     image_path: pathOf(line.foto),
     ...comoSeComeDe(line, cocina),
+    ...delMenuBody(line.surprise ? null : (line.delMenu ?? null)),
   };
 }
 

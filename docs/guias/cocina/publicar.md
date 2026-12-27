@@ -39,6 +39,10 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   while that is unread, or all of it ran out, the form opens. **On her orders** `@/lib/apartados`' `queTexto` adds the name, or
   *Elige al recoger* for one made by a Wera that does not ask; ⚠️ read after the reservations, never before (`conLoElegido`), and
   kept on the phone with them.
+- **Which dish of her menu it is** (card 208, `0148`; only while she keeps *Insumos* and has dishes): so what is set aside takes its supplies off.
+  One called as a dish of her menu is that dish and the form says so; otherwise one quiet line asks (`@/ui/EsDelMenu`, pure in `@/lib/ofertaDelMenu`,
+  `test/ofertaDelMenu.test.ts`). ⚠️ It never stops a publication nor opens the form of *Repetir*, which keeps it (`offer_dishes`); to anybody else the
+  call is the one it always was, and a neighbour is never told.
 
 - **Her reminder** (`10.5-v-c-ii`, the owner's ruling of 2026-11-05 — the family-shell page's call 21 — and its drawing of round
   6): the middle of the moments she published over her last two weeks, rounded down to the half hour, on the weekdays she published

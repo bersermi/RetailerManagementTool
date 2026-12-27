@@ -3369,7 +3369,7 @@ export const ES = {
     desdeElConteo: 'Desde que se contó',
     enVentas: (cuanto: string) => `En ventas: ${cuanto}`,
     enCancelados: (cuanto: string) => `En pedidos cancelados ya hechos: ${cuanto}`,
-    apartadosNo: 'Lo que vendes por apartado todavía no baja solo. Anótalo en «Salió».',
+    apartadosNo: 'Lo que vendes por apartado baja si al publicar dijiste qué platillo de tu menú es. Lo demás, anótalo en «Salió».',
     /** What is made with it. */
     loLlevan: (cuales: string) => `Lo llevan: ${cuales}`,
     siguen: (cuales: string) => `Siguen a la venta: ${cuales}`,
@@ -3718,6 +3718,17 @@ export const ES = {
   },
 
   /** Card 133: which guisado, on her offer and on what was reserved. */
+  /** Which dish of her menu an offer is (card 208). */
+  delMenu: {
+    pregunta: '¿Es uno de tu menú? Así bajan sus insumos',
+    bajan: (platillo: string) => `Cuando lo aparten, bajan los insumos de ${platillo}.`,
+    cambiar: 'Cambiar',
+    cual: '¿Cuál de tu menú es?',
+    busca: 'Busca en tu menú',
+    ninguno: 'No es de mi menú',
+    noEsta: 'No hay ninguno con ese nombre en tu menú.',
+    tamano: '¿De qué tamaño?',
+  },
   guisados: {
     /** *Eliges: Mole, Tinga o Rajas* — on *Así la ven*, as the neighbour's page says it. */
     eligen: (nombres: readonly string[]) => {
