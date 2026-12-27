@@ -59,7 +59,7 @@ const de = (i) => { const l = i?.lugares[0]; return [l?.estado, l?.cantidad, l?.
 const cuanto = (que, cantidad, unidad, porque = null) => ({ que, cantidad, unidad, porque });
 
 const nada = await suyos();
-if (nada) same(nada, { seOfrece: true, cambia: true, insumos: [] }) ? ok('none yet: read by the app, empty, offered, and hers to change') : fail(`none yet read ${JSON.stringify(nada)}`);
+if (nada) same(nada, { seOfrece: true, cambia: true, compras: false, insumos: [] }) ? ok('none yet: read by the app, empty, offered, and hers to change') : fail(`none yet read ${JSON.stringify(nada)}`);
 
 const aceite = { id: randomUUID(), nombre: 'Aceite', unidad: null, porCantidad: false, guardado: false };
 const jitomate = { id: randomUUID(), nombre: 'Jitomate', unidad: 'kg', porCantidad: true, guardado: false };
