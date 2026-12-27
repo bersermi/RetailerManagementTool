@@ -4,13 +4,15 @@ ADR-035 §2.10's last row is the only one whose **Where** column reads *"TypeScr
 two connections"*. This package is where it lives. Plan tasks **3.7a**, **3.7b** and
 **4c-ii**.
 
-**Three suites, and §2.10's concurrency row is CLOSED as of 4c-ii.**
+**The first three, and §2.10's concurrency row is CLOSED as of 4c-ii.**
 
 | File | Claim | Owed to |
 |---|---|---|
 | `idempotency.test.ts` | *"Two identical calls, same id → exactly one row"* | ADR-035 §2.10 (task 3.7a) |
 | `availability-race.test.ts` | *"Two sessions, last unit, **enforcement on** → exactly one succeeds"* | ADR-035 §2.10 (task 4c-ii) |
 | `allocation-race.test.ts` | *"Two concurrent allocations cannot oversell one batch"* | `docs/PLAN.md` task 1.3b (ported in 3.7b) |
+| `transfer-resend-race.test.ts` | One `transfer_group_id` in flight twice → the van ships once | its own header |
+| `order-money-race.test.ts` | Two phones taking money off one order at once → one does, and the other is told; a refund and a charge sent twice count once | card `wera-mx/pendientes#223` |
 
 ⚠️ **Rows two and three assert opposite outcomes, on purpose.** §2.10's enforcement
 clause **refuses** the loser; `allocate_fefo()` makes the loser **wait, re-read and

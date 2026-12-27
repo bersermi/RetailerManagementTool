@@ -165,6 +165,8 @@ interface EnvioBase {
   readonly version: number;
   /** ⚠️ Card 153: the database keeps it for whoever runs the kitchen, and it waits here for her PIN (`permisoDe`). */
   readonly pidePin?: true;
+  /** ⚠️ An order or a charge the database read and will never take as it is (`NUNCA`): kept, never drawn as charged, and said (`@/ui/NoEntro`). */
+  readonly noEntra?: true;
 }
 
 /** *Ya cobré y lo entregué*, *Ya la serví* or *Sí pasó*. */
@@ -594,14 +596,16 @@ export function permisoDe(e: Envio): Permiso | null {
 }
 
 /** She put her PIN for it: it goes again, the same. ⚠️ Changed or gone meanwhile, nothing. */
-export function autorizado(estado: EstadoDeCola, envio: Envio): EstadoDeCola {
+export function autorizado(estado: EstadoDeCola, envio: Envio, visto?: number): EstadoDeCola {
   return {
     ...estado,
     envios: estado.envios.map((e) => {
       if (!mismo(e, envio) || e.version !== envio.version) return e;
-      const { pidePin: _pidePin, ...libre } = e;
+      const { pidePin: _pidePin, noEntra: _noEntra, ...libre } = e;
       // A version more, so a drain already running tries it too.
-      return { ...libre, version: e.version + 1 } as Envio;
+      // ⚠️ What the sheet said was already off is what whoever put the PIN saw, and not what there was when it was asked for.
+      const suyo = libre.tipo === 'descuenta' && visto !== undefined ? { ...libre, descuento: { ...libre.descuento, visto } } : libre;
+      return { ...suyo, version: e.version + 1 } as Envio;
     }),
   };
 }
@@ -799,7 +803,23 @@ export function rechazoDeMesas(estado: EstadoDeCola, usuario: string | null, coc
  */
 export function pedidosEnCola(envios: readonly Envio[]): readonly DeUnPedido[] {
   const esperan = new Set(envios.flatMap((e) => (e.pidePin === true ? [deQuePedido(e)] : [])));
-  return envios.filter((e): e is DeUnPedido => deQuePedido(e) !== null && e.pidePin !== true && !(e.tipo === 'devuelve' && esperan.has(e.pedido)));
+  return envios.filter((e): e is DeUnPedido => deQuePedido(e) !== null && e.pidePin !== true && !(e.tipo === 'cobro' && e.noEntra === true) && !(e.tipo === 'devuelve' && esperan.has(e.pedido)));
+}
+
+/** What goes on its own once there is signal: not what waits for a person, nor what waits behind an order that was not taken. */
+export function porEnviarSolos(envios: readonly Envio[]): readonly Envio[] {
+  const sinTomar = new Set(envios.flatMap((e) => (e.noEntra === true && e.tipo === 'toma' ? [e.nuevo.id] : [])));
+  return envios.filter((e) => e.pidePin !== true && e.noEntra !== true && !sinTomar.has(temaDe(e)));
+}
+
+/** The orders and the charges the database will not take as they are. */
+export const losQueNoEntran = (envios: readonly Envio[]): readonly (TomaEnCola | CobroEnCola)[] =>
+  envios.filter((e): e is TomaEnCola | CobroEnCola => e.noEntra === true && (e.tipo === 'toma' || e.tipo === 'cobro'));
+
+/** What of this order the database would not take: the order itself, and nothing of it is kept; or only a charge of it. ⚠️ Neither is said as charged. */
+export function noEntroDe(envios: readonly Envio[], pedido: string): 'toma' | 'cobro' | null {
+  const suyos = losQueNoEntran(envios).filter((e) => temaDe(e) === pedido);
+  return suyos.length === 0 ? null : suyos.some((e) => e.tipo === 'toma') ? 'toma' : 'cobro';
 }
 
 /** Cards 156 and 157: what she did with her tills that has not been sent. */
@@ -886,6 +906,8 @@ export const FINALES: Readonly<Record<string, Falla>> = {
   TD034: 'cambio',
   TD036: 'cambio',
   TD037: 'cambio',
+  // And took something off it first.
+  TD044: 'cambio',
 };
 
 /**
@@ -919,6 +941,7 @@ export function noDio(envio: Envio, respuesta: unknown): { readonly resultado: s
  *   `senal`       no answer — the drain stops; the signal's ladder tries again
  *   `sesion`      her sign-in was not renewed — the drain stops, the same way
  *   `pin`         it needs the PIN of whoever runs the kitchen — kept and marked, the others go on
+ *   `noEntra`     an order or a charge it will never take as it is — kept and marked, never lost, and she is told
  *   `esperar`     anything else unknown — this order's sends wait, the others go on
  *   `final`       the database's last word — the send leaves the queue, drawn on its order
  */
@@ -927,7 +950,15 @@ export type Desenlace =
   | { readonly tipo: 'sesion' }
   | { readonly tipo: 'esperar' }
   | { readonly tipo: 'pin' }
+  | { readonly tipo: 'noEntra' }
   | { readonly tipo: 'final'; readonly falla: Falla };
+
+/**
+ * ⚠️ What a value says of itself: too big, badly written, against a rule of its table. The same send gets the same answer for ever, so
+ * it never waits as if it were the signal (the walk of 2026-12-27: $165,505.50 handed over, *Cobrado*, and never kept). A code of two
+ * phones at once (`23505`, `23503`) is not one of them.
+ */
+export const NUNCA = /^(22[0-9A-Z]{3}|23502|23514)$/;
 
 /** What a PIN allows (`permisoDe`). */
 const CON_PIN: readonly Envio['tipo'][] = ['cancela', 'cambia', 'devuelve', 'descuenta', 'mueve'];
@@ -945,11 +976,12 @@ export function desenlaceDe(error: unknown, tipo?: Envio['tipo']): Desenlace {
   }
   // ⚠️ AN ORDER TAKEN AND ONE CHARGED ARE NEVER LOST: the food went out and the money came in. Refused for anything but
   // not being her kitchen's, they wait here, drawn in *Pedidos*, and the rest goes on.
-  if (tipo === 'toma' || tipo === 'cobro') return { tipo: 'esperar' };
+  if (tipo === 'toma' || tipo === 'cobro') return { tipo: typeof code === 'string' && NUNCA.test(code) ? 'noEntra' : 'esperar' };
   // Card 153: with the team on, `0121` keeps some things for whoever runs the kitchen, and others for another post.
   if (code === PIDE_PIN && tipo !== undefined && CON_PIN.includes(tipo)) return { tipo: 'pin' };
   if (code === PIDE_PIN || code === NO_ES_DE_SU_PUESTO) return { tipo: 'final', falla: 'otra' };
   if (typeof code === 'string' && code in FINALES) return { tipo: 'final', falla: FINALES[code] };
+  if (typeof code === 'string' && NUNCA.test(code)) return { tipo: 'final', falla: 'otra' };
   return { tipo: 'esperar' };
 }
 
@@ -969,7 +1001,9 @@ const momento = (v: unknown): v is string => texto(v) && !Number.isNaN(new Date(
 /** ⚠️ The mark is read back too: one that waits for a PIN is still not done after a restart. */
 function envioOf(v: unknown): Envio | null {
   const envio = envioSinMarca(v);
-  return envio !== null && (v as { pidePin?: unknown }).pidePin === true ? { ...envio, pidePin: true } : envio;
+  if (envio === null) return null;
+  const { pidePin, noEntra } = v as { pidePin?: unknown; noEntra?: unknown };
+  return { ...envio, ...(pidePin === true ? { pidePin: true as const } : null), ...(noEntra === true ? { noEntra: true as const } : null) };
 }
 
 function envioSinMarca(v: unknown): Envio | null {
@@ -1133,6 +1167,8 @@ export interface PuertosDeCola {
    * `@/api/llegada`) — awaited, because a read in flight is cancelled first.
    */
   llego(envio: Envio, respuesta: unknown): void | Promise<void>;
+  /** ⚠️ It was refused: what it was about is read again BEFORE the send leaves, or the order is drawn as it was and charged so. */
+  rechazado?(envio: Envio): Promise<void>;
   ahora(): Date;
 }
 
@@ -1175,7 +1211,9 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         if (puertos.usuario() !== usuario) break;
         const { envios } = puertos.leer();
         const retenidas = mesasRetenidas(envios, usuario);
-        const envio = envios.find((e) => e.usuario === usuario && !retenidas.has(e) && !detenidas.has(temaDe(e)) && !(e.pidePin === true && pedidas.has(`${clave(e)}:${e.version}`)) && intentados.get(clave(e)) !== e.version);
+        const yaSeVio = (e: Envio) => pedidas.has(`${clave(e)}:${e.version}`);
+        const sinTomar = new Set(envios.flatMap((e) => (e.noEntra === true && e.tipo === 'toma' && yaSeVio(e) ? [e.nuevo.id] : [])));
+        const envio = envios.find((e) => e.usuario === usuario && !retenidas.has(e) && !detenidas.has(temaDe(e)) && !sinTomar.has(temaDe(e)) && !((e.pidePin === true || e.noEntra === true) && pedidas.has(`${clave(e)}:${e.version}`)) && intentados.get(clave(e)) !== e.version);
         if (envio === undefined) break;
         intentados.set(clave(envio), envio.version);
         let respuesta: unknown;
@@ -1195,10 +1233,23 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
             }
             continue;
           }
+          if (desenlace.tipo === 'noEntra') {
+            // ⚠️ Asked again only when the app opens or she says so: Wera may take it by then.
+            pedidas.add(`${clave(envio)}:${envio.version}`);
+            rechazados += 1;
+            const ahora = puertos.leer();
+            puertos.escribir({ ...ahora, envios: ahora.envios.map((e) => (mismo(e, envio) && e.version === envio.version ? { ...e, noEntra: true } : e)) });
+            continue;
+          }
           if (desenlace.tipo === 'esperar') {
             if (!contesto(error)) cortado = true;
             detenidas.add(temaDe(envio));
             continue;
+          }
+          try {
+            await puertos.rechazado?.(envio);
+          } catch {
+            // The drain's end reads it again.
           }
           const ahora = puertos.leer();
           const actual = ahora.envios.find((e) => mismo(e, envio));
@@ -1260,7 +1311,7 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
       // ⚠️ What waits for a PIN waits for a person: the signal's ladder does not climb for it.
       const quedan = puertos.leer().envios;
       const retenidas = mesasRetenidas(quedan, usuario);
-      const restan = quedan.some((e) => e.usuario === usuario && e.pidePin !== true && !retenidas.has(e));
+      const restan = porEnviarSolos(quedan.filter((e) => e.usuario === usuario)).some((e) => !retenidas.has(e));
       return { stop: restan ? 'failed' : 'drained', llegaron, rechazados, ...(cortado ? { cortado: true as const } : null) };
     } finally {
       corriendo = false;

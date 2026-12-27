@@ -13,23 +13,27 @@
 import { APARTADOS_KEY } from '@/api/apartados';
 import { CAJA_KEY } from '@/api/caja';
 import { COMANDAS_KEY } from '@/api/comandas';
+import { INSUMOS_KEY } from '@/api/insumos';
 import { MENU_KEY } from '@/api/menu';
 import { MESAS_KEY } from '@/api/mesas';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
 import { PLATILLOS_KEY } from '@/api/platillos';
+import { RECETAS_KEY } from '@/api/recetas';
 
 /** The one event of the topic. */
 export const CAMBIO = 'cambio';
 export const temaDeCocina = (kitchenId: string): string => `cocina:${kitchenId}`;
 
 type Clave = readonly unknown[];
-/** Each kind `0135` announces, and what is read again for it. What a table owes is in its orders. */
+/** Each kind `0135` and `0137` announce, and what is read again for it. What a table owes is in its orders. */
 export const SE_LEE = {
-  pedidos: [PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY, MESAS_KEY, COMANDAS_KEY],
+  // A sale takes supplies off too.
+  pedidos: [PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY, MESAS_KEY, COMANDAS_KEY, INSUMOS_KEY],
   mesas: [MESAS_KEY, COMANDAS_KEY],
   caja: [CAJA_KEY],
   apartados: [APARTADOS_KEY],
   menu: [PLATILLOS_KEY, MENU_KEY],
+  insumos: [INSUMOS_KEY, RECETAS_KEY],
 } as const satisfies Record<string, readonly Clave[]>;
 
 export const JUNTA_MS = 200;

@@ -40,6 +40,8 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   ⚠️⚠️ **What waits is not offered again** (`loYaPedido`, `@/lib/pedidos`): the same money was asked for twice, $188 of $94, because the order is
   drawn as if nothing had been asked. *Devolver dinero* asks only for what no refund waiting covers, and is read from the queue at the tap too;
   a discount, a line taken off and a cancelling that wait hide their button, and a second discount takes the place of the first (`encolar`).
+  ⚠️ From another phone in the same second it is the database that refuses it (`TD044`): each discount says what was already off when she gave it (`visto`), or, with a PIN, what
+  the sheet said was. The order says so, and she may still give it, now knowing.
   The card says how it goes back. The sheet closes with *Pedirlo después* (it keeps waiting) or *Mejor no* (it is taken back). A discount
   another phone gave meanwhile is said on the card and the sheet (`otroDescuentoTexto`), read again as it opens. Two movements of a till may both
   be real: each has its own card, with its reason, and its own PIN.
@@ -86,3 +88,10 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - The steps of a sale are never a `Modal`: a phone gives each the screen, a wide window the box beside the list (`@/ui/Paso`).
 - **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado* when
   another took its place.
+
+- ⚠️⚠️ **An order refused something is read again before the refusal is drawn** (`setAlRechazar` in `@/lib/ColaProvider`): two phones discount
+  at once, the second is refused, and the total from before would be charged. A drain that only refused reads again as one that landed.
+- ⚠️ **What the database will never take as it is does not wait as if it were the signal** (`NUNCA` in `@/api/cola`: `22…`, `23502`, `23514`). An
+  order or a charge is kept and marked (`noEntra`), is not drawn as charged, is asked again only when the app opens or she says so, and
+  `@/ui/NoEntro` says it with a way to put it right. Anything else is refused for good.
+- **Each amount goes up to `LO_MAS`**, the tip and what she was handed too (`noSeCobra`); more is charged in parts. A new money box asks the same.

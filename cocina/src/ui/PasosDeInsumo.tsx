@@ -3,11 +3,12 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { INSUMOS_MAXIMO, NOMBRE_MAXIMO, type CambiosDeInsumos, type Dicho, type EnLugar, type EstadoDeInsumo, type Insumo, type Insumos, type Unidad } from '@/api/insumos';
 import { useAnotado } from '@/api/hooks';
+import type { QueNoHay } from '@/api/platillos';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
 import { pareceCuenta } from '@/lib/caja';
 import { compartirTexto, seCopia } from '@/lib/compartirTexto';
-import { LAS_UNIDADES, anotadoTexto, cantidadTexto, cuantoDice, cuantoTexto, debiaTexto, dichoTexto, enSuLista, enUnidad, listaParaMandar, loQueFalta, nombresDe, paraAgregar } from '@/lib/insumos';
+import { LAS_UNIDADES, anotadoTexto, cantidadTexto, cuantoDice, cuantoTexto, debiaTexto, dichoTexto, enSuLista, enUnidad, enVentasTexto, listaParaMandar, mideDe, loQueFalta, nombresDe, paraAgregar, type LoLleva } from '@/lib/insumos';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -17,6 +18,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
+import { Grupo } from '@/ui/Grupo';
 import { Motivos } from '@/ui/Motivos';
 import { Enlace, type Marco } from '@/ui/Paso';
 
@@ -126,6 +128,8 @@ export function UnInsumo({
   aqui: l,
   cambia,
   ahora,
+  llevan,
+  onHay,
   onDecir,
   onIr,
   onAtras,
@@ -135,12 +139,18 @@ export function UnInsumo({
   aqui: EnLugar;
   cambia: boolean;
   ahora: Date;
+  /** What she sells that takes it. */
+  llevan: readonly LoLleva[];
+  onHay: (que: QueNoHay, id: string, hay: boolean) => void;
   onDecir: (e: EstadoDeInsumo) => void;
   onIr: (a: 'conteo' | 'entrada' | 'salida' | 'cambiar' | 'anotado') => void;
   onAtras: () => void;
   marco: Marco;
 }) {
   const dicho = dichoTexto(l, ahora);
+  const enVentas = i.porCantidad ? enVentasTexto({ ...l, unidad: i.unidad }) : [];
+  const noHay = l.estado === 'no_hay';
+  const apagados = llevan.some((x) => !x.hay);
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.25 }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -149,6 +159,7 @@ export function UnInsumo({
         {l.estado !== null && <Text style={{ ...texto, fontWeight: '700', color: COLOR[l.estado].tinta }}>{ES.insumos.estado[l.estado]}</Text>}
         <Text style={quieto}>{dicho ?? ES.insumos.sinDecir}</Text>
         {i.porCantidad && i.unidad !== null && l.minimo !== null && <Text style={quieto}>{ES.insumos.minimo(cantidadTexto(l.minimo, i.unidad))}</Text>}
+        {enVentas.length > 0 && <Text style={quieto}>{[ES.insumos.desdeElConteo, ...enVentas].join('\n')}</Text>}
       </View>
       <Estados nombre={i.nombre} estado={l.estado} onDecir={onDecir} />
       {i.porCantidad && l.cantidad !== null && (
@@ -161,6 +172,27 @@ export function UnInsumo({
           </View>
         </View>
       )}
+      {/* ⚠️ She says it of each: a dish is never taken off sale by itself, since she may have more of it made, or do without. */}
+      {(noHay || apagados) && llevan.length > 0 ? (
+        <View style={{ gap: SIZE.rowGap }}>
+          <View style={{ gap: 2 }}>
+            <Text accessibilityRole="header" style={{ ...texto, fontWeight: '700' }}>
+              {noHay ? ES.insumos.yaNoSalen(i.nombre) : ES.insumos.vuelvenASalir}
+            </Text>
+            <Text style={quieto}>{noHay ? ES.insumos.yaNoSalenAyuda : ES.insumos.vuelvenASalirAyuda}</Text>
+          </View>
+          <Grupo>
+            {llevan
+              .filter((x) => noHay || !x.hay)
+              .map((x) => (
+                <FilaInterruptor key={x.id} icono="silverware-fork-knife" titulo={x.nombre} detalle={x.hay ? null : ES.insumos.hoyYaNoHay} encendido={x.hay} onCambiar={(hay) => onHay(x.que, x.id, hay)} />
+              ))}
+          </Grupo>
+        </View>
+      ) : (
+        llevan.length > 0 && <Text style={quieto}>{ES.insumos.loLlevan(llevan.map((x) => x.nombre).join(', '))}</Text>
+      )}
+      {i.porCantidad && i.usadoEn.length > 0 && <Text style={quieto}>{ES.insumos.apartadosNo}</Text>}
       {cambia && (
         <View>
           <Enlace texto={ES.insumos.cambiar} onPress={() => onIr('cambiar')} />
@@ -178,7 +210,7 @@ export function CuantoDeInsumo({ insumo: i, unidad, que, onListo, onAtras, marco
   const [en, setEn] = useState<Unidad>(unidad);
   const [porque, setPorque] = useState('');
   const [problema, setProblema] = useState<string | null>(null);
-  const cuanto = cuantoDice(escrito);
+  const cuanto = cuantoDice(escrito, en);
   // Bought by the kilo and used by the gram: either, while they measure the same.
   const medidas = LAS_UNIDADES.filter((u) => enUnidad(1, u, unidad) !== null);
   const titulo = { conteo: ES.insumos.contarTitulo, entrada: ES.insumos.entradaTitulo, salida: ES.insumos.salidaTitulo }[que](i.nombre);
@@ -197,6 +229,7 @@ export function CuantoDeInsumo({ insumo: i, unidad, que, onListo, onAtras, marco
         value={escrito}
         autoFocus
         {...numeros}
+        mide={mideDe(en)}
         onSubmitEditing={conEnter(listo)}
         onChangeText={(t) => {
           setEscrito(t);
@@ -264,7 +297,7 @@ export function CambiarInsumo({
   const [unidad, setUnidad] = useState<Unidad | null>(i.unidad);
   const [minimo, setMinimo] = useState(l.minimo === null ? '' : String(l.minimo));
   const [problema, setProblema] = useState<string | null>(null);
-  const suMinimo = minimo.trim() === '' ? null : cuantoDice(minimo);
+  const suMinimo = minimo.trim() === '' ? null : cuantoDice(minimo, unidad);
   const otraMedida = i.unidad !== null && unidad !== null && enUnidad(1, i.unidad, unidad) === null && (l.cantidad !== null || l.antes !== null);
 
   async function guardar() {
@@ -320,6 +353,7 @@ export function CambiarInsumo({
             label={ES.insumos.desdeCuanto}
             value={minimo}
             {...numeros}
+            mide={mideDe(unidad)}
             onChangeText={(t) => {
               setMinimo(t);
               setProblema(null);
@@ -368,6 +402,11 @@ export function AnotadoDeInsumo({ kitchenId, insumo: i, lugar, ahora, onAtras, m
             <View key={a.id} accessible style={{ gap: 2, padding: SIZE.space, borderTopWidth: n === 0 ? 0 : 1, borderTopColor: PALETTE.linea }}>
               <Text style={{ ...texto, fontWeight: '600' }}>{[anotadoTexto(a), a.porque].filter((x) => x !== null).join(' · ')}</Text>
               {debiaTexto(a) !== null && <Text style={{ ...quieto, color: PALETTE.marca }}>{debiaTexto(a)}</Text>}
+              {enVentasTexto(a).map((v) => (
+                <Text key={v} style={quieto}>
+                  {v}
+                </Text>
+              ))}
               <Text style={quieto}>{[momentOf(a.en, ahora), a.quien].filter((x) => x !== null).join(' · ')}</Text>
             </View>
           ))}

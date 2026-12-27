@@ -629,6 +629,8 @@ export const ES = {
     vale: 'Lo que vale normalmente',
     /** The drawing's two hints — muted ink in the boxes, and the card's figures until she types hers. */
     precioEjemplo: '60',
+    /** How a figure with a comma was read, on its box's label. */
+    seLee: (de: string, leido: string) => `${de}${de.endsWith('?') ? '' : ':'} ${leido}`,
     valeEjemplo: '120',
     etiquetas: 'Avisa si pica o si lleva (opcional)',
     etiqueta: {
@@ -1318,6 +1320,17 @@ export const ES = {
    * and rewards only once her kitchen uses the card this build carries.
    */
   /** Card 153: the PIN of whoever runs the kitchen, for one thing. */
+  /** What the database will not take as it is (`@/ui/NoEntro`). */
+  noEntro: {
+    cobro: (monto: string, metodo: string, folio: string | null) => `${folio === null ? 'Un cobro' : `Un cobro del pedido ${folio}`} no se guardó: ${monto} · ${metodo}. Revisa las cantidades y cóbralo otra vez.`,
+    toma: (folio: string | null) => `${folio === null ? 'Este pedido' : `El pedido ${folio}`} no se guardó, y sus cobros tampoco. Anota lo que lleva, quítalo y tómalo otra vez.`,
+    cobrar: 'Cobrar otra vez',
+    ver: 'Ver pedido',
+    reintentar: 'Intentar de nuevo',
+    quitar: 'Quitar pedido',
+    quitarSi: 'Sí, quitarlo',
+    quitarNo: 'Mejor no',
+  },
   permiso: {
     titulo: {
       devolver: (monto: string | null) => (monto === null ? 'Autorizar la cancelación' : `Autorizar devolver ${monto}`),
@@ -2808,6 +2821,7 @@ export const ES = {
     deMas: 'Se cobró de más',
     porDevolverMarca: 'Por devolver',
     /** The order had changed already, and is drawn as it stands. ⚠️ Not by whom: the database does not say. */
+    yaLeDescontaron: 'Tu descuento no se hizo, porque desde otro teléfono ya le habían descontado. Así quedó.',
     noSePudo: 'Lo último que hiciste no se guardó, porque el pedido ya había cambiado. Así quedó.',
     canceladoYa: (folio: string) => `${unPedido(folio)}: cancelado`,
     eligeUno: 'Toca un pedido para verlo.',
@@ -3113,6 +3127,8 @@ export const ES = {
     sinCuentas: 'No escribas aquí un número de tarjeta ni de cuenta.',
     /** Counting it. ⚠️ What should be there is never said here. */
     contarTitulo: 'Contar la caja',
+    /** Beside what waits for a PIN, while she counts. */
+    porPinAlContar: 'Si ya moviste ese dinero, la cuenta no va a salir hasta que lo autoricen.',
     contarAyuda: 'Escribe cuántos hay de cada uno. Los que no haya, déjalos vacíos.',
     piezas: (valor: string) => `Cuántos de ${valor}`,
     piezasMal: 'Escribe solo cuántos hay, como 3 o 12.',
@@ -3124,6 +3140,7 @@ export const ES = {
     notaEjemplo: 'Faltó un vale',
     cerrar: (monto: string) => `Cerrar con ${monto}`,
     soloConteo: 'Guardar sin cerrar',
+    totalMal: (monto: string) => `Escribe cuánto contaste, como 1250 o 1250.50. Hasta ${monto}.`,
     faltaContar: 'Falta contar. Si no hay nada, escribe 0.',
     /** Half counted and left: it is there when she comes back. */
     seguias: (hora: string) => `Aquí sigue lo que ya habías contado a las ${hora}.`,
@@ -3164,6 +3181,45 @@ export const ES = {
     dejados: 'Caja ya no está en tu Hoy. No se borró nada',
     vueltos: 'Caja volvió a tu Hoy',
     noVolvieron: (porque: string) => `No pudimos regresarla. ${porque}`,
+  },
+  /** *Qué lleva* (card 206). */
+  recetas: {
+    titulo: 'Qué lleva',
+    volver: 'Volver',
+    /** Its row in a dish. */
+    nada: 'Escribe sus insumos y bajan solos al vender',
+    cuantos: (n: number) => (n === 1 ? '1 insumo' : `${n} insumos`),
+    otraVez: 'Cambiaste cómo mides uno. Escríbelo otra vez',
+    /** Its parts. */
+    intro: 'Cada vez que vendes uno, sus insumos bajan solos. Lo de su tamaño y lo que eligen se suma.',
+    introUno: 'Cada vez que vendes uno, sus insumos bajan solos.',
+    siempre: 'Lleva siempre',
+    ademas: (tamano: string) => `Además, en ${tamano}`,
+    sinEscribir: 'Nada todavía',
+    eligeUna: 'Toca una parte para escribir qué lleva.',
+    enCuantos: (nombre: string, n: number) => `${nombre} se elige en ${n} platillos. Lo que escribas vale en todos.`,
+    /** Written. */
+    cuanto: '¿Cuánto?',
+    cuantoDe: (nombre: string) => `Cuánto ${nombre}`,
+    enQue: (nombre: string) => `En qué mides ${nombre}`,
+    quitar: (nombre: string) => `Quitar ${nombre}`,
+    sinCantidad: 'Si no escribes cuánto, no baja al vender.',
+    soloNombre: 'No llevas su cantidad, así que no baja al vender.',
+    llevar: 'Llevar su cantidad',
+    llevarDe: (nombre: string) => `Llevar la cantidad de ${nombre}`,
+    llevarEn: (nombre: string) => `¿Cómo cuentas ${nombre}?`,
+    agregar: 'Agrega un insumo',
+    agregarEjemplo: 'Busca o escribe uno nuevo',
+    nuevo: (nombre: string) => `Agregar «${nombre}» a tus insumos`,
+    hayMas: (n: number) => (n === 1 ? 'Hay 1 más. Escribe su nombre.' : `Hay ${n} más. Escribe su nombre.`),
+    muchos: (n: number) => `Caben ${n} insumos.`,
+    faltaCuanto: (nombre: string) => `Escribe cuánto de ${nombre}, como 2 o 150.`,
+    guardaste: (nombre: string) => `Guardaste qué lleva: ${nombre}`,
+    yaNoEsta: 'Eso ya no está en tu menú.',
+    sinLeer: 'No pudimos leer qué lleva. Revisa tu conexión a internet.',
+    noSeOfrece: 'Esto no está disponible por ahora.',
+    soloQuienLleva: 'Solo quien lleva la cocina puede escribirlo.',
+    salirTexto: 'Se pierde lo que escribiste de sus insumos.',
   },
   insumos: {
     titulo: 'Insumos',
@@ -3257,6 +3313,19 @@ export const ES = {
     salio: (cuanto: string) => `Salió: ${cuanto}`,
     debia: (cuanto: string) => `Debía haber ${cuanto}`,
     faltabaAnotar: 'Había salido más de lo anotado',
+    /** What the orders took of it, by what each dish takes. */
+    desdeElConteo: 'Desde que se contó',
+    enVentas: (cuanto: string) => `En ventas: ${cuanto}`,
+    enCancelados: (cuanto: string) => `En pedidos cancelados ya hechos: ${cuanto}`,
+    apartadosNo: 'Lo que vendes por apartado todavía no baja solo. Anótalo en «Salió».',
+    /** What is made with it. */
+    loLlevan: (cuales: string) => `Lo llevan: ${cuales}`,
+    siguen: (cuales: string) => `Siguen a la venta: ${cuales}`,
+    yaNoSalen: (nombre: string) => `Sin ${nombre}, ¿qué ya no sale hoy?`,
+    yaNoSalenAyuda: 'Apaga lo que ya no tengas. Mañana aparece otra vez.',
+    vuelvenASalir: 'Apagaste estos por hoy',
+    vuelvenASalirAyuda: 'Enciende los que ya puedas hacer.',
+    hoyYaNoHay: 'Hoy ya no hay',
     verMas: 'Ver más',
     /** What is missing, sent. */
     faltaTitulo: 'Lo que falta',
@@ -3296,6 +3365,7 @@ export const ES = {
     sueltoQue: 'Qué es',
     sueltoCuanto: 'Cuánto cuesta',
     sueltoFalta: 'Escribe qué es y cuánto cuesta.',
+    sueltoHasta: (monto: string) => `El precio puede ser de hasta ${monto}.`,
     tamano: 'Tamaño',
     elige: (n: number) => (n === 1 ? 'Elige 1' : `Elige ${n}`),
     hasta: (n: number) => `Hasta ${n}`,
@@ -3352,6 +3422,8 @@ export const ES = {
   },
   cobrar: {
     titulo: 'Cobrar',
+    /** Two open, and this phone has not said into which it charges. */
+    faltaCualCaja: 'Elige en cuál caja entra el efectivo.',
     metodo: { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', plataforma: 'App de reparto' },
     otroMetodo: 'Otra forma',
     como: '¿Cómo paga?',
@@ -3378,6 +3450,9 @@ export const ES = {
     cuantoDeEsto: '¿Cuánto paga así?',
     parteMal: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
     monto: 'Escribe una cantidad, como 50 o 50.50.',
+    hasta: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
+    /** Its button is under it (`varias`). */
+    enPartes: (monto: string) => `Se cobra hasta ${monto} cada vez. Toca «Pagar en partes».`,
     cobrar: (monto: string) => `Cobrar ${monto}`,
     devuelto: (que: string) => `Devuelto: ${que}`,
   },

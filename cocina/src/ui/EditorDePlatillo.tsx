@@ -35,6 +35,7 @@ import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
+import { FilaQueLleva } from '@/ui/FilaQueLleva';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaDeOpciones, type QuePaso } from '@/ui/HojaDeOpciones';
@@ -207,6 +208,8 @@ export function EditorDePlatillo({
           onChangeText={(precio) => poner({ precio })}
         />
       )}
+
+      {platillo !== null && <FilaQueLleva kitchenId={kitchen.id} platillo={platillo} menu={menu} />}
 
       {!mas ? (
         <Pressable

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { LO_MAS } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
 import { totalDeRenglon, type RenglonNuevo } from '@/api/pedidos';
 import type { Grupo, Platillo, Platillos } from '@/api/platillos';
@@ -190,10 +191,11 @@ export function AlgoSuelto({ onListo, onAtras, marco }: { onListo: (r: RenglonNu
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [cantidad, setCantidad] = useState(1);
-  const [falta, setFalta] = useState(false);
+  const [falta, setFalta] = useState<string | null>(null);
   const cuanto = parsePesos(precio);
   function listo() {
-    if (nombre.trim() === '' || cuanto === null || cuanto === 0) return setFalta(true);
+    if (nombre.trim() === '' || cuanto === null || cuanto === 0) return setFalta(ES.vender.sueltoFalta);
+    if (LO_MAS < cuanto) return setFalta(ES.vender.sueltoHasta(formatMXN(LO_MAS)));
     onListo(renglonSuelto(newId(), nombre, cuanto, cantidad));
   }
   const cuerpo = (
@@ -208,7 +210,7 @@ export function AlgoSuelto({ onListo, onAtras, marco }: { onListo: (r: RenglonNu
   );
   const pie = (
     <>
-      {falta && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{ES.vender.sueltoFalta}</Text>}
+      {falta !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{falta}</Text>}
       <BotonLleno variante="principal" label={ES.vender.agregar(formatMXN((cuanto ?? 0) * cantidad))} onPress={listo} />
     </>
   );
