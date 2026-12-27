@@ -118,13 +118,16 @@ select public.chk('1.6 …with their causes, through the view', public._lee('was
 select public.chk('1.7 and still no cost of a write-off', (select count(*) from public.waste_line) = 0);
 
 -- ================================== 2. what her counter still needs of the shop
+-- ⚠️ Added up over the days: run near midnight in Mexico, these documents fall on two of them.
 select public.chk('2.1 ⚠️ Vender''s order is the shop''s: pears three times, apples once',
-  (select string_agg(e->>'variant_name' || ' ' || (e->>'times_sold'), ', ' order by e->>'variant_name')
-     from json_array_elements(public.daily_sales(:'ws', current_date - 28)) e) = 'Manzana 1, Pera 3',
+  (select string_agg(p || ' ' || n, ', ' order by p) from (
+     select e->>'variant_name' as p, sum((e->>'times_sold')::int) as n
+       from json_array_elements(public.daily_sales(:'ws', current_date - 28)) e group by 1) x) = 'Manzana 1, Pera 3',
   public.daily_sales(:'ws', current_date - 28)::text);
 select public.chk('2.2 ⚠️⚠️ and the pesos beside it are hers: 80.00 of apples, nothing of Beto''s pears',
-  (select string_agg((e->>'qty_base_sold') || ' ' || (e->>'revenue_gross'), ', ' order by e->>'variant_name')
-     from json_array_elements(public.daily_sales(:'ws', current_date - 28)) e) = '2000.000 80.00, 0.000 0.00',
+  (select string_agg(q || ' ' || r, ', ' order by p) from (
+     select e->>'variant_name' as p, sum((e->>'qty_base_sold')::numeric) as q, sum((e->>'revenue_gross')::numeric) as r
+       from json_array_elements(public.daily_sales(:'ws', current_date - 28)) e group by 1) x) = '2000.000 80.00, 0.000 0.00',
   public.daily_sales(:'ws', current_date - 28)::text);
 select public.chk('2.3 the remembered cost is the last delivery that stands at her store: her own 21 a kilo, not the cancelled 99 nor Norte''s 50',
   (select string_agg(e->>'unit_price_net_per_base', ',') from json_array_elements(public.remembered_costs(:'ws', :'prov')) e) = '0.021000',
