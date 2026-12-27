@@ -50,6 +50,9 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   sits beside the list (`DosLados`). ⚠️ **What this editor does not draw goes back as it came** (`resto`: days, hours): a new
   field of a dish goes there or it is wiped by the next *Guardar*. ⚠️ Changed on another phone, her words stay in the boxes and she is
   told how it stands (`trasOtroTelefono`); leaving with something unsaved asks first. The owner or a manager writes; a helper reads.
+  ⚠️ **Very large letters** (`@/theme/useLetraGrande`, from 1.4 on; seen on an iPhone at its largest): `@/ui/PantallaConPie` lets the header and
+  the button scroll with the rest, and what was side by side stacks; a title grows to 1.6 at most. *Chico* and *Grande* come written, and
+  *¿Salir sin guardar?* gives the green button to staying (`HojaConfirmar`'s `quedarse`).
   Its tile on *Hoy* and its row in the computer's menu appear with her first dish; until then the way in is *Tu página*, whose *Tu menú*
   opens the dishes while they are offered, with her written menu one row below them.
 - **Options and extras** (card 130): a list (*Guisado*: mole, tinga) written once and ticked in as many dishes as she wants

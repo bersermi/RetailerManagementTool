@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, Text, View, type TextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NINGUNA, newPicturePath, pathOf, porSubir } from '@/api/fotos';
 import { useGuardarPlatillos } from '@/api/hooks';
@@ -29,16 +28,17 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
-import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaDeOpciones, type QuePaso } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
+import { PantallaConPie } from '@/ui/PantallaConPie';
 import { SusOpciones } from '@/ui/SusOpciones';
 
 // ============================================================================
@@ -57,6 +57,7 @@ export function EditorDePlatillo({
   menu,
   platillo,
   enCaja = false,
+  banda = null,
   recien = null,
   onCambio,
   onListo,
@@ -66,6 +67,8 @@ export function EditorDePlatillo({
   /** `null` writes a new one. */
   platillo: Platillo | null;
   enCaja?: boolean;
+  /** A phone's header, which scrolls with the form when the letters are very large. */
+  banda?: ReactNode;
   /** The one she just saved with *Guardar y agregar otro*: said here, because the toast would cover *Guardar*. */
   recien?: string | null;
   /** Whether leaving now would lose something. */
@@ -73,7 +76,7 @@ export function EditorDePlatillo({
   /** Saved or taken off; `otro` is the name just saved when she wants another new one. */
   onListo: (otro: string | null) => void;
 }) {
-  const insets = useSafeAreaInsets();
+  const grande = useLetraGrande();
   const senal = useSenal();
   const { avisar } = useNota();
   const { guardar, busy } = useGuardarPlatillos(kitchen.id);
@@ -250,42 +253,52 @@ export function EditorDePlatillo({
           <View style={{ gap: SIZE.rowGap }}>
             <Text style={rotulo}>{ES.platillos.tamanos}</Text>
             {b.tamanos.length === 0 && <Text style={nota}>{ES.platillos.tamanosDetalle}</Text>}
-            {b.tamanos.map((t, i) => (
-              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.rowGap }}>
+            {b.tamanos.map((t, i) => {
+              const nombre = (
                 <Campo
-                  grows
+                  grows={!grande}
                   label={ES.platillos.tamano(i + 1)}
-                  placeholder={ES.platillos.tamanoEjemplo(i + 1)}
+                  placeholder={ES.platillos.tamanoEjemplo}
                   value={t.nombre}
                   autoCapitalize="sentences"
                   autoComplete="off"
+                  // The two that come written are replaced by typing over them.
+                  selectTextOnFocus={t.nombre === ES.platillos.tamanoSugerido[i]}
                   editable={!busy}
-                  onChangeText={(nombre) => ponerTamano(t.id, { nombre })}
+                  onChangeText={(escrito) => ponerTamano(t.id, { nombre: escrito })}
                 />
-                <View style={{ width: 96 }}>
-                  <Campo
-                    label={ES.platillos.precio}
-                    accessibilityLabel={ES.platillos.precioTamano(i + 1)}
-                    placeholder={ES.platillos.precioEjemplo}
-                    value={t.precio}
-                    keyboardType="decimal-pad"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    editable={!busy}
-                    onChangeText={(precio) => ponerTamano(t.id, { precio })}
-                  />
+              );
+              return (
+                <View key={t.id} style={{ gap: SIZE.rowGap }}>
+                  {grande && nombre}
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.rowGap }}>
+                    {!grande && nombre}
+                    <View style={grande ? { flex: 1 } : { width: 96 }}>
+                      <Campo
+                        label={ES.platillos.precio}
+                        accessibilityLabel={ES.platillos.precioTamano(i + 1)}
+                        placeholder={ES.platillos.precioEjemplo}
+                        value={t.precio}
+                        keyboardType="decimal-pad"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        editable={!busy}
+                        onChangeText={(precio) => ponerTamano(t.id, { precio })}
+                      />
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={ES.platillos.quitarTamano(i + 1)}
+                      disabled={busy}
+                      onPress={() => poner(sinTamano(b, t.id))}
+                      style={{ minWidth: SIZE.tapTarget, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <Icono name="close" size={20} color={PALETTE.tintaApagada} />
+                    </Pressable>
+                  </View>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={ES.platillos.quitarTamano(i + 1)}
-                  disabled={busy}
-                  onPress={() => poner(sinTamano(b, t.id))}
-                  style={{ minWidth: SIZE.tapTarget, minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Icono name="close" size={20} color={PALETTE.tintaApagada} />
-                </Pressable>
-              </View>
-            ))}
+              );
+            })}
             <Pressable
               accessibilityRole="button"
               disabled={busy}
@@ -370,19 +383,9 @@ export function EditorDePlatillo({
   }
   return (
     <>
-      <Formulario contentContainerStyle={{ padding: SIZE.space * 2, gap: SIZE.space * 1.25 }}>{campos}</Formulario>
-      <View
-        style={{
-          gap: SIZE.rowGap,
-          paddingHorizontal: SIZE.space * 2,
-          paddingTop: SIZE.space,
-          paddingBottom: insets.bottom + SIZE.space,
-          borderTopWidth: 1,
-          borderTopColor: PALETTE.linea,
-        }}
-      >
-        {pie}
-      </View>
+      <PantallaConPie banda={banda} pie={pie} gap={SIZE.space * 1.25}>
+        {campos}
+      </PantallaConPie>
       {hoja}
     </>
   );

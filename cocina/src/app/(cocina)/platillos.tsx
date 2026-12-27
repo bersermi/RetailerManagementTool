@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { agotadosEnCola, deLaCocina } from '@/api/cola';
 import { guardada } from '@/api/fotos';
@@ -22,6 +21,7 @@ import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
@@ -33,6 +33,7 @@ import { HayHoy } from '@/ui/HayHoy';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaDeOpciones } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
+import { PantallaConPie } from '@/ui/PantallaConPie';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -56,7 +57,6 @@ interface Abierto {
 }
 
 export default function Menu() {
-  const insets = useSafeAreaInsets();
   const ancha = useAncha();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
@@ -215,6 +215,7 @@ export default function Menu() {
           confirmando={ES.platillos.salir}
           cancelar={ES.platillos.seguir}
           ocupado={false}
+          quedarse
           onConfirmar={async () => {
             const destino = pendiente;
             setPendiente(null);
@@ -230,16 +231,12 @@ export default function Menu() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      {banda}
-      <ScrollView contentContainerStyle={{ padding: SIZE.space * 2, gap: SIZE.space * 1.5 }}>{lista}</ScrollView>
-      {agregar !== null && (
-        <View style={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: insets.bottom + SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
-          {agregar}
-        </View>
-      )}
+    <>
+      <PantallaConPie banda={banda} pie={agregar} gap={SIZE.space * 1.5}>
+        {lista}
+      </PantallaConPie>
       {hoja}
-    </View>
+    </>
   );
 }
 
@@ -266,6 +263,7 @@ function Renglon({
   onPress?: () => void;
   onHay: (que: QueNoHay, id: string, hay: boolean) => void;
 }) {
+  const grande = useLetraGrande();
   const precio = precioTexto(p);
   const pide = menu.grupos.filter((g) => p.grupos.includes(g.id)).map((g) => g.nombre);
   const porque = p.activo ? porqueNoHay(menu, p, hoy) : null;
@@ -291,17 +289,18 @@ function Renglon({
     </>
   );
   const cabeza = {
-    flex: 1,
+    flex: grande ? undefined : 1,
     minHeight: SIZE.tapTarget + SIZE.rowGap,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SIZE.space,
     paddingLeft: SIZE.space,
+    paddingRight: grande ? SIZE.space : 0,
     paddingVertical: SIZE.rowGap,
   } as const;
   return (
     <View style={{ backgroundColor: elegido ? PALETTE.accionSuave : PALETTE.superficie, paddingBottom: p.tamanos.length > 0 ? SIZE.rowGap / 2 : 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={grande ? null : { flexDirection: 'row', alignItems: 'center' }}>
         {onPress === undefined ? (
           <View style={cabeza}>{palabras}</View>
         ) : (
@@ -335,9 +334,17 @@ function Renglon({
 
 /** A size of a dish or an option of a list, with its own switch. */
 function UnaDeVarias({ texto, nombre, hay, onHay }: { texto: string; nombre: string; hay: boolean; onHay: ((hay: boolean) => void) | null }) {
+  const grande = useLetraGrande();
   return (
-    <View style={{ minHeight: onHay === null ? SIZE.tapTarget / 1.5 : SIZE.tapTarget, flexDirection: 'row', alignItems: 'center', paddingLeft: SIZE.space * 2 }}>
-      <View style={{ flex: 1 }}>
+    <View
+      style={{
+        minHeight: onHay === null ? SIZE.tapTarget / 1.5 : SIZE.tapTarget,
+        paddingLeft: SIZE.space * 2,
+        // Stacked, a line above each: without it the switch under one name reads as the next one's.
+        ...(grande ? { paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea } : { flexDirection: 'row', alignItems: 'center' }),
+      }}
+    >
+      <View style={grande ? { paddingRight: SIZE.space } : { flex: 1 }}>
         <Text style={{ fontSize: SIZE.bodySize - 1, color: hay ? PALETTE.tinta : PALETTE.tintaApagada }}>{texto}</Text>
         {!hay && onHay !== null && <Text style={agotado}>{ES.platillos.yaNoHay('marcado')}</Text>}
       </View>

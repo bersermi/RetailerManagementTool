@@ -2259,7 +2259,9 @@ export const ES = {
     ponerTamanos: 'Ponerle tamaños',
     otroTamano: 'Agregar otro tamaño',
     tamano: (n: number) => `Tamaño ${n}`,
-    tamanoEjemplo: (n: number) => (n === 1 ? 'Chico' : n === 2 ? 'Grande' : 'Familiar'),
+    /** Written in the first two boxes, not an example under them: most dishes have these. */
+    tamanoSugerido: ['Chico', 'Grande'],
+    tamanoEjemplo: 'Ej. Familiar',
     precioTamano: (n: number) => `Precio del tamaño ${n}`,
     quitarTamano: (n: number) => `Quitar el tamaño ${n}`,
     seVende: 'Se vende',
