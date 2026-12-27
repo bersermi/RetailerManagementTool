@@ -48,7 +48,7 @@ import { cuantosNoHay, hoyDe } from '@/lib/agotados';
 import { cajaEnVivo, usaCaja } from '@/lib/caja';
 import { comandasEnVivo } from '@/lib/comandas';
 import { useEnVivo } from '@/lib/enVivo';
-import { deMesas, salaEnVivo } from '@/lib/sala';
+import { deMesas, salaEnVivo, type EnEspera } from '@/lib/sala';
 import { insumosEnVivo, usaInsumos } from '@/lib/insumos';
 import { pedidosEnVivo, usaPedidos } from '@/lib/pedidos';
 import { useNota } from '@/lib/NotaProvider';
@@ -159,7 +159,7 @@ function vivosDe(
   insumos: { readonly leidos: Insumos | undefined; readonly lugar: string | null },
   sala: Mesas | undefined,
   comandas: Comandas | undefined,
-  sinEnviar: ReadonlySet<string>,
+  sinEnviar: EnEspera,
   ahora: Date,
 ): Partial<Record<Elegible, EnVivo>> {
   const vivos: Partial<Record<Elegible, EnVivo>> = {};

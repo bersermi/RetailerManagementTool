@@ -75,7 +75,7 @@ const hers = await orders(kitchen, null, fonda);
 if (!hers) process.exit(1);
 const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
-const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
+const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, sentada: null, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
 const con = [
   ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, platillo: null, tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ opcion: null, grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1250 }] }] })],
   ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, platillo: null, tamanoId: null, nombre: 'Café', tamano: null, precio: 2000, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [] }] })],
@@ -136,6 +136,10 @@ if (rebajado) same([rebajado.total, rebajado.descuentos], [6500, [{ id: rebaja.i
 const devuelta = { id: randomUUID(), pago: pago.id, metodo: 'transferencia', monto: 3500, propina: 0, porque: 'Se tardó mucho' };
 const cuadrado = await dos(P.REFUND_PAYMENT, P.refundPaymentArgs(kitchen, devuelta, new Date()));
 if (cuadrado) cuadrado.debe === 0 && same(cuadrado.pagos[1], { id: devuelta.id, devuelve: pago.id, metodo: 'transferencia', monto: 3500, propina: 0, recibido: null }) ? ok('money given back is counted once, on the payment it came from') : fail(`a refund was read ${JSON.stringify([cuadrado.debe, cuadrado.pagos])}`);
+// Card 206, `0137`: another phone that had not seen it is refused by the code the app says it for; one that had, is not.
+const otra = async (visto) => (await rpc(P.DISCOUNT_ORDER, P.discountOrderArgs(kitchen, venta.id, { ...rebaja, id: randomUUID(), monto: 100, visto }, new Date()), fonda));
+const ciega = await otra(0);
+ciega.body?.code === P.YA_LE_DESCONTARON ? ok('⚠️ a discount given without having seen the other is refused, by its code') : fail(`a discount given blind answered ${ciega.status} ${JSON.stringify(ciega.body).slice(0, 120)}`);
 const entera = await dos(P.DISCOUNT_ORDER, P.discountOrderArgs(kitchen, venta.id, { ...rebaja, quita: true }, new Date()));
 if (entera) entera.total === 7550 && entera.descuentos[0]?.quitado === true ? ok('and a discount taken back counts for nothing') : fail(`a discount taken back read ${JSON.stringify([entera.total, entera.descuentos])}`);
 const demas = await rpc(P.REFUND_PAYMENT, P.refundPaymentArgs(kitchen, { ...devuelta, id: randomUUID(), monto: 9000 }, new Date()), fonda);

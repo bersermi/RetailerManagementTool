@@ -167,6 +167,9 @@ export function quitarDe(r: RenglonDePedido, cuantos: number, porque: string, id
   return { agrega: [{ id, platillo, tamanoId, nombre, tamano, precio, cantidad: r.cantidad - cuantos, nota, elecciones, ...enPromo }], quita: [{ id: r.id, porque, por: id }] };
 }
 
+/** What is off that order by hand, centavos: neither a promotion's nor those of `menos`. */
+export const yaDescontado = (p: Pedido, menos: readonly string[] = []): number => p.descuentos.filter((d) => !d.quitado && !menos.includes(d.id)).reduce((n, d) => n + d.monto, 0);
+
 /** An amount off, or that one taken back, as `discount_order` does. */
 export function conDescuento(p: Pedido, d: DescuentoNuevo): Pedido {
   if (d.promo === true) return p.promo?.id === d.id ? recontado({ ...p, promo: null }) : p;

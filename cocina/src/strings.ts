@@ -2810,6 +2810,7 @@ export const ES = {
     deMas: 'Se cobró de más',
     porDevolverMarca: 'Por devolver',
     /** The order had changed already, and is drawn as it stands. ⚠️ Not by whom: the database does not say. */
+    yaLeDescontaron: 'Tu descuento no se hizo, porque desde otro teléfono ya le habían descontado. Así quedó.',
     noSePudo: 'Lo último que hiciste no se guardó, porque el pedido ya había cambiado. Así quedó.',
     canceladoYa: (folio: string) => `${unPedido(folio)}: cancelado`,
     eligeUno: 'Toca un pedido para verlo.',

@@ -12,7 +12,7 @@ describe('a wide window', () => {
   it('draws what stands in columns wider than one list or one form', () => {
     expect(columnaDe('/')).toBeGreaterThan(columnaDe('/calificaciones') ?? 0);
     expect(columnaDe(PARA_CLIENTES)).toBeUndefined();
-    expect(columnaDe('/comandas')).toBeGreaterThan(columnaDe('/mesas') ?? 0);
+    expect(columnaDe('/comandas') ?? 0).toBeGreaterThan(columnaDe('/mesas') ?? 0);
     expect(columnaDe('/apartados')).toBe(columnaDe('/'));
   });
 

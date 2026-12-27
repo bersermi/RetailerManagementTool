@@ -131,11 +131,11 @@ export function tablero(comandas: readonly Comanda[], estacion: string | null, e
     .sort((a, b) => a.reloj.limite.getTime() - b.reloj.limite.getTime() || a.comanda.tomadaEn.getTime() - b.comanda.tomadaEn.getTime() || (a.comanda.id < b.comanda.id ? -1 : 1));
 }
 
-/** What a station finished, the last first: to put one back. */
+/** What a station finished and is still here, the last first: to put one back. ⚠️ Handed over, it is not the kitchen's any more. */
 export function terminadas(comandas: readonly Comanda[], estacion: string | null, estaciones: readonly Estacion[]): readonly EnPantalla[] {
   const ultima = (lineas: readonly LineaDeComanda[]) => Math.max(...hechas(lineas).map((l) => (l.hechaEn as Date).getTime()));
   return comandas
-    .filter((c) => c.canceladaEn === null)
+    .filter((c) => c.canceladaEn === null && c.entregadaEn === null)
     .map((c) => ({ c, lineas: lineasVisibles(lineasEn(c, estacion, estaciones)) }))
     .filter(({ lineas }) => porHacer(lineas).length === 0 && 0 < hechas(lineas).length)
     .sort((a, b) => ultima(b.lineas) - ultima(a.lineas))

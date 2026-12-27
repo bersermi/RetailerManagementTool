@@ -335,6 +335,11 @@ select concat_ws(' ', public._sienta(:mari, 'x', :'ws', 50, public._ts(5), publi
 select public.chk('5.6 ⚠️ freed late, it takes along who was joined by then, and nobody who sat down after', :'t56' = 'ok ok ok ok' and (public._s(51)).freed_at is not null
   and (select freed_at is null and joined_into is null and not joined_alone from servicio.sitting where id = public._id('s', 52)), :'t56');
 
+-- Freed alone, and whom it was joined to went on to others before it came back.
+select public._cambia(:mari, 'x', :'ws', n, 60 + n, 'liberar') from unnest(array[3, 4]) n \g /dev/null
+select concat_ws(' ', public._sienta(:mari, 'x', :'ws', 60, public._ts(2)), public._sienta(:mari, 'x', :'ws', 61, public._ts(3)), public._sienta(:mari, 'x', :'ws', 62, public._ts(4)), public._cambia(:mari, 'x', :'ws', 61, 70, 'juntar', jsonb_build_object('with', public._id('s', 60))),
+  public._cambia(:mari, 'x', :'ws', 61, 71, 'liberar'), public._cambia(:mari, 'x', :'ws', 60, 72, 'juntar', jsonb_build_object('with', public._id('s', 62))), public._cambia(:mari, 'x', :'ws', 61, 73, 'reabrir')) as t57 \gset
+select public.chk('5.7 ⚠️ back when whom it was joined to is with others now, it is with those: one level, always', :'t57' = 'ok ok ok ok ok ok ok' and (public._s(61)).joined_into = public._id('s', 62) and (public._s(60)).joined_into = public._id('s', 62), :'t57');
 
 -- ---- 6. it stays written -----------------------------------------------------------------------
 create function public._toca(p_sql text) returns text language plpgsql as $$
@@ -361,8 +366,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 26 then
-    raise exception 'expected 26 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 27 then
+    raise exception 'expected 27 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

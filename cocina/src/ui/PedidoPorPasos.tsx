@@ -4,14 +4,14 @@ import { Text, View } from 'react-native';
 
 import { rechazoDePedido } from '@/api/cola';
 import { usePoderes, useSala, useVender } from '@/api/hooks';
-import type { EstadoDePedido, Pedido } from '@/api/pedidos';
+import { YA_LE_DESCONTARON, type EstadoDePedido, type Pedido } from '@/api/pedidos';
 import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { colaAhora, useCola } from '@/lib/cola';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { devolucionesDe, loYaPedido, metodosDe, porDevolver, quitarDe } from '@/lib/pedidos';
+import { devolucionesDe, loYaPedido, metodosDe, porDevolver, quitarDe, yaDescontado } from '@/lib/pedidos';
 import { nombresDeSentadas } from '@/lib/sala';
 import { cobradoTexto, descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
@@ -104,7 +104,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
         onListo={(d) => {
           // Another screen asked for one meanwhile: this one takes its place (`encolar`), and she is told.
           if (loYaPedido(p, colaAhora().envios).descuento) avisar(ES.permiso.enLugar);
-          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(p.total, d), porque: d.porque, quita: false });
+          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(p.total, d), porque: d.porque, quita: false, visto: yaDescontado(p) });
           setDonde('pedido');
         }}
         marco={marco}
@@ -134,7 +134,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
         <PorAutorizar kitchenId={kitchenId} de={p.id} suyos={[p]} pide />
         {rechazo !== undefined && (
           <Text accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave, fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
-            {rechazo.codigo === NO_ES_DE_SU_PUESTO ? ES.permiso.noEsTuyo : ES.pedidos.noSePudo}
+            {rechazo.codigo === NO_ES_DE_SU_PUESTO ? ES.permiso.noEsTuyo : rechazo.codigo === YA_LE_DESCONTARON ? ES.pedidos.yaLeDescontaron : ES.pedidos.noSePudo}
           </Text>
         )}
         <DetalleDePedido pedido={p} hoy={hoy} mesa={mesa} />

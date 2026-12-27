@@ -74,8 +74,8 @@ export function encolarEnvio(nuevo: Nuevo): void {
 }
 
 /** Card 153: whoever runs the kitchen allowed these: they go again, the same. */
-export function mandarAutorizados(envios: readonly Envio[]): void {
-  escribir(envios.reduce(autorizado, actual()));
+export function mandarAutorizados(envios: readonly Envio[], visto?: number): void {
+  escribir(envios.reduce((estado, e) => autorizado(estado, e, visto), actual()));
   queued();
 }
 

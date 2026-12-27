@@ -614,14 +614,16 @@ export function permisoDe(e: Envio): Permiso | null {
 }
 
 /** She put her PIN for it: it goes again, the same. ⚠️ Changed or gone meanwhile, nothing. */
-export function autorizado(estado: EstadoDeCola, envio: Envio): EstadoDeCola {
+export function autorizado(estado: EstadoDeCola, envio: Envio, visto?: number): EstadoDeCola {
   return {
     ...estado,
     envios: estado.envios.map((e) => {
       if (!mismo(e, envio) || e.version !== envio.version) return e;
       const { pidePin: _pidePin, ...libre } = e;
       // A version more, so a drain already running tries it too.
-      return { ...libre, version: e.version + 1 } as Envio;
+      // ⚠️ What the sheet said was already off is what whoever put the PIN saw, and not what there was when it was asked for.
+      const suyo = libre.tipo === 'descuenta' && visto !== undefined ? { ...libre, descuento: { ...libre.descuento, visto } } : libre;
+      return { ...suyo, version: e.version + 1 } as Envio;
     }),
   };
 }
@@ -920,6 +922,8 @@ export const FINALES: Readonly<Record<string, Falla>> = {
   TD034: 'cambio',
   TD036: 'cambio',
   TD037: 'cambio',
+  // And took something off it first.
+  TD044: 'cambio',
 };
 
 /**

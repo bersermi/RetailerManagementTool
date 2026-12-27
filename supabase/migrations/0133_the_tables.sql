@@ -380,7 +380,7 @@ $$;
 
 -- What the orders of a sitting owe, and of those joined to it: nothing yet, for no order hangs
 -- from one until the next card.
-create function servicio.sitting_owes(p_workspace_id uuid, p_sitting_id uuid)
+create function servicio.sitting_owes(p_workspace_id uuid, p_sitting_id uuid, p_at timestamptz)
 returns numeric
 language sql
 stable
@@ -392,11 +392,11 @@ comment on function servicio.sitting_said(servicio.sitting) is 'A sitting as the
 comment on function servicio.sitting_at(uuid, uuid, uuid[], uuid) is
   'Who is at one of those tables now, the one they are joined to. Granted to nobody. 0133.';
 comment on function servicio.sitting_tables(uuid, uuid, jsonb) is 'The tables a call names, checked. Granted to nobody. 0133.';
-comment on function servicio.sitting_owes(uuid, uuid) is 'What a sitting owes, with those joined to it. Granted to nobody. 0133.';
+comment on function servicio.sitting_owes(uuid, uuid, timestamptz) is 'What a sitting owes, with those joined to it. Granted to nobody. 0133.';
 revoke all on function servicio.sitting_said(servicio.sitting)               from public, anon, authenticated;
 revoke all on function servicio.sitting_at(uuid, uuid, uuid[], uuid)         from public, anon, authenticated;
 revoke all on function servicio.sitting_tables(uuid, uuid, jsonb)            from public, anon, authenticated;
-revoke all on function servicio.sitting_owes(uuid, uuid)                     from public, anon, authenticated;
+revoke all on function servicio.sitting_owes(uuid, uuid, timestamptz)                     from public, anon, authenticated;
 
 create function public.open_sitting(p_workspace_id uuid, p_sitting jsonb, p_turn uuid default null)
 returns jsonb
@@ -562,7 +562,7 @@ begin
     v_late := exists (select 1 from servicio.sitting_event e where e.workspace_id = p_workspace_id and e.sitting_id = p_sitting_id
                          and (e.kind = v_e.kind or (v_e.kind = 'mover' and e.tables is not null)) and e.happened_at > v_e.happened_at);
   elsif v_e.kind = 'liberar' then
-    v_e.owed := servicio.sitting_owes(p_workspace_id, p_sitting_id);
+    v_e.owed := servicio.sitting_owes(p_workspace_id, p_sitting_id, v_e.happened_at);
   end if;
   insert into servicio.sitting_event (workspace_id, id, sitting_id, kind, tables, other_id, people, owed, happened_at, by_user)
   values (p_workspace_id, v_e.id, p_sitting_id, v_e.kind, v_e.tables, v_e.other_id, v_e.people, v_e.owed, v_e.happened_at, auth.uid());
@@ -588,10 +588,10 @@ begin
   elsif v_e.kind = 'reabrir' then
     update servicio.sitting s set freed_at = null, freed_with = null
      where s.workspace_id = p_workspace_id and s.freed_with = v_s.freed_with;
-    -- Reopened alone while whom it was joined to is gone: on its own.
-    update servicio.sitting s set joined_into = null, joined_alone = false
-     where s.workspace_id = p_workspace_id and s.id = p_sitting_id
-       and exists (select 1 from servicio.sitting r where r.workspace_id = s.workspace_id and r.id = s.joined_into and r.freed_at is not null);
+    -- Reopened alone: on its own if whom it was joined to is gone, and with whoever they are joined to now. One level, always.
+    update servicio.sitting s set joined_into = case when r.freed_at is null then coalesce(r.joined_into, r.id) end, joined_alone = s.joined_alone and r.freed_at is null
+      from servicio.sitting r
+     where s.workspace_id = p_workspace_id and s.id = p_sitting_id and r.workspace_id = s.workspace_id and r.id = s.joined_into;
   end if;
   select s.* into v_s from servicio.sitting s where s.workspace_id = p_workspace_id and s.id = p_sitting_id;
   return jsonb_build_object('changed', true, 'sitting', servicio.sitting_said(v_s)) || case when v_e.kind = 'liberar' then jsonb_build_object('owed', v_e.owed::text) else '{}'::jsonb end;

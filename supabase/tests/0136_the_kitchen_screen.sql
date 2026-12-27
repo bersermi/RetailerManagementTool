@@ -242,6 +242,17 @@ select public.chk('4.9 one made three hours ago and handed over is told no more'
 select public.chk('4.10 her stations go, and the orders stay', public._stations(:mari, :'ws', '[]') = 'ok' and jsonb_array_length(public._body('e') -> 'stations') = 0
   and (select count(*) from servicio.kitchen_order where workspace_id = :'ws') = 8);
 
+-- A device whose clock runs behind, and one that was away while the whole order was tapped.
+select public._take(public._order(9, array[91]));
+select public._change(9, jsonb_build_object('add', jsonb_build_array(public._line(92))));
+select public.chk('5.1 ⚠️ one tapped by name is made, though that clock says it was not there yet', public._mark(:cook, 9, array[92], true, '3 minutes') = 'ok' and public._now(9) = 'preparando -x', public._now(9));
+select public._take(public._order(10, array[101]));
+select public._change(10, jsonb_build_object('add', jsonb_build_array(public._line(102))));
+select public.chk('5.2 all of them at once is those there by then', public._mark(:cook, 10, null, true, '3 minutes') = 'ok' and public._now(10) = 'preparando x-', public._now(10));
+select public._take(public._order(11, array[111, 112]));
+select public._state(11, 'preparando');
+select public.chk('5.3 ⚠️ all its dishes made before the order was tapped whole, and told after: it is ready', public._mark(:cook, 11, array[111, 112], true, '5 minutes') = 'ok' and public._now(11) = 'listo xx', public._now(11));
+
 -- ---- turning one tool on never changes another ------------------------------------------
 -- Every one Wera has, with the rest off (but `pedidos`, which `mesas` and `comandas` need), and then with the rest on.
 create function public._solo_uno(p_ws uuid) returns text language plpgsql security definer as $$
@@ -284,8 +295,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 30 then
-    raise exception 'expected 30 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 33 then
+    raise exception 'expected 33 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
