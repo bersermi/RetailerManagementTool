@@ -36,8 +36,7 @@ export function HorarioAncho({ ventana, onCambio, disabled = false }: { ventana:
             borderRadius: ESQUINA.campo,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,
-            font: 'inherit',
-            fontFamily: 'inherit',
+            fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
             fontSize: SIZE.bodySize,
           }}
         >

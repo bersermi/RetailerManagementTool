@@ -13,6 +13,7 @@ import { Icono } from '@/ui/Icono';
 import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
@@ -59,6 +60,8 @@ export function Campo({
           style={{
             fontSize: SIZE.bodySize,
             minHeight: alto,
+            // A browser writes several lines from the box's very edge.
+            ...(EN_NAVEGADOR && input.multiline === true ? { paddingVertical: SIZE.rowGap } : null),
             borderWidth: 1,
             borderColor: PALETTE.linea,
             borderRadius: ESQUINA.campo,

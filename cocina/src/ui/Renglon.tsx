@@ -41,6 +41,7 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useAncha } from '@/theme/useAncha';
+import { MEDIA_HOJA } from '@/theme/ventanaAncha';
 import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Dibujo } from '@/ui/Dibujo';
@@ -241,9 +242,9 @@ export function Renglon({
       {!ancha && vale}
 
       {ancha ? (
-        <View style={{ flexDirection: 'row', gap: SIZE.space * 1.5 }}>
-          <View style={{ flex: 1 }}>{foto}</View>
-          <View style={{ flex: 1, gap: SIZE.rowGap }}>{avisos}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.space * 1.5 }}>
+          <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA }}>{foto}</View>
+          <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA, gap: SIZE.rowGap }}>{avisos}</View>
         </View>
       ) : (
         avisos

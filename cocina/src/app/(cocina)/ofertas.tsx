@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApartados, useCantidades, useKitchen, useListings, usePage, useWithdraw } from '@/api/hooks';
@@ -15,6 +15,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { cabeLaTabla } from '@/theme/ventanaAncha';
 import { Anterior } from '@/ui/Anterior';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -50,6 +51,7 @@ export default function TusOfertas() {
   const insets = useSafeAreaInsets();
   const kitchen = useKitchen();
   const ancha = useAncha();
+  const { width } = useWindowDimensions();
   const page = usePage(kitchen?.id ?? null).data;
   const listings = useListings(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MEDIO_MINUTO);
@@ -116,7 +118,7 @@ export default function TusOfertas() {
         ? ES.hoy.terminado
         : ES.hoy.nada;
 
-  if (ancha) {
+  if (ancha && cabeLaTabla(width)) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
         <Banda

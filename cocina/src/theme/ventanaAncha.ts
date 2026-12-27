@@ -56,6 +56,16 @@ export const LISTA_ANCHO = 304;
 /** From here the list, the order and the box stand side by side; narrower, the box is over the order. */
 const TRES_DESDE = MENU_ANCHO + LISTA_ANCHO + CAJA_ANCHO + 400;
 
+/** Half of a form's sheet: two photos, or a photo and its warnings, side by side only while each has this. */
+export const MEDIA_HOJA = 340;
+
+/** Her offers' table needs its seven columns; narrower, the phone's cards. */
+const TABLA_DESDE = MENU_ANCHO + 860;
+
+export function cabeLaTabla(ventana: number): boolean {
+  return ventana >= TABLA_DESDE;
+}
+
 export function cabenTres(ventana: number): boolean {
   return ventana >= TRES_DESDE;
 }

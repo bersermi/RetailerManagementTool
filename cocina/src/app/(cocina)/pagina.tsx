@@ -16,6 +16,7 @@ import { HUES } from '@/theme/colores';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { MEDIA_HOJA } from '@/theme/ventanaAncha';
 import { actualizadoTexto } from '@/vecinos/menu';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -337,9 +338,9 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
               <View style={{ gap: SIZE.space, padding: SIZE.space * 1.5, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
                 {frase}
                 {colores}
-                <View style={{ flexDirection: 'row', gap: SIZE.space * 1.5 }}>
-                  <View style={{ flex: 1 }}>{portada}</View>
-                  <View style={{ flex: 1, gap: SIZE.rowGap }}>{suLogo}</View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.space * 1.5 }}>
+                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA }}>{portada}</View>
+                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA, gap: SIZE.rowGap }}>{suLogo}</View>
                 </View>
                 {enlace}
               </View>
