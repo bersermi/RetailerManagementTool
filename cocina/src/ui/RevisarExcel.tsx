@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
 import type { Platillos } from '@/api/platillos';
 import type { useCambiarMenu } from '@/api/useCambiarMenu';
-import type { Hecho } from '@/lib/cambiosDeMenu';
+import { valorDe, type Cambio, type Hecho, type Nuevos } from '@/lib/cambiosDeMenu';
 import { newId } from '@/lib/ids';
 import { noCabeEnElMenu, revisarMenu, type Archivo, type Linea, type Pregunta, type Respuestas, type Revisado } from '@/lib/menuEnExcel';
 import { ES } from '@/strings';
@@ -55,14 +55,30 @@ export function RevisarExcel({
   const { cambios, nuevos, platillos, porResponder, ausentes } = revision;
   const cambian = new Set(cambios.map((c) => c.platillo)).size;
   const hay = cambian + nuevos.platillos.length > 0;
+  // ⚠️ What was sent and never answered. It may be in: then her menu comes back with all of it, nothing is left to change here, and only
+  // sending the same again (it changes nothing, `useCambiarMenu`) leaves her a *Deshacer*.
+  const [sinRespuesta, setSinRespuesta] = useState<{ readonly cambios: readonly Cambio[]; readonly nuevos: Nuevos } | null>(null);
+  const llego =
+    sinRespuesta !== null &&
+    !sinRespuesta.nuevos.platillos.some((n) => !menu.platillos.some((p) => p.id === n.id)) &&
+    !sinRespuesta.cambios.some((c) => valorDe(menu.platillos.find((p) => p.id === c.platillo), c.tamano, c.campo) !== c.a);
+  useEffect(() => {
+    if (llego) void mandar(sinRespuesta);
+    // Once, when it is seen to be in.
+  }, [llego]);
 
   async function guardarlo() {
     if (ocupado) return;
     if (noCabeEnElMenu(revision, menu)) return setMal(X.noCabe);
+    await mandar({ cambios, nuevos });
+  }
+
+  async function mandar(que: { readonly cambios: readonly Cambio[]; readonly nuevos: Nuevos }) {
     setMal(null);
-    const salio = await guardar(cambios, nuevos);
-    if (salio.tipo === 'hecho') onHecho(salio.hecho);
-    else setMal(salio.tipo === 'chocan' ? X.cambio : salio.texto);
+    const salio = await guardar(que.cambios, que.nuevos);
+    if (salio.tipo === 'hecho') return onHecho(salio.hecho);
+    setSinRespuesta(salio.tipo === 'problema' ? que : null);
+    setMal(salio.tipo === 'chocan' ? X.cambio : salio.texto);
   }
 
   return (

@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import type { Categoria, Platillo } from '@/api/platillos';
-import { parsePesos } from '@/api/listing';
 import { conEnter } from '@/lib/conEnter';
-import { filasDe, moverPrecios, ponerATodos, type Escritos, type Medida, type Sentido } from '@/lib/cambiosDeMenu';
+import { filasDe, moverPrecios, pesosDe, ponerATodos, type Escritos, type Medida, type Sentido } from '@/lib/cambiosDeMenu';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -71,7 +70,7 @@ export function CambioEnGrupo({
               <Ficha key={m} texto={G.medida[m]} on={medida === m} disabled={false} onPress={() => setMedida(m)} />
             ))}
           </View>
-          {(parsePesos(cuanto) ?? 0) > 0 && <BotonLleno label={G.ver} onPress={mover} />}
+          {(pesosDe(cuanto) ?? 0) > 0 && <BotonLleno label={G.ver} onPress={mover} />}
         </View>
       )}
       {en === 'parte' && (

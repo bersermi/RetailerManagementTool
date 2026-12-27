@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Platillo, Platillos } from '@/api/platillos';
 import {
-  NADA_NUEVO, alReves, aplicar, claveDe, cuantosPlatillos, dejarDeshacer, deshacerDe, escribir, escritosDe, filasDe, filtrados, hechoDe, loQueSeDeshace, moverPrecios, ponerATodos, porGuardar,
+  NADA_NUEVO, alReves, aplicar, claveDe, cuantosPlatillos, dejarDeshacer, deshacerDe, enLimpio, escribir, escritosDe, filasDe, filtrados, hechoDe, loQueSeDeshace, moverPrecios, ponerATodos, pesosDe, porGuardar, trasGuardar,
   trasElChoque, type Cambio, type Escritos,
 } from '@/lib/cambiosDeMenu';
 import { forgetCache } from '@/api/persist';
@@ -49,7 +49,13 @@ describe('many prices at once', () => {
 
   it('is no change once it is back as it was, and saves nothing while a price is not one', () => {
     const uno = escribir({}, { platillo: 'd1', tamano: null, campo: 'precio', de: 1800, a: '20' });
-    expect(escribir(uno, { platillo: 'd1', tamano: null, campo: 'precio', de: 1800, a: '18.00' })).toEqual({});
+    expect(escribir(uno, { platillo: 'd1', tamano: null, campo: 'precio', de: 1800, a: '18' })).toEqual({});
+    // Half way it may read as the price there was: it stays as typed, saves nothing, and goes when she leaves the box.
+    const casi = escribir(uno, { platillo: 'd1', tamano: null, campo: 'precio', de: 1800, a: '18.0' });
+    expect(casi[claveDe('d1', null, 'precio')]?.a).toBe('18.0');
+    expect(porGuardar(casi).cambios).toEqual([]);
+    expect(enLimpio(casi, claveDe('d1', null, 'precio'))).toEqual({});
+    expect(enLimpio(uno, claveDe('d1', null, 'precio'))).toBe(uno);
     for (const mal of ['', '0', 'veinte', '1,2.5.3', '100000']) {
       expect([...porGuardar(escribir({}, { platillo: 'd1', tamano: null, campo: 'precio', de: 1800, a: mal })).malos]).toEqual([claveDe('d1', null, 'precio')]);
     }
@@ -137,5 +143,29 @@ describe('what this computer keeps', () => {
     const escritos = moverPrecios({}, filasDe(MENU.platillos), 'subir', 'pesos', '5');
     expect(escritosDe(JSON.parse(JSON.stringify(escritos)))).toEqual(escritos);
     for (const no of [null, [], 'x', { a: null }, { 'd1||precio': { platillo: 'd1', tamano: null, campo: 'precio', de: 1800, a: 20 } }]) expect(escritosDe(no)).toEqual({});
+  });
+});
+
+describe('what a slow save and another device may leave behind', () => {
+  const clave = claveDe('d1', null, 'precio');
+  const escrito = (a: string, de = 1800): Escritos => ({ [clave]: { platillo: 'd1', tamano: null, campo: 'precio', de, a } });
+
+  it('⚠️ a decimal comma is centavos in this table, never a hundred times the price; a thousand is still a thousand', () => {
+    expect(['75,50', '75,5', '$75,50', '1,250', '1,250.50', '1.250,50', '75'].map(pesosDe)).toEqual([7550, 7550, 7550, 125000, 125050, null, 7500]);
+    expect(porGuardar(escrito('75,50')).cambios[0]?.a).toBe(7550);
+    expect(porGuardar(moverPrecios({}, filasDe([{ ...PASTOR, precio: 10000 }]), 'subir', 'porciento', '2,5')).cambios[0]?.a).toBe(10300);
+  });
+
+  it('what she typed while it was being saved stays, over what was saved', () => {
+    const otra = escribir(escrito('20'), { platillo: 'd2', tamano: 's1', campo: 'precio', de: 1550, a: '17' });
+    expect(porGuardar(trasGuardar(otra, escrito('20'))).cambios).toEqual([{ platillo: 'd2', tamano: 's1', campo: 'precio', de: 1550, a: 1700 }]);
+    expect(trasGuardar(escrito('21'), escrito('20'))).toEqual(escrito('21', 2000));
+    expect(trasGuardar(escrito('20'), escrito('20'))).toEqual({});
+  });
+
+  it('a bad price of a dish that is gone holds nothing back', () => {
+    expect(porGuardar(escrito('x'), MENU).malos.size).toBe(1);
+    expect(porGuardar(escrito('x'), { ...MENU, platillos: [AGUA] }).malos.size).toBe(0);
+    expect(porGuardar(escrito('x'), con('d1', { precio: null, tamanos: AGUA.tamanos })).malos.size).toBe(0);
   });
 });

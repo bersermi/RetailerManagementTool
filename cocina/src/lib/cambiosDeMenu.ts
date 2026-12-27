@@ -175,17 +175,41 @@ export interface Escrito {
 }
 export type Escritos = Readonly<Record<string, Escrito>>;
 
-/** Written, or put back as it was: then it is no change. */
+/**
+ * What she typed in this table, in centavos. ⚠️ Its last comma with one or two figures after it is the centavos' (*75,50*), as in her Excel and
+ * in Wera Tienda's table: `parsePesos` takes a comma for thousands, and would make it $7,550.
+ */
+export const pesosDe = (typed: string): number | null => parsePesos(/^[^.]*,\d{1,2}\s*$/.test(typed) ? typed.replace(/,(?=\d{1,2}\s*$)/, '.') : typed);
+
+/** ⚠️ A price stays as she types it, though on the way it reads as the one there was (*45.5* of *45.55*): `enLimpio`, once she leaves the box. */
 export function escribir(escritos: Escritos, uno: Escrito): Escritos {
   const clave = claveDe(uno.platillo, uno.tamano, uno.campo);
   const { [clave]: antes, ...otros } = escritos;
   const de = antes === undefined ? uno.de : antes.de;
-  const igual = uno.campo === 'precio' ? parsePesos(uno.a as string) === de : uno.a === de;
+  const igual = uno.campo === 'precio' ? uno.a === pesosText(de as number) : uno.a === de;
   return igual ? otros : { ...otros, [clave]: { ...uno, de } };
 }
 
+/** She left the box: a price that is the one there was is no change. */
+export function enLimpio(escritos: Escritos, clave: string): Escritos {
+  const { [clave]: uno, ...otros } = escritos;
+  return uno?.campo === 'precio' && pesosDe(uno.a as string) === uno.de ? otros : escritos;
+}
+
+/** After a save: what was sent goes, and what she wrote meanwhile stays, over what was just saved. */
+export function trasGuardar(escritos: Escritos, mandados: Escritos): Escritos {
+  return Object.fromEntries(
+    Object.entries(escritos).flatMap(([clave, uno]) => {
+      const mandado = mandados[clave];
+      if (mandado === undefined) return [[clave, uno]];
+      if (mandado.a === uno.a) return [];
+      return [[clave, { ...uno, de: uno.campo === 'precio' ? pesosDe(mandado.a as string) : (mandado.a as Valor) }]];
+    }),
+  );
+}
+
 function precioBueno(escrito: string): number | null {
-  const centavos = parsePesos(escrito);
+  const centavos = pesosDe(escrito);
   return centavos === null || centavos <= 0 || centavos > LIMITES.precioCentavos ? null : centavos;
 }
 
@@ -195,13 +219,15 @@ export interface PorGuardar {
   readonly malos: ReadonlySet<string>;
 }
 
-export function porGuardar(escritos: Escritos): PorGuardar {
+/** ⚠️ With `menu`, a price whose row is gone (the dish taken off, or given sizes, on another device) holds nothing back: nobody could mend it. */
+export function porGuardar(escritos: Escritos, menu?: Platillos): PorGuardar {
   const cambios: Cambio[] = [];
   const malos = new Set<string>();
   for (const [clave, uno] of Object.entries(escritos)) {
     const a = uno.campo === 'precio' ? precioBueno(uno.a as string) : uno.a;
-    if (uno.campo === 'precio' && a === null) malos.add(clave);
-    else cambios.push({ ...uno, a });
+    if (uno.campo === 'precio' && a === null) {
+      if (menu === undefined || valorDe(menu.platillos.find((p) => p.id === uno.platillo), uno.tamano, 'precio') !== undefined) malos.add(clave);
+    } else if (a !== uno.de) cambios.push({ ...uno, a });
   }
   return { cambios, malos };
 }
@@ -233,7 +259,7 @@ function redondo(centavos: number): number {
 
 /** ⚠️ FROM THE PRICE HER MENU HAS and not from the box, so asking twice is asking once. It writes the boxes and saves nothing. */
 export function moverPrecios(escritos: Escritos, filas: readonly FilaDeMenu[], sentido: Sentido, medida: Medida, typed: string): Escritos {
-  const cuanto = parsePesos(typed);
+  const cuanto = pesosDe(typed);
   if (cuanto === null || cuanto === 0) return escritos;
   let sale = escritos;
   for (const { platillo, tamano, precio } of filas) {

@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import type { Kitchen } from '@/api/kitchen';
-import { parsePesos, pesosText } from '@/api/listing';
+import { pesosText } from '@/api/listing';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useCambiarMenu } from '@/api/useCambiarMenu';
 import { formatMXN } from '@/format/mxn';
@@ -13,13 +13,16 @@ import {
   cuantosDe,
   cuantosPlatillos,
   dejarDeshacer,
+  enLimpio,
   escribir,
   escritosDe,
   filasDe,
   filtrados,
   loQueSeDeshace,
+  pesosDe,
   porGuardar,
   trasElChoque,
+  trasGuardar,
   type Choque,
   type Escrito,
   type Escritos,
@@ -90,8 +93,11 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
     [menu.platillos, busca, parte],
   );
   const filas = useMemo(() => filasDe(vistos), [vistos]);
-  const { cambios, malos } = useMemo(() => porGuardar(escritos), [escritos]);
-  const cuantos = cuantosPlatillos(Object.values(escritos));
+  const { cambios, malos } = useMemo(() => porGuardar(escritos, menu), [escritos, menu]);
+  const cuantos = cuantosPlatillos(cambios);
+  const algo = cuantos > 0 || malos.size > 0;
+  const alDia = useRef(escritos);
+  alDia.current = escritos;
   const marcados = menu.platillos.filter((p) => elegidos.has(p.id));
   const aQuienes = marcados.length > 0 ? marcados : vistos;
 
@@ -112,6 +118,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
     else cajas.current.set(clave, caja);
   }, []);
   const onEscribir = useCallback((uno: Escrito) => cambiar((antes) => escribir(antes, uno)), [cambiar]);
+  const onDejar = useCallback((clave: string) => ponerEscritos((antes) => enLimpio(antes, clave)), []);
   const onElegir = useCallback((id: string) => {
     setElegidos((antes) => {
       const van = new Set(antes);
@@ -123,6 +130,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
   async function guardarTodo() {
     if (ocupado || malos.size > 0 || cambios.length === 0) return;
     setDicho(null);
+    const mandados = alDia.current;
     const salio = await guardar(cambios);
     if (salio.tipo === 'problema') return setDicho({ texto: salio.texto, mal: true });
     if (salio.tipo === 'chocan') {
@@ -130,16 +138,20 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
       ponerEscritos((antes) => trasElChoque(antes, salio.chocan));
       return setDicho({ texto: T.chocaron(cuantosPlatillos(salio.chocan.map((c) => c.cambio))), mal: true });
     }
+    // ⚠️ What she typed while it was on its way stays. And it is written here too: the table may be gone by now, and its effect with it.
+    const quedan = trasGuardar(alDia.current, mandados);
+    guardarAMedias(aMedias, Object.keys(quedan).length === 0 ? null : quedan, new Date());
     setChocaron([]);
-    ponerEscritos({});
+    ponerEscritos(quedan);
     setElegidos(new Set());
     recordar(salio.hecho);
   }
 
   function recordar(hecho: Hecho | null) {
-    const van = hecho === null || cuantosDe(hecho) === 0 ? null : hecho;
-    dejarDeshacer(kitchen.id, van, new Date());
-    setAtras(van === null ? null : { hecho: van, en: new Date() });
+    // ⚠️ A save that changed nothing (already in, from before she left the table) keeps the way back of the one that did.
+    if (hecho !== null && cuantosDe(hecho) === 0) return setAtras(loQueSeDeshace(kitchen.id, new Date()));
+    dejarDeshacer(kitchen.id, hecho, new Date());
+    setAtras(hecho === null ? null : { hecho, en: new Date() });
   }
 
   async function deshacerlo() {
@@ -152,7 +164,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
   }
 
   // ⚠️ The file is her menu as it is saved: with something still on the table, she would think it went along.
-  const conLaMesaLimpia = (hacer: () => void) => () => (cuantos > 0 ? setDicho({ texto: X.antesGuarda, mal: true }) : hacer());
+  const conLaMesaLimpia = (hacer: () => void) => () => (algo ? setDicho({ texto: X.antesGuarda, mal: true }) : hacer());
 
   function bajarExcel() {
     const bajo = bajarArchivo(escribirLibro(hojasDelMenu(menu, kitchen.id, new Date())), nombreDeArchivo(X.archivo(kitchen.displayName, menu.hoy), 'xlsx'), TIPO_EXCEL);
@@ -272,6 +284,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
                 onElegir={onElegir}
                 onAbrir={onAbrir}
                 onEscribir={onEscribir}
+                onDejar={onDejar}
                 onMover={mover}
                 onCaja={enCaja}
               />
@@ -284,7 +297,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
         <Text style={{ flex: 1, fontSize: SIZE.bodySize, fontWeight: '600', color: malos.size > 0 || dicho?.mal === true ? PALETTE.error : PALETTE.tinta }}>
           {malos.size > 0 ? T.malos(malos.size) : dicho !== null ? dicho.texto : cuantos > 0 ? T.cambiaste(cuantos) : atras !== null ? T.guardaste(cuantosDe(atras.hecho), clockOf(atras.en)) : T.como}
         </Text>
-        {cuantos > 0 ? (
+        {algo ? (
           <>
             <BotonLleno
               variante="discreto"
@@ -326,6 +339,7 @@ const Fila = memo(function Fila({
   onElegir,
   onAbrir,
   onEscribir,
+  onDejar,
   onMover,
   onCaja,
 }: {
@@ -344,6 +358,8 @@ const Fila = memo(function Fila({
   onElegir: (id: string) => void;
   onAbrir: (platillo: Platillo) => void;
   onEscribir: (uno: Escrito) => void;
+  /** She left a price's box. */
+  onDejar: (clave: string) => void;
   onMover: (clave: string, pasos: 1 | -1) => void;
   onCaja: (clave: string, caja: TextInput | null) => void;
 }) {
@@ -351,7 +367,7 @@ const Fila = memo(function Fila({
   const vende = activo ?? p.activo;
   const nombre = tamano === null ? p.nombre : `${p.nombre} ${tamano.nombre}`;
   const siguiente = (pasos: 1 | -1) => onMover(clave, pasos);
-  const nuevo = precio === undefined ? null : parsePesos(precio);
+  const nuevo = precio === undefined ? null : pesosDe(precio);
   const laParte = (
     <Text numberOfLines={1} style={{ width: conParte ? COLUMNA.parte : undefined, fontSize: SIZE.bodySize - 1, fontWeight: parteCambia ? '700' : '400', color: parteCambia ? PALETTE.accion : PALETTE.tintaApagada }}>
       {parte}
@@ -381,7 +397,10 @@ const Fila = memo(function Fila({
             value={precio ?? pesosText(era)}
             onChangeText={(a) => onEscribir({ platillo: p.id, tamano: tamano?.id ?? null, campo: 'precio', de: era, a })}
             onFocus={() => setEnfocada(true)}
-            onBlur={() => setEnfocada(false)}
+            onBlur={() => {
+              setEnfocada(false);
+              onDejar(claveDe(p.id, tamano?.id ?? null, 'precio'));
+            }}
             onSubmitEditing={() => siguiente(1)}
             onKeyPress={(e) => {
               const { key } = e.nativeEvent;
@@ -407,7 +426,7 @@ const Fila = memo(function Fila({
               backgroundColor: PALETTE.superficie,
             }}
           />
-          {nuevo !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.era(formatMXN(era))}</Text>}
+          {nuevo !== null && nuevo !== era && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.era(formatMXN(era))}</Text>}
         </View>
         <View style={{ width: COLUMNA.seVende }}>
           {primera && (
