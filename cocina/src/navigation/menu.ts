@@ -82,7 +82,7 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/apartados': ['/apartado', '/entregar'],
   '/ofertas': ['/publicar', '/asi-la-ven'],
   '/pagina': ['/menu'],
-  '/platillos': ['/platillo', '/traer-menu'],
+  '/platillos': ['/platillo', '/traer-menu', '/que-lleva'],
   '/pedidos': ['/pedido', '/vender'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
