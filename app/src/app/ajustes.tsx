@@ -148,7 +148,7 @@ export default function Ajustes() {
     setPage(null);
   };
   const backFromPage = () => (page === 'computadora' ? setPage('equipo') : unsaved ? setLeaving(true) : toMenu());
-  // The counter's computer whose *Cerrar* was tapped (`0114`): closed only after the question.
+  // The counter's computer whose *Cerrar* was tapped (`0139`): closed only after the question.
   const [closing, setClosing] = useState<string | null>(null);
   const [notClosed, setNotClosed] = useState<string | null>(null);
   const counters = useCounterDoor();
@@ -414,7 +414,7 @@ function Menu({ onOpen }: { onOpen: (page: Apartado) => void }) {
   const address = useStoreAddress();
   const { session, signOut } = useAuth();
   if (workspace === null) return null;
-  // The counter's computer (`0114`) is nobody's: it keeps its letter and the tour. It is closed from a phone.
+  // The counter's computer (`0139`) is nobody's: it keeps its letter and the tour. It is closed from a phone.
   const mostrador = session?.user.is_anonymous === true;
 
   const giro =

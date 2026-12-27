@@ -38,7 +38,7 @@ export function Campo({
   grows?: boolean;
   /** A password box: a switch beside it shows or hides what she typed. */
   mostrable?: boolean;
-  /** A number read off another screen (`0114`): large and centred, to compare at a glance. */
+  /** A number read off another screen (`0139`): large and centred, to compare at a glance. */
   cifra?: boolean;
 }) {
   const { scale } = useDensity();

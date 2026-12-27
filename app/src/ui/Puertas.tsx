@@ -27,7 +27,7 @@ export function Puertas({
   onInvitada: () => void;
   /** *¿Ya tienes cuenta? Entrar* — absent once she is signed in. */
   onEntrar?: (() => void) | null;
-  /** The counter's computer (`0114`): on a computer, and only on the welcome. */
+  /** The counter's computer (`0139`): on a computer, and only on the welcome. */
   onMostrador?: (() => void) | null;
 }) {
   const { scale } = useDensity();

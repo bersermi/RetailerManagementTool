@@ -203,6 +203,9 @@ signed_in (proname) as (values
   -- the wall's days, a one-time token of an account with no data, and that account joined
   -- into the saved one that holds the token
   ('my_wall'), ('make_join_token'), ('join_my_account'),
+  -- the counter's computer (`0139`, card wera-mx/pendientes#50): the first two keyed on the
+  -- computer's own id; the other three ask `has_role(…, 'manager')`
+  ('ask_counter_number'), ('my_counter'), ('open_counter'), ('counters_of'), ('close_counter'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

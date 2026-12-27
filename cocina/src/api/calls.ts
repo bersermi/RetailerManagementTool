@@ -1198,7 +1198,7 @@ export async function allowOnce(kitchenId: string, permiso: Permiso, personId: s
   return respuesta;
 }
 
-/** How this computer stands (`0115`): waiting with its number, open, closed, or none of them. */
+/** How this computer stands (`0139`): waiting with its number, open, closed, or none of them. */
 export async function myCounter(): Promise<EstadoMostrador> {
   const { data, error } = await supabase.rpc(MY_COUNTER);
   if (error) throw error;

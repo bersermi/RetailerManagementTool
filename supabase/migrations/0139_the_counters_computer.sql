@@ -1,14 +1,14 @@
 -- ============================================================================
--- 0115 — the counter's computer, opened with a number
+-- 0139 — the counter's computer, opened with a number
 -- ============================================================================
 -- Cards wera-mx/pendientes#50 and #52, drawn and approved by the owner on 2026-12-26. A shop's computer
 -- sells with nobody's account: it shows six digits, an Encargado or the Dueño types them on her
 -- phone, and from then on it sells, buys and writes off as an Empleado, until one of them closes it.
 --
--- HOW: the computer signs in with no data (`0114`), so to every policy it is a signed-in person,
+-- HOW: the computer signs in with no data (`0138`), so to every policy it is a signed-in person,
 -- and opening it gives that login one Empleado's membership at one store. ⚠️ SO NO POLICY AND NO
 -- `record_…` CHANGES: what an Empleado may do is what it may do, and it reads only what was
--- recorded on it (`0113`). ⚠️ NONE CAN EXIST UNTIL THE PROJECT ALLOWS ANONYMOUS SIGN-INS.
+-- recorded on it (`0122`). ⚠️ NONE CAN EXIST UNTIL THE PROJECT ALLOWS ANONYMOUS SIGN-INS.
 --
 -- THE DECISIONS THIS FILE TAKES ITSELF:
 --   a. ONE OPENING IS ONE LOGIN. Closed, a login never opens again: the computer takes a new one.
@@ -23,6 +23,9 @@
 --      Closing it ends a membership, so the kitchen's sealing secret is renewed (`0088`).
 --   e. IT NEVER HAS ANOTHER ROLE, whoever asks: the shop's owner may change a role in every build.
 --   f. WHOEVER OPENED IT MAY LEAVE THE SHOP AND IT STAYS OPEN: the Dueño sees it and closes it.
+--   g. NO NIGHTLY CLEANING EVER TAKES ONE THAT A BUSINESS OPENED, open or closed, however long it
+--      has been off: what it sold is signed by its login, and one turned off for months still
+--      holds what it could not send (section 5).
 --
 -- The field rule: nothing renamed or removed. A saved account sees no change.
 -- ============================================================================
@@ -54,14 +57,14 @@ revoke all on table servicio.counter from public, anon, authenticated;
 comment on table servicio.counter is
   'One row per counter computer: waiting, with the number on its screen, or opened at a shop. '
   'Whether it is still open is its membership''s is_active, so removing it in any way closes it. '
-  'Read by no client. 0115, card wera-mx/pendientes#50.';
+  'Read by no client. 0139, card wera-mx/pendientes#50.';
 
 
 -- ----------------------------------------------------------------------------
 -- 2. The membership of an account with no data, for this one case
 -- ----------------------------------------------------------------------------
 
--- `0114`'s body, word for word, but for the exception.
+-- `0138`'s body, word for word, but for the exception.
 create or replace function public.workspace_member_login_exists()
 returns trigger
 language plpgsql
@@ -73,8 +76,8 @@ begin
     raise exception 'no login % exists for a new membership', new.user_id
       using errcode = 'foreign_key_violation';
   end if;
-  -- New in 0114: every way into a business at once — opened, joined by a code, or
-  -- written by its owner. New in 0115: but a computer `open_counter` has just opened there.
+  -- New in 0138: every way into a business at once — opened, joined by a code, or
+  -- written by its owner. New in 0139: but a computer `open_counter` has just opened there.
   if servicio.sin_datos(new.user_id)
      and not exists (select 1 from servicio.counter c
                       where c.user_id = new.user_id and c.workspace_id = new.workspace_id) then
@@ -149,7 +152,7 @@ $$;
 comment on function public.my_counter() is
   'Asked by a counter''s computer: {state: ninguna | espera, number, expires_at | abierta, '
   'opened_by, opened_at | cerrada}. A closed one is closed for good: the computer signs in '
-  'again. 0115, card wera-mx/pendientes#50.';
+  'again. 0139, card wera-mx/pendientes#50.';
 
 create function public.ask_counter_number()
 returns jsonb
@@ -197,7 +200,7 @@ $$;
 
 comment on function public.ask_counter_number() is
   'The six digits a counter''s computer shows, good for ten minutes; asked again before that, the '
-  'same ones. Answers what my_counter does. 22023 for a saved account. 0115, card '
+  'same ones. Answers what my_counter does. 22023 for a saved account. 0139, card '
   'wera-mx/pendientes#50.';
 
 
@@ -261,7 +264,7 @@ $$;
 comment on function public.open_counter(uuid, text) is
   'Opens the computer showing that number, at that store, as an Empleado named after whoever opens '
   'it. {result: abierta | no_valido}: unknown, spent or over ten minutes old. 42501 for anybody '
-  'under Encargado there, TD028 after twenty wrong ones in ten minutes. 0115, card '
+  'under Encargado there, TD028 after twenty wrong ones in ten minutes. 0139, card '
   'wera-mx/pendientes#50.';
 
 create function public.counters_of(p_workspace_id uuid)
@@ -281,7 +284,11 @@ begin
              (select max(s.occurred_at) from public.sale s
                where s.created_by = c.user_id and s.workspace_id = c.workspace_id and s.reversal_of is null),
              (select max(r.handed_over_at) from public.reservation r
-               where r.handed_over_by = c.user_id and r.workspace_id = c.workspace_id))
+               where r.handed_over_by = c.user_id and r.workspace_id = c.workspace_id),
+             (select max(k.taken_at) from servicio.kitchen_order k
+               where k.by_user = c.user_id and k.workspace_id = c.workspace_id),
+             (select max(p.taken_at) from servicio.kitchen_payment p
+               where p.by_user = c.user_id and p.workspace_id = c.workspace_id))
       from servicio.counter c
       join public.workspace_member wm
         on wm.user_id = c.user_id and wm.workspace_id = c.workspace_id and wm.is_active
@@ -293,8 +300,8 @@ $$;
 
 comment on function public.counters_of(uuid) is
   'The computers open at a shop, for an Encargado or the Dueño: who opened each, when, and its last '
-  'sale or handover. id is its login''s, the user_id of its row in workspace_member: how a list of people leaves '
-  'it out. 42501 for anybody else. 0115, card wera-mx/pendientes#50.';
+  'sale, handover, order or payment. id is its login''s, the user_id of its row in workspace_member: how a list of people leaves '
+  'it out. 42501 for anybody else. 0139, card wera-mx/pendientes#50.';
 
 create function public.close_counter(p_id uuid)
 returns void
@@ -317,11 +324,104 @@ $$;
 
 comment on function public.close_counter(uuid) is
   'Closes a computer of the shop at once, and for good; closed already, it changes nothing. What it '
-  'recorded stays. 42501 for anybody under Encargado there. 0115, card wera-mx/pendientes#50.';
+  'recorded stays. 42501 for anybody under Encargado there. 0139, card wera-mx/pendientes#50.';
 
 
 -- ----------------------------------------------------------------------------
--- 5. The doors
+-- 5. A computer a business opened is nobody's account, and is never cleaned away
+-- ----------------------------------------------------------------------------
+
+-- `0120` left this to whoever made the first device: it is no one of the team, and what is done on
+-- it with nobody entered is signed with the account alone.
+create or replace function servicio.is_device(p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from servicio.counter c where c.user_id = p_user and c.workspace_id is not null)
+$$;
+
+comment on function servicio.is_device(uuid) is
+  'Whether an account is a counter''s computer, open or closed, and not a person''s. Granted to '
+  'nobody. 0120, answered since 0139.';
+
+-- `0138`'s body, word for word, but for the first of the three. ⚠️ ITS MEMBERSHIP IS NOT ENOUGH TO
+-- KEEP IT: the owner's hand may delete that row, and what the computer sold would lose its author.
+create or replace function servicio.delete_account_with_no_data(p_user uuid)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+begin
+  -- ⚠️ Asked again here, under a lock: the moment she saves it, it is hers for good.
+  perform 1 from auth.users u where u.id = p_user and u.is_anonymous for update;
+  if not found
+     or servicio.is_device(p_user)
+     or exists (select 1 from public.workspace_member wm where wm.user_id = p_user)
+     or exists (select 1 from public.reservation r where r.buyer_id = p_user) then
+    return false;
+  end if;
+  delete from servicio.follow f where f.user_id = p_user;
+  delete from servicio.kitchen_gone g where g.user_id = p_user;
+  delete from servicio.loyalty_card c where c.user_id = p_user;
+  delete from servicio.card_reward r where r.user_id = p_user and r.claimed_at is null;
+  update servicio.card_reward r set user_id = null where r.user_id = p_user;
+  update servicio.card_stamp s set user_id = null where s.user_id = p_user;
+  delete from servicio.neighbour_key k where k.user_id = p_user;
+  delete from servicio.neighbour_yes y where y.user_id = p_user;
+  delete from servicio.code_miss m where m.user_id = p_user;
+  delete from auth.users u where u.id = p_user;
+  return true;
+end;
+$$;
+
+-- `0138`'s body, word for word, but for one line: kept ones are not counted in a night's 5000, or
+-- in time they would be all of it.
+create or replace function servicio.forget_accounts_with_no_data(p_now timestamptz default now())
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old  uuid;
+  v_n    integer := 0;
+  v_line timestamptz := p_now - interval '90 days';
+begin
+  delete from servicio.join_token t where t.expires_at <= p_now;
+
+  for v_old in
+    select u.id
+      from auth.users u
+     where u.is_anonymous
+       and not servicio.is_device(u.id)
+       and greatest(u.created_at, u.last_sign_in_at) <= v_line
+       and not exists (select 1 from auth.sessions s
+                        where s.user_id = u.id
+                          and greatest(s.created_at, s.updated_at, s.refreshed_at at time zone 'UTC') > v_line)
+       and not exists (select 1 from servicio.push_token t where t.user_id = u.id and t.seen_at > v_line)
+       and not exists (select 1 from servicio.card_stamp s where s.user_id = u.id and s.given_at > v_line)
+     order by u.created_at
+     limit 5000
+  loop
+    -- One that cannot go never holds back the rest.
+    begin
+      if servicio.delete_account_with_no_data(v_old) then
+        v_n := v_n + 1;
+      end if;
+    exception when others then
+      raise warning 'forget_accounts_with_no_data: one stayed (%: %)', sqlstate, sqlerrm;
+    end;
+  end loop;
+  return v_n;
+end;
+$$;
+
+
+-- ----------------------------------------------------------------------------
+-- 6. The doors
 -- ----------------------------------------------------------------------------
 
 revoke all on function public.my_counter()             from public, anon;

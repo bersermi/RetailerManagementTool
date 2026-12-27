@@ -67,7 +67,7 @@ owner removes her from *Quién trabaja aquí*. G18: inviting is the owner's. `00
   the helper's *Unirme a una cocina* with the code read off the owner's screen (or `invite_helper` called as the owner through the local
   API, the contract check's way). To SCAN it there, the next section.
 
-## La computadora del mostrador (`0115`, tarjeta wera-mx/pendientes#52)
+## La computadora del mostrador (`0139`, tarjeta wera-mx/pendientes#52)
 
 - It signs in with nobody's account, shows six digits (`(auth)/mostrador.web.tsx`) and becomes a helper of the kitchen when the owner
   types them (*Mi cocina* › *Quién trabaja aquí* › *Abrir una computadora*, `(cocina)/computadora.tsx`). Wera Tienda's, over the same

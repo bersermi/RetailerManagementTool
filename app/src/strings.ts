@@ -51,7 +51,7 @@ export const ES = {
     reintentar: 'Intentar de nuevo',
     instalar: 'Instalar en esta computadora',
     sinEnviar: 'Todavía están en esta computadora. Se envían solas cuando vuelve la señal.',
-    /** The counter's computer (`0114`): drawn, and approved by the owner on 2026-12-26. */
+    /** The counter's computer (`0139`): drawn, and approved by the owner on 2026-12-26. */
     mostrador: {
       nombre: 'Computadora del mostrador',
       puerta: 'Es la computadora del mostrador',
@@ -945,7 +945,7 @@ export const ES = {
      * shopkeeper alone in her shop does not need to be told she is alone.
      */
     alone: 'Por ahora solo estás tú. Comparte el código para que entre alguien más.',
-    /** The shop's computers (`0114`), apart from the people. */
+    /** The shop's computers (`0139`), apart from the people. */
     computadoras: {
       section: 'Computadoras',
       abrir: 'Abrir una computadora',

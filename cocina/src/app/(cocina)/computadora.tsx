@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { numeroAgrupado, soloDigitos } from '@/api/computadoras';
 import { useKitchen, usePlace, usePuertaDeComputadora, useServicios } from '@/api/hooks';
 import { podraTexto } from '@/lib/ayudante';
+import { conEnter } from '@/lib/conEnter';
 import { useNota } from '@/lib/NotaProvider';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -15,7 +16,7 @@ import { Formulario } from '@/ui/Formulario';
 import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
 
 // ============================================================================
-// *ABRIR UNA COMPUTADORA* — THE OWNER TYPES THE NUMBER THE COUNTER'S COMPUTER SHOWS (`0115`, card
+// *ABRIR UNA COMPUTADORA* — THE OWNER TYPES THE NUMBER THE COUNTER'S COMPUTER SHOWS (`0139`, card
 // wera-mx/pendientes#52), and it hands over and publishes as a helper until she closes it in *Quién
 // trabaja aquí*. The same as Wera Tienda's page; the database refuses anyone else.
 // ============================================================================
@@ -58,7 +59,7 @@ export default function Computadora() {
             setProblema(null);
           }}
           keyboardType="number-pad"
-          onSubmitEditing={() => void abrirla()}
+          onSubmitEditing={conEnter(() => void abrirla())}
           editable={!busy}
           autoFocus
         />

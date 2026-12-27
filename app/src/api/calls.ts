@@ -639,7 +639,7 @@ export async function redeemInvite(typed: string): Promise<Redeemed> {
   return redeemedFrom(data);
 }
 
-/** The counter's computer asks how it stands (`0114`; `@/api/counter` says what each answer means). */
+/** The counter's computer asks how it stands (`0139`; `@/api/counter` says what each answer means). */
 export async function myCounter(): Promise<CounterState> {
   const { data, error } = await supabase.rpc(MY_COUNTER);
   if (error) throw reported(error);

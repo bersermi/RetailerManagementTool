@@ -41,7 +41,7 @@ export function Campo({
   alto?: number;
   /** What a box of figures holds. ⚠️ With a comma in it, its label says how it was read (`seLeyo`): *1,250* could be either. */
   mide?: Mide;
-  /** A number read off another screen (`0115`): large and centred, to compare at a glance. */
+  /** A number read off another screen (`0139`): large and centred, to compare at a glance. */
   cifra?: boolean;
 }) {
   const [visible, setVisible] = useState(false);

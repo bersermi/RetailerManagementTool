@@ -10,7 +10,7 @@
 // ⚠️⚠️ EVERY ROW KEEPS WHOSE IT IS. A counter's computer is shared: without it, what one
 // person sold with no signal would be sent under the next one's name. A row is read, and so
 // sent, only while its own person is signed in; the phone's queue has never needed it.
-// ⚠️ The counter's computer (`0114`) is a new login each time it is opened, so what an earlier
+// ⚠️ The counter's computer (`0139`) is a new login each time it is opened, so what an earlier
 // opening left goes to the next one OF THE SAME SHOP (`adoptar`), and never to a person or to
 // another shop, whose queue it would hold up.
 //

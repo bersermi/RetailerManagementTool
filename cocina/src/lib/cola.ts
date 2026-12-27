@@ -87,7 +87,7 @@ export function soltarEnvios(envios: readonly Envio[]): void {
 }
 
 // ----------------------------------------------------------------------------
-// The counter's computer (`0115`): which logins were its openings, kept beside the queue
+// The counter's computer (`0139`): which logins were its openings, kept beside the queue
 // ----------------------------------------------------------------------------
 
 const APERTURAS_KEY = 'cocina.aperturas';

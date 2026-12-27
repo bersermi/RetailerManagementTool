@@ -403,9 +403,7 @@ function LeyendoSuRol({ kitchen, fallo, leyendo, otraVez }: { kitchen: Kitchen; 
   );
 }
 
-/** A helper's *Mi cocina* — the family-shell page's *Ayudante*. */
-function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | undefined }) {
-/** The counter's computer (`0115`) has no account to leave or delete: it says whose it is, and is closed from the owner's phone. */
+/** The counter's computer (`0139`) has no account to leave or delete: it says whose it is, and is closed from the owner's phone. */
 function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
   const servicios = useServicios(kitchen.id);
   return (
@@ -422,6 +420,8 @@ function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
   );
 }
 
+/** A helper's *Mi cocina* — the family-shell page's *Ayudante*. */
+function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | undefined }) {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const servicios = useServicios(kitchen.id);

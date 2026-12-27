@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { detalleDePersona, equipoDe, nombreDePersona, type Persona, type Rol } from '@/api/equipo';
-import { useEquipo, usePersonas, useQuitar, useServicios } from '@/api/hooks';
 import { hayEquipo } from '@/api/personas';
 import { sinComputadoras, type ComputadoraRow } from '@/api/computadoras';
-import { useComputadoras, useEquipo, usePuertaDeComputadora, useQuitar, useServicios } from '@/api/hooks';
+import { useComputadoras, useEquipo, usePersonas, usePuertaDeComputadora, useQuitar, useServicios } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import { podraTexto, quitarTexto } from '@/lib/ayudante';
 import { detalleDeComputadora } from '@/lib/computadoras';
@@ -31,7 +30,7 @@ import { Text } from '@/ui/Texto';
 // ⚠️ ALWAYS DRAWN SINCE `10.9b-iii`, which brings *Invitar a alguien* (`@/ui/HojaInvitar`) under the
 // list: a code for one person, 24 hours. From `10.9b-ii` until then it was drawn only while someone
 // else worked here — a section of one row with nothing to do (his ruling G31).
-// ⚠️ THE COUNTER'S COMPUTERS (`0115`) ARE NOT PEOPLE: a row each, closed from here for good (no
+// ⚠️ THE COUNTER'S COMPUTERS (`0139`) ARE NOT PEOPLE: a row each, closed from here for good (no
 // *Deshacer*: it asks for another number), and *Abrir una computadora* under them.
 // ⚠️ READ ON THE OWNER'S PHONE ALONE (`useEquipo`'s `rol`): this component is the owner's
 // *Mi cocina*'s, and the read is not even made for anyone else. The rules are `@/api/equipo`'s,

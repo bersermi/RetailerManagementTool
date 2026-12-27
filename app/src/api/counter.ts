@@ -1,5 +1,5 @@
 // ============================================================================
-// THE COUNTER'S COMPUTER (`0114`, card wera-mx/pendientes#50): it shows six digits, an Encargado
+// THE COUNTER'S COMPUTER (`0139`, card wera-mx/pendientes#50): it shows six digits, an Encargado
 // or the Dueño types them on her phone, and it sells as an Empleado until one of them closes it.
 // What each answer means, pure: `test/api-counter.test.ts` reads it.
 //

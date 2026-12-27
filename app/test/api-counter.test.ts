@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { counterFrom, groupedNumber, onlyDigits, openCounterArgs, openedFrom, tooManyNumbers, withoutCounters } from '@/api/counter';
 import { formatMoment } from '@/format/date';
 
-// The counter's computer (`0114`): what each answer of the database means to the app.
+// The counter's computer (`0139`): what each answer of the database means to the app.
 describe("the counter's computer", () => {
   it('reads each of the four states, and refuses one it does not know', () => {
     expect(counterFrom({ state: 'ninguna' })).toEqual({ state: 'ninguna' });

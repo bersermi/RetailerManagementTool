@@ -62,7 +62,7 @@ export interface GuardState {
    * the role decides where she goes — see `redirectFor`.
    */
   readonly role?: Role | null;
-  /** Is it the counter's computer (`0114`), signed in with nobody's account? */
+  /** Is it the counter's computer (`0139`), signed in with nobody's account? */
   readonly counter?: boolean;
 }
 

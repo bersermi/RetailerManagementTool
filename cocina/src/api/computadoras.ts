@@ -1,5 +1,5 @@
 // ============================================================================
-// THE COUNTER'S COMPUTER, AS A CONTRACT WITH POSTGRES (`0115`, cards wera-mx/pendientes#50 and #52):
+// THE COUNTER'S COMPUTER, AS A CONTRACT WITH POSTGRES (`0139`, cards wera-mx/pendientes#50 and #52):
 // it shows six digits, the owner types them on her phone, and it hands over and publishes as a
 // helper until she closes it. Wera Tienda's (`app/src/api/counter.ts`), over the same functions.
 // What each answer means, pure: `test/computadoras.test.ts` reads it.

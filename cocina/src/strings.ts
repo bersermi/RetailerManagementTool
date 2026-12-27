@@ -57,7 +57,7 @@ export const ES = {
     instalar: 'Instalar en esta computadora',
   },
   /**
-   * The counter's computer (`0115`, card wera-mx/pendientes#52): Wera Tienda's screens, which the owner
+   * The counter's computer (`0139`, card wera-mx/pendientes#52): Wera Tienda's screens, which the owner
    * approved on 2026-12-26, in this app's words. First what the computer says, then what the owner's phone does.
    */
   mostrador: {
@@ -93,8 +93,8 @@ export const ES = {
     noValido: 'Ese número no abre ninguna. Revisa el que se ve ahora en la computadora.',
     esperar: 'Van muchos números equivocados. Espera diez minutos.',
     abrio: (nombre: string | null, cuando: string) => (nombre === null ? `Abierta ${cuando}` : `La abrió ${nombre} ${cuando}`),
-    entrego: (cuando: string) => `Última entrega que llegó: ${cuando}`,
-    sinEntregas: 'Todavía no llega ninguna entrega',
+    entrego: (cuando: string) => `Lo último que llegó: ${cuando}`,
+    sinEntregas: 'Todavía no llega nada',
     hoy: 'hoy',
     ayer: 'ayer',
     elDia: (fecha: string) => `el ${fecha}`,

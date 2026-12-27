@@ -801,7 +801,7 @@ export function useRoster(): {
 }
 
 // ============================================================================
-// THE COUNTER'S COMPUTERS (`0114`, card wera-mx/pendientes#50). What each answer means is
+// THE COUNTER'S COMPUTERS (`0139`, card wera-mx/pendientes#50). What each answer means is
 // `@/api/counter`'s.
 // ============================================================================
 

@@ -15,7 +15,7 @@ import { HOJA_ANCHO } from '@/theme/ventanaAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 
 // ============================================================================
-// THE COMPUTER THAT IS NOT OPEN YET (`0115`, card wera-mx/pendientes#52): Wera Tienda's screen, whose
+// THE COMPUTER THAT IS NOT OPEN YET (`0139`, card wera-mx/pendientes#52): Wera Tienda's screen, whose
 // drawing the owner approved on 2026-12-26. Two ways in, side by side: her own account, or the counter's number.
 //
 // ⚠️ THE NUMBER WAITS FOR A TAP: showing it makes a login with nobody's account, and a visit to

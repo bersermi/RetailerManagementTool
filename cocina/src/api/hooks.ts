@@ -1866,7 +1866,7 @@ export function useQuitar(kitchenId: string | null) {
 }
 
 // ----------------------------------------------------------------------------
-// The counter's computers (`0115`, card wera-mx/pendientes#52)
+// The counter's computers (`0139`, card wera-mx/pendientes#52)
 // ----------------------------------------------------------------------------
 
 const NINGUNA_COMPUTADORA: readonly ComputadoraRow[] = [];

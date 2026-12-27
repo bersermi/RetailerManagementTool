@@ -68,7 +68,7 @@ interface Auth {
    */
   readonly askAppleAgain: () => Promise<AppleReturn | null>;
   /**
-   * The counter's computer signs in with nobody's account (`0115`), so it can be shown a number.
+   * The counter's computer signs in with nobody's account (`0139`), so it can be shown a number.
    * ⚠️ ASKED AGAIN IT IS ANOTHER LOGIN, and what the last one had read here is forgotten; what
    * it left unsent is not (`@/lib/cola`'s `adoptarCola`).
    */

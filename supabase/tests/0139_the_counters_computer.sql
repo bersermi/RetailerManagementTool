@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0114 — the counter's computer (card wera-mx/pendientes#50): a number shown, typed by an
+-- 0139 — the counter's computer (card wera-mx/pendientes#50): a number shown, typed by an
 -- Encargado or the Dueño, and an Empleado's till until one of them closes it.
 -- Every call is made AS THE PERSON, or as the computer, under `set role authenticated`.
 --
@@ -43,26 +43,26 @@ create function public._login(p_id uuid, p_anon boolean, p_name text default nul
 returns void language sql as $$
   insert into auth.users (id, instance_id, aud, role, email, is_anonymous, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
   values (p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-          case when not p_anon then lower(p_name) || '@0114.invalid' end, p_anon, now(), now(),
+          case when not p_anon then lower(p_name) || '@0139.invalid' end, p_anon, now(), now(),
           case when p_anon then '{}'::jsonb else '{"provider":"email"}'::jsonb end,
           case when p_name is null then '{}'::jsonb else jsonb_build_object('full_name', p_name) end);
 $$;
 
-\set ana   '''0114aaaa-0000-4000-8000-000000000001'''
-\set luis  '''0114aaaa-0000-4000-8000-000000000002'''
-\set caja  '''0114aaaa-0000-4000-8000-000000000003'''
-\set ajena '''0114aaaa-0000-4000-8000-000000000004'''
-\set pc    '''0114aaaa-0000-4000-8000-000000000005'''
-\set pc2   '''0114aaaa-0000-4000-8000-000000000006'''
-\set pc3   '''0114aaaa-0000-4000-8000-000000000007'''
+\set ana   '''0139aaaa-0000-4000-8000-000000000001'''
+\set luis  '''0139aaaa-0000-4000-8000-000000000002'''
+\set caja  '''0139aaaa-0000-4000-8000-000000000003'''
+\set ajena '''0139aaaa-0000-4000-8000-000000000004'''
+\set pc    '''0139aaaa-0000-4000-8000-000000000005'''
+\set pc2   '''0139aaaa-0000-4000-8000-000000000006'''
+\set pc3   '''0139aaaa-0000-4000-8000-000000000007'''
 
 select public._login(:ana, false, 'Ana'), public._login(:luis, false, 'Luis'), public._login(:caja, false, 'Caja'),
        public._login(:ajena, false, 'Ajena'), public._login(:pc, true), public._login(:pc2, true),
        public._login(:pc3, true) \g /dev/null
 
-select (public._as(:ana, 'select to_jsonb(public.onboard_workspace(''Tienda 0114''))') #>> '{}')::uuid as ws \gset
-select (public._as(:ajena, 'select to_jsonb(public.onboard_workspace(''Ajena 0114''))') #>> '{}')::uuid as otra \gset
-select (public._as(:ajena, 'select to_jsonb(public.onboard_workspace(''Fonda 0114'', true, null, ''cocina''))') #>> '{}')::uuid as fonda \gset
+select (public._as(:ana, 'select to_jsonb(public.onboard_workspace(''Tienda 0139''))') #>> '{}')::uuid as ws \gset
+select (public._as(:ajena, 'select to_jsonb(public.onboard_workspace(''Ajena 0139''))') #>> '{}')::uuid as otra \gset
+select (public._as(:ajena, 'select to_jsonb(public.onboard_workspace(''Fonda 0139'', true, null, ''cocina''))') #>> '{}')::uuid as fonda \gset
 select id as loc from public.location where workspace_id = :'ws' \gset
 select id as locotra from public.location where workspace_id = :'otra' \gset
 select id as locfonda from public.location where workspace_id = :'fonda' \gset
@@ -134,7 +134,7 @@ select public.chk('a build of today reads it as an Empleado with a name of its o
 -- ---- 4. what it may do -----------------------------------------------------------------
 select public.chk('it works at that store and no other',
   public._as(:pc, 'select jsonb_agg(l) from public.my_locations() l') = jsonb_build_array(:'loc'));
-insert into public.product_family (workspace_id, name) values (:'ws', 'Fam 0114') returning id as fam \gset
+insert into public.product_family (workspace_id, name) values (:'ws', 'Fam 0139') returning id as fam \gset
 insert into public.product_variant
   (workspace_id, family_id, name, base_unit_code, purchase_unit_code, sell_unit_code, price_unit_code)
 values (:'ws', :'fam', 'Pieza', 'pza', 'pza', 'pza', 'pza') returning id as var \gset
@@ -142,9 +142,9 @@ create function public._sell(p_who uuid, p_id uuid, p_loc uuid, p_var uuid) retu
   select public._as(p_who, format('select public.record_sale(%L, %L, %L)', p_id, p_loc,
     jsonb_build_array(jsonb_build_object('variant_id', p_var, 'qty_display', 1, 'qty_display_unit', 'pza', 'unit_price_gross_per_base', 10))));
 $$;
-select public._sell(:pc, '0114bbbb-0000-4000-8000-000000000001', :'loc', :'var') as venta \gset
-select public.chk('it sells', (select created_by = :pc from public.sale where id = '0114bbbb-0000-4000-8000-000000000001'), :'venta');
-select public._sell(:ana, '0114bbbb-0000-4000-8000-000000000002', :'loc', :'var') \g /dev/null
+select public._sell(:pc, '0139bbbb-0000-4000-8000-000000000001', :'loc', :'var') as venta \gset
+select public.chk('it sells', (select created_by = :pc from public.sale where id = '0139bbbb-0000-4000-8000-000000000001'), :'venta');
+select public._sell(:ana, '0139bbbb-0000-4000-8000-000000000002', :'loc', :'var') \g /dev/null
 select public.chk('⚠️ it reads what was sold on it and not the shop''s',
   public._as(:pc, 'select to_jsonb(count(*)) from public.sale') = '1'
   and public._as(:ana, 'select to_jsonb(count(*)) from public.sale') = '2');
@@ -178,14 +178,14 @@ select public.chk('closing one that is not a computer is refused',
   public._as(:ana, format('select to_jsonb(public.close_counter(%L)::text)', :caja)) = '{"error": "42501"}');
 select public._as(:ana, format('select to_jsonb(public.close_counter(%L)::text)', :pc)) \g /dev/null
 select public.chk('⚠️ closed, it sells no more and reads nothing',
-  public._sell(:pc, '0114bbbb-0000-4000-8000-000000000003', :'loc', :'var') = '{"error": "42501"}'
+  public._sell(:pc, '0139bbbb-0000-4000-8000-000000000003', :'loc', :'var') = '{"error": "42501"}'
   and public._as(:pc, 'select to_jsonb(count(*)) from public.sale') = '0'
   and public._as(:pc, 'select public.my_counter()') = '{"state": "cerrada"}');
 select public.chk('it left the list, and what it sold stays under who opened it',
   public._as(:ana, format('select to_jsonb(count(*)) from public.counters_of(%L)', :'ws')) = '0'
   and (select wm.display_name from public.sale s join public.workspace_member wm
          on wm.user_id = s.created_by and wm.workspace_id = s.workspace_id
-        where s.id = '0114bbbb-0000-4000-8000-000000000001') = 'Luis (computadora)');
+        where s.id = '0139bbbb-0000-4000-8000-000000000001') = 'Luis (computadora)');
 select public.chk('⚠️ that login is given no other number',
   public._as(:pc, 'select public.ask_counter_number()') = '{"state": "cerrada"}');
 select public.chk('closed twice, nothing', public._as(:ana, format('select to_jsonb(public.close_counter(%L)::text)', :pc)) ->> 'error' is null);
@@ -213,11 +213,23 @@ select public._as(:pc2, 'select public.ask_counter_number()') \g /dev/null
 
 -- ---- 6. what goes with an account or a shop --------------------------------------------
 select public.chk('the Dueño opens the second', public._open(:ana, :'loc', (select number from servicio.counter where user_id = :pc2)) = '{"result": "abierta"}');
-update auth.users set created_at = now() - interval '200 days' where id in (:pc2, :pc3);
+update auth.users set created_at = now() - interval '200 days' where id in (:pc, :pc2, :pc3);
 select servicio.forget_accounts_with_no_data() \g /dev/null
 select public.chk('⚠️ a computer in a shop is not forgotten after ninety days; one never opened is',
   exists (select 1 from auth.users where id = :pc2) and not exists (select 1 from auth.users where id = :pc3));
-select public._as(:ana, 'select public.delete_my_account(''Tienda 0114'')') as borrada \gset
+select public.chk('⚠️ nor one closed long ago: what it sold keeps its author',
+  exists (select 1 from auth.users where id = :pc)
+  and exists (select 1 from public.sale where id = '0139bbbb-0000-4000-8000-000000000001' and created_by = :pc));
+delete from public.workspace_member where workspace_id = :'ws' and user_id in (:pc, :pc2);
+select servicio.forget_accounts_with_no_data() as olvidadas \gset
+select public.chk('⚠️ nor with its membership deleted by hand, nor asked for by itself',
+  :olvidadas = 0 and (select count(*) from auth.users where id in (:pc, :pc2)) = 2
+  and not servicio.delete_account_with_no_data(:pc2));
+select public.chk('a computer is a device and nobody of the team; a person is not one',
+  servicio.is_device(:pc) and servicio.is_device(:pc2) and not servicio.is_device(:luis)
+  and not exists (select 1 from servicio.person p where p.user_id in (:pc, :pc2))
+  and exists (select 1 from servicio.person p where p.user_id = :luis));
+select public._as(:ana, 'select public.delete_my_account(''Tienda 0139'')') as borrada \gset
 select public.chk('the shop deleted, its computers are nowhere and may start again',
   not exists (select 1 from servicio.counter where workspace_id = :'ws')
   and public._as(:pc2, 'select public.my_counter()') = '{"state": "ninguna"}', :'borrada');
@@ -234,8 +246,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 40 then
-    raise exception 'expected 40 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 43 then
+    raise exception 'expected 43 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

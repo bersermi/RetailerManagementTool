@@ -57,7 +57,7 @@ export interface GuardState {
   readonly group: RouteGroup;
   /** The screen inside the group — the route's second segment — or `null`. */
   readonly screen?: string | null;
-  /** Is it the counter's computer (`0115`), signed in with nobody's account? */
+  /** Is it the counter's computer (`0139`), signed in with nobody's account? */
   readonly mostrador?: boolean;
 }
 

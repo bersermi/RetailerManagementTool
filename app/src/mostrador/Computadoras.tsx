@@ -1,5 +1,5 @@
 // ============================================================================
-// THE SHOP'S COMPUTERS, IN *TU EQUIPO* (`0114`, card wera-mx/pendientes#50): the ones open now,
+// THE SHOP'S COMPUTERS, IN *TU EQUIPO* (`0139`, card wera-mx/pendientes#50): the ones open now,
 // apart from the people, and the page that opens another with the number it shows. An Encargado
 // or the Dueño; the list is hidden with the roster, and the database refuses anyone else.
 // ============================================================================

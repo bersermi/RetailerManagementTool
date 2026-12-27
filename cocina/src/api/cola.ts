@@ -679,7 +679,7 @@ export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
 }
 
 /**
- * The counter's computer is a new login each time it is opened (`0115`): what its earlier openings
+ * The counter's computer is a new login each time it is opened (`0139`): what its earlier openings
  * left unsent AT THIS KITCHEN goes under the one open now, and never under a person's login.
  * `null` when there is nothing to take.
  */
@@ -1185,7 +1185,7 @@ export interface PuertosDeCola {
   /** The login signed in now, or `null`. */
   usuario(): string | null;
   /**
-   * Is that login the counter's computer (`0115`)? ⚠️ Closed, the database refuses it as not at that
+   * Is that login the counter's computer (`0139`)? ⚠️ Closed, the database refuses it as not at that
    * kitchen, and a plate handed over with no signal would be lost: it stays for the next opening.
    */
   esMostrador?(): boolean;
