@@ -190,17 +190,21 @@ export function OfertaDeHoy({
 }
 
 /** One of the two buttons beside *quedan 2 de 5*: a square the app's tap target, the action's green. */
-function Paso({
+export function Paso({
   icono,
   label,
   disabled,
   onPress,
+  chico = false,
 }: {
   icono: 'minus' | 'plus';
   label: string;
   disabled: boolean;
   onPress: () => void;
+  /** In a table's row, under a mouse. */
+  chico?: boolean;
 }) {
+  const lado = chico ? 34 : SIZE.tapTarget;
   return (
     <Pressable
       accessibilityRole="button"
@@ -209,8 +213,8 @@ function Paso({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: SIZE.tapTarget,
-        height: SIZE.tapTarget,
+        width: lado,
+        height: lado,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: ESQUINA.boton,
@@ -219,7 +223,7 @@ function Paso({
         backgroundColor: pressed ? PALETTE.accionSuave : PALETTE.superficie,
       })}
     >
-      <Icono name={icono} size={22} color={disabled ? PALETTE.linea : PALETTE.accion} />
+      <Icono name={icono} size={chico ? 18 : 22} color={disabled ? PALETTE.linea : PALETTE.accion} />
     </Pressable>
   );
 }

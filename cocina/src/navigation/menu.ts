@@ -17,6 +17,7 @@ import { ICONO_DE, PANTALLA_DE, TRAS_SUS_PLATILLOS, elegibles, type Elegible } f
 import type { NombreIcono } from '@/marca/glifos';
 import { PESTANAS, pestanasPara } from '@/navigation/pestanas';
 import { ES } from '@/strings';
+import { PARA_CLIENTES } from '@/theme/ventanaAncha';
 
 export interface FilaDeMenu {
   readonly clave: string;
@@ -89,6 +90,11 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/descuentos', '/desechable', '/direccion', '/giro', '/quien-hizo-que', '/ubicacion', '/ventas', '/equipo', '/persona'],
 };
 
+/** A room the menu opens itself: it needs no *Volver* beside the menu. */
+export function esDelMenu(ruta: string): boolean {
+  return ruta in DENTRO;
+}
+
 /** Is she in this row's room? */
 export function estaEn(fila: FilaDeMenu, ruta: string): boolean {
   if (ruta === fila.ruta) return true;
@@ -98,7 +104,7 @@ export function estaEn(fila: FilaDeMenu, ruta: string): boolean {
 
 /** The screens with no menu beside them: the first run's last two are walked from start to end. */
 export function sinMenu(ruta: string): boolean {
-  return ruta === '/que-mas' || ruta === '/ya-estas' || ruta.startsWith('/auth/');
+  return ruta === PARA_CLIENTES || ruta === '/que-mas' || ruta === '/ya-estas' || ruta.startsWith('/auth/');
 }
 
 /** A tab's address: the menu goes back to it, and opens anything else over the tabs. */

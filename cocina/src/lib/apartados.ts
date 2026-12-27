@@ -194,10 +194,14 @@ export function porEntregar(ordenes: readonly Orden[], now: Date): number {
   return ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).length;
 }
 
+/** Every order still to hand over, the next one first: what a wide window lists beside *Hoy*. */
+export function pendientesDe(ordenes: readonly Orden[], now: Date): Orden[] {
+  return ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).sort(porHora);
+}
+
 /** *Lo que sigue* on *Hoy*: the next order to hand over, and how many more after it. `null` when none. */
 export function loQueSigue(ordenes: readonly Orden[], now: Date): { readonly siguiente: Orden; readonly mas: number } | null {
-  const pendientes = ordenes.filter((o) => POR_ENTREGAR.includes(marcaDe(o, now))).sort(porHora);
-  const [siguiente, ...resto] = pendientes;
+  const [siguiente, ...resto] = pendientesDe(ordenes, now);
   return siguiente === undefined ? null : { siguiente, mas: resto.length };
 }
 

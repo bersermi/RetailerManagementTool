@@ -73,6 +73,7 @@ import {
   type Sugerencia,
   type Sugerencias,
 } from '@/lib/google';
+import { CLAVE_DEL_NAVEGADOR, DEL_NAVEGADOR } from '@/lib/googleEnNavegador';
 import { newId } from '@/lib/ids';
 import { ES_AQUI_PAUSA_MS } from '@/lib/mapa';
 
@@ -85,9 +86,12 @@ interface Claves {
 const CLAVES = ((Constants.expoConfig?.extra ?? {}) as { google?: Claves }).google ?? {};
 
 /** This phone's key, or `null` — then no search box is drawn, nothing is asked, and the card shows her address alone. */
-export const CLAVE: string | null = claveDe(Platform.OS === 'ios' ? CLAVES.ios : CLAVES.android);
+export const CLAVE: string | null = claveDe(
+  Platform.OS === 'web' ? CLAVE_DEL_NAVEGADOR : Platform.OS === 'ios' ? CLAVES.ios : CLAVES.android,
+);
 
-const APP = cabecerasDeLaApp(Platform.OS);
+/** ⚠️ A browser names no app: Google reads the page's own address (`@/lib/googleEnNavegador.web`). */
+const APP = Platform.OS === 'web' ? {} : cabecerasDeLaApp(Platform.OS);
 
 /** The prefix every search is cached under, in memory. */
 export const BUSCAR_KEY = ['cocina', 'buscar'] as const;
@@ -150,6 +154,7 @@ export async function detallar(sugerencia: Sugerencia, sesion: string, escrita: 
 /** An address to Geocoding: where the map flies. */
 export async function geocodificar(pregunta: string, signal?: AbortSignal): Promise<ResultadoDeDestino> {
   if (CLAVE === null) return { kind: 'falla' };
+  if (DEL_NAVEGADOR !== null) return DEL_NAVEGADOR.direccion(pregunta, signal);
   const r = await pedir(urlDeGeocodificar(pregunta, CLAVE), { headers: APP }, signal);
   return r === null ? { kind: 'sin-senal' } : destinoDeGeocoding(r.status, r.body);
 }
@@ -157,6 +162,7 @@ export async function geocodificar(pregunta: string, signal?: AbortSignal): Prom
 /** The street Google names under a point, or `null`. */
 export async function calleEn(punto: Pin, signal?: AbortSignal): Promise<string | null> {
   if (CLAVE === null) return null;
+  if (DEL_NAVEGADOR !== null) return DEL_NAVEGADOR.calle(punto, signal);
   const r = await pedir(urlDeLaCalle(punto, CLAVE), { headers: APP }, signal);
   return r === null ? null : calleDeGeocoding(r.status, r.body);
 }
