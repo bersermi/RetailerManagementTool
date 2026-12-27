@@ -23,7 +23,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Grafica } from '@/ui/Grafica';
 import { Retrato } from '@/ui/Retrato';
 
-export function FichaAlLado({ entry, escribe }: { entry: CatalogEntry; escribe: boolean }) {
+export function FichaAlLado({ entry, escribe, onLetrero }: { entry: CatalogEntry; escribe: boolean; onLetrero: () => void }) {
   const { scale } = useDensity();
   const online = useOnline();
   const costs = useCosts(entry.id);
@@ -82,6 +82,7 @@ export function FichaAlLado({ entry, escribe }: { entry: CatalogEntry; escribe: 
       ) : null}
 
       <View style={{ gap: scale.rowGap }}>
+        {entry.centavos === null ? null : <BotonLleno label={ES.letreros.suLetrero} icon="printer-outline" variante="discreto" onPress={onLetrero} />}
         {escribe && !entry.prebuilt ? (
           <BotonLleno label={P.edit} variante="discreto" onPress={() => router.push({ pathname: '/producto/[id]', params: { id: entry.id } })} />
         ) : null}

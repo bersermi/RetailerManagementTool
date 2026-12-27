@@ -2348,6 +2348,52 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** The price signs, on the computer (`@/letreros/hoja`). */
+  letreros: {
+    pestanas: { lista: 'Lista', letreros: 'Letreros' },
+    /** What the price is for, on the sign itself. */
+    unidad: {
+      kg: 'el kilo',
+      g: 'el gramo',
+      '500g': 'medio kilo',
+      '250g': 'el cuarto',
+      '100g': 'los 100 gramos',
+      l: 'el litro',
+      ml: 'el mililitro',
+      '500ml': 'medio litro',
+      '100ml': 'los 100 ml',
+      pza: 'la pieza',
+      manojo: 'el manojo',
+    },
+    lista: 'Lista de precios',
+    deCuales: '¿De cuáles?',
+    cambiaron: (n: number) => `Los que cambiaron (${n})`,
+    todosEstos: 'Elegir todos estos',
+    ninguno: 'Quitar todos',
+    tamano: 'Tamaño',
+    tamanos: { grande: 'Grande', mediano: 'Mediano', chico: 'Chico', anaquel: 'Para anaquel', lista: 'Lista de precios' },
+    porHoja: (n: number) => `${n} por hoja`,
+    hastaPorHoja: (n: number) => `Hasta ${n} por hoja`,
+    letra: 'Letra',
+    letras: { mano: 'A mano', mostrador: 'Mostrador', lisa: 'Lisa' },
+    papel: 'Hoja',
+    papeles: { blanco: 'Blanca', amarillo: 'Amarilla', naranja: 'Naranja', verde: 'Verde', rosa: 'Rosa' },
+    papelNota: 'Se imprime en negro: el color lo pone la hoja.',
+    vaquita: 'Con la vaquita de Wera',
+    asiSale: 'Así sale la hoja',
+    vacia: 'Elige los productos y aquí ves cómo sale la hoja.',
+    cuantos: (n: number, hoja: number, hojas: number) => `${n === 1 ? '1 letrero' : `${n} letreros`} · hoja ${hoja} de ${hojas}`,
+    anterior: 'Hoja anterior',
+    siguiente: 'Hoja siguiente',
+    pdf: 'Guardar PDF para la papelería',
+    archivo: 'letreros-de-precios.pdf',
+    imprimir: 'Imprimir aquí',
+    fallo: 'No se pudo preparar la hoja. Intenta de nuevo.',
+    guardarYSacar: 'Guardar y sacar sus letreros',
+    suLetrero: 'Su letrero',
+    sacarlos: 'Sacar sus letreros',
+  },
+
   /** The computer's Productos: every price in a table, and many changed at once. */
   tablaPrecios: {
     columnas: { producto: 'Producto', cuesta: 'Te cuesta', precio: 'Precio', deja: 'Te deja', semana: 'Esta semana' },

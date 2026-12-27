@@ -19,7 +19,9 @@ import { queuePrice, type QueuedPrice } from '@/api/shelfPrice';
 import { CambioEnGrupo } from '@/computadora/CambioEnGrupo';
 import { FichaAlLado } from '@/computadora/FichaAlLado';
 import { CabezaDePrecios, FilaDePrecio } from '@/computadora/FilaDePrecio';
+import { Letreros } from '@/computadora/Letreros';
 import { useSalirSinGuardar } from '@/computadora/useSalirSinGuardar';
+import type { ComoSale } from '@/letreros/hoja';
 import { commitPrices } from '@/lib/commitRunner';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { useOnline } from '@/offline/useOnline';
@@ -30,10 +32,14 @@ import { PALETTE } from '@/theme/palette';
 import { cabeLaFicha, cabeLaSemana } from '@/theme/ventana';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Buscador } from '@/ui/Buscador';
+import { Interruptor } from '@/ui/Interruptor';
 import { Pasillos } from '@/ui/Pasillos';
 import { Pregunta } from '@/ui/Pregunta';
 import { Separador } from '@/ui/Separador';
 import { Vacio } from '@/ui/Vacio';
+
+type Pestana = 'lista' | 'letreros';
+const PESTANAS: readonly Pestana[] = ['lista', 'letreros'];
 
 /** How long *3 precios guardados.* stays. */
 const AVISO_MS = 5_000;
@@ -55,6 +61,11 @@ export function ProductosAncha({
   const [elegido, setElegido] = useState<string | null>(nuevo ?? null);
   const [soloCambiados, setSoloCambiados] = useState(false);
   const [guardados, setGuardados] = useState(0);
+  const [pestana, setPestana] = useState<Pestana>('lista');
+  // Card wera-mx/pendientes#64: what was last saved here is what her shelves say wrong.
+  const [cambiaron, setCambiaron] = useState<readonly string[]>([]);
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  const [como, setComo] = useState<ComoSale>({ tamano: 'mediano', letra: 'mano', vaquita: true });
 
   const role = useMyRole();
   const escribe = canWriteCatalog(role);
@@ -126,23 +137,36 @@ export function ProductosAncha({
     [conFicha],
   );
 
-  function guardar() {
+  function sacarLetreros(ids: readonly string[]) {
+    setElegidos(new Set(ids));
+    setGuardados(0);
+    setPestana('letreros');
+  }
+
+  function guardar(): readonly string[] {
     const now = nowIso();
     const precios = pendiente.lista
       .map(({ draft }) => queuePrice(draft, { id: newWriteId(), now }))
       .filter((price): price is QueuedPrice => price !== null);
-    if (precios.length === 0) return;
+    if (precios.length === 0) return [];
     commitPrices(precios);
+    const ids = precios.map((price) => price.variantId);
+    setCambiaron(ids);
     onCambios({});
     setSoloCambiados(false);
     setGuardados(precios.length);
+    return ids;
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scale.rowGap, paddingHorizontal: scale.space, paddingTop: scale.space }}>
-        <Text style={{ flexGrow: 1, ...letraTitulo(scale), color: PALETTE.tinta }}>{ES.catalog.title}</Text>
-        {escribe ? (
+        <Text style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>{ES.catalog.title}</Text>
+        <View style={{ width: scale.space * 18 }}>
+          <Interruptor options={PESTANAS} labels={ES.letreros.pestanas} picked={pestana} onPick={setPestana} />
+        </View>
+        <View style={{ flexGrow: 1 }} />
+        {escribe && pestana === 'lista' ? (
           <>
             <BotonLleno label={ES.starter.entry} icon="book-open-variant" variante="discreto" onPress={() => router.push('/catalogo')} />
             <BotonLleno
@@ -159,44 +183,50 @@ export function ProductosAncha({
           </>
         ) : null}
       </View>
-      <Buscador value={typed} onChange={setTyped} box={box} placeholder={ES.catalog.search} />
-      <Pasillos aisles={aislesOf(todos)} chosen={aisle} onChoose={setAisle} strip={strip} tono={PALETTE.accion} />
+      {pestana === 'letreros' ? (
+        <Letreros elegidos={elegidos} onElegidos={setElegidos} como={como} onComo={setComo} cambiaron={cambiaron} enTres={conFicha} />
+      ) : (
+        <>
+          <Buscador value={typed} onChange={setTyped} box={box} placeholder={ES.catalog.search} />
+          <Pasillos aisles={aislesOf(todos)} chosen={aisle} onChoose={setAisle} strip={strip} tono={PALETTE.accion} />
 
-      <View style={{ flex: 1, flexDirection: 'row', gap: scale.space, paddingHorizontal: scale.space }}>
-        <View style={{ flex: 1, backgroundColor: PALETTE.superficie }}>
-          {escribe && filas.length > 0 ? (
-            <CambioEnGrupo filas={filas} todos={filas.length === todos.length} cambios={cambios} onCambios={onCambios} />
-          ) : null}
-          {filas.length > 0 ? <CabezaDePrecios conSemana={conSemana} /> : null}
-          <FlatList
-            ref={lista}
-            data={filas}
-            keyExtractor={(entry) => entry.id}
-            initialNumToRender={20}
-            keyboardShouldPersistTaps="handled"
-            ItemSeparatorComponent={Separador}
-            ListEmptyComponent={<Vacio line={catalogLine(loading, typed, failed, online)} />}
-            onScrollToIndexFailed={({ index, averageItemLength }) => lista.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })}
-            renderItem={({ item }) => (
-              <FilaDePrecio
-                entry={item}
-                typed={cambios[item.id]}
-                ilegible={pendiente.ilegibles.has(item.id)}
-                costo={costos.get(item.id) ?? null}
-                vendido={vendido.get(item.id) ?? null}
-                conSemana={conSemana}
-                elegida={conFicha && producto?.id === item.id}
-                escribe={escribe}
-                onEscribir={escribir}
-                onAbrir={abrir}
-                onMover={mover}
-                onCaja={guardarCaja}
+          <View style={{ flex: 1, flexDirection: 'row', gap: scale.space, paddingHorizontal: scale.space }}>
+            <View style={{ flex: 1, backgroundColor: PALETTE.superficie }}>
+              {escribe && filas.length > 0 ? (
+                <CambioEnGrupo filas={filas} todos={filas.length === todos.length} cambios={cambios} onCambios={onCambios} />
+              ) : null}
+              {filas.length > 0 ? <CabezaDePrecios conSemana={conSemana} /> : null}
+              <FlatList
+                ref={lista}
+                data={filas}
+                keyExtractor={(entry) => entry.id}
+                initialNumToRender={20}
+                keyboardShouldPersistTaps="handled"
+                ItemSeparatorComponent={Separador}
+                ListEmptyComponent={<Vacio line={catalogLine(loading, typed, failed, online)} />}
+                onScrollToIndexFailed={({ index, averageItemLength }) => lista.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })}
+                renderItem={({ item }) => (
+                  <FilaDePrecio
+                    entry={item}
+                    typed={cambios[item.id]}
+                    ilegible={pendiente.ilegibles.has(item.id)}
+                    costo={costos.get(item.id) ?? null}
+                    vendido={vendido.get(item.id) ?? null}
+                    conSemana={conSemana}
+                    elegida={conFicha && producto?.id === item.id}
+                    escribe={escribe}
+                    onEscribir={escribir}
+                    onAbrir={abrir}
+                    onMover={mover}
+                    onCaja={guardarCaja}
+                  />
+                )}
               />
-            )}
-          />
-        </View>
-        {conFicha && producto !== null ? <FichaAlLado key={producto.id} entry={producto} escribe={escribe} /> : null}
-      </View>
+            </View>
+            {conFicha && producto !== null ? <FichaAlLado key={producto.id} entry={producto} escribe={escribe} onLetrero={() => sacarLetreros([producto.id])} /> : null}
+          </View>
+        </>
+      )}
 
       {sucio || guardados > 0 ? (
         <View
@@ -226,9 +256,12 @@ export function ProductosAncha({
                   setSoloCambiados(false);
                 }}
               />
-              <BotonLleno label={ES.tablaPrecios.guardar} variante="principal" off={malos > 0} onPress={guardar} />
+              <BotonLleno label={ES.tablaPrecios.guardar} variante="discreto" off={malos > 0} onPress={() => void guardar()} />
+              <BotonLleno label={ES.letreros.guardarYSacar} icon="printer-outline" variante="principal" off={malos > 0} onPress={() => sacarLetreros(guardar())} />
             </>
-          ) : null}
+          ) : (
+            <BotonLleno label={ES.letreros.sacarlos} icon="printer-outline" variante="discreto" onPress={() => sacarLetreros(cambiaron)} />
+          )}
         </View>
       ) : null}
 
