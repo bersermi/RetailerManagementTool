@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Servicio } from '@/api/servicios';
+import type { SinMosaico } from '@/lib/loQueUsas';
 import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -24,7 +25,7 @@ import { ESQUINA } from '@/theme/density';
 // ============================================================================
 
 /** A service's, or since card 129 her menu's. */
-type UnMosaico = Mosaico<Servicio>;
+type UnMosaico = Mosaico<Exclude<Servicio, SinMosaico>>;
 
 export function Mosaicos({ mosaicos }: { mosaicos: readonly UnMosaico[] }) {
   const filas: UnMosaico[][] = [];

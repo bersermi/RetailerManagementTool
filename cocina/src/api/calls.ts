@@ -26,7 +26,9 @@
 import type { FunctionRegion } from '@supabase/supabase-js';
 
 import { KITCHEN_TICKETS, MARK_LINES, SAVE_STATIONS, comandaFrom, comandasFrom, estacionesFrom, estacionesPayload, type Comandas, type MarkLinesArgs } from '@/api/comandas';
+import { KITCHEN_DELIVERY, SAVE_DELIVERY, domicilioGuardadoFrom, domicilioPayload, domiciliosFrom, type DomicilioGuardado, type Domicilios } from '@/api/domicilio';
 import type { Comanda, Estacion } from '@/lib/comandas';
+import type { Domicilio } from '@/lib/domicilio';
 import {
   AJUSTES_COLUMNS,
   AJUSTES_OWNER_COLUMN,
@@ -1106,6 +1108,23 @@ export async function saveStations(kitchenId: string, estaciones: readonly Estac
   const guardadas = estacionesFrom((data as { stations?: unknown } | null)?.stations);
   if (guardadas === undefined) throw new TypeError(`${SAVE_STATIONS}: an answer this build cannot read`);
   return guardadas;
+}
+
+/** Card 213: what she charges to deliver, place by place (`kitchen_delivery`, `0138`) — any member. */
+export async function kitchenDelivery(kitchenId: string): Promise<Domicilios> {
+  const { data, error } = await supabase.rpc(KITCHEN_DELIVERY, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const todos = domiciliosFrom(data);
+  if (todos === undefined) throw new TypeError(`${KITCHEN_DELIVERY}: an answer this build cannot read`);
+  return todos;
+}
+
+export async function saveDelivery(kitchenId: string, domicilio: Domicilio): Promise<DomicilioGuardado> {
+  const { data, error } = await supabase.rpc(SAVE_DELIVERY, { p_workspace_id: kitchenId, p_delivery: domicilioPayload(domicilio) });
+  if (error) throw error;
+  const guardado = domicilioGuardadoFrom(data);
+  if (guardado === undefined) throw new TypeError(`${SAVE_DELIVERY}: an answer this build cannot read`);
+  return guardado;
 }
 
 /** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — any member. */

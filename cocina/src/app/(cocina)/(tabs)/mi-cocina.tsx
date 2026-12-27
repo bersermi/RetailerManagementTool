@@ -36,7 +36,7 @@ import { estadoDe, faltanDe } from '@/lib/hoy';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { useRecordatorio } from '@/lib/RecordatorioProvider';
 import { cuandoTexto } from '@/lib/recordatorio';
-import { usaPedidos } from '@/lib/pedidos';
+import { usaDomicilio, usaPedidos } from '@/lib/pedidos';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
 import { ES } from '@/strings';
@@ -427,6 +427,10 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
               <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
               <SusAvisos />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
+              {/* The owner's is in *Lo que usas*. */}
+              {rol === 'manager' && usaDomicilio(servicios.data) && (
+                <Fila icono="truck-delivery-outline" titulo={ES.domicilio.titulo} detalle={ES.domicilio.detalle} onPress={() => router.push('/domicilio')} />
+              )}
               {tieneHistorial(rol, servicios.data) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />

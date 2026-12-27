@@ -24,6 +24,7 @@ import {
   pasos,
   revisarMenu,
   servicioErrorMessage,
+  type ConMosaico,
   type Elegible,
   type Pantallas,
 } from '@/lib/loQueUsas';
@@ -64,9 +65,9 @@ const TODO: Pantallas = { tarjeta: '/', promociones: '/', numeros: '/', pedidos:
 
 describe('what this build carries — the card since `10.9e-ii`, her numbers since `10.9f`, promotions since `10.9g-ii`, so the first run is three steps', () => {
   it('the card’s screen and its setup; her numbers’ and promotions’ screens, with no setup (`10.9f`, `10.9g-ii`)', () => {
-    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas' });
-    expect(PREPARAR).toEqual({ tarjeta: '/preparar-tarjeta' });
-    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas']);
+    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas', domicilio: '/domicilio' });
+    expect(PREPARAR).toEqual({ tarjeta: '/preparar-tarjeta', domicilio: '/domicilio' });
+    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas', 'domicilio']);
   });
 
   it('the count is the build’s: 3 with a feature built, 2 with none — never the menu, which is Próximamente', () => {
@@ -244,6 +245,7 @@ describe('the words — the ruled ones, and the drawing’s', () => {
       ['Que no te falte nada', 'Insumos'],
       ['Saber qué debe cada mesa', 'Mesas'],
       ['Que la cocina sepa qué sigue', 'Comandas'],
+      ['Cobrar bien el envío', 'A domicilio'],
     ]);
     expect(ES.queMas.titulo).toBe('¿Qué más quieres usar?');
     expect(ES.loQueUsas).toMatchObject({ titulo: 'Lo que usas', activar: 'Activar', listo: 'Listo, ya está en tu Hoy', meInteresa: 'Me interesa', proximamente: 'Próximamente' });
@@ -253,7 +255,7 @@ describe('the words — the ruled ones, and the drawing’s', () => {
   it('every feature’s picture is in the icon set the app draws with — and `10.9a-iii`’s three per *Así funciona*', () => {
     for (const s of SERVICIOS) expect(GLYPHS[ICONO_DE[s]], ICONO_DE[s]).toBeTypeOf('number');
     for (const icono of Object.values(PASOS_DE).flat()) expect(GLYPHS[icono], icono).toBeTypeOf('number');
-    for (const [s, pasos] of Object.entries(ES.asiFunciona.pasos)) expect(PASOS_DE[s as Elegible]).toHaveLength(pasos.length);
+    for (const [s, pasos] of Object.entries(ES.asiFunciona.pasos)) expect(PASOS_DE[s as ConMosaico]).toHaveLength(pasos.length);
   });
 });
 

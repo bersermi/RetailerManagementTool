@@ -66,7 +66,9 @@ import {
   type Rol,
 } from '@/api/equipo';
 import { comandasConCola, comandasKey, estacionesErrorMessage, type Comandas } from '@/api/comandas';
+import { conDomicilio, domicilioErrorMessage, domicilioKey, type Domicilios } from '@/api/domicilio';
 import type { Estacion, Marca } from '@/lib/comandas';
+import type { Domicilio } from '@/lib/domicilio';
 import { conPlano, mesasConCola, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
 import type { Plano } from '@/lib/plano';
 import {
@@ -142,8 +144,10 @@ import {
   setManagerRule,
   allowOnce,
   myPowers,
+  kitchenDelivery,
   kitchenTables,
   kitchenTickets,
+  saveDelivery,
   saveStations,
   savePerson,
   saveTables,
@@ -2763,6 +2767,43 @@ export function useComandas(kitchenId: string | null, { activa = true }: { activ
     [userId, kitchenId],
   );
   return { ...lectura, data: comandas, porEnviar, marcar };
+}
+
+/** Card 213: what she charges to deliver, and whether Wera offers it. ⚠️ `undefined` is *not read*, never *she has not said*. */
+export function useDomicilio(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Domicilios>({
+    queryKey: domicilioKey(userId, kitchenId),
+    queryFn: () => kitchenDelivery(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/** Saved whole. ⚠️ Somebody else changed it meanwhile: nothing is written, and theirs comes back. */
+export function useGuardarDomicilio(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = domicilioKey(session?.user.id ?? null, kitchenId);
+  const poner = (d: Domicilio) => queries.setQueryData<Domicilios>(key, (todos) => conDomicilio(todos, d));
+  const envio = useMutation({
+    mutationFn: (d: Domicilio) => saveDelivery(kitchenId as string, d),
+    onSuccess: ({ guardado, domicilio }) => {
+      if (guardado) poner(domicilio);
+    },
+  });
+  return {
+    busy: envio.isPending,
+    poner,
+    async guardar(d: Domicilio): Promise<{ kind: 'guardado' } | { kind: 'cambio'; domicilio: Domicilio } | { kind: 'fallo'; problema: string }> {
+      try {
+        const r = await envio.mutateAsync(d);
+        return r.guardado ? { kind: 'guardado' } : { kind: 'cambio', domicilio: r.domicilio };
+      } catch (thrown) {
+        return { kind: 'fallo', problema: domicilioErrorMessage(thrown) };
+      }
+    },
+  };
 }
 
 /** Her stations, saved whole. */

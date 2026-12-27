@@ -13,7 +13,7 @@ import type { Href } from 'expo-router';
 import { sePuede, type Lleva, type Poderes } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
 import { DEL_AYUDANTE, loLleva } from '@/lib/ayudante';
-import { ICONO_DE, PANTALLA_DE, TRAS_SUS_PLATILLOS, elegibles, type Elegible } from '@/lib/loQueUsas';
+import { ICONO_DE, PANTALLA_DE, TRAS_SUS_PLATILLOS, conMosaico, elegibles, type ConMosaico, type Elegible } from '@/lib/loQueUsas';
 import type { NombreIcono } from '@/marca/glifos';
 import { PESTANAS, pestanasPara } from '@/navigation/pestanas';
 import { ES } from '@/strings';
@@ -26,7 +26,7 @@ export interface FilaDeMenu {
   readonly ruta: Href & string;
 }
 
-const PALABRA: Readonly<Record<Elegible, string>> = {
+const PALABRA: Readonly<Record<ConMosaico, string>> = {
   tarjeta: ES.tarjeta.titulo,
   promociones: ES.promociones.titulo,
   numeros: ES.numeros.titulo,
@@ -69,6 +69,7 @@ function serviciosDe(lleva: Lleva, loQueUsa: LoQueUsa | undefined): FilaDeMenu[]
   if (loQueUsa === undefined) return [];
   const desde = (servicio: Elegible) => loQueUsa.elecciones[servicio]?.desde.getTime() ?? 0;
   return elegibles(loQueUsa)
+    .filter(conMosaico)
     .filter((servicio) => loQueUsa.elecciones[servicio]?.estado === 'on')
     .filter((servicio) => loLleva(lleva, servicio) || DEL_AYUDANTE.includes(servicio))
     .sort((a, b) => desde(a) - desde(b))
@@ -89,7 +90,7 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/pedidos': ['/pedido', '/vender'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
-  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/descuentos', '/desechable', '/direccion', '/giro', '/quien-hizo-que', '/ubicacion', '/ventas', '/equipo', '/persona'],
+  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/descuentos', '/desechable', '/direccion', '/domicilio', '/giro', '/quien-hizo-que', '/ubicacion', '/ventas', '/equipo', '/persona'],
   '/mesas': ['/plano'],
   '/comandas': ['/estaciones'],
 };

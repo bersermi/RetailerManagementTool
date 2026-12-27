@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { asiFuncionaVisible, asiFuncionaVisto, useMemoria } from '@/lib/empujones';
-import { PASOS_DE, type Elegible } from '@/lib/loQueUsas';
+import { PASOS_DE, type ConMosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -21,7 +21,7 @@ import { ESQUINA } from '@/theme/density';
 // ============================================================================
 
 /** Whether the strip shows on this phone, and the two ways it goes for good. */
-export function useAsiFunciona(kitchenId: string, servicio: Elegible) {
+export function useAsiFunciona(kitchenId: string, servicio: ConMosaico) {
   const [memoria, cambiar] = useMemoria(kitchenId);
   const [sigue, setSigue] = useState(false);
   const usado = useCallback(() => cambiar((m) => asiFuncionaVisto(m, servicio)), [cambiar, servicio]);
@@ -39,7 +39,7 @@ export function useAsiFunciona(kitchenId: string, servicio: Elegible) {
   return { visible: visible || sigue, usado, usadoAqui, cerrar } as const;
 }
 
-export function AsiFunciona({ servicio, onCerrar }: { servicio: Elegible; onCerrar: () => void }) {
+export function AsiFunciona({ servicio, onCerrar }: { servicio: ConMosaico; onCerrar: () => void }) {
   const pasos = ES.asiFunciona.pasos[servicio];
   return (
     <View

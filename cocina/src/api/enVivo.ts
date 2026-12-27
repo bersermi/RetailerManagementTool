@@ -13,6 +13,7 @@
 import { APARTADOS_KEY } from '@/api/apartados';
 import { CAJA_KEY } from '@/api/caja';
 import { COMANDAS_KEY } from '@/api/comandas';
+import { DOMICILIO_KEY } from '@/api/domicilio';
 import { MENU_KEY } from '@/api/menu';
 import { MESAS_KEY } from '@/api/mesas';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
@@ -29,7 +30,7 @@ export const SE_LEE = {
   mesas: [MESAS_KEY, COMANDAS_KEY],
   caja: [CAJA_KEY],
   apartados: [APARTADOS_KEY],
-  menu: [PLATILLOS_KEY, MENU_KEY],
+  menu: [PLATILLOS_KEY, MENU_KEY, DOMICILIO_KEY],
 } as const satisfies Record<string, readonly Clave[]>;
 
 export const JUNTA_MS = 200;

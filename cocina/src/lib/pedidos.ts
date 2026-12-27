@@ -56,6 +56,11 @@ export function ayerDe(hoy: string): string {
   return new Date(Date.parse(`${hoy}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Card 213: she charges for delivering, and this build can. */
+export function usaDomicilio(loQueUsa: LoQueUsa | undefined, hechos: readonly Elegible[] = construidos()): boolean {
+  return loQueUsa !== undefined && hechos.includes('domicilio') && enUso(loQueUsa).includes('domicilio');
+}
+
 /** Her kitchen uses them AND this build carries them — unread, no. */
 export function usaPedidos(loQueUsa: LoQueUsa | undefined, hechos: readonly Elegible[] = construidos()): boolean {
   return loQueUsa !== undefined && hechos.includes('pedidos') && enUso(loQueUsa).includes('pedidos');
