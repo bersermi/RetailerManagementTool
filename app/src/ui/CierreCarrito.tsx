@@ -55,7 +55,7 @@ export function CierreCarrito({
   /** What stands where the slide would, when it cannot be committed. */
   blocked?: ReactNode;
   /** The computer's two steps (`CierreCarrito.web.tsx`): the slide is a phone's. */
-  cobro?: { readonly abierto: boolean; readonly onAbrir: () => void; readonly onRegresar: () => void } | null;
+  cobro?: { readonly abierto: boolean; readonly onAbrir: () => void; readonly onRegresar: () => void; readonly confirmar?: string } | null;
 }) {
   const { scale } = useDensity();
   return (

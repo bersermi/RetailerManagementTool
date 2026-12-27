@@ -5,7 +5,7 @@
 // ⚠️ ONE PRESS, ONE COMMIT: the button is spent once pressed, until the basket it closed is
 // gone, so a double click never records twice.
 //
-// ⚠️ IN VENDER THE ONE PRESS IS TWO STEPS (`cobro`, card wera-mx/pendientes#66): the first says the total and
+// ⚠️ IN VENDER, AND IN COMPRAR'S TABLE, THE ONE PRESS IS TWO STEPS (`cobro`, card wera-mx/pendientes#66): the first says the total and
 // the second sells, on a button that does not move. It is the slide's guard, for a key: F12, then Enter.
 // ============================================================================
 
@@ -34,7 +34,7 @@ export function CierreCarrito({
   onTap?: () => void;
   compact?: boolean;
   blocked?: ReactNode;
-  cobro?: { readonly abierto: boolean; readonly onAbrir: () => void; readonly onRegresar: () => void } | null;
+  cobro?: { readonly abierto: boolean; readonly onAbrir: () => void; readonly onRegresar: () => void; readonly confirmar?: string } | null;
 }) {
   const { scale } = useDensity();
   const spent = useRef(false);
@@ -63,7 +63,7 @@ export function CierreCarrito({
             <BotonLleno label={word} onPress={commit} variante="principal" />
           ) : (
             <BotonLleno
-              label={cobro.abierto ? ES.teclado.confirmar : word}
+              label={cobro.abierto ? (cobro.confirmar ?? ES.teclado.confirmar) : word}
               tecla={cobro.abierto ? ES.teclado.enter : ES.teclado.f12}
               onPress={cobro.abierto ? commit : cobro.onAbrir}
               variante="principal"

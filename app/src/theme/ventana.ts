@@ -66,6 +66,19 @@ export function cabeLaFicha(ventana: number): boolean {
   return ventana >= MENU_ANCHO + 720 + FICHA_ANCHO;
 }
 
+/** What the delivery's sum stands on, at the right of the note. */
+export const NOTA_LADO = 290;
+
+/** Does the delivery's table fit, with its boxes and its sum beside it? Narrower, Comprar is tiles and the cart. */
+export function cabeLaNota(ventana: number, mode: DensityMode): boolean {
+  return ventana >= MENU_ANCHO + NOTA_LADO + (mode === 'elder' ? 1000 : 740);
+}
+
+/** And the products' photos, which go before a name is cut. */
+export function cabeLaFotoEnNota(ventana: number, mode: DensityMode): boolean {
+  return cabeLaNota(ventana - (mode === 'elder' ? 90 : 60), mode);
+}
+
 /** The widest a screen is drawn, or `null` for all there is. */
 export function columnaDe(ruta: string): number | null {
   if (DE_LADO_A_LADO.includes(ruta)) return null;

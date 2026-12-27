@@ -2358,6 +2358,30 @@ export const ES = {
     comoVender: 'Para poner dos: 2*cilantro. F12 cobra.',
   },
 
+  /** Comprar on the computer: the supplier's note, copied in a table. */
+  nota: {
+    columnas: { producto: 'Producto', llegaron: 'Llegaron', costo: 'Costo', precio: 'Tu Precio', importe: 'Importe' },
+    masProveedores: 'Más proveedores',
+    ultima: (when: string) => `La última, ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
+    primera: 'Tu primera compra con este proveedor',
+    igual: 'Igual que la última vez',
+    suma: 'Suma de la nota',
+    comparala: 'Compárala con la del papel.',
+    confirmar: 'Confirmar la compra',
+    todos: 'Ver todos mis productos',
+    soloSuyos: 'Ver solo lo que te trae',
+    vacia: 'Busca el producto y apunta cuánto llegó.',
+    de: 'de',
+    cambiar: (word: string) => `Contar por ${word}`,
+    subio: (amount: string) => `Subió ${amount}`,
+    bajo: (amount: string) => `Bajó ${amount}`,
+    a: (price: string, unit: string) => `a ${price} por ${unit}`,
+    quitar: (name: string) => `Quitar ${name} de la nota`,
+    subieron: 'Te subieron',
+    revisar: 'Toca uno para revisar su precio.',
+    deA: (before: string, now: string, unit: string) => `De ${before} a ${now} por ${unit}`,
+  },
+
   /** Her own list of products, pasted or from a file, on the computer. */
   suLista: {
     traer: 'Traer mi lista',

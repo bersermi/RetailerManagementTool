@@ -13,6 +13,7 @@ import type { CatalogEntry } from '@/api/catalog';
 import { parsePesos } from '@/api/catalogWrite';
 import { enCaja } from '@/api/priceTable';
 import { formatMXN } from '@/format/mxn';
+import { alEntrar } from '@/lib/seleccionar';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
@@ -133,9 +134,11 @@ export const FilaDePrecio = memo(function FilaDePrecio({
                 event.preventDefault();
                 onMover(entry.id, key === 'ArrowDown' ? 1 : -1);
               }}
-              onFocus={() => setEnfocada(true)}
+              onFocus={(event) => {
+                setEnfocada(true);
+                alEntrar(event);
+              }}
               onBlur={() => setEnfocada(false)}
-              selectTextOnFocus
               inputMode="decimal"
               autoComplete="off"
               accessibilityLabel={ES.tablaPrecios.precioDe(entry.name)}
