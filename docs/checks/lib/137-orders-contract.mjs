@@ -75,7 +75,7 @@ const hers = await orders(kitchen, null, fonda);
 if (!hers) process.exit(1);
 const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
-const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], renglones: rest.renglones });
+const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
 const con = [
   ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, platillo: null, tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ opcion: null, grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1250 }] }] })],
   ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, platillo: null, tamanoId: null, nombre: 'Café', tamano: null, precio: 2000, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [] }] })],
