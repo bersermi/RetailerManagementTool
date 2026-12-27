@@ -100,6 +100,7 @@ import {
 import type { CatalogEntry, UnitFactors } from '@/api/catalog';
 import type { WriteDraft, WriteKind } from '@/api/outbox';
 import { WASTE_EXPIRY_KEY, WASTE_REASON_KEY, type WasteDay, type WasteReason } from '@/api/waste';
+import { cantidadSinComas } from '@/format/escrita';
 
 // ----------------------------------------------------------------------------
 // ⚠️⚠️ THREE DOCUMENTS, TWO MONEY SHAPES — AND `Scope` IS WHAT KEEPS THEM APART
@@ -274,8 +275,8 @@ export function stepOf(priceUnit: string, factors: UnitFactors): number | null {
  * outright (`0016`).
  */
 export function keyedBase(typed: string): number | null {
-  const clean = typed.trim().replace(',', '.');
-  if (clean === '') return null;
+  const clean = cantidadSinComas(typed, '');
+  if (clean === null || clean === '') return null;
   try {
     const base = parseDecimal(clean, SCALE.quantity);
     return base > 0 ? base : null;

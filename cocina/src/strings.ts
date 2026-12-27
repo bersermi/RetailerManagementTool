@@ -3685,6 +3685,8 @@ export const ES = {
     anotadoEn: (mesa: string) => `${mesa}: pedido anotado`,
     /** Over the dishes, once a sale is done and until the next one starts. */
     quedoCobrado: (monto: string) => `Cobrado ${monto}`,
+    /** Under it, while the database does not have it yet. */
+    sigueAqui: `Todavía está en ${AQUI}. Se envía solo.`,
     quedoPorCobrar: (monto: string) => `Anotado. Falta cobrar ${monto}`,
     verPedido: 'Ver el pedido',
     yaLoEntregue: 'Ya lo entregué',
