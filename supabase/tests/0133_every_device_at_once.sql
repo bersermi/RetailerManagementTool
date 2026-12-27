@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0131 — every device at once.
+-- 0133 — every device at once.
 --
 -- Section 1 the wall, and off. 2 one announcement for each kind. 3 who hears.
 --
@@ -70,21 +70,21 @@ begin
 end;
 $$;
 
-\set mari '\'0131aaaa-0000-4000-8000-000000000001\''
-\set cook '\'0131aaaa-0000-4000-8000-000000000002\''
-\set tere '\'0131aaaa-0000-4000-8000-000000000003\''
+\set mari '\'0133aaaa-0000-4000-8000-000000000001\''
+\set cook '\'0133aaaa-0000-4000-8000-000000000002\''
+\set tere '\'0133aaaa-0000-4000-8000-000000000003\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0131@example.mx', jsonb_build_object('full_name', n || ' 0131')
+select u::uuid, n || '.0133@example.mx', jsonb_build_object('full_name', n || ' 0133')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:tere, 'tere')) x (u, n);
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0131', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0133', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Otra 0131', p_kind => 'cocina') as otra \gset
+select onboard_workspace(p_display_name => 'Otra 0133', p_kind => 'cocina') as otra \gset
 reset role;
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.workspace_member (workspace_id, user_id, role, display_name) values (:'ws', :cook, 'staff', 'Cook 0131');
+insert into public.workspace_member (workspace_id, user_id, role, display_name) values (:'ws', :cook, 'staff', 'Cook 0133');
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, :'loc', m.workspace_id from public.workspace_member m where m.workspace_id = :'ws' and m.user_id = :cook;
 select exists (select 1 from pg_inherits i join pg_class c on c.oid = i.inhrelid

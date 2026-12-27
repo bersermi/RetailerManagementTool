@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 
 // ============================================================================
 // THE WIRE OF `@/api/enVivo`: Supabase's Realtime, the app in front or not, and her signal. Card 172 of the board.
-// ⚠️ THE ONLY FILE THAT OPENS A LINE. The channel is PRIVATE: `0131`'s policy decides who hears.
+// ⚠️ THE ONLY FILE THAT OPENS A LINE. The channel is PRIVATE: `0133`'s policy decides who hears.
 // ⚠️ BEHIND ANOTHER APP IT LEAVES, and joins again when she comes back: a phone cuts the line of an app that is not in
 // front without telling it. A notification pulled down is not that (`inactive`).
 // NO CHECK CAN SEE THIS FILE: two devices are its instrument.

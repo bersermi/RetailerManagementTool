@@ -1,5 +1,5 @@
 // ============================================================================
-// EVERY DEVICE AT ONCE. Card 172 of the board, on `0131`: the database says THAT something of the kitchen changed, on
+// EVERY DEVICE AT ONCE. Card 172 of the board, on `0133`: the database says THAT something of the kitchen changed, on
 // a private topic only its people hear, and each device reads again what it draws. Pure: `test/enVivo.test.ts` reads
 // it, and `@/lib/enVivo` is the wire.
 //
@@ -20,7 +20,7 @@ export const CAMBIO = 'cambio';
 export const temaDeCocina = (kitchenId: string): string => `cocina:${kitchenId}`;
 
 type Clave = readonly unknown[];
-/** Each kind `0131` announces, and what is read again for it. What a table owes is in its orders. */
+/** Each kind `0133` announces, and what is read again for it. What a table owes is in its orders. */
 export const SE_LEE = {
   pedidos: [MESAS_KEY],
   mesas: [MESAS_KEY],
