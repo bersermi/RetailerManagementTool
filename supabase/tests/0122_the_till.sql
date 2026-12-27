@@ -258,7 +258,7 @@ select public._cajas(:mari, 'c1', :'ws') as t3b \gset
 select public.chk('3.1 ⚠️ its float, what was charged in cash with its tip, what was given back, in and out: 500 + 23 - 5 + 100 - 250.50',
   :'t3' = 'okok okok okok ok ok ok ok' and public._una('c1', 1) @> '{"expected": "367.50", "charged": "23.00", "refunded": "5.00", "after_closing": "0.00"}'
   and jsonb_array_length(public._una('c1', 1) -> 'movements') = 2, :'t3' || public._una('c1', 1)::text);
-select public.chk('3.2 cash of before it was opened is in no till, and it is said', (select till_id is null from servicio.kitchen_payment where id = public._id('y', 4))
+select public.chk('3.2 a card, and cash of before it was opened, are in no till; that cash is said', (select count(*) = 2 from servicio.kitchen_payment where id in (public._id('y', 3), public._id('y', 4)) and till_id is null)
   and public._body('c1') ->> 'outside' = '40.00', public._body('c1') ->> 'outside');
 select public.chk('3.3 ⚠️ what should be there is written nowhere', not exists (select 1 from information_schema.columns where table_schema = 'servicio' and table_name in ('till', 'till_movement', 'till_count')
   and column_name ~ 'expected|difference|total|balance'));
@@ -312,6 +312,19 @@ insert into servicio.till (workspace_id, id, location_id, name, float, opened_at
 select public._cobra(:'ws', 14, '{}', now(), 20) as t5d \gset
 select public.chk('5.3 said one of another place, the sale is kept and is not in it', :'t5d' = 'okok' and (select till_id is null from servicio.kitchen_payment where id = public._id('y', 14)), :'t5d');
 
+select public._cobra(:'ws', 15, '{"tip": "2"}', now(), 10) || public._as(:mari, 'x', format('select public.refund_payment(%L, %L, %L::jsonb, null, %L)', :'ws', public._id('y', 15),
+  jsonb_build_object('id', public._id('y', 115), 'amount', '5', 'tip', '2', 'reason', 'x'), public._id('c', 10))) as t5e \gset
+select servicio.till_answer(t, true, true) as una from servicio.till t where id = public._id('c', 10) \gset
+select public.chk('5.4 a tip given back leaves the same drawer', :'t5e' = 'okokok' and :'una'::jsonb @> '{"charged": "42.00", "refunded": "11.00", "expected": "531.00"}', :'una');
+select public._abre(:mari, 'x', :'ws', 13, '{"name": "Lejana"}'::jsonb || jsonb_build_object('location_id', public._id('b', 1))) as t5f \gset
+select public._abre(:cook, 'x', :'ws', 14, '{"name": "Lejana"}'::jsonb || jsonb_build_object('location_id', public._id('b', 1))) as t5g \gset
+select public.chk('5.5 ⚠️ nobody opens one where she does not work', :'t5g' = '42501' and not exists (select 1 from servicio.till where id = public._id('c', 14)), :'t5f' || :'t5g');
+select concat_ws(' ', public._abre(:mari, 'x', :'ws', 16, jsonb_build_object('name', 'Vieja', 'at', now() - interval '3 days')), public._cajas(:mari, 'hoy', :'ws'), public._cajas(:mari, 'ayer', :'ws', null, ((now() - interval '1 day') at time zone 'America/Mexico_City')::date),
+  public._cuenta(:mari, 'x', :'ws', 16, 16, '500', true, jsonb_build_object('at', now() - interval '1 hour')), public._mueve(:mari, 'tarde', :'ws', 16, 16, 'retiro', '10', jsonb_build_object('at', now() - interval '2 hours'))) as t5h \gset
+select public.chk('5.6 one left open since another day is still said today; what moved before it was closed is kept though it arrive after',
+  :'t5h' = 'ok ok ok ok ok' and public._una('hoy', 16) is not null and public._una('ayer', 16) is null and public._body('tarde') @> '{"moved": true}'
+  and public._una('tarde', 16) is null and public._body('tarde') -> 'till' -> 'counts' -> 0 ->> 'difference' = '10.00', :'t5h' || public._body('tarde')::text);
+
 
 -- ---- 6. a blind count ----------------------------------------------------------------------------
 select concat_ws(' ', public._cuenta(:cook, 'k5', :'ws', 11, 5, '1', false), public._cuenta(:cook, 'k6', :'ws', 11, 6, '99999', false), public._cajas(:cook, 'ciega', :'ws'), public._cajas(:otro, 'abierta', :'ws')) as t6 \gset
@@ -330,11 +343,6 @@ returns text language sql as $$
   select public._as(p_who, 'entra', format('select public.open_turn(%L, %L::jsonb)', p_ws, jsonb_build_object('id', public._id('t', p_t), 'person_id', public._id('p', p_n))
     || case when p_checked is null then jsonb_build_object('pin', '100' || p_n) else jsonb_build_object('checked', p_checked) end)) || (public._body('entra') ->> 'entered')
 $$;
-create function public._entra(p_who uuid, p_ws uuid, p_t integer, p_n integer, p_checked text default null)
-returns text language sql as $$
-  select public._as(p_who, 'entra', format('select public.open_turn(%L, %L::jsonb)', p_ws, jsonb_build_object('id', public._id('t', p_t), 'person_id', public._id('p', p_n))
-    || case when p_checked is null then jsonb_build_object('pin', '100' || p_n) else jsonb_build_object('checked', p_checked) end)) || (public._body('entra') ->> 'entered')
-$$;
 update servicio.feature_switch set is_on = true where name = 'equipo';
 select public._pin(:'ws', n) from unnest(array[1, 2, 3, 7]) n \g /dev/null
 select string_agg(public._entra(:cook, :'ws', n, n), ' ') as entran from unnest(array[1, 2, 3, 7]) n \gset
@@ -345,17 +353,16 @@ select public.chk('6.2 ⚠️ by her post: Caja works it blind, Mesas only sees 
   and public._una('j7', 11) ? 'expected' and public._body('j8') ->> 'blind' = 'true' and not public._una('j8', 11) ? 'expected', public._una('j2', 11)::text);
 select concat_ws(' ', public._abre(:cook, 'x', :'ws', 30, '{"name": "A"}', public._id('t', 1)), public._abre(:cook, 'x', :'ws', 31, '{"name": "B"}', public._id('t', 2)), public._cuenta(:cook, 'k30', :'ws', 30, 30, '500', false, '{}', public._id('t', 1)),
   public._cuenta(:cook, 'x', :'ws', 30, 31, '500', false, '{}', public._id('t', 3)), public._mueve(:cook, 'x', :'ws', 30, 30, 'retiro', '50', '{}', public._id('t', 1)), public._mueve(:cook, 'x', :'ws', 30, 30, 'retiro', '50', '{}', public._id('t', 2)),
-  public._as(:cook, 'permiso', format('select public.allow_once(%L, %L::jsonb)', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'movimiento', 'targets', jsonb_build_array(public._id('m', 30)), 'amount', '50'))),
-  public._mueve(:cook, 'm30', :'ws', 30, 30, 'retiro', '50', '{}', public._id('t', 1)), public._mueve(:cook, 'x', :'ws', 30, 32, 'retiro', '50', '{}', public._id('t', 1))) as t63 \gset
-select public.chk('6.3 Caja opens and counts; money out needs a PIN, for that one; the others do none of it', :'t63' = 'ok 42501 ok 42501 TD038 42501 ok ok TD038', :'t63');
+  public._as(:cook, 'permiso', format('select public.allow_once(%L, %L::jsonb)', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'movimiento', 'targets', jsonb_build_array(public._id('m', 30), public._id('m', 33)), 'amount', '50'))),
+  public._mueve(:cook, 'm30', :'ws', 30, 30, 'retiro', '50', '{}', public._id('t', 1)), public._mueve(:cook, 'x', :'ws', 30, 32, 'retiro', '50', '{}', public._id('t', 1)), public._mueve(:cook, 'x', :'ws', 30, 33, 'retiro', '51', '{}', public._id('t', 1))) as t63 \gset
+select public.chk('6.3 Caja opens and counts; money out needs a PIN, for that one and up to that much; the others do none of it', :'t63' = 'ok TD040 ok TD040 TD038 TD040 ok ok TD038 TD038', :'t63');
 select servicio.till_answer(t, true, true) as una from servicio.till t where id = public._id('c', 30) \gset
 select public.chk('6.4 each says who, how it was known, and who allowed it', :'una'::jsonb @> '{"opened_by": "Caja", "opened_how": "pin", "movements": [{"by": "Caja", "how": "pin", "allowed_by": "Jefa"}], "counts": [{"by": "Caja"}]}', :'una');
 select public._abre(:cook, 'x', :'ws', 40, '{"name": "Z"}', public._id('t', 90)) || public._cuenta(:cook, 'x', :'ws', 40, 40, '500', true, '{}', public._id('t', 90)) as t65 \gset
 select public._entra(:cook, :'ws', 90, 1, 'aparato') as t65b \gset
 select servicio.till_answer(t, true, true) as una from servicio.till t where id = public._id('c', 40) \gset
 select public.chk('6.5 done in a turn that arrives later, it is that person''s', :'t65' = 'okok' and :'t65b' = 'oktrue' and :'una'::jsonb @> '{"opened_by": "Caja", "opened_how": "aparato", "counts": [{"by": "Caja", "how": "aparato"}]}', :'una');
-update public.workspace_member set role = 'owner' where workspace_id = :'ws' and user_id = :mari;
-select public._as(:mari, 'x', 'select to_jsonb(public.delete_my_business()::text)') as t66 \gset
+select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0122')) as t66 \gset
 select public.chk('6.6 with the business deleted, its tills go', :'t66' = 'ok' and not exists (select 1 from servicio.till where workspace_id = :'ws'), :'t66');
 
 
@@ -370,8 +377,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 20 then
-    raise exception 'expected 20 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 23 then
+    raise exception 'expected 23 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

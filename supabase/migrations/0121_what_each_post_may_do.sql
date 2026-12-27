@@ -32,7 +32,8 @@
 -- discounts are not sales: those wait for a PIN, and `TD038` loses nothing.
 --
 -- THE REFUSALS (custom SQLSTATEs reach PostgREST as a 400):
---   42501  her post does not do that
+--   TD040  her post does not do that. ⚠️ NOT 42501: a phone with a queue reads that one as a
+--          sign-in it lost, and would hold back every sale behind the one refused
 --   TD038  it needs the PIN of whoever runs the kitchen: `allow_once`, then again
 --   TD039  the turn it was done in has not arrived: send it, then again
 --
@@ -218,7 +219,7 @@ begin
     end if;
     raise exception 'it needs the PIN of whoever runs the kitchen' using errcode = 'TD038';
   end if;
-  raise exception 'her post does not do that: %', p_what using errcode = '42501';
+  raise exception 'her post does not do that: %', p_what using errcode = 'TD040';
 end;
 $$;
 
@@ -233,7 +234,7 @@ comment on function servicio.runs(uuid, text) is
 comment on function servicio.power(uuid, uuid, text) is
   'What the person who signs may do: si, pin, domicilio, no or turno. Granted to nobody. 0121.';
 comment on function servicio.must(uuid, uuid, text, uuid, numeric) is
-  'Refuses what the person who signs may not do: 42501, TD038 or TD039. Granted to nobody. 0121.';
+  'Refuses what the person who signs may not do: TD040, TD038 or TD039. Granted to nobody. 0121.';
 revoke all on function servicio.post_powers()                              from public, anon, authenticated;
 revoke all on function servicio.level_powers()                             from public, anon, authenticated;
 revoke all on function servicio.manager_may(uuid, text)                    from public, anon, authenticated;
@@ -280,7 +281,7 @@ begin
   elsif p_happened then
     return true;
   end if;
-  raise exception 'her post does not do that: %', p_what using errcode = '42501';
+  raise exception 'her post does not do that: %', p_what using errcode = 'TD040';
 end;
 $$;
 comment on function servicio.sale_to_mark(uuid, uuid, text, boolean, boolean) is
