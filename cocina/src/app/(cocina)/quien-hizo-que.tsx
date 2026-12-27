@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useHistorial, useKitchen, useServicios, useSuRol } from '@/api/hooks';
 import { PLAZOS, diasDe, porDia, tieneHistorial, type Plazo } from '@/lib/historial';
@@ -14,6 +14,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
 import { LineaDeHistorial } from '@/ui/LineaDeHistorial';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *QUIÉN HIZO QUÉ*: what was cancelled, given back, discounted, moved in a till or counted with a difference; who, when and

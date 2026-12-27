@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { deLaCocina, escaneosEnCola, rechazosDeTarjeta } from '@/api/cola';
 import type { CardRow, KitchenCardRow } from '@/api/tarjeta';
@@ -11,6 +11,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY*, UNDER THE CODE: each stamp and reward of today, the scans still on this phone and the ones

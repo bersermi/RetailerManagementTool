@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { LO_MAS, type Caja } from '@/api/caja';
 import { deLaCocina, porEnviarSolos } from '@/api/cola';
@@ -26,6 +26,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *SON EL MISMO CAJÓN*: two phones with no signal opened the same drawer, and its float is counted twice. Card 211 of the

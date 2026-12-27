@@ -24,7 +24,7 @@
 // ============================================================================
 
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform, Text, View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AddressForm, Pin } from '@/api/place';
@@ -34,6 +34,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { MapaPunto } from '@/ui/MapaPunto';
+import { Text } from '@/ui/Texto';
 
 export function PantallaPunto({
   antetitulo,

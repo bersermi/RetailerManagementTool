@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Grupo as Lista, Platillos } from '@/api/platillos';
 import { opcionesTexto, reglaTexto, type Clase } from '@/lib/opciones';
@@ -7,6 +7,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Casilla } from '@/ui/Casilla';
 import { Grupo } from '@/ui/Grupo';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT A NEIGHBOUR CHOOSES WITH THIS DISH, inside *Más*: every list she has written, one tap each to

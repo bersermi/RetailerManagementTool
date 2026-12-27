@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { puntoVigente } from '@/api/direccion';
 import { useKitchenGiros, useMakeKitchen } from '@/api/hooks';
@@ -29,6 +29,7 @@ import { MapaFijo } from '@/ui/MapaFijo';
 import { sinPuntoPara } from '@/ui/PantallaDireccion';
 import { Salidas } from '@/ui/Salidas';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A NEW KITCHEN IN A WIDE WINDOW (card wera-mx/pendientes#59; the page the owner approved on

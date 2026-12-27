@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { useKitchen, useLlaveSellar } from '@/api/hooks';
 import { useAhora } from '@/lib/useAhora';
@@ -15,6 +15,7 @@ import { DosLados } from '@/ui/DosLados';
 import { Llega } from '@/ui/Llega';
 import { PantallaDeClientes } from '@/ui/PantallaDeClientes';
 import { SellosDeHoy } from '@/ui/SellosDeHoy';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *SELLAR* — THIS PHONE'S CODE, AND WHAT HAPPENS WITH IT (G10, G16, G19; the family-shell page's

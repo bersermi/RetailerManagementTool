@@ -1,12 +1,13 @@
 import { Icono } from '@/ui/Icono';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { cajaDelEscaner } from '@/lib/escaner';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ⚠️ ITACATE'S COPY OF WERA COCINA'S `cocina/src/ui/Escaner.tsx` (plan `10.9e-iii`: *Escanear* and *Mi código*),

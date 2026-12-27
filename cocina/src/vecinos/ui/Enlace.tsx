@@ -1,6 +1,7 @@
-import { Linking, Pressable, Text } from 'react-native';
+import { Linking, Pressable } from 'react-native';
 
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A LINK THAT LEAVES THE APP — *Cómo llegar ›* and *Ver en Google Maps ›*.

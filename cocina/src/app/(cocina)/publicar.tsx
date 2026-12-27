@@ -2,7 +2,7 @@ import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { estrellasDe } from '@/api/calificaciones';
@@ -51,6 +51,7 @@ import { Formulario } from '@/ui/Formulario';
 import { HojaHorario, Horario } from '@/ui/Horario';
 import { HorarioAncho } from '@/ui/HorarioAncho';
 import { Renglon } from '@/ui/Renglon';
+import { Text } from '@/ui/Texto';
 import { RecienTomadas } from '@/vecinos/ui/Foto';
 import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 

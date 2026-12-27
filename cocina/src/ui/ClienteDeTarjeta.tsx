@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { usePathname } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useEscaneo, useKitchen, useTarjeta, type Respuesta } from '@/api/hooks';
 import type { CardRow } from '@/api/tarjeta';
@@ -33,6 +33,7 @@ import { Escaner } from '@/ui/Escaner';
 import { SelloVaca } from '@/ui/Mostrador';
 import { Cae } from '@/ui/Movimientos';
 import { Casillas } from '@/ui/Teclado';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ESCANEAR A TU CLIENTE* — HER CODE, AND WHAT IT GIVES (G5, G6, G10, G11, G16; the family-shell page's

@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { lineDetail } from '@/api/listing';
 import { nombreDe, type Anterior as Fila } from '@/lib/hoy';
@@ -7,6 +7,7 @@ import { slotOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE OF HER PAST OFFERS, IN *TUS OFERTAS › ANTERIORES* (the family-shell page's

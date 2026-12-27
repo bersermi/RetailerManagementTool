@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Pedido } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Cuantos } from '@/ui/Cuantos';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // WHAT THIS ONE HAD, to tick (card 198): what nobody paid yet, order by order. Of several alike it begins with one, theirs.
 export function PlatillosPorPagar({ pedidos, elegidos, onElegir }: { pedidos: readonly Pedido[]; elegidos: Elegidos; onElegir: (renglon: string, cuantos: number) => void }) {

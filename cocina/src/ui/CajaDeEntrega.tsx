@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 
 import { diaTexto, type Falla } from '@/api/apartados';
 import { entregaEsperando } from '@/api/cola';
@@ -49,6 +49,7 @@ import { Boleto, SelloPalabra } from '@/ui/Mostrador';
 import { Cae } from '@/ui/Movimientos';
 import { Casillas, Teclado } from '@/ui/Teclado';
 import { CODIGO, Calificacion, Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ⚠️ SINCE card wera-mx/pendientes#54 THIS IS DRAWN IN TWO PLACES: the phone's screen

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { deLaCocina, losQueNoEntran, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
@@ -33,6 +33,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, useAtras, type Marco } from '@/ui/Paso';
 import { SalaDelDia } from '@/ui/SalaDelDia';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *MESAS*, `/mesas`: which are free, who is at the others and what they owe. Card 197 of the board, on

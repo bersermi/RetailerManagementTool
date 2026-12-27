@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NINGUNA, newPicturePath, type Forma, type Foto } from '@/api/fotos';
@@ -17,6 +17,7 @@ import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { MEDIA_HOJA } from '@/theme/ventanaAncha';
+import { Text } from '@/ui/Texto';
 import { actualizadoTexto } from '@/vecinos/menu';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { LineDraft } from '@/api/listing';
 import type { DelMenu } from '@/api/ofertaDelMenu';
@@ -10,6 +10,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHICH DISH OF HER MENU IT IS, on one dish of her offer. Card 208 of the board: one line that says it when the name is the same, and

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchen, useKitchenGiros, useListings, useMenu, usePage, usePlace, usePlatillosComoLosVen } from '@/api/hooks';
@@ -11,6 +11,7 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BarraVista } from '@/ui/BarraVista';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 import { menuDe } from '@/vecinos/menu';
 import { PaginaDeCocina } from '@/vecinos/ui/PaginaDeCocina';
 import { SeccionMenu } from '@/vecinos/ui/SeccionMenu';

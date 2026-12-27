@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { RENGLONES_EN_LA_TARJETA, faltaTexto, fraccionDe, hastaTexto, ultimaTexto, type Dia } from '@/lib/hoy';
 import { ES } from '@/strings';
@@ -9,6 +9,7 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Boleto } from '@/ui/Mostrador';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY*'S FIRST ZONE — THE DAY AT A GLANCE (the family-shell page's green card, round

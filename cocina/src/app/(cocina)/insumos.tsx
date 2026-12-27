@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { deLaCocina, insumosEnCola, rechazosDeInsumos } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
@@ -29,6 +29,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { AgregarInsumos, AnotadoDeInsumo, CambiarInsumo, CuantoDeInsumo, Estados, MandarFalta, UnInsumo } from '@/ui/PasosDeInsumo';
 import { SinSenal } from '@/ui/SinSenal';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *INSUMOS*: what her kitchen uses, how each stands in one tap, how much of those she wants to count, and what is missing, to

@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from '@/ui/Texto';
 import type { Dish } from '@/vecinos/cocinas';
 import type { ColorCode } from '@/api/pagina';
 import { precioTexto, quedanTexto } from '@/vecinos/lista';

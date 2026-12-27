@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, Text, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 
 import type { Rol } from '@/api/equipo';
 import { useGuardarPersona } from '@/api/hooks';
@@ -36,6 +36,7 @@ import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE PERSON OF HER TEAM: her name, what she does and her PIN. Card 150 of the board, on `0120`.

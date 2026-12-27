@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useKitchen, usePersonas, useReglas, useServicios, useSuRol } from '@/api/hooks';
 import { REGLAS, avisoDePin, llevaElEquipo, queHace, seCambia, type Miembro } from '@/api/personas';
@@ -22,6 +22,7 @@ import { HojaInvitar } from '@/ui/HojaInvitar';
 import { Icono } from '@/ui/Icono';
 import { LoQueHizo } from '@/ui/LoQueHizo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *EQUIPO*: who works in her kitchen, what each one does, and their PIN. Card 150 of the board, on

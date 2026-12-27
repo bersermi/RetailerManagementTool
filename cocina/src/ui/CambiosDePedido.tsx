@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { parsePesos } from '@/api/listing';
 import { LO_MAS } from '@/api/caja';
@@ -18,6 +18,7 @@ import { Cuantos } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import type { Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT IS PUT RIGHT ON AN ORDER, a step each: cancelled, something of it taken off, an amount off, money given back.
