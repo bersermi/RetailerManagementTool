@@ -81,7 +81,7 @@ import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
@@ -543,7 +543,12 @@ function Bloque({
         ) : (
           // ⚠️ `11.6`: the month's three figures in the number's face, its figures in
           // columns, at today's size — three of them, so not the one big number's.
-          <Text style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{amount}</Text>
+          <Text
+            maxFontSizeMultiplier={LETRA_MAX}
+            style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}
+          >
+            {amount}
+          </Text>
         )}
         {line === '' ? null : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
@@ -955,6 +960,8 @@ function Banda({ title, onBack }: { title: string; onBack: () => void }) {
     >
       <Text
         numberOfLines={1}
+        // With very large letters the title shrinks to fit, never *«Núm…»*.
+        adjustsFontSizeToFit
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}

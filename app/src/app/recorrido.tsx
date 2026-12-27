@@ -22,7 +22,7 @@ import { TE_LO_COMPRO, recorridoPrometeTeLoCompro } from '@/navigation/pausa';
 import { TAP_SLOP, cardMs, destino, esUltima, gestoDe, recorridoDe, type Tarjeta } from '@/navigation/recorrido';
 import { marcarHistoria } from '@/offline/ensenar';
 import { ES } from '@/strings';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
@@ -71,9 +71,6 @@ const FINGER = {
   slideFrom: { x: 0.374, y: 0.856 },
   slideTo: { x: 0.9, y: 0.856 },
 };
-
-/** A card is one glass that nobody scrolls, so its letters grow this far with the phone's and no further. */
-const LETRA_MAX = 1.5;
 
 /** A card's picture: which, and which part of it — `descubre` is Números' lower half. */
 interface Picture {
