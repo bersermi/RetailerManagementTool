@@ -8,12 +8,15 @@
 // ⚠️⚠️ THE READER TYPES AN ENGLISH KEYBOARD'S KEYS, so on a Spanish one the seal's `|` arrives as
 // another sign. Its place never changes, so the sign after *s1* is read as `|` wherever it is. A
 // seal read wrong is only refused: its last field is checked against the kitchen's own secret.
+// ⚠️ SINCE card wera-mx/pendientes#55 IT READS TWO CODES: that seal, and a customer's card
+// (`WERA1:v:…`, `@/lib/codigo`), whose `:` and `-` are put back by their place, the same way.
 // Tried here with typed keys; NOT YET with a real reader.
 // ============================================================================
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { CAMPOS_DEL_SELLO, SELLO_FORMA } from '@/api/sello';
+import { leerQR } from '@/lib/codigo';
 import { useTeclas } from '@/lib/teclas';
 
 export const PAUSA_MS = 350;
@@ -21,6 +24,14 @@ export const PAUSA_MS = 350;
 export interface Lectura {
   readonly texto: string;
   readonly en: number;
+}
+
+/** What a box waits for: how it begins, and the code once what was typed holds it whole. */
+export interface FormaLeida {
+  readonly inicia: string;
+  readonly entera: (texto: string) => string | null;
+  /** Whole already, though more may still come: taken at the reader's Enter, or when it stops. */
+  readonly quiza?: (texto: string) => string | null;
 }
 
 export type Paso =
@@ -37,29 +48,58 @@ export function selloEn(texto: string): string | null {
   return campos.length === CAMPOS_DEL_SELLO && /^[0-9a-f]{20}$/.test(campos[CAMPOS_DEL_SELLO - 1]) ? campos.join('|') : null;
 }
 
+/**
+ * A customer's card code in what was typed, or `null` while it is not whole. ⚠️ HER REWARD'S CODE BEGINS AS
+ * HER CARD'S and goes on (`:<reward>`), so the shorter one is only taken once the reader stops (`quiza`).
+ */
+export function clienteEn(texto: string): string | null {
+  const signos = /^wera1([^0-9a-z])v\1[0-9a-f]{8}([^0-9a-z])/i.exec(texto);
+  if (signos === null) return null;
+  const derecho = texto.split(signos[1]).join(':').split(signos[2]).join('-').toLowerCase().replace(/^wera1/, 'WERA1');
+  return leerQR(derecho) === null ? null : derecho;
+}
+
+export const DE_UN_APARTADO: FormaLeida = { inicia: SELLO_FORMA.charAt(0), entera: selloEn };
+export const DE_UN_CLIENTE: FormaLeida = {
+  inicia: 'w',
+  entera: (texto) => (leerQR(clienteEn(texto) ?? '')?.premio === undefined ? null : clienteEn(texto)),
+  quiza: clienteEn,
+};
+
 /** One key, after what the reader has typed so far. */
-export function leerTecla(antes: Lectura | null, key: string, ahora: number): Paso {
+export function leerTecla(antes: Lectura | null, key: string, ahora: number, forma: FormaLeida = DE_UN_APARTADO): Paso {
   const lectura = antes !== null && ahora - antes.en <= PAUSA_MS ? antes : null;
-  if (lectura === null && key !== SELLO_FORMA.charAt(0)) return { tipo: 'suelta' };
-  if (key === 'Enter') return { tipo: 'entera', texto: lectura?.texto ?? '' };
+  // Shift comes before the *W* a customer's code begins with, and is nobody's.
+  if (lectura === null && key.toLowerCase() !== forma.inicia) return { tipo: 'suelta' };
+  if (key === 'Enter') return { tipo: 'entera', texto: forma.quiza?.(lectura?.texto ?? '') ?? lectura?.texto ?? '' };
   // Shift, on its way to a sign.
   if (key.length !== 1) return { tipo: 'sigue', lectura: { texto: lectura?.texto ?? '', en: ahora } };
   const texto = (lectura?.texto ?? '') + key;
-  const sello = selloEn(texto);
-  return sello === null ? { tipo: 'sigue', lectura: { texto, en: ahora } } : { tipo: 'entera', texto: sello };
+  const entero = forma.entera(texto);
+  return entero === null ? { tipo: 'sigue', lectura: { texto, en: ahora } } : { tipo: 'entera', texto: entero };
 }
 
 /** While `activo`: a person's keys go to `onTecla`, and a reader's text to `onLeido`. */
-export function useLector(activo: boolean, onTecla: (key: string) => boolean, onLeido: (texto: string) => void): void {
+export function useLector(activo: boolean, onTecla: (key: string) => boolean, onLeido: (texto: string) => void, forma: FormaLeida = DE_UN_APARTADO): void {
   const lectura = useRef<Lectura | null>(null);
   // ⚠️ The Enter a reader ends with comes after the seal is whole: it must not press *Ya cobré y lo entregué*.
   const enteraEn = useRef(Number.NEGATIVE_INFINITY);
+  const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(espera.current), []);
   useTeclas((key) => {
     if (!activo) return false;
     const ahora = performance.now();
     if (key === 'Enter' && ahora - enteraEn.current <= PAUSA_MS) return true;
-    const paso = leerTecla(lectura.current, key, ahora);
+    const paso = leerTecla(lectura.current, key, ahora, forma);
     lectura.current = paso.tipo === 'sigue' ? paso.lectura : null;
+    clearTimeout(espera.current);
+    const quiza = paso.tipo === 'sigue' ? (forma.quiza?.(paso.lectura.texto) ?? null) : null;
+    if (quiza !== null) {
+      espera.current = setTimeout(() => {
+        lectura.current = null;
+        onLeido(quiza);
+      }, PAUSA_MS);
+    }
     if (paso.tipo === 'suelta') return onTecla(key);
     if (paso.tipo === 'entera') {
       enteraEn.current = ahora;

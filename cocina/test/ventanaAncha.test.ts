@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MENU_DESDE, cabenTres, columnaDe, esAncha } from '@/theme/ventanaAncha';
+import { MENU_DESDE, PARA_CLIENTES, cabenTres, columnaDe, esAncha } from '@/theme/ventanaAncha';
 
 // The one rule for a window's width (`@/theme/ventanaAncha`), Wera Tienda's.
 describe('a wide window', () => {
@@ -9,8 +9,9 @@ describe('a wide window', () => {
     expect(esAncha(MENU_DESDE - 1)).toBe(false);
   });
 
-  it('draws her tabs wider than what is read or filled in', () => {
-    expect(columnaDe('/')).toBeGreaterThan(columnaDe('/publicar'));
+  it('draws what stands in columns wider than one list or one form', () => {
+    expect(columnaDe('/')).toBeGreaterThan(columnaDe('/calificaciones') ?? 0);
+    expect(columnaDe(PARA_CLIENTES)).toBeUndefined();
     expect(columnaDe('/apartados')).toBe(columnaDe('/'));
   });
 

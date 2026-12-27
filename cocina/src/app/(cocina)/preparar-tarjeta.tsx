@@ -30,9 +30,11 @@ import { ES } from '@/strings';
 import { TITULO, letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { DosLados } from '@/ui/DosLados';
 import { FilaDeRueda } from '@/ui/FilaDeRueda';
 import { Formulario } from '@/ui/Formulario';
 import { HojaDias } from '@/ui/HojaDias';
@@ -76,6 +78,7 @@ type Hoja =
 
 export default function PrepararTarjeta() {
   const insets = useSafeAreaInsets();
+  const ancha = useAncha();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
   const page = usePage(kitchenId);
@@ -220,112 +223,142 @@ export default function PrepararTarjeta() {
     volver();
   }
 
+  const campos = (
+    <>
+      {primera && tarjetaIntacta(borrador) && (
+        <Propuesta
+          texto={ES.propuesta.tarjeta(propuesta.sellos ?? 0, propuesta.premio, textoDeDias(propuesta.dias ?? 0))}
+          onUsar={() => cambiar(propuesta)}
+        />
+      )}
+      <View style={{ gap: 4 }}>
+        <Campo
+          label={ES.prepararTarjeta.premio}
+          placeholder={ES.prepararTarjeta.premioEjemplo}
+          value={borrador.premio}
+          maxLength={PREMIO_MAX}
+          autoCapitalize="sentences"
+          autoComplete="off"
+          onChangeText={(premio) => cambiar({ premio })}
+        />
+        <Text style={{ alignSelf: 'flex-end', fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>
+          {ES.prepararTarjeta.cuenta(borrador.premio.length, PREMIO_MAX)}
+        </Text>
+      </View>
+      <FilaDeRueda
+        titulo={ES.prepararTarjeta.sellos}
+        valor={borrador.sellos === null ? ES.prepararTarjeta.elige : ES.prepararTarjeta.sellosN(borrador.sellos)}
+        falta={borrador.sellos === null}
+        onPress={() => setHoja({ cual: 'sellos' })}
+      />
+      <FilaDeRueda titulo={ES.prepararTarjeta.alDia} valor={ES.prepararTarjeta.alDiaN(borrador.alDia)} onPress={() => setHoja({ cual: 'alDia' })} />
+      <FilaDeRueda
+        titulo={ES.prepararTarjeta.dias}
+        valor={borrador.dias === null ? ES.prepararTarjeta.elige : textoDeDias(borrador.dias)}
+        nota={borrador.dias === null || borrador.dias === 0 ? null : borrador.desdePrimero ? ES.prepararTarjeta.delPrimero : ES.prepararTarjeta.delUltimo}
+        falta={borrador.dias === null}
+        onPress={() => setHoja({ cual: 'plazo' })}
+      />
+      {borrador.condicion === null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={ES.prepararTarjeta.agregarCondicion}
+          onPress={() => {
+            setEnfocarCondicion(true);
+            cambiar({ condicion: '' });
+          }}
+          hitSlop={SIZE.rowGap}
+          style={{ alignSelf: 'flex-start', minHeight: SIZE.tapTarget - 8, justifyContent: 'center' }}
+        >
+          <Text style={{ fontSize: SIZE.smallSize + 1, fontWeight: '600', color: PALETTE.accion }}>{ES.prepararTarjeta.agregarCondicion}</Text>
+        </Pressable>
+      ) : (
+        <View style={{ gap: 4 }}>
+          <Campo
+            label={ES.prepararTarjeta.condicion}
+            accion={{ etiqueta: ES.prepararTarjeta.quitar, onPress: () => cambiar({ condicion: null }) }}
+            placeholder={ES.prepararTarjeta.condicionEjemplo}
+            value={borrador.condicion}
+            maxLength={CONDICION_MAX}
+            autoCapitalize="sentences"
+            autoComplete="off"
+            autoFocus={enfocarCondicion}
+            onChangeText={(condicion) => cambiar({ condicion })}
+          />
+          <Text style={{ alignSelf: 'flex-end', fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>
+            {ES.prepararTarjeta.cuenta(borrador.condicion.length, CONDICION_MAX)}
+          </Text>
+        </View>
+      )}
+    </>
+  );
+  const vista = (
+    <>
+      <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+        <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+          {ES.prepararTarjeta.asiLaVeran}
+        </Text>
+        <TarjetaDeLealtad
+          cocinaId={kitchen.id}
+          nombre={kitchen.displayName}
+          color={colorOf(page.data, kitchen.giroPrincipal)}
+          logo={page.data.logo}
+          sellos={0}
+          de={previa.sellos}
+          premio={previa.premio}
+          dias={previa.dias}
+          desdePrimero={previa.desdePrimero}
+          condicion={previa.condicion}
+        />
+        <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>
+          {condicionesDe(kitchen.displayName, direccion, previa.sellos, previa.premio, previa.dias, previa.condicion, previa.alDia, previa.desdePrimero)}
+        </Text>
+      </View>
+      {linea !== null && (
+        <View style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: linea.masFacil ? PALETTE.accionSuave : PALETTE.superficie }}>
+          <Text style={{ fontSize: SIZE.smallSize + 1, lineHeight: 20, color: linea.masFacil ? PALETTE.accion : PALETTE.tinta }}>
+            <Text style={{ fontWeight: '700' }}>{linea.fuerte}</Text>
+            {linea.resto === null ? '' : ` ${linea.resto}`}
+          </Text>
+        </View>
+      )}
+    </>
+  );
+  const guardarla = (
+    <>
+      {problema !== null && <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
+      <BotonLleno variante="principal" label={etiqueta} busy={busy} onPress={() => void enviar()} />
+    </>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
-      <Formulario
-        contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space * 1.5, paddingBottom: SIZE.space * 2, gap: SIZE.space * 1.5 }}
-      >
-        {primera && tarjetaIntacta(borrador) && (
-          <Propuesta
-            texto={ES.propuesta.tarjeta(propuesta.sellos ?? 0, propuesta.premio, textoDeDias(propuesta.dias ?? 0))}
-            onUsar={() => cambiar(propuesta)}
-          />
-        )}
-        <View style={{ gap: 4 }}>
-          <Campo
-            label={ES.prepararTarjeta.premio}
-            placeholder={ES.prepararTarjeta.premioEjemplo}
-            value={borrador.premio}
-            maxLength={PREMIO_MAX}
-            autoCapitalize="sentences"
-            autoComplete="off"
-            onChangeText={(premio) => cambiar({ premio })}
-          />
-          <Text style={{ alignSelf: 'flex-end', fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>
-            {ES.prepararTarjeta.cuenta(borrador.premio.length, PREMIO_MAX)}
-          </Text>
-        </View>
-        <FilaDeRueda
-          titulo={ES.prepararTarjeta.sellos}
-          valor={borrador.sellos === null ? ES.prepararTarjeta.elige : ES.prepararTarjeta.sellosN(borrador.sellos)}
-          falta={borrador.sellos === null}
-          onPress={() => setHoja({ cual: 'sellos' })}
+      {ancha ? (
+        <DosLados
+          izquierda={<View style={{ gap: SIZE.space * 1.5, padding: SIZE.space * 1.5, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>{campos}</View>}
+          derecha={
+            <>
+              {vista}
+              {guardarla}
+            </>
+          }
         />
-        <FilaDeRueda titulo={ES.prepararTarjeta.alDia} valor={ES.prepararTarjeta.alDiaN(borrador.alDia)} onPress={() => setHoja({ cual: 'alDia' })} />
-        <FilaDeRueda
-          titulo={ES.prepararTarjeta.dias}
-          valor={borrador.dias === null ? ES.prepararTarjeta.elige : textoDeDias(borrador.dias)}
-          nota={borrador.dias === null || borrador.dias === 0 ? null : borrador.desdePrimero ? ES.prepararTarjeta.delPrimero : ES.prepararTarjeta.delUltimo}
-          falta={borrador.dias === null}
-          onPress={() => setHoja({ cual: 'plazo' })}
-        />
-        {borrador.condicion === null ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ES.prepararTarjeta.agregarCondicion}
-            onPress={() => {
-              setEnfocarCondicion(true);
-              cambiar({ condicion: '' });
-            }}
-            hitSlop={SIZE.rowGap}
-            style={{ alignSelf: 'flex-start', minHeight: SIZE.tapTarget - 8, justifyContent: 'center' }}
+      ) : (
+        <>
+          <Formulario
+            contentContainerStyle={{ paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space * 1.5, paddingBottom: SIZE.space * 2, gap: SIZE.space * 1.5 }}
           >
-            <Text style={{ fontSize: SIZE.smallSize + 1, fontWeight: '600', color: PALETTE.accion }}>{ES.prepararTarjeta.agregarCondicion}</Text>
-          </Pressable>
-        ) : (
-          <View style={{ gap: 4 }}>
-            <Campo
-              label={ES.prepararTarjeta.condicion}
-              accion={{ etiqueta: ES.prepararTarjeta.quitar, onPress: () => cambiar({ condicion: null }) }}
-              placeholder={ES.prepararTarjeta.condicionEjemplo}
-              value={borrador.condicion}
-              maxLength={CONDICION_MAX}
-              autoCapitalize="sentences"
-              autoComplete="off"
-              autoFocus={enfocarCondicion}
-              onChangeText={(condicion) => cambiar({ condicion })}
-            />
-            <Text style={{ alignSelf: 'flex-end', fontSize: SIZE.smallSize - 1, color: PALETTE.tintaApagada }}>
-              {ES.prepararTarjeta.cuenta(borrador.condicion.length, CONDICION_MAX)}
-            </Text>
+            {campos}
+            {vista}
+          </Formulario>
+          {/* ⚠️ `10.5b-vi-c`: the refusal sits with its button. At the end of the form it was under the preview, out of
+              sight, and *Activar* looked as if it did nothing (the pass, 2026-11-30). */}
+          <View style={{ gap: SIZE.rowGap, paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: insets.bottom + SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
+            {guardarla}
           </View>
-        )}
-        <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-          <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-            {ES.prepararTarjeta.asiLaVeran}
-          </Text>
-          <TarjetaDeLealtad
-            cocinaId={kitchen.id}
-            nombre={kitchen.displayName}
-            color={colorOf(page.data, kitchen.giroPrincipal)}
-            logo={page.data.logo}
-            sellos={0}
-            de={previa.sellos}
-            premio={previa.premio}
-            dias={previa.dias}
-            desdePrimero={previa.desdePrimero}
-            condicion={previa.condicion}
-          />
-          <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>
-            {condicionesDe(kitchen.displayName, direccion, previa.sellos, previa.premio, previa.dias, previa.condicion, previa.alDia, previa.desdePrimero)}
-          </Text>
-        </View>
-        {linea !== null && (
-          <View style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: linea.masFacil ? PALETTE.accionSuave : PALETTE.superficie }}>
-            <Text style={{ fontSize: SIZE.smallSize + 1, lineHeight: 20, color: linea.masFacil ? PALETTE.accion : PALETTE.tinta }}>
-              <Text style={{ fontWeight: '700' }}>{linea.fuerte}</Text>
-              {linea.resto === null ? '' : ` ${linea.resto}`}
-            </Text>
-          </View>
-        )}
-      </Formulario>
-      {/* ⚠️ `10.5b-vi-c`: the refusal sits with its button. At the end of the form it was under the preview, out of
-          sight, and *Activar* looked as if it did nothing (the pass, 2026-11-30). */}
-      <View style={{ gap: SIZE.rowGap, paddingHorizontal: SIZE.space * 2, paddingTop: SIZE.space, paddingBottom: insets.bottom + SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
-        {problema !== null && <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
-        <BotonLleno variante="principal" label={etiqueta} busy={busy} onPress={() => void enviar()} />
-      </View>
+        </>
+      )}
       {hoja?.cual === 'sellos' && (
         <HojaSellos
           sellos={borrador.sellos}

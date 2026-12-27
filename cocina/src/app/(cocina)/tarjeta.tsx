@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
-import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { esDuena } from '@/api/equipo';
@@ -10,17 +10,22 @@ import { useNota } from '@/lib/NotaProvider';
 import { deviceStore } from '@/lib/store';
 import { cartelPorImprimir, cuentasDe, diaDeTexto, seLee, tarjetaGuardada, tarjetaViva } from '@/lib/tarjeta';
 import { useAhora } from '@/lib/useAhora';
+import { useSellosDeHoy } from '@/lib/useSellosDeHoy';
 import { ES } from '@/strings';
 import { FAMILIA_NUMERO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { ClienteDeTarjeta } from '@/ui/ClienteDeTarjeta';
+import { DosLados } from '@/ui/DosLados';
 import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Llega } from '@/ui/Llega';
+import { SellosDeHoy } from '@/ui/SellosDeHoy';
 import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 
 // ============================================================================
@@ -41,6 +46,7 @@ import { TarjetaDeLealtad } from '@/ui/TarjetaDeLealtad';
 
 export default function Tarjeta() {
   const kitchen = useKitchen();
+  const ancha = useAncha();
   const kitchenId = kitchen?.id ?? null;
   const servicios = useServicios(kitchenId);
   const tarjeta = useTarjeta(kitchenId, { activa: seLee(servicios.data) });
@@ -109,87 +115,103 @@ export default function Tarjeta() {
   const viva = tarjetaViva(card, ahora);
   const muestra = Math.min(3, terms.stamps - 1);
 
+  const suTarjeta = (
+    <>
+      {asi.visible && kitchenId !== null && (
+        <Llega i={0}>
+          <AsiFunciona servicio="tarjeta" onCerrar={asi.cerrar} />
+        </Llega>
+      )}
+      <Llega i={1} style={{ gap: SIZE.rowGap }}>
+        <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ES.tarjeta.asiLaVen}</Text>
+        <TarjetaDeLealtad
+          cocinaId={kitchen.id}
+          nombre={kitchen.displayName}
+          color={colorOf(page.data, kitchen.giroPrincipal)}
+          logo={page.data.logo}
+          sellos={muestra}
+          de={terms.stamps}
+          premio={terms.reward}
+          dias={terms.expiry_days ?? 0}
+          desdePrimero={terms.from_first}
+          condicion={terms.conditions}
+        />
+      </Llega>
+      {!card.open && (
+        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>
+          {(duena ? ES.tarjeta.cerradaHasta : ES.tarjeta.cerradaHastaAyudante)(diaDeTexto(card.kept_until) ?? '')}
+        </Text>
+      )}
+      <Llega i={2} style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
+        {cuentasDe(card).map((c) => (
+          <View
+            key={c.que}
+            style={{ flex: 1, padding: SIZE.space, gap: 2, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}
+          >
+            <Text style={{ fontSize: SIZE.titleSize + 4, lineHeight: SIZE.titleSize + 8, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{c.n}</Text>
+            <Text style={{ fontSize: SIZE.smallSize - 1, lineHeight: 16, color: PALETTE.tintaApagada }}>{c.que}</Text>
+          </View>
+        ))}
+      </Llega>
+    </>
+  );
+  const loDeLaDuena = (
+    duena && (
+      <Llega i={4}>
+        {card.open ? (
+          <Grupo>
+            <Fila
+              icono="file-document-outline"
+              titulo={ES.tarjeta.cartel}
+              detalle={otraVez ? ES.tarjeta.cartelOtraVez : ES.tarjeta.cartelDetalle}
+              onPress={() => router.push('/cartel')}
+            />
+            <Fila icono="pencil-outline" titulo={ES.tarjeta.cambiar} detalle={ES.tarjeta.cambiarDetalle} onPress={() => router.push('/preparar-tarjeta')} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ES.tarjeta.cerrar}
+              onPress={() => setHoja(true)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SIZE.space,
+                minHeight: SIZE.tapTarget + 8,
+                paddingHorizontal: SIZE.space,
+                backgroundColor: pressed ? PALETTE.marcaSuave : PALETTE.superficie,
+              })}
+            >
+              <Icono name="close" size={SIZE.iconSize} color={PALETTE.error} />
+              <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', color: PALETTE.error }}>{ES.tarjeta.cerrar}</Text>
+            </Pressable>
+          </Grupo>
+        ) : (
+          <Grupo>
+            <Fila icono="restore" titulo={ES.tarjeta.abrirOtraVez} detalle={ES.tarjeta.abrirOtraVezDetalle} onPress={() => router.push('/preparar-tarjeta')} />
+          </Grupo>
+        )}
+      </Llega>
+    )
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
-      <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 6, gap: SIZE.space * 1.5 }}>
-        {asi.visible && kitchenId !== null && (
-          <Llega i={0}>
-            <AsiFunciona servicio="tarjeta" onCerrar={asi.cerrar} />
-          </Llega>
-        )}
-        <Llega i={1} style={{ gap: SIZE.rowGap }}>
-          <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ES.tarjeta.asiLaVen}</Text>
-          <TarjetaDeLealtad
-            cocinaId={kitchen.id}
-            nombre={kitchen.displayName}
-            color={colorOf(page.data, kitchen.giroPrincipal)}
-            logo={page.data.logo}
-            sellos={muestra}
-            de={terms.stamps}
-            premio={terms.reward}
-            dias={terms.expiry_days ?? 0}
-            desdePrimero={terms.from_first}
-            condicion={terms.conditions}
-          />
-        </Llega>
-        {!card.open && (
-          <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>
-            {(duena ? ES.tarjeta.cerradaHasta : ES.tarjeta.cerradaHastaAyudante)(diaDeTexto(card.kept_until) ?? '')}
-          </Text>
-        )}
-        <Llega i={2} style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
-          {cuentasDe(card).map((c) => (
-            <View
-              key={c.que}
-              style={{ flex: 1, padding: SIZE.space, gap: 2, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}
-            >
-              <Text style={{ fontSize: SIZE.titleSize + 4, lineHeight: SIZE.titleSize + 8, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{c.n}</Text>
-              <Text style={{ fontSize: SIZE.smallSize - 1, lineHeight: 16, color: PALETTE.tintaApagada }}>{c.que}</Text>
-            </View>
-          ))}
-        </Llega>
-        {viva && (
-          <Llega i={3}>
-            <BotonLleno variante="principal" icon="qrcode" label={ES.tarjeta.sellar} onPress={() => router.push('/sellar')} />
-          </Llega>
-        )}
-        {duena && (
-          <Llega i={4}>
-            {card.open ? (
-              <Grupo>
-                <Fila
-                  icono="file-document-outline"
-                  titulo={ES.tarjeta.cartel}
-                  detalle={otraVez ? ES.tarjeta.cartelOtraVez : ES.tarjeta.cartelDetalle}
-                  onPress={() => router.push('/cartel')}
-                />
-                <Fila icono="pencil-outline" titulo={ES.tarjeta.cambiar} detalle={ES.tarjeta.cambiarDetalle} onPress={() => router.push('/preparar-tarjeta')} />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={ES.tarjeta.cerrar}
-                  onPress={() => setHoja(true)}
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: SIZE.space,
-                    minHeight: SIZE.tapTarget + 8,
-                    paddingHorizontal: SIZE.space,
-                    backgroundColor: pressed ? PALETTE.marcaSuave : PALETTE.superficie,
-                  })}
-                >
-                  <Icono name="close" size={SIZE.iconSize} color={PALETTE.error} />
-                  <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', color: PALETTE.error }}>{ES.tarjeta.cerrar}</Text>
-                </Pressable>
-              </Grupo>
-            ) : (
-              <Grupo>
-                <Fila icono="restore" titulo={ES.tarjeta.abrirOtraVez} detalle={ES.tarjeta.abrirOtraVezDetalle} onPress={() => router.push('/preparar-tarjeta')} />
-              </Grupo>
-            )}
-          </Llega>
-        )}
-      </ScrollView>
+      {ancha ? (
+        <TarjetaAncha kitchenId={kitchen.id} viva={viva}>
+          {suTarjeta}
+          {loDeLaDuena}
+        </TarjetaAncha>
+      ) : (
+        <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 6, gap: SIZE.space * 1.5 }}>
+          {suTarjeta}
+          {viva && (
+            <Llega i={3}>
+              <BotonLleno variante="principal" icon="qrcode" label={ES.tarjeta.sellar} onPress={() => router.push('/sellar')} />
+            </Llega>
+          )}
+          {loDeLaDuena}
+        </ScrollView>
+      )}
       <HojaConfirmar
         visible={hoja}
         titulo={ES.tarjeta.cerrarTitulo}
@@ -208,5 +230,27 @@ export default function Tarjeta() {
         }}
       />
     </View>
+  );
+}
+
+/** ⚠️ Card wera-mx/pendientes#55: in a wide window *Dar un sello* and today's lines stand beside the card. */
+function TarjetaAncha({ kitchenId, viva, children }: { kitchenId: string; viva: boolean; children: ReactNode }) {
+  const ahora = useAhora(30_000);
+  const { card, leyendo } = useSellosDeHoy(kitchenId, useIsFocused(), ahora);
+  return (
+    <DosLados
+      izquierda={children}
+      derecha={
+        <>
+          {viva && (
+            <>
+              <ClienteDeTarjeta enCaja="/tarjeta" />
+              <BotonLleno variante="discreto" icon="qrcode" label={ES.tarjeta.conTuCodigo} onPress={() => router.push('/sellar')} />
+            </>
+          )}
+          <SellosDeHoy kitchenId={kitchenId} card={card} leyendo={leyendo} ahora={ahora} />
+        </>
+      }
+    />
   );
 }

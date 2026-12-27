@@ -1928,6 +1928,8 @@ export const ES = {
       cerrada: (dia: string) => `Cerrada · la completan hasta el ${dia}`,
     },
     sellar: 'Sellar',
+    /** In a wide window *Dar un sello* stands beside the card, and this is the other way. */
+    conTuCodigo: 'Que escaneen tu código',
     cartel: 'Tu cartel para el mostrador',
     cartelDetalle: 'Para imprimir. También para tus mesas y para pegar',
     /** `10.9m` (the owner's approval of 2026-11-27): the same screen, renamed, with the pencil. */
@@ -2137,6 +2139,21 @@ export const ES = {
     },
   },
 
+  /** A computer's second window, turned to her customers (the page the owner approved on 2026-12-25). */
+  clientes: {
+    titulo: 'Una pantalla para tus clientes',
+    detalle: 'Se abre en otra ventana, para voltearla o ponerla en otra pantalla. Dice lo que hay hoy, y tu código cuando das un sello.',
+    abierta: 'Está abierta. Cuando des un sello, muestra ahí tu código: se quita solo.',
+    abrir: 'Abrirla',
+    mostrar: 'Mostrar mi código ahí',
+    quitar: 'Quitar mi código',
+    hoyHay: 'Hoy hay',
+    nada: 'Bienvenidos',
+    escanealo: 'Escanéalo y ganas un sello',
+    yaTienes: 'Listo, ya tienes tu sello',
+    pideTuSello: 'Pide tu sello al pagar',
+  },
+
   /** `10.9e-ii` (G10, G16): *Escanear a tu cliente* — her code, or her six digits — and what it gave. */
   escanearCliente: {
     titulo: 'Escanea su código',
@@ -2149,6 +2166,8 @@ export const ES = {
       noEs: 'Ese no es el código de un cliente en Wera.',
       noAbre: 'La cámara no abrió. Escribe su número aquí abajo.',
     },
+    /** The box always ready beside the card on a computer. */
+    caja: { titulo: 'Dar un sello', escribe: 'Escribe el número de tu cliente, o escanéalo.', otro: 'Otro cliente' },
     escribir: 'O escribe su número',
     numeroEjemplo: '000 000',
     buscar: 'Buscar',
@@ -2209,6 +2228,8 @@ export const ES = {
     imprimir: 'Imprimir',
     compartir: 'Mandarlo como PDF',
     compartirDetalle: 'Por WhatsApp a tu papelería, o guárdalo',
+    /** On a computer: its print window makes the file. */
+    enPdf: 'Para guardarlo como PDF, elígelo en lugar de tu impresora',
     preparando: 'Preparando…',
     fallo: 'No se pudo preparar tu cartel. Intenta de nuevo.',
     /** The PDF's name, and the document's title. */

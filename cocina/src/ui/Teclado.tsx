@@ -18,18 +18,20 @@ import { ESQUINA } from '@/theme/density';
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'] as const;
 
-/** `enTurno`: the box the next digit goes to is outlined — no keypad under it says so. */
-export function Casillas({ codigo, mal, enTurno = false }: { codigo: string; mal: boolean; enTurno?: boolean }) {
+/** `enTurno`: the box the next digit goes to is outlined — no keypad under it says so. `n`: six for a customer's number. */
+export function Casillas({ codigo, mal, enTurno = false, n = DIGITOS }: { codigo: string; mal: boolean; enTurno?: boolean; n?: number }) {
+  const largo = DIGITOS < n;
   return (
-    <View accessible accessibilityLabel={codigo.split('').join(' ')} style={{ flexDirection: 'row', justifyContent: 'center', gap: SIZE.space }}>
-      {Array.from({ length: DIGITOS }, (_, i) => {
+    <View accessible accessibilityLabel={codigo.split('').join(' ')} style={{ flexDirection: 'row', justifyContent: 'center', gap: largo ? SIZE.rowGap - 2 : SIZE.space }}>
+      {Array.from({ length: n }, (_, i) => {
         const digito = codigo[i] ?? '';
         return (
           <View
             key={i}
             style={{
-              width: 58,
-              height: 66,
+              width: largo ? 42 : 58,
+              height: largo ? 52 : 66,
+              marginRight: largo && i === n / 2 - 1 ? SIZE.rowGap : 0,
               borderRadius: ESQUINA.campo,
               borderWidth: 2,
               alignItems: 'center',
@@ -38,7 +40,7 @@ export function Casillas({ codigo, mal, enTurno = false }: { codigo: string; mal
               backgroundColor: PALETTE.superficie,
             }}
           >
-            <Text style={{ ...TITULO, fontSize: 34, color: mal ? PALETTE.error : PALETTE.tinta }}>{digito}</Text>
+            <Text style={{ ...TITULO, fontSize: largo ? 26 : 34, color: mal ? PALETTE.error : PALETTE.tinta }}>{digito}</Text>
           </View>
         );
       })}

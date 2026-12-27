@@ -166,7 +166,7 @@ describe('where Wera Cocina plays them (`11.8-ii`)', () => {
   });
 
   it('the stamp she gives on *Escanear a tu cliente* lands beside what the answer said — the cow, in her green, turned as that place is', () => {
-    const escanear = code('app/(cocina)/escanear.tsx');
+    const escanear = code('ui/ClienteDeTarjeta.tsx');
     expect(escanear).toMatch(/const dado = selloDado\(card\);/);
     expect(escanear).toMatch(/dado !== null \? \(\s*<View[^>]*>\s*<Cae cae>\s*<SelloVaca i=\{dado\} tinta=\{PALETTE\.accion\} \/>\s*<\/Cae>/);
   });
