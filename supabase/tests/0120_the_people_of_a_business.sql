@@ -228,6 +228,8 @@ select public._save(:mari, 'x', :'ws', 1, '{"name": "Lupe"}') as r3 \gset
 select public._setpin(:mari, 'x', :'ws', public._p(:'ws', :mari), '1234') as r3b \gset
 select public.chk('3.1 ⚠️ off, nobody is added and no PIN is set', :'r3' = 'TD024' and :'r3b' = 'TD024' and not exists (select 1 from servicio.person_pin where workspace_id = :'ws')
   and not exists (select 1 from servicio.person where user_id is null and workspace_id = :'ws'), :'r3' || ' ' || :'r3b');
+-- The owner lets her manager keep the team (`0121`, whose suite holds that she must).
+insert into servicio.manager_rule (workspace_id, what, set_by) values (:'ws', 'equipo', :mari);
 update servicio.feature_switch set is_on = true where name = 'equipo';
 select public._save(:mari, 'lupe', :'ws', 1, '{"name": " Lupe ", "posts": ["mesas", "caja", "mesas"]}') as r3c \gset
 select public._save(:mari, 'lupe2', :'ws', 1, '{"posts": ["cocina"]}') as r3d \gset
@@ -324,6 +326,9 @@ select public.chk('4.8 with the team switched off no PIN opens anything', public
 
 
 -- ---- 5. who signs ----------------------------------------------------------------------------
+-- Whoever runs the kitchen, so that what her posts may do (`0121`) is not what is read here.
+update servicio.person set level = 'manager' where id = public._id('p', 1);
+update servicio.person set posts = '{}' where workspace_id = :'ws' and user_id = :cook;
 select public._in(:cook, 'o1', :'ws', 1, null) as r5 \gset
 select public._in(:cook, 'o2', :'ws', 2, public._id('t', 1)) as r5b \gset
 select public.chk('5.1 with no turn her login''s person, with one the person of the turn: on the order and on its line', :'r5' = 'ok' and :'r5b' = 'ok'

@@ -77,7 +77,10 @@
   **A person is not a login** (`wera-mx/pendientes#148`, `0120`; switched off apart, with `equipo`): a business has people, some
   with a login and some with only a PIN on its device, and who signs is written when it happens, so linking one to an account
   later rewrites nobody else's past. The device's turn travels with each write and never refuses it: with no signal the order may
-  come first. A PIN opens a turn and no more; what a person may do stays with the login until her posts are checked. Evidence under §9:
+  come first. **What a post may do is one table in the
+  database** (`wera-mx/pendientes#152`, `0121`), asked in front of every write and read by the app: posts limit, and a turn gives
+  more than its login only when the database itself checked the PIN. What needs a manager is allowed once, for one thing. Evidence under §9:
+  `supabase/tests/0121_what_each_post_may_do.sql`,
   `supabase/tests/0120_the_people_of_a_business.sql`, `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
