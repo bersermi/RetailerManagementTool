@@ -169,6 +169,8 @@ signed_in (proname) as (values
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
   -- who did what with the money (`0123`): whoever runs the kitchen
   ('kitchen_history'),
+  -- past tills and what each person charged (`0126`): whoever runs the kitchen, or sees its numbers
+  ('till_history'), ('till_sheet'), ('sales_by_person'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),
