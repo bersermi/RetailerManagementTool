@@ -32,7 +32,7 @@ import { releaseCommits, releaseTaps } from '@/cart/commit';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { DENSITIES, ESQUINA, LETRA_ENORME, LETRA_MAX } from '@/theme/density';
+import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 
 export function CierreCarrito({
   onEmpty,
@@ -59,9 +59,8 @@ export function CierreCarrito({
 }) {
   const { scale } = useDensity();
   // ⚠️ At an iPhone's largest letters *Vaciar carrito* left the slide no room to slide in: there
-  // it goes above, and the slide has the whole width. Measured on the letter as it is drawn,
-  // because `Letra grande` with a phone's larger letters gets there sooner.
-  const letraEnorme = useWindowDimensions().fontScale * scale.bodySize > DENSITIES.normal.bodySize * LETRA_ENORME;
+  // it goes above, and the slide has the whole width.
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
     <View
       style={{
@@ -87,6 +86,8 @@ export function CierreCarrito({
         <View style={{ flex: letraEnorme ? undefined : 1 }}>
           <Deslizador compact={compact} word={word} label={label} onCommit={onCommit} onTap={onTap} />
         </View>
+      ) : letraEnorme ? (
+        <View style={{ flexDirection: 'row' }}>{blocked}</View>
       ) : (
         blocked
       )}

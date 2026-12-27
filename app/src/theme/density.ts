@@ -222,3 +222,11 @@ export const LETRA_ENORME = 1.5;
 export function letraHasta(scale: DensityScale): number {
   return (LETRA_MAX * DENSITIES.normal.bodySize) / scale.bodySize;
 }
+
+/**
+ * Do the letters, as they are drawn, no longer leave room side by side? ⚠️ Measured on the drawn
+ * letter: `Letra grande` with a phone's larger letters gets there before `LETRA_ENORME` does.
+ */
+export function esLetraEnorme(scale: DensityScale, fontScale: number): boolean {
+  return fontScale * scale.bodySize > DENSITIES.normal.bodySize * LETRA_ENORME;
+}

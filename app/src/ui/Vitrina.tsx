@@ -24,6 +24,7 @@ export function Vitrina({
   grid,
   vacio,
   baldosa,
+  encabezado = null,
 }: {
   productos: readonly CatalogEntry[];
   /** `columnasDe`'s answer. */
@@ -33,6 +34,8 @@ export function Vitrina({
   /** What an empty grid says — `catalogLine`'s answer. */
   vacio: string;
   baldosa: (entry: CatalogEntry) => ReactElement;
+  /** What scrolls away with the tiles, edge to edge — where the largest letters leave them no room. */
+  encabezado?: ReactElement | null;
 }) {
   const { scale } = useDensity();
   // ⚠️ AN ODD LAST ROW WOULD STRETCH ITS TILES ACROSS IT, so the grid is padded
@@ -52,6 +55,11 @@ export function Vitrina({
       renderItem={({ item }) => (item === null ? <View style={{ flex: 1 }} /> : baldosa(item))}
       columnWrapperStyle={{ gap: scale.rowGap }}
       ItemSeparatorComponent={Hueco}
+      ListHeaderComponent={
+        encabezado === null ? null : (
+          <View style={{ marginHorizontal: -scale.space, paddingBottom: scale.space }}>{encabezado}</View>
+        )
+      }
       ListEmptyComponent={<Vacio line={vacio} />}
       contentContainerStyle={{ paddingHorizontal: scale.space, paddingBottom: scale.space }}
       initialNumToRender={columnas * 5}
