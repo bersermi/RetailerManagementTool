@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { FlatList, Pressable, TextInput, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
 
 import type { Kitchen } from '@/api/kitchen';
 import { pesosText } from '@/api/listing';
@@ -32,6 +32,7 @@ import {
 } from '@/lib/cambiosDeMenu';
 import { escribirLibro, leerCsv, leerLibro } from '@/lib/libroDeExcel';
 import { abrirMenu, hojasDelMenu, type Archivo } from '@/lib/menuEnExcel';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { nombreDeArchivo } from '@/lib/nombreDeArchivo';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -43,6 +44,7 @@ import { CajaDeBusqueda } from '@/ui/Buscador';
 import { CambioEnGrupo } from '@/ui/CambioEnGrupo';
 import { Ficha } from '@/ui/Ficha';
 import { DibujoDeInterruptor } from '@/ui/FilaInterruptor';
+import { Formulario } from '@/ui/Formulario';
 import { Icono } from '@/ui/Icono';
 import { RevisarExcel } from '@/ui/RevisarExcel';
 import { Text } from '@/ui/Texto';
@@ -53,6 +55,7 @@ import { Text } from '@/ui/Texto';
 //
 // ⚠️ NOTHING HERE IS SAVED UNTIL *GUARDAR*. What she wrote is kept in this tab (`@/lib/aMedias`): another room, or the browser
 // reloaded, and it is still there.
+// Excel is a computer's: a tablet draws neither button (`@/lib/archivos`).
 // ⚠️ THE FOOT SAYS ONE THING AT A TIME: what is wrong, what waits to be saved, or what may be taken back.
 // Photo, days and lists of options are changed in the dish itself, which its name opens; names and words, there or in Excel. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
 // ============================================================================
@@ -220,10 +223,12 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
           ))}
         </View>
       )}
-      <View style={{ flexDirection: 'row', gap: SIZE.rowGap, marginLeft: 'auto' }}>
-        <BotonLleno variante="discreto" label={X.bajar} onPress={conLaMesaLimpia(bajarExcel)} />
-        <BotonLleno variante="discreto" label={X.traer} onPress={conLaMesaLimpia(() => void traerExcel())} />
-      </View>
+      {EN_NAVEGADOR && (
+        <View style={{ flexDirection: 'row', gap: SIZE.rowGap, marginLeft: 'auto' }}>
+          <BotonLleno variante="discreto" label={X.bajar} onPress={conLaMesaLimpia(bajarExcel)} />
+          <BotonLleno variante="discreto" label={X.traer} onPress={conLaMesaLimpia(() => void traerExcel())} />
+        </View>
+      )}
     </View>
   );
   const titulos = (
@@ -254,6 +259,7 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
           data={filas}
           keyExtractor={(f) => f.clave}
           initialNumToRender={24}
+          renderScrollComponent={EN_NAVEGADOR ? undefined : sobreElTeclado}
           ListHeaderComponent={
             fijo ? null : (
               <View style={{ backgroundColor: PALETTE.fondo, gap: SIZE.space }}>
@@ -317,6 +323,12 @@ export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu
       </View>
     </View>
   );
+}
+
+/** On a tablet, the price she is typing stays over the keyboard. The list's own `ref` is let go: `Formulario` keeps its own. */
+const sobreElTeclado = (scroll: ScrollViewProps) => <Rodillo {...scroll} />;
+function Rodillo({ ref: _suya, children, ...scroll }: ScrollViewProps & { ref?: Ref<unknown> }) {
+  return <Formulario {...scroll}>{children}</Formulario>;
 }
 
 function Marca({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {

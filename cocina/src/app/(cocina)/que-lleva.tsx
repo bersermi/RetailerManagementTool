@@ -15,7 +15,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { EditorDeReceta } from '@/ui/EditorDeReceta';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
@@ -27,7 +27,7 @@ import { Text } from '@/ui/Texto';
 // *QUÉ LLEVA* A DISH: the supplies it uses, of the dish itself, of each size and of each option it asks for. Card 206 of the
 // board, on `0137`; opened from the dish. ⚠️ Hers only while she uses *Insumos*.
 // ⚠️ A DISH WITH NO SIZES NOR OPTIONS OPENS ON ITS SUPPLIES; the others, on their parts.
-// ⚠️ ON A PHONE a part takes the screen; IN A WIDE WINDOW it stands beside the list. Leaving with something written asks first.
+// ⚠️ ON A PHONE a part takes the screen; IN A WIDE WINDOW it stands beside the list, and turning a tablet keeps what she wrote (`@/ui/Cuarto`). Leaving with something written asks first.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11); its rules are `@/lib/recetas`'.
 // ============================================================================
 
@@ -168,36 +168,34 @@ export default function QueLleva() {
     </>
   );
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        <Stack.Screen options={{ gestureEnabled: !sucio }} />
-        {banda}
-        <DosLados conPie izquierda={lista} derecha={editor(EnCaja) ?? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.recetas.eligeUna}</Text>} />
-        {pregunta}
-      </View>
-    );
-  }
+  const enPantalla: Marco = ({ titulo, cuerpo, pie }) => (
+    <PantallaConPie banda={banda} pie={pie} gap={SIZE.space * 1.25}>
+      {sola ? (
+        <Text style={quieto}>{ES.recetas.introUno}</Text>
+      ) : (
+        <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+          {titulo}
+        </Text>
+      )}
+      {cuerpo}
+    </PantallaConPie>
+  );
   return (
     <>
       <Stack.Screen options={{ gestureEnabled: !sucio && atras === null }} />
-      {editor(({ titulo, cuerpo, pie }) => (
-        <PantallaConPie banda={banda} pie={pie} gap={SIZE.space * 1.25}>
-          {sola ? (
-            <Text style={quieto}>{ES.recetas.introUno}</Text>
-          ) : (
-            <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-              {titulo}
-            </Text>
-          )}
-          {cuerpo}
-        </PantallaConPie>
-      )) ?? (
-        <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.5}>
-          {lista}
-        </PantallaConPie>
-      )}
-      {pregunta}
+      <Cuarto
+        banda={banda}
+        lista={lista}
+        paso={editor(ancha ? EnCaja : enPantalla)}
+        sinPaso={<Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.recetas.eligeUna}</Text>}
+        angosto={
+          <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.5}>
+            {lista}
+          </PantallaConPie>
+        }
+      >
+        {pregunta}
+      </Cuarto>
     </>
   );
 }
