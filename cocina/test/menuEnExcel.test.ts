@@ -162,6 +162,7 @@ describe('which row is which dish', () => {
     ]);
     expect(r.nuevos.platillos.every((p) => !('version' in p))).toBe(true);
     expect(r.platillos.map((p) => p.nuevo)).toEqual([true, true]);
+    expect(r.platillos[0]?.lineas.map((l) => l.ahora)).toEqual(['$35', 'Postres', 'Napolitano']);
     expect(noCabeEnElMenu(r, MENU)).toBe(false);
   });
 

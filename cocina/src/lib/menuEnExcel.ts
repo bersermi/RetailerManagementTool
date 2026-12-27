@@ -397,6 +397,9 @@ export function revisarMenu(archivo: Archivo, menu: Platillos, respuestas: Respu
       const centavos = precios[i];
       if (centavos !== undefined) sale.lineas.push({ campo: 'precio', tamano: dice(r.tamano) || null, antes: '', ahora: formatMXN(centavos), grande: false });
     });
+    for (const [campo, ahora] of [['parte', parte], ['descripcion', descripcion]] as const) {
+      if (ahora !== '') sale.lineas.push({ campo, tamano: null, antes: '', ahora, grande: false });
+    }
     if (sale.problemas.length > antesDe || precios.includes(undefined)) continue;
     platillos.push({
       id: idDe(`platillo:${nombre}`),
