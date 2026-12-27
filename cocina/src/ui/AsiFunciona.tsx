@@ -1,14 +1,15 @@
 import { Icono } from '@/ui/Icono';
-import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { asiFuncionaVisible, asiFuncionaVisto, useMemoria } from '@/lib/empujones';
-import { PASOS_DE, type Elegible } from '@/lib/loQueUsas';
+import { PASOS_DE, type ConAsiFunciona } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ASÍ FUNCIONA* — THREE PICTURES, THE FIRST TIME SHE OPENS A FEATURE (the family-shell page's
@@ -22,7 +23,7 @@ import { TITULO_HASTA } from '@/theme/useLetraGrande';
 // ============================================================================
 
 /** Whether the strip shows on this phone, and the two ways it goes for good. */
-export function useAsiFunciona(kitchenId: string, servicio: Elegible) {
+export function useAsiFunciona(kitchenId: string, servicio: ConAsiFunciona) {
   const [memoria, cambiar] = useMemoria(kitchenId);
   const [sigue, setSigue] = useState(false);
   const usado = useCallback(() => cambiar((m) => asiFuncionaVisto(m, servicio)), [cambiar, servicio]);
@@ -40,7 +41,20 @@ export function useAsiFunciona(kitchenId: string, servicio: Elegible) {
   return { visible: visible || sigue, usado, usadoAqui, cerrar } as const;
 }
 
-export function AsiFunciona({ servicio, onCerrar }: { servicio: Elegible; onCerrar: () => void }) {
+/**
+ * What an empty room draws: the strip while there is nothing in it, and never again once there was something or
+ * she closed it. ⚠️ `vacia` is `undefined` while it is still being read: a room not read yet is not an empty one.
+ */
+export function AsiFuncionaVacia({ kitchenId, servicio, vacia }: { kitchenId: string; servicio: ConAsiFunciona; vacia: boolean | undefined }) {
+  const { visible, usado, cerrar } = useAsiFunciona(kitchenId, servicio);
+  const yaHubo = vacia === false && visible;
+  useEffect(() => {
+    if (yaHubo) usado();
+  }, [yaHubo, usado]);
+  return visible && vacia === true ? <AsiFunciona servicio={servicio} onCerrar={cerrar} /> : null;
+}
+
+export function AsiFunciona({ servicio, onCerrar }: { servicio: ConAsiFunciona; onCerrar: () => void }) {
   const pasos = ES.asiFunciona.pasos[servicio];
   return (
     <View

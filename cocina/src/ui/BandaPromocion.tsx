@@ -1,10 +1,11 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A PROMOTION'S BAND AND ITS MARK — AS HER PAGE IN ITACATE WILL SHOW THEM (the family-shell page's `promoBand`

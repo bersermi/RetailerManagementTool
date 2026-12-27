@@ -94,6 +94,8 @@ export interface RenglonDePedido {
   readonly elecciones: readonly EleccionDeRenglon[];
   /** It counts for the order's promotion: settled when it was asked for (`0127`). */
   readonly enPromo?: boolean;
+  /** How many of them its payments say they cover (`0134`): a note, never what is owed. Absent from an answer older than it. */
+  readonly cubiertos?: number;
 }
 
 /** The one promotion of an order, and what it takes off now (`@/api/promos`). Centavos. */
@@ -349,6 +351,12 @@ export function refundPaymentArgs(kitchenId: string, d: DevolucionNueva, cuando:
 }
 
 /** One payment as she takes it. Centavos. */
+/** Some of a line, or all of it, that a payment says it covers. */
+export interface LineaCubierta {
+  readonly id: string;
+  readonly cantidad: number;
+}
+
 export interface PagoNuevo {
   readonly id: string;
   readonly metodo: Metodo;
@@ -356,6 +364,8 @@ export interface PagoNuevo {
   readonly propina: number;
   /** The cash she was handed, when she said. */
   readonly recibido: number | null;
+  /** What of the order it covers, when it was split by dish (card 198). */
+  readonly lineas?: readonly LineaCubierta[];
 }
 
 export interface PayOrderArgs {
@@ -370,7 +380,14 @@ export function payOrderArgs(kitchenId: string, pedido: string, pagos: readonly 
   return {
     p_workspace_id: kitchenId,
     p_order_id: pedido,
-    p_payments: pagos.map((p) => ({ id: p.id, method: p.metodo, amount: pesos(p.monto), tip: pesos(p.propina), tendered: p.recibido === null ? null : pesos(p.recibido) })),
+    p_payments: pagos.map((p) => ({
+      id: p.id,
+      method: p.metodo,
+      amount: pesos(p.monto),
+      tip: pesos(p.propina),
+      tendered: p.recibido === null ? null : pesos(p.recibido),
+      ...(p.lineas === undefined || p.lineas.length === 0 ? null : { lines: p.lineas.map((l) => ({ id: l.id, quantity: l.cantidad })) }),
+    })),
     p_at: cuando.toISOString(),
     ...aCaja(caja),
   };
@@ -431,13 +448,27 @@ export function cambioDePedidoOf(v: unknown): CambioDePedido | null {
   );
 }
 
+/** ⚠️ A note: one that cannot be read is dropped, and the payment is kept. */
+function lineasDe(v: unknown): readonly LineaCubierta[] | null {
+  if (v === undefined) return null;
+  return (
+    leido(() =>
+      lista(v).map((x) => {
+        const l = objeto(x);
+        return { id: texto(l.id), cantidad: entero(l.cantidad) };
+      }),
+    ) ?? null
+  );
+}
+
 /** Payments still on the phone, read back; anything that is not whole is `null`. */
 export function pagosNuevosOf(v: unknown): readonly PagoNuevo[] | null {
   return (
     leido(() => {
       const pagos = lista(v).map((x): PagoNuevo => {
         const p = objeto(x);
-        return { id: texto(p.id), metodo: metodoDe(p.metodo), monto: entero(p.monto), propina: entero(p.propina), recibido: oNada(p.recibido, entero) };
+        const lineas = lineasDe(p.lineas);
+        return { id: texto(p.id), metodo: metodoDe(p.metodo), monto: entero(p.monto), propina: entero(p.propina), recibido: oNada(p.recibido, entero), ...(lineas === null ? null : { lineas }) };
       });
       exige(pagos.length > 0);
       return pagos;
@@ -596,6 +627,7 @@ function renglon(v: unknown): RenglonDePedido {
       return { opcion: oNada(c.option_id, texto), grupo: texto(c.group), nombre: texto(c.name), extra: dinero(c.extra_price) };
     }),
     ...(l.in_promo === true ? { enPromo: true } : null),
+    ...(typeof l.covered === 'number' ? { cubiertos: l.covered } : null),
   };
 }
 

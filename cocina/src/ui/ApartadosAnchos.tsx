@@ -1,4 +1,4 @@
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import type { Kitchen } from '@/api/kitchen';
 import { marcaDe, POR_ENTREGAR, type Orden } from '@/lib/apartados';
@@ -9,6 +9,7 @@ import { ApartadoDetalle } from '@/ui/ApartadoDetalle';
 import { CajaDeEntrega } from '@/ui/CajaDeEntrega';
 import { FilaOrden } from '@/ui/FilaOrden';
 import { RenglonOrden } from '@/ui/RenglonOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *APARTADOS* IN A WIDE WINDOW (card wera-mx/pendientes#54, the page the owner approved on

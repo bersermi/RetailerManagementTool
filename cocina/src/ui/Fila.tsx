@@ -1,8 +1,9 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ROW OF *MI COCINA* — AN ICON, WHAT IT IS, A LINE UNDER IT, AND A CHEVRON WHEN IT

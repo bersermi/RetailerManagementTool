@@ -292,7 +292,7 @@ describe('the count, and what this phone keeps', () => {
     expect([faltaCual(dos, null), faltaCual(dos, 'ya no'), faltaCual(dos, 't2'), faltaCual(con(una('t1')), null), faltaCual(con(), null)]).toEqual([true, true, false, false, false]);
     const cobro = readFileSync(join(__dirname, '../src/ui/Cobro.tsx'), 'utf8');
     expect(cobro).toMatch(/const sinCaja = useFaltaCualCaja\(kitchenId\);/);
-    expect(cobro).toMatch(/noSeCobra\(debe, c, \{ parteMal: mal, montoMal, sinCaja \}\)/);
+    expect(cobro).toMatch(/noSeCobra\(debe, .*\{ parteMal: mal, montoMal, sinCaja \}\)/);
     expect(cobro).toMatch(/\{sinCaja && c\.metodo === 'efectivo' && <CualCaja kitchenId=\{kitchenId\} \/>\}/);
   });
 

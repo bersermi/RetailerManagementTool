@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { ActivityIndicator, Pressable, useWindowDimensions, View, type TextStyle } from 'react-native';
 
 import type { Caja } from '@/api/caja';
 import { useHojaDeCaja } from '@/api/hooks';
@@ -16,6 +16,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { cabeLaTabla } from '@/theme/ventanaAncha';
 import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Enlace } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TILLS CLOSED, in *Ventas y cortes*: on a phone a card each, which opens (`Corte`); in a wide window a table (`TablaDeCortes`)

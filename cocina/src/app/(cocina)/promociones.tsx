@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { useElegirServicios, useKitchen, usePromociones, useServicios, useLleva, useTerminarPromocion } from '@/api/hooks';
 import type { PromotionRow } from '@/api/promociones';
@@ -16,6 +16,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaPromocion } from '@/ui/HojaPromocion';
 import { Llega } from '@/ui/Llega';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *PROMOCIONES* — PROMOTIONS' ONE SCREEN. Plan task `10.9g-ii`, the owner's rulings of 2026-11-05 (calls 23–25) and

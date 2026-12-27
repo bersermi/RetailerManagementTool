@@ -10,7 +10,7 @@ import '@/lib/lectores.web';
 
 import { router, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 
 import { useApartados, useKitchen, useMembership, usePlatillos, usePoderes, useLleva, useServicios } from '@/api/hooks';
 import { NADA_LLEVA } from '@/api/poderes';
@@ -33,6 +33,7 @@ import { Detenida } from '@/ui/Detenida';
 import { Icono } from '@/ui/Icono';
 import { Trazo } from '@/ui/Mostrador';
 import { Cuenta } from '@/ui/Segmento';
+import { Text } from '@/ui/Texto';
 
 const VACA = require('@/marca/vaca-crema.png') as number;
 

@@ -6,7 +6,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState } from 'react';
-import { Image, Keyboard, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Keyboard, Linking, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -21,6 +21,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Casilla } from '@/ui/Casilla';
 import { Formulario } from '@/ui/Formulario';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE WAY IN. Plan task `10.4b-iii-a`.

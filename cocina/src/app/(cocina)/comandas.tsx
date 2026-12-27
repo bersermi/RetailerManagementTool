@@ -1,7 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useComandas, useKitchen, usePoderes, useServicios, useSuRol } from '@/api/hooks';
@@ -16,6 +16,7 @@ import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DejarDeUsar } from '@/ui/DejarDeUsar';
@@ -23,6 +24,7 @@ import { Ficha } from '@/ui/Ficha';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TarjetaDeComanda } from '@/ui/TarjetaDeComanda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *COMANDAS*, `/comandas`: what the kitchen has to make, what is due first on top. Card 210 of the board, on `0136`;
@@ -152,6 +154,7 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
               ))}
             </View>
           )}
+          {viendo === 'porHacer' && <AsiFuncionaVacia kitchenId={kitchenId} servicio="comandas" vacia={vistas.length === 0} />}
           {vistas.length === 0 ? (
             <Text style={{ ...texto, paddingVertical: SIZE.space * 2, textAlign: 'center', color: PALETTE.tintaApagada }}>{viendo === 'porHacer' ? t.nadaPorHacer : t.nadaListo}</Text>
           ) : (

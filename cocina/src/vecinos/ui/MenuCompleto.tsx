@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Keyboard, Pressable, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, SectionList, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/ui/Texto';
 import type { MenuDePlatillos } from '@/vecinos/dishes';
 import { CON_BUSCADOR, buscarEn, gruposDe, seccionesDe } from '@/vecinos/platillos';
 import { VECINOS as ES } from '@/strings';

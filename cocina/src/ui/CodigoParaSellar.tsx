@@ -1,4 +1,4 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import type { useLlaveSellar } from '@/api/hooks';
 import { codigoEn, comoSeLee, secretoDe, segundosQueQuedan, textoDelQR } from '@/lib/codigo';
@@ -12,6 +12,7 @@ import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THIS PHONE'S CODE — the QR a customer scans, its six digits and how long they last. *Sellar*'s

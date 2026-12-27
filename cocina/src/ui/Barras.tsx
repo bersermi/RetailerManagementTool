@@ -1,8 +1,9 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Barra } from '@/lib/numeros';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A SET OF BARS — *Tus días fuertes*, *Tus horas fuertes*. Plan task `10.9f`, the family-shell page's

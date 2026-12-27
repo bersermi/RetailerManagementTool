@@ -53,6 +53,12 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Her promotions do not go on it, and the account says so when one would (`sinPromo`). Only such an order offers *App de reparto* to charge
   or to give back (`metodosDe`). What the app keeps for itself is estimated in *Ventas y cortes* (`caja.md`).
 - **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
+  **In parts** (card 198; pure in `@/lib/dividir`, `test/dividir.test.ts`): equal ones, *Por platillo* or a *Monto*, one person after another on the
+  same sheet, which says what is left and keeps how it is split. Equal parts begin with the people of the table less those who paid, in whole
+  pesos. By dish, each payment says the lines it covers (`lines` of `pay_order`). ⚠️ **That is a note and never a check**: what is owed is the
+  order's `due`. A dish is worth its part of what its order comes to, so a discount falls on each alike, and whoever pays the last dishes pays
+  the `due`. ⚠️ One payment for several orders goes as one `pay_order` each, the oldest first, the tip and the change with the last
+  (`repartir`). Not offered by dish on an answer with no `covered` (older than `0134`), whose `pay_order` would refuse the lines.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.
 - **An order put right** (cards 136 and 142, `@/ui/CambiosDePedido`; pure in `@/lib/pedidos`): dishes added (`/vender?pedido=…`, an
@@ -95,3 +101,5 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   order or a charge is kept and marked (`noEntra`), is not drawn as charged, is asked again only when the app opens or she says so, and
   `@/ui/NoEntro` says it with a way to put it right. Anything else is refused for good.
 - **Each amount goes up to `LO_MAS`**, the tip and what she was handed too (`noSeCobra`); more is charged in parts. A new money box asks the same.
+- **The sale just made says when it is still on the phone** (`sigueAqui`): at once with no signal, and with it once it takes longer than a send, as when the
+  database refuses it for something that clears by itself.

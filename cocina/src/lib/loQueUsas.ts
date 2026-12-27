@@ -74,7 +74,7 @@ export const TRAS_SUS_PLATILLOS: readonly Servicio[] = ['pedidos', 'caja', 'insu
  * strip each feature's own screen draws the first time she opens it (`@/ui/AsiFunciona`). Its words
  * are `ES.asiFunciona.pasos`, in the same order. Held to the glyph map with `ICONO_DE`.
  */
-export const PASOS_DE: Readonly<Record<Elegible, readonly [IconoDeServicio, IconoDeServicio, IconoDeServicio]>> = {
+export const PASOS_DE: Readonly<Record<ConAsiFunciona, readonly [IconoDeServicio, IconoDeServicio, IconoDeServicio]>> = {
   tarjeta: ['gift-outline', 'qrcode', 'stamper'],
   promociones: ['creation', 'storefront-outline', 'tag-outline'],
   numeros: ['ticket-outline', 'chart-bar', 'account-group-outline'],
@@ -83,12 +83,18 @@ export const PASOS_DE: Readonly<Record<Elegible, readonly [IconoDeServicio, Icon
   insumos: ['view-list', 'check-circle-outline', 'share-variant-outline'],
   mesas: ['account-group-outline', 'silverware-fork-knife', 'cash'],
   comandas: ['view-list', 'fire', 'check-circle-outline'],
+  menu: ['pencil-outline', 'silverware-fork-knife', 'check-circle-outline'],
+  equipo: ['account-plus-outline', 'account-group-outline', 'lock-outline'],
+  ventas: ['cash', 'chart-bar', 'calendar-blank-outline'],
 };
 
 type IconoDeServicio = NombreIcono;
 
 /** A feature she can pick: every one but the menu, which is *Próximamente* until its own session. */
 export type Elegible = Exclude<Servicio, 'menu'>;
+
+/** What has an *Así funciona*: every feature, and three rooms that start empty and are no feature of *Lo que usas*. */
+export type ConAsiFunciona = Servicio | 'equipo' | 'ventas';
 
 /** A screen per feature built here. */
 export type Pantallas = Readonly<Partial<Record<Elegible, Href>>>;

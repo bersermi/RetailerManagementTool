@@ -32,7 +32,7 @@
 // Google cannot place can set her own point.
 // ============================================================================
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Pin } from '@/api/place';
 import { GLANCE_METRES, TIPO_DE_MAPA, regionAround } from '@/lib/mapa';
@@ -41,6 +41,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import MapView, { HAY_MAPA, PROVIDER_GOOGLE } from '@/ui/ElMapa';
 import { PinAlCentro, SIN_NEGOCIOS } from '@/ui/MapaPunto';
+import { Text } from '@/ui/Texto';
 
 /** How tall the picture is, in points: the block around her door, and room to read below it. */
 const ALTO = 160;

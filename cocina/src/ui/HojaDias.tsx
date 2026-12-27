@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DIAS_MAX, DIAS_MIN } from '@/api/tarjeta';
@@ -10,6 +10,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ESCRIBIR LOS DÍAS* — HOW MANY BEFORE HER STAMPS ARE ERASED, TYPED. Opened from the days' wheel

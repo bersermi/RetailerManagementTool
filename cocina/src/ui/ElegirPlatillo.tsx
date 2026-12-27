@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { LO_MAS } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
@@ -18,6 +18,7 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Icono } from '@/ui/Icono';
 import type { Marco } from '@/ui/Paso';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE DISH AS IT IS ASKED FOR: its size, its options, how many and a note; and something that is not in her menu, by its

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { noEntroDe, rechazoDePedido } from '@/api/cola';
 import { usePoderes, useSala, useVender } from '@/api/hooks';
@@ -25,6 +25,7 @@ import { NoEntro } from '@/ui/NoEntro';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER AND WHAT IS DONE WITH IT: its next step, its charge, and what is put right on it (`@/ui/CambiosDePedido`).
@@ -71,9 +72,10 @@ export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { ki
   if (donde === 'cobrar' && debe > 0) {
     return (
       <Cobro
-        key={debe}
         kitchenId={kitchenId}
         debe={debe}
+        pedidos={[p]}
+        personas={sala?.sentadas?.find((s) => s.id === p.sentada)?.personas ?? null}
         metodos={metodosDe(p)}
         onAtras={alPedido}
         onCobrar={(pago, cambio) => {

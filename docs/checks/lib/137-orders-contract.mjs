@@ -77,8 +77,8 @@ const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
 const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, sentada: null, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
 const con = [
-  ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, platillo: null, tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ opcion: null, grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1250 }] }] })],
-  ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, platillo: null, tamanoId: null, nombre: 'Café', tamano: null, precio: 2000, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [] }] })],
+  ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, platillo: null, tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ opcion: null, grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1250 }], cubiertos: 0 }] })],
+  ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, platillo: null, tamanoId: null, nombre: 'Café', tamano: null, precio: 2000, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [], cubiertos: 0 }] })],
 ];
 for (const [what, got, esperado] of con) {
   got && got.folio !== '' && same(sinFolio(got), esperado) ? ok(`an order ${what} is read as it was taken`) : fail(`an order ${what} was read ${JSON.stringify(got)}, taken ${JSON.stringify(esperado)}`);
@@ -110,11 +110,13 @@ if (v && s) {
   v.id === venta.id && v.nombre === 'Beto' && v.total === suma && v.debe === suma && v.renglones.length === 1 && v.renglones[0].elecciones[0].extra === 500 ? ok('a sale is taken as she made it, once, and all of it is owed') : fail(`a sale was read ${JSON.stringify(v)}`);
   s.folio === 'B7' && same(s.paraLas, para) ? ok("one taken with no signal keeps its phone's own number") : fail(`one taken with no signal read ${JSON.stringify([s.folio, s.paraLas])}`);
 }
-const pago = { id: randomUUID(), metodo: 'efectivo', monto: 10000, propina: 550, recibido: 20000 };
+const pago = { id: randomUUID(), metodo: 'efectivo', monto: 10000, propina: 550, recibido: 20000, lineas: [{ id: venta.renglones[0].id, cantidad: 1 }] };
 const paga = async (p) => read(P.PAY_ORDER, await rpc(P.PAY_ORDER, P.payOrderArgs(kitchen, venta.id, [p], new Date()), fonda), P.pedidoFrom);
 await paga(pago);
 const pagado = await paga(pago);
 if (pagado) pagado.debe === 5100 && same(pagado.pagos, [{ id: pago.id, devuelve: null, metodo: 'efectivo', monto: 10000, propina: 550, recibido: 20000 }]) ? ok('a payment is counted once, its tip apart, and the rest is owed') : fail(`a payment was read ${JSON.stringify([pagado.debe, pagado.pagos])}`);
+// Card 198: split by dish, the payment says what it covers.
+if (pagado) pagado.renglones[0].cubiertos === 1 ? ok('and one of its two dishes is paid') : fail(`what it covers was read ${JSON.stringify(pagado.renglones[0])}`);
 const debe = async () => read(P.KITCHEN_ORDERS_OWED, await rpc(P.KITCHEN_ORDERS_OWED, { p_workspace_id: kitchen }, fonda), (d) => P.porCobrarFrom(d, hers.hoy));
 const antes = await debe();
 const quitado = read(P.CANCEL_ORDER, await rpc(P.CANCEL_ORDER, P.cancelOrderArgs(kitchen, sinSenal.id, 'Lo anoté mal', new Date()), fonda), P.pedidoFrom);

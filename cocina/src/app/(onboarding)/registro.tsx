@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchenGiros } from '@/api/hooks';
@@ -19,6 +19,7 @@ import { CocinaNueva } from '@/ui/CocinaNueva';
 import { Formulario } from '@/ui/Formulario';
 import { Giros } from '@/ui/Giros';
 import { Salidas } from '@/ui/Salidas';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHERE A LOGIN WITH NO KITCHEN MAKES ONE — its first step. Plan tasks

@@ -29,6 +29,7 @@ import {
   noDio,
   losQueNoEntran,
   noEntroDe,
+  sigueAqui,
   porEnviarSolos,
   rechazosDeTarjeta,
   escribirCola,
@@ -976,6 +977,15 @@ describe('⚠️ what the database will never take as it is', () => {
     expect([pedidosEnCola(envios).map((e) => e.tipo), porEnviarSolos(envios)]).toEqual([['toma', 'cobro'], []]);
     // Its charge is not said as made anywhere, and a sale of another order still is.
     expect([noEntroDe(envios, 'o1'), noEntroDe(envios, 'o2')]).toEqual(['toma', null]);
+  });
+
+  it('⚠️ a sale the database has not taken yet is said to be here still: at once with no signal, and with it once it takes too long', () => {
+    const { envios } = [toma('o1'), cobro('o1', 'y1')].reduce(encolar, leerCola(undefined));
+    const en = new Date((envios[0] as Envio).en).getTime();
+    const a = (ms: number, senal: boolean | null, pedido = 'o1') => sigueAqui(envios, pedido, senal, new Date(en + ms));
+    expect([a(1_000, true), a(9_000, true), a(9_000, null), a(1_000, false), a(9_000, false, 'o2')]).toEqual([false, true, true, true, false]);
+    // One she has to look at is said by its notice, not as if it went alone.
+    expect(sigueAqui(envios.map((e) => ({ ...e, noEntra: true }) as Envio), 'o1', false, new Date(en))).toBe(false);
   });
 
   it('a clash of two phones, or what Wera has off, waits as it did; and what is not a sale is the last word', () => {

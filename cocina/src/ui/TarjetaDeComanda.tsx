@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { deQuien, detalleDe, hechas, porHacer, relojTexto, type EnPantalla, type LineaDeComanda } from '@/lib/comandas';
 import { ES } from '@/strings';
@@ -8,6 +8,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Icono } from '@/ui/Icono';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE ORDER ON THE KITCHEN'S SCREEN. Card 210 of the board. Read from two steps away and touched with a busy hand:

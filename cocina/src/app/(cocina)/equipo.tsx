@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useKitchen, usePersonas, useReglas, useServicios, useSuRol } from '@/api/hooks';
 import { REGLAS, avisoDePin, llevaElEquipo, queHace, seCambia, type Miembro } from '@/api/personas';
@@ -10,6 +10,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
@@ -21,6 +22,7 @@ import { HojaInvitar } from '@/ui/HojaInvitar';
 import { Icono } from '@/ui/Icono';
 import { LoQueHizo } from '@/ui/LoQueHizo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *EQUIPO*: who works in her kitchen, what each one does, and their PIN. Card 150 of the board, on
@@ -112,6 +114,7 @@ export default function SuEquipo() {
   const hayEncargada = equipo.personas.some((m) => m.nivel === 'manager');
   const lista = (
     <>
+      <AsiFuncionaVacia kitchenId={kitchen.id} servicio="equipo" vacia={equipo.personas.length <= 1} />
       <Grupo>
         {equipo.personas.map((m) => (
           <Renglon key={m.id} miembro={m} elegida={ancha && abierta?.miembro?.id === m.id} onPress={seCambia(m, rol) ? () => abrir(m) : undefined} />
