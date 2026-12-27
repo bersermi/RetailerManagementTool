@@ -84,6 +84,34 @@ describe('each line against the shop', () => {
     expect(altas.productos[2].family_id).toBe('velas');
     expect(altas.precios.map((p) => [p.variant_id, p.price_per_base])).toEqual(altas.productos.map((p, i) => [p.id, ['19.000000', '18.000000', '5.000000'][i]]));
   });
+  it('⚠️ an accent makes no second product: it is the one she has, and a letter that is not an accent still tells two apart', () => {
+    const ella = [suyo('Aguayón', 20000), suyo('Caña', 1500), suyo('Plátano', null), suyo('Güera', 900)];
+    const mira = (texto: string) => verLista(leerLista(texto), ella, ['Café'], FACTORES, 'pza').map((v) => [v.estado, v.entry?.name ?? null]);
+    expect(mira('Aguayon 210 kg\nAGUAYÓN 210 kg\nCana 15 kg\nguera 9 kg\ncafe 90 kg\nplatano 20 kg')).toEqual([
+      ['cambia', 'Aguayón'], ['repetido', 'Aguayón'], ['nuevo', null], ['igual', 'Güera'], ['retirado', null], ['cambia', 'Plátano'],
+    ]);
+    // The accent as a letter of its own, as a Mac copies it: the same name, and saved whole.
+    expect(verLista(leerLista('Aguayo\u0301n 200 kg\nLimo\u0301n 30 kg'), ella, [], FACTORES, 'pza').map((v) => [v.nombre, v.estado])).toEqual([['Aguayón', 'igual'], ['Limón', 'nuevo']]);
+    // Neither is hers yet: two spellings of one new product are one.
+    expect(mira('Limon 30 kg\nLimón 30 kg').map(([estado]) => estado)).toEqual(['nuevo', 'repetido']);
+  });
+
+  it('two of hers told apart by an accent alone are asked about, unless the line is written just as one', () => {
+    const papas = [suyo('Papa', 3000), suyo('Papá', 5000)];
+    const mira = (texto: string, elegidos = {}) => verLista(leerLista(texto), papas, [], FACTORES, 'pza', elegidos).map((v) => [v.estado, v.entry?.name ?? null, v.entre.length]);
+    expect(mira('papá 51 kg\nPAPA 31 kg')).toEqual([['cambia', 'Papá', 0], ['cambia', 'Papa', 0]]);
+    expect(mira('Pápa 31 kg')).toEqual([['dudoso', null, 2]]);
+    expect(mira('Pápa 31 kg', { papa: 'id-Papa' })).toEqual([['cambia', 'Papa', 2]]);
+  });
+
+  it('nor a second aisle', () => {
+    const altas = (pasillo: string) =>
+      altasDe(verLista(leerLista(`Producto\tPrecio\tCategoría\nCrema\t9\t${pasillo}\nQueso\t9\t${pasillo}`), [], [], FACTORES, 'pza'), 'w', [{ id: 'f1', name: 'Lácteos' }], FACTORES, BASES, 'd', () => 'x');
+    expect(altas('Lacteos').familias).toEqual([]);
+    expect(altas('Lacteos').productos.map((uno) => uno.family_id)).toEqual(['f1', 'f1']);
+    expect(altas('Panadería').familias).toHaveLength(1);
+  });
+
   it('a product sold by the kilo is based on grams, as the form does it', () => {
     const altas = altasDe(verLista(leerLista('Crema 96 kg'), [], [], FACTORES, 'pza'), 'w', [], FACTORES, BASES, 'd', () => 'x');
     expect(altas.productos[0]).toMatchObject({ base_unit_code: 'g', sell_unit_code: 'kg', price_unit_code: 'kg' });
