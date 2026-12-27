@@ -61,7 +61,7 @@
     ships in `0004` (it is `0020`). §2.10 names `@rmt/money` (the package is `@tienda/money`).
     §8's checklist has every box unticked, among them the invites, built in `0027`–`0029`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's order is rows of its own, not a `sale`, and it holds amounts** (card
-  `wera-mx/pendientes#135`, `0115`; switched off). A `sale` is written once and finished, its lines are a `product_variant` with
+  `wera-mx/pendientes#135`, `0114`; switched off). A `sale` is written once and finished, its lines are a `product_variant` with
   units and stock, and writing it moves stock; an order lives for hours, its lines are a dish with a size, a guisado and a note,
   and it is paid later or not at all. A business is a shop or a kitchen, never both, so no report has to read two ledgers for one.
   Three tables in the closed `servicio` schema, one function per action. **An apartado stays a `reservation` and is never copied
@@ -71,7 +71,7 @@
   row has its login (`by_user`) and an empty place for a person with a PIN (`by_person`), since a past order could never learn
   who took it. **Nothing of an order is deleted or edited** (`wera-mx/pendientes#136`, `0116`): a line changed is cancelled and
   names the one in its place, and a trigger refuses a delete from any role while the kitchen exists. Evidence under §9:
-  `supabase/tests/0115_a_kitchens_orders.sql` and `0116_an_order_is_changed_and_cancelled.sql`.
+  `supabase/tests/0114_a_kitchens_orders.sql` and `0116_an_order_is_changed_and_cancelled.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
   maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So

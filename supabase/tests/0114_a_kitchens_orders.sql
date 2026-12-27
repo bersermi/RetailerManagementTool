@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0115 — a kitchen's orders: taken by anybody who works there, copied from the menu,
+-- 0114 — a kitchen's orders: taken by anybody who works there, copied from the menu,
 -- numbered per place and day, and moved from tomado to entregado and back.
 --
 -- Section 1 the shape and who may call what. 2 off, and an order with a name and a
@@ -77,29 +77,29 @@ returns text language sql as $$
   select public._as(p_who, p_as, format('select public.set_order_state(%L, %L, %L, %L)', p_ws, public._id('o', p_n), p_state, p_at))
 $$;
 
-\set mari    '\'0115aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0115aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0115aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0115aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0115aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0114aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0114aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0114aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0114aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0114aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0115@example.mx', jsonb_build_object('full_name', n || ' 0115')
+select u::uuid, n || '.0114@example.mx', jsonb_build_object('full_name', n || ' 0114')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0115', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0114', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0115', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0114', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0115') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0114') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0115', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0114', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0115'), (:'ws', :otro, 'staff', 'Otro 0115');
+  (:'ws', :cook, 'staff', 'Cook 0114'), (:'ws', :otro, 'staff', 'Otro 0114');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -139,7 +139,7 @@ select public.chk('2.3 a line with a name and a price, nothing of the menu: foli
   and public._body('uno') @> jsonb_build_object('folio', '1', 'state', 'tomado', 'total', '20.00', 'label', null,
         'day', to_char(now() at time zone 'America/Mexico_City', 'YYYY-MM-DD'))
   and public._body('uno') ->> 'taken_by' is not null
-  and public._body('uno')::text not like '%0115aaaa%', coalesce(public._body('uno')::text, :'r1'));
+  and public._body('uno')::text not like '%0114aaaa%', coalesce(public._body('uno')::text, :'r1'));
 select public.chk('2.4 the row signs with her login, and leaves the person''s place empty',
   (select o.by_user = :tere and o.by_person is null and l.by_user = :tere and l.by_person is null
      from servicio.kitchen_order o join servicio.kitchen_order_line l on l.order_id = o.id where o.id = public._id('o', 1)));
@@ -315,7 +315,7 @@ update servicio.feature_switch set is_on = true where name = 'pedidos';
 -- ⚠️ The stand-in webhook never leaves this transaction (`0081`'s suite).
 \set url   '''http://127.0.0.1:9/discord-0081'''
 delete from vault.secrets where name = 'discord_avisos_webhook';
-select vault.create_secret(:url, 'discord_avisos_webhook', 'stand-in, 0115 suite') is not null as made \gset
+select vault.create_secret(:url, 'discord_avisos_webhook', 'stand-in, 0114 suite') is not null as made \gset
 update servicio.feature_switch set is_on = false where name = 'pedidos';
 select public._as(:tere, 'sin-oferta', format('select public.set_kitchen_features(%L, %L)', :'casa', '{"pedidos": "on"}')) as r8h \gset
 select public._as(:tere, 'quiere', format('select public.set_kitchen_features(%L, %L)', :'casa', '{"pedidos": "interesada"}')) as r8i \gset
@@ -368,7 +368,7 @@ select public.chk('9.2 the name and the price kept are the ones sent, what the p
 
 
 -- ---- 10. the kitchen deleted -------------------------------------------------------------------
-select public._as(:mari, 'del', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0115')) as r10 \gset
+select public._as(:mari, 'del', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0114')) as r10 \gset
 select public.chk('10.1 deleting her kitchen takes its orders with it, and no other''s', :'r10' = 'ok'
   and not exists (select 1 from servicio.kitchen_order where workspace_id = :'ws')
   and not exists (select 1 from servicio.kitchen_order_line where workspace_id = :'ws')

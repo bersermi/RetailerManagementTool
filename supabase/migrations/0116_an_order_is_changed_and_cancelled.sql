@@ -2,7 +2,7 @@
 -- 0116 — an order is changed and cancelled, and nothing of it is erased
 -- ============================================================================
 -- The card is `E2-2` of delivery 2 (orders) of Wera Cocina. Switched off with the orders
--- themselves (`pedidos`, `0115`): there is nothing to change until one is taken.
+-- themselves (`pedidos`, `0114`): there is nothing to change until one is taken.
 --
 -- WHAT IS HERE:
 --   1. When, by whom and why an order or a line was cancelled; the round a line came in;
@@ -28,7 +28,7 @@
 -- NOT HERE: giving money back (the payment's card), who may cancel when people have
 -- levels, and changing its label, its note or its hour.
 --
--- THE REFUSALS, beside `0115`'s:
+-- THE REFUSALS, beside `0114`'s:
 --   TD034  a line another phone already cancelled or changed: `details` is the line
 --   TD036  changing an order that is cancelled
 --
@@ -101,7 +101,7 @@ create trigger kitchen_order_choice_kept before delete on servicio.kitchen_order
 
 
 -- ----------------------------------------------------------------------------
--- 2. What an order answers: `0115`'s, with what was cancelled
+-- 2. What an order answers: `0114`'s, with what was cancelled
 -- ----------------------------------------------------------------------------
 create or replace function servicio.order_state(p_order servicio.kitchen_order)
 returns text
@@ -175,7 +175,7 @@ as $$
 $$;
 
 comment on function servicio.order_state(servicio.kitchen_order) is
-  'How far an order is, from its moments: tomado, preparando, listo, entregado; or cancelado. Granted to nobody. 0115, 0116.';
+  'How far an order is, from its moments: tomado, preparando, listo, entregado; or cancelado. Granted to nobody. 0114, 0116.';
 
 create or replace function servicio.order_add_lines(p_order servicio.kitchen_order, p_lines jsonb, p_check boolean, p_at timestamptz)
 returns void
