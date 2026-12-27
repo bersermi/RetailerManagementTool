@@ -438,7 +438,11 @@ export default function NuevoProducto() {
                 <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>$</Text>
                 <TextInput
                   value={pricePesos}
-                  onChangeText={setPricePesos}
+                  onChangeText={(text) => {
+                    setPricePesos(text);
+                    // The refusal was about the figure she is changing.
+                    if (issue === 'priceUnreadable') setIssue(null);
+                  }}
                   placeholder={ES.catalog.create.priceHint}
                   placeholderTextColor={PALETTE.tintaApagada}
                   // ⚠️ A DECIMAL PAD AND NOT A NUMERIC ONE: C12.2 puts the point

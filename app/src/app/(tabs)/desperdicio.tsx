@@ -83,7 +83,7 @@ import { qtySent, reviewOf, stepOf, type Review, type ReviewRow } from '@/cart/c
 import { porOrden } from '@/cart/orden';
 import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { leerCaptura, primeroElQueEmpieza } from '@/cart/captura';
+import { leerCaptura, pasaDelTope, primeroElQueEmpieza } from '@/cart/captura';
 import { conMenos, pasilloAlEscribir, toqueDeTirar, vitrinaDe, type Toque } from '@/cart/vitrina';
 import { takePhoto } from '@/capture/photo';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
@@ -731,6 +731,7 @@ function Tirar() {
   const { cuanto, busca } = ancha ? leerCaptura(typed) : { cuanto: null, busca: typed };
   const found = vitrinaDe(ordered, busca, aisle);
   const shown = ancha ? primeroElQueEmpieza(found, busca) : found;
+  const demasiado = cuanto !== null && pasaDelTope(cuanto, busca.trim() === '' || shown.length === 0 ? '' : shownUnitOf(shown[0]));
   const columns = useColumnas(mode);
   // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
   const lugar = useLugarDelCarrito();
@@ -899,7 +900,7 @@ function Tirar() {
     if (entry === undefined) return;
     const unit = shownUnitOf(entry);
     const base = cuanto === null ? null : baseFromShown(cuanto, unit, factors);
-    if (cuanto !== null && base === null) return;
+    if (demasiado || (cuanto !== null && base === null)) return;
     const by = stepOf(entry.priceUnit, factors);
     if (base !== null) setLine('waste', entry.id, base);
     else if (toqueDeTirar(unit) === 'pesar') {
@@ -932,7 +933,7 @@ function Tirar() {
           <Corrigiendo line={correctingLine('waste', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} />
+      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} aviso={demasiado ? ES.counter.tooMany : null} />
       <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.desperdicio} />
 
       <Vitrina
