@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0115 — a kitchen's orders: what was asked for, how far it is, and who took it
+-- 0114 — a kitchen's orders: what was asked for, how far it is, and who took it
 -- ============================================================================
 -- The card is `E2-1` of delivery 2 (orders) of Wera Cocina.
 --
@@ -145,21 +145,21 @@ comment on table servicio.kitchen_order is
   'An order a kitchen took: where, its day in her zone, its folio (unique per place and day), how it '
   'came (channel) and how it is eaten (eat), what she calls it (label), when it is wanted (due_at), '
   'and a moment per state. Never a phone nor an address. Its total is added up from its lines, and '
-  'whether it was paid is not here. An apartado is a reservation, never copied here. 0115.';
+  'whether it was paid is not here. An apartado is a reservation, never copied here. 0114.';
 comment on column servicio.kitchen_order.taken_at is
-  'When it was taken, on the phone; created_at is when it arrived. Its day is this moment''s. 0115.';
+  'When it was taken, on the phone; created_at is when it arrived. Its day is this moment''s. 0114.';
 comment on column servicio.kitchen_order.state_tap_at is
-  'When the last change of its state was made on the phone: an older one arriving later changes nothing. 0115.';
+  'When the last change of its state was made on the phone: an older one arriving later changes nothing. 0114.';
 comment on column servicio.kitchen_order.by_user is
-  'The login that took it: a plain id, with no foreign key (0053). 0115.';
+  'The login that took it: a plain id, with no foreign key (0053). 0114.';
 comment on column servicio.kitchen_order.by_person is
-  'Who took it on a shared device; empty until kitchens have people with a PIN. 0115.';
+  'Who took it on a shared device; empty until kitchens have people with a PIN. 0114.';
 comment on table servicio.kitchen_order_line is
   'What was asked for: the name, the size and the price copied as they were, how many, a note, and '
-  'who added it. dish_id and size_id point at the menu while it has them. 0115.';
+  'who added it. dish_id and size_id point at the menu while it has them. 0114.';
 comment on table servicio.kitchen_order_choice is
   'What was chosen in a line (a guisado, an extra): the names and what it added to the price of '
-  'each unit, copied as they were. 0115.';
+  'each unit, copied as they were. 0114.';
 
 revoke all on servicio.kitchen_order        from public, anon, authenticated;
 revoke all on servicio.kitchen_order_line   from public, anon, authenticated;
@@ -231,11 +231,11 @@ as $$
 $$;
 
 comment on function servicio.order_state(servicio.kitchen_order) is
-  'How far an order is, from its moments: tomado, preparando, listo, entregado. Granted to nobody. 0115.';
+  'How far an order is, from its moments: tomado, preparando, listo, entregado. Granted to nobody. 0114.';
 comment on function servicio.order_line_total(servicio.kitchen_order_line) is
-  'What a line comes to: how many, times its price and its extras. Granted to nobody. 0115.';
+  'What a line comes to: how many, times its price and its extras. Granted to nobody. 0114.';
 comment on function servicio.order_answer(servicio.kitchen_order) is
-  'An order as every function answers it: money as text, its total added up. Granted to nobody. 0115.';
+  'An order as every function answers it: money as text, its total added up. Granted to nobody. 0114.';
 
 
 -- ----------------------------------------------------------------------------
@@ -262,7 +262,7 @@ end;
 $$;
 
 comment on function servicio.order_moment(jsonb, text) is
-  'take_order reads a moment. Granted to nobody. 0115.';
+  'take_order reads a moment. Granted to nobody. 0114.';
 
 -- The ids of the lines sent, each once and each line with keys it knows.
 create function servicio.order_line_ids(p_lines jsonb)
@@ -380,10 +380,10 @@ end;
 $$;
 
 comment on function servicio.order_line_ids(jsonb) is
-  'The ids of an order''s lines as sent, refusing none, one twice, or a key it does not know. Granted to nobody. 0115.';
+  'The ids of an order''s lines as sent, refusing none, one twice, or a key it does not know. Granted to nobody. 0114.';
 comment on function servicio.order_add_lines(servicio.kitchen_order, jsonb, boolean, timestamptz) is
   'Writes lines after an order''s last, copying names and prices as sent and signing with the caller''s '
-  'login; asked to, refuses what cannot be sold now (TD035). Granted to nobody. 0115.';
+  'login; asked to, refuses what cannot be sold now (TD035). Granted to nobody. 0114.';
 
 create function public.take_order(p_workspace_id uuid, p_order jsonb)
 returns jsonb
@@ -518,7 +518,7 @@ comment on function public.take_order(uuid, jsonb) is
   'the names and prices kept as sent. The same id again answers the order as it stands. Answers '
   '{id, location_id, day, folio, channel, eat, label, note, state, the moments, taken_by, total, '
   'lines with their total}. 42501, TD013 a shop, 22023 not an order, TD024 switched off, TD035 '
-  'something cannot be sold now, its line in details (not asked with a folio or even_if_out). 0115.';
+  'something cannot be sold now, its line in details (not asked with a folio or even_if_out). 0114.';
 
 
 -- ----------------------------------------------------------------------------
@@ -572,7 +572,7 @@ comment on function public.set_order_state(uuid, uuid, text, timestamptz) is
   'Any member who works at its place says how far an order is: tomado, preparando, listo or '
   'entregado, forward or back; p_at is when the tap was made (now by default, never later than now), '
   'and the later tap wins. A state said twice keeps its first moment. Answers the order as '
-  'take_order does. 42501 when it is not at one of her kitchens, 22023. 0115.';
+  'take_order does. 42501 when it is not at one of her kitchens, 22023. 0114.';
 
 
 -- ----------------------------------------------------------------------------
@@ -612,7 +612,7 @@ comment on function public.kitchen_orders(uuid, date) is
   'Any member of a kitchen reads the orders of the places she works at: {offered (Wera''s switch), '
   'today (her zone), day, orders as take_order answers them, oldest first}. With no day, today''s and '
   'every one still not delivered from before; with one, that day''s alone. Switched off, it still '
-  'reads. 42501 when it is not hers. 0115.';
+  'reads. 42501 when it is not hers. 0114.';
 
 
 -- ----------------------------------------------------------------------------
@@ -665,7 +665,7 @@ comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
   'fixed order tarjeta, promociones, numeros, menu, pedidos —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0115.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -750,7 +750,7 @@ comment on function public.set_kitchen_features(uuid, jsonb) is
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0115.';
+  'switched off. 0081, plan 10.9a-i; 0114.';
 
 
 -- ----------------------------------------------------------------------------

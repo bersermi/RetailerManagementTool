@@ -144,7 +144,7 @@ signed_in (proname) as (values
   -- a kitchen's dishes (`0113`): read and marked out by every member, saved by its owner or a
   -- manager; a neighbour reads one kitchen's as its page opens, while Wera's switch `platillos` is on
   ('kitchen_dishes'), ('save_dishes'), ('set_dish_out'), ('dishes_of'),
-  -- a kitchen's orders (`0115`): taken, moved and read by every member at the places she works at;
+  -- a kitchen's orders (`0114`): taken, moved and read by every member at the places she works at;
   -- none is taken while Wera's switch `pedidos` is off
   ('take_order'), ('set_order_state'), ('kitchen_orders'),
   -- what a policy, a check or a computed column runs as the caller
