@@ -1,3 +1,4 @@
+import type { Cajas } from '@/api/caja';
 import { apiErrorKey, apiErrorMessage } from '@/api/errors';
 import type { Sucursal, Sucursales } from '@/api/sucursales';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
@@ -44,6 +45,12 @@ export function deEstaSucursal<T>(cosas: readonly T[], aqui: string | null, luga
         return suyo == null || suyo === aqui;
       });
 }
+
+/** The tills of this place, and the cash of the day that is in none of them. ⚠️ Not said by place, it is not said: it would be every place's. */
+export const cajasDe = (todas: Cajas, aqui: string | null): Cajas =>
+  aqui === null
+    ? todas
+    : { ...todas, cajas: deEstaSucursal(todas.cajas, aqui, (c) => c.lugar), sinCaja: todas.sinCaja === null || todas.sinCajaPorLugar == null ? null : (todas.sinCajaPorLugar[aqui] ?? 0) };
 
 // ---- kept on the phone ----
 

@@ -21,7 +21,9 @@
 -- ⚠️ THE TAX IS WHAT THE TICKET SAYS (`tax_shown`), if she copies it: never asked for, never worked out. Amounts are as paid, tax in.
 --
 -- WHAT COMES IN: a line of a supply says *entró* of it (`supply_mark`, `0131`), with that line's id, and *hay* of what is not counted. Taken
--- back, it says *salió* at that same moment, so a count made since is not moved by either.
+-- back, it says *salió* at that same moment, so a count made since is not moved by either, and its *hay* stands no more.
+-- ⚠️ THERE IS NEVER LESS THAN NOTHING: with more sold than was counted, something came in that nobody wrote, so what comes in next is all
+-- there. Nothing is written for it: `supply_now` works it out each time, so what lands late or is taken back needs no mending.
 -- ============================================================================
 
 insert into servicio.feature_switch (name, is_on) values ('compras', false);
@@ -266,6 +268,82 @@ begin
 end;
 $$;
 
+-- What a mark was written for: a purchase's line.
+alter table servicio.supply_mark add column because_of uuid;
+comment on column servicio.supply_mark.because_of is
+  'Written by itself for that purchase line. Once that purchase is taken back it says nothing. 0141.';
+
+create function servicio.mark_stands(p_workspace_id uuid, p_because_of uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_because_of is null or not exists (
+    select 1 from servicio.supply_purchase_line l join servicio.supply_purchase b on b.workspace_id = l.workspace_id and b.id = l.purchase_id
+     where l.workspace_id = p_workspace_id and l.id = p_because_of and b.cancelled_at is not null)
+$$;
+comment on function servicio.mark_stands(uuid, uuid) is 'Whether what was written for a purchase still says something: not once it is taken back. Granted to nobody. 0141.';
+revoke all on function servicio.mark_stands(uuid, uuid) from public, anon, authenticated;
+
+-- ⚠️ `0137`'s and `0131`'s own words with these things changed, and each change is counted.
+do $$
+declare
+  v_one  record;
+  v_def  text;
+  v_said text;
+begin
+  for v_one in
+    select * from (values
+      ('servicio', 'supply_now', $a$and k.kind = 'estado'$a$, $a$and k.kind = 'estado' and servicio.mark_stands(k.workspace_id, k.because_of)$a$),
+      ('servicio', 'supply_now', E'k.location_id = p_location_id\n     and (p_before', E'k.location_id = p_location_id and (k.kind <> ''estado'' or servicio.mark_stands(k.workspace_id, k.because_of))\n     and (p_before'),
+      ('public', 'supply_marks', $a$'reason', k.reason,$a$, $a$'reason', case when k.kind = 'estado' and not servicio.mark_stands(k.workspace_id, k.because_of) then 'Compra cancelada' else k.reason end,$a$),
+      -- With no count after another there is nothing to work out, and it refused the whole list (22004).
+      ('public', 'supply_marks', $a$where k.kind = 'conteo') a,$a$, $a$where k.kind = 'conteo' having count(*) > 0) a,$a$),
+      -- Before each that came in since the count and was not taken back: how far below nothing it was, and the furthest is what nobody wrote.
+      -- Asked of the sales again only where it could have been.
+      ('servicio', 'supply_now', E'      v_real := v_real - v_sold - v_wasted;\n    end if;\n', $a$      v_real := v_real - v_sold - v_wasted;
+    end if;
+    declare
+      v_when  timestamptz[];
+      v_was   numeric[];
+      v_short numeric;
+    begin
+      select array_agg(m.marked_at order by m.n), array_agg(m.was order by m.n) into v_when, v_was
+        from (select k.id, k.kind, k.marked_at, row_number() over w as n,
+                     v_c.quantity + coalesce(sum(case k.kind when 'entrada' then k.quantity else - k.quantity end) over (w rows between unbounded preceding and 1 preceding), 0) as was
+                from servicio.supply_mark k
+               where k.workspace_id = p_supply.workspace_id and k.supply_id = p_supply.id and k.location_id = p_location_id
+                 and k.kind in ('entrada', 'salida') and k.base_code = v_c.base_code
+                 and (k.marked_at, k.created_at, k.id) > (v_c.marked_at, v_c.created_at, v_c.id)
+                 and (p_before is null or k.marked_at < p_before)
+              window w as (order by k.marked_at, k.created_at, k.id)) m
+       where m.kind = 'entrada' and m.was < v_sold + v_wasted and servicio.mark_stands(p_supply.workspace_id, m.id);
+      if v_when is not null then
+        if v_sold + v_wasted > 0 then
+          select max(x.sold + x.wasted - v_was[x.n]) into v_short
+            from servicio.supplies_used(p_supply.workspace_id, p_location_id, array_fill(p_supply.id, array[cardinality(v_when)]),
+                                        array_fill(v_c.marked_at, array[cardinality(v_when)]), v_when) x;
+        else
+          select max(- w) into v_short from unnest(v_was) w;
+        end if;
+        v_real := v_real + greatest(coalesce(v_short, 0), 0);
+      end if;
+    end;
+$a$)
+    ) as x (s, f, before, after)
+  loop
+    select pg_get_functiondef(p.oid) into strict v_def from pg_proc p where p.pronamespace = v_one.s::regnamespace and p.proname = v_one.f;
+    v_said := replace(v_def, v_one.before, v_one.after);
+    if length(v_said) - length(v_def) <> length(v_one.after) - length(v_one.before) then
+      raise exception '0141: % does not say once what is changed in it', v_one.f;
+    end if;
+    execute v_said;
+  end loop;
+end;
+$$;
+
 create function public.save_purchase(p_workspace_id uuid, p_purchase jsonb, p_turn uuid default null)
 returns jsonb
 language plpgsql
@@ -381,8 +459,8 @@ begin
       v_now := servicio.supply_now(v_i, v_b.location_id, v_moment + interval '1 microsecond');
       -- Where a count says how much there is, that is enough. ⚠️ Bought without saying how much, what was low or gone is there again.
       if v_now ->> 'quantity' is null or (not v_came and v_now ->> 'state' <> 'hay') then
-        insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, state, reason, marked_at, tapped_at, by_user)
-        values (p_workspace_id, gen_random_uuid(), v_l.supply_id, v_b.location_id, 'estado', 'hay', 'Compra', v_moment, v_said, auth.uid());
+        insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, state, reason, marked_at, tapped_at, by_user, because_of)
+        values (p_workspace_id, gen_random_uuid(), v_l.supply_id, v_b.location_id, 'estado', 'hay', 'Compra', v_moment, v_said, auth.uid(), v_l.id);
       end if;
     end if;
   end loop;

@@ -80,7 +80,7 @@ function conLoComprado(i: Insumo, lugares: readonly EnLugar[], { compra, en }: C
 /** As `0141` will: it adds to what was counted; and where nobody counted, or it is not said how much of what was low, there is. */
 function conRenglon(i: Insumo, l: EnLugar, r: RenglonDeCompra): EnLugar {
   const cuanto = i.unidad === null || r.cantidad === null || r.unidad === null ? null : enUnidad(r.cantidad, r.unidad, i.unidad);
-  if (cuanto !== null && l.real !== null) return conCantidad(l, l.real + cuanto);
+  if (cuanto !== null && l.real !== null) return conCantidad(l, Math.max(l.real, 0) + cuanto);
   return l.cantidad !== null && l.estado === 'hay' ? l : conDicho(i, l, { que: 'estado', estado: 'hay' });
 }
 
@@ -92,7 +92,7 @@ function conDicho(i: Insumo, l: EnLugar, d: Dicho): EnLugar {
   // Counted now, nothing has been sold since.
   if (d.que === 'conteo') return { ...conCantidad(l, cuanto), vendido: 0, cancelado: 0 };
   // ⚠️ What came in or went out of what nobody has counted says nothing of how much there is.
-  return l.real === null ? l : conCantidad(l, l.real + (d.que === 'entrada' ? cuanto : -cuanto));
+  return l.real === null ? l : conCantidad(l, d.que === 'entrada' ? Math.max(l.real, 0) + cuanto : l.real - cuanto);
 }
 
 function conCantidad(l: EnLugar, sin: number): EnLugar {
@@ -121,7 +121,8 @@ export function dichoTexto(l: EnLugar, ahora: Date): string | null {
 
 /** Of one kept by quantity: *3.5 kg*, or that it is to be counted, and what there was before. */
 export function cuantoTexto(i: Insumo, l: EnLugar): string {
-  if (i.unidad === null) return ES.insumos.porContar;
+  // ⚠️ Below nothing it is not 0: more went out than was written, and nobody knows how much there is.
+  if (i.unidad === null || (l.real !== null && l.real < 0)) return ES.insumos.porContar;
   if (l.cantidad !== null) return cantidadTexto(l.cantidad, i.unidad);
   return l.antes === null ? ES.insumos.porContar : ES.insumos.antesHabia(cantidadTexto(l.antes, i.unidad));
 }

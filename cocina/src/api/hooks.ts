@@ -292,7 +292,7 @@ import {
   type PageDraft,
 } from '@/api/pagina';
 import { SUCURSALES_KEY, conSucursal, savePlaceArgs, sucursalesKey, type Sucursal, type Sucursales } from '@/api/sucursales';
-import { deEstaSucursal, dondeEsta, escuchar, guardarSucursal, leerSucursal, sucursalErrorMessage } from '@/lib/sucursal';
+import { cajasDe, deEstaSucursal, dondeEsta, escuchar, guardarSucursal, leerSucursal, sucursalErrorMessage } from '@/lib/sucursal';
 import { PLACES_KEY, placeKey, type SetGooglePointArgs, type SetStorePinArgs } from '@/api/place';
 import { makeKitchen, withKitchen, type Draft } from '@/api/registro';
 import { useAuth } from '@/auth/AuthProvider';
@@ -996,7 +996,7 @@ export function useCajas(kitchenId: string | null, { activa }: { activa: boolean
   const conCola = useMemo(() => {
     if (data === undefined) return undefined;
     const todas = cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)));
-    return aqui === null ? todas : { ...todas, cajas: deEstaSucursal(todas.cajas, aqui, (c) => c.lugar) };
+    return cajasDe(todas, aqui);
   }, [data, cola, userId, kitchenId, aqui]);
   return { ...lectura, data: conCola };
 }

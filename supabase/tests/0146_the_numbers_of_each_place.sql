@@ -156,6 +156,20 @@ select concat_ws(' ', public._cuantas(:'ws', 'kitchen_purchases', 'purchases', n
   public._cuantas(:'ws', 'kitchen_waste', 'waste', null), public._cuantas(:'ws', 'kitchen_waste', 'waste', :'loc'), public._cuantas(:'ws', 'kitchen_waste', 'waste', :'loc2')) as w2 \gset
 select public.chk('3.5 what was bought and what was thrown away: of all, and of each', :'w1' = 'ok' and :'w2' = 'ok1 ok1 ok0 ok1 ok0 ok1', :'w1' || ' ' || :'w2');
 
+-- ---- 3b. the cash in no till, by place ------------------------------------------------------
+-- Charged a minute before any till was open: a hundred at the first, three hundred at the second.
+create function public._sin_caja(p_ws uuid, p_loc uuid, p_n integer, p_q integer)
+returns text language sql as $$
+  select concat_ws(' ', public._as('0146aaaa-0000-4000-8000-000000000001', 'x', format('select public.take_order(%L, %L::jsonb)', p_ws, jsonb_build_object('id', public._id('o', p_n), 'location_id', p_loc, 'channel', 'mostrador', 'eat', 'llevar', 'taken_at', now() - interval '1 minute',
+      'lines', jsonb_build_array(jsonb_build_object('id', public._id('l', p_n), 'dish_id', public._id('d', 1), 'name', 'Mole', 'price', '100', 'quantity', p_q))))),
+    public._as('0146aaaa-0000-4000-8000-000000000001', 'x', format('select public.pay_order(%L, %L, %L::jsonb, %L)', p_ws, public._id('o', p_n), jsonb_build_array(jsonb_build_object('id', public._id('c', p_n), 'method', 'efectivo', 'amount', (p_q * 100)::text, 'tip', '0')), now() - interval '1 minute'))) $$;
+select public._id('x', 3) as loc3 \gset
+select concat_ws(' ', public._as(:mari, 'x', format('select public.save_place(%L, %L::jsonb)', :'ws', jsonb_build_object('id', :'loc3', 'name', 'Mercado'))), public._sin_caja(:'ws', :'loc', 11, 1), public._sin_caja(:'ws', :'loc2', 12, 3),
+  public._as(:mari, 'c1', format('select public.my_tills(%L, %L)', :'ws', ((now() - interval '1 minute') at time zone servicio.kitchen_zone(:'ws'))::date)), public._as(:jefa, 'c2', format('select public.my_tills(%L, %L)', :'ws', ((now() - interval '1 minute') at time zone servicio.kitchen_zone(:'ws'))::date))) as r7 \gset
+select public.chk('3.6 ⚠️ each place its own, one just opened none, and together what is said of all', :'r7' = 'ok ok ok ok ok ok ok' and public._body('c1') -> 'outside_by_place' = jsonb_build_object(:'loc', '100.00', :'loc2', '300.00')
+  and public._body('c1') ->> 'outside' = '400.00', :'r7' || (public._body('c1') - 'tills')::text);
+select public.chk('3.7 a manager of one alone, that one''s', public._body('c2') -> 'outside_by_place' = jsonb_build_object(:'loc', '100.00') and public._body('c2') ->> 'outside' = '100.00', (public._body('c2') - 'tills')::text);
+
 -- ---- 4. who may call them --------------------------------------------------------------------
 select public.chk('4 one of each, a client''s and nobody''s with no account; what cuts them, nobody''s', (select count(*) = 8 and bool_and(p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
     and pg_get_function_arguments(p.oid) like '%p_location_id uuid DEFAULT NULL::uuid' and obj_description(p.oid, 'pg_proc') like '%0146.')
@@ -172,8 +186,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 19 then
-    raise exception 'expected 19 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 21 then
+    raise exception 'expected 21 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

@@ -3635,7 +3635,7 @@ export const ES = {
     seTiro: 'Se echó a perder',
     verAnotado: 'Ver lo que se anotó',
     minimo: (cuanto: string) => `Queda poco desde ${cuanto}`,
-    bajoCero: 'Salió más de lo que había anotado. Cuéntalo otra vez.',
+    bajoCero: (cuanto: string) => `Se vendió o salió ${cuanto} más de lo que había anotado. Cuéntalo para saber cuánto queda.`,
     sinDecir: 'Nadie ha dicho si hay.',
     /** Counted, or what came in or went out. */
     contarTitulo: (nombre: string) => `Contar ${nombre}`,
