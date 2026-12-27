@@ -21,7 +21,6 @@ export function EligeGuisado({
   listas,
   hoy,
   editable,
-  padId,
   onChange,
 }: {
   line: LineDraft;
@@ -30,7 +29,6 @@ export function EligeGuisado({
   /** Today at her kitchen, `YYYY-MM-DD`. */
   hoy: string;
   editable: boolean;
-  padId: string;
   onChange: (elige: Elige | null) => void;
 }) {
   const T = ES.guisados;
@@ -75,7 +73,7 @@ export function EligeGuisado({
                     placeholder={T.losQueHaya}
                     placeholderTextColor={PALETTE.tintaApagada}
                     keyboardType="number-pad"
-                    inputAccessoryViewID={padId}
+                    inputAccessoryViewButtonLabel={ES.publicar.listo}
                     maxLength={3}
                     editable={editable}
                     style={{

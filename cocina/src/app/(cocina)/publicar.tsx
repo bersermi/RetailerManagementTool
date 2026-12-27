@@ -47,7 +47,6 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Formulario } from '@/ui/Formulario';
 import { HojaHorario, Horario } from '@/ui/Horario';
 import { Renglon } from '@/ui/Renglon';
-import { TecladoListo } from '@/ui/TecladoListo';
 import { RecienTomadas } from '@/vecinos/ui/Foto';
 import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 
@@ -108,8 +107,6 @@ import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 // wears its mark in Itacate (`10.9g-iii`). A window moved to a day it does not run drops the pick. `TD031` — it
 // ended meanwhile — is said in words, and her promotions are read again (`usePublish`).
 // ============================================================================
-
-const PAD = 'publicar-numeros';
 
 export default function Publicar() {
   const { repetir } = useLocalSearchParams<{ repetir?: string }>();
@@ -273,7 +270,6 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
             onChange={(update) => change(line.key, update)}
             onRemove={lines.length > 1 ? () => setLines((now) => now.filter((l) => l.key !== line.key)) : null}
             editable={!busy && !abierta}
-            padId={PAD}
             fondo={fondo}
             nota={notas[line.key] ?? null}
             onFoto={(tomar) => void foto(line.key, tomar)}
@@ -331,7 +327,6 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
           <BotonLleno variante="principal" label={ES.publicar.publicar} busy={busy} onPress={() => void publicar()} />
         </View>
       </Formulario>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
       {girando !== null && (
         <HojaHorario
           cual={girando}

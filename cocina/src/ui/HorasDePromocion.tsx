@@ -7,6 +7,7 @@ import { CUARTOS, HORAS } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { HojaRueda } from '@/ui/HojaRueda';
 import { Icono } from '@/ui/Icono';
 import { Rueda, Ruedas } from '@/ui/Rueda';
@@ -50,6 +51,8 @@ export function HorasDePromocion({
       <Text style={{ fontSize: SIZE.smallSize, fontWeight: '700', color: PALETTE.accion }}>{texto}</Text>
     </Pressable>
   );
+  // Very large letters: *Desde* goes over its hour, or it would be squeezed out.
+  const grande = useLetraGrande();
   if (horas === null) return enlace(ES.nuevaPromocion.ciertasHoras, onPoner);
 
   const fila = (cual: Extremo, que: string) => (
@@ -68,8 +71,10 @@ export function HorasDePromocion({
         backgroundColor: pressed ? PALETTE.accionSuave : PALETTE.superficie,
       })}
     >
-      <Text style={{ flex: 1, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{que}</Text>
-      <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{reloj(horas[cual])}</Text>
+      <View style={{ flex: 1, flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'flex-start' : 'center' }}>
+        <Text style={{ flex: grande ? undefined : 1, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{que}</Text>
+        <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{reloj(horas[cual])}</Text>
+      </View>
       <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />
     </Pressable>
   );

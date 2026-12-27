@@ -13,7 +13,7 @@
 // ⚠️ THE CÓDIGO POSTAL TAKES DIGITS AND STOPS AT FIVE — the number pad and
 // `maxLength`; a leading zero is part of it (CDMX's start with 0). Each box's key
 // moves to the next, the last one's is ✓, and on an iPhone the pad carries
-// *Listo* (`TecladoListo`) — Wera's `8g`, at the owner's ask.
+// *Listo* (`@/ui/Campo`) — Wera's `8g`, at the owner's ask.
 //
 // ⚠️⚠️ ONE DIFFERENCE FROM WERA'S: *BUSCA TU DIRECCIÓN* ABOVE THE FIVE BOXES
 // (`10.4g-i`, the owner's answer of 2026-11-03, as Uber and Rappi do it). She types
@@ -44,10 +44,6 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { CajaDeBusqueda, SugerenciasEnElFormulario } from '@/ui/Buscador';
 import { Campo } from '@/ui/Campo';
 import { useArriba } from '@/ui/Formulario';
-import { TecladoListo } from '@/ui/TecladoListo';
-
-/** The postal code's pad and its *Listo* bar meet by this string (`InputAccessoryView`). */
-const PAD_ID = 'cocina.address.pad';
 
 const ORDER: readonly (keyof AddressForm)[] = ['street', 'number', 'colonia', 'city', 'postalCode'];
 
@@ -88,7 +84,6 @@ export function Direccion({
         returnKeyType={next === undefined ? 'done' : 'next'}
         submitBehavior={next === undefined ? 'blurAndSubmit' : 'submit'}
         onSubmitEditing={() => (next === undefined ? undefined : boxes.current[next]?.focus())}
-        inputAccessoryViewID={extra.keyboardType === 'number-pad' ? PAD_ID : undefined}
       />
     );
   };
@@ -103,7 +98,6 @@ export function Direccion({
       {field('colonia', ES.address.colonia)}
       {field('city', ES.address.city)}
       {field('postalCode', ES.address.postalCode, { keyboardType: 'number-pad', maxLength: 5 })}
-      <TecladoListo padId={PAD_ID} label={ES.address.done} />
     </View>
   );
 }
