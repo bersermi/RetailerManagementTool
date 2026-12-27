@@ -52,7 +52,7 @@
 #   6. ⚠️⚠️ `TD002` IS CLEARED BY THE VERY NEXT RETRY, WHICH IS WHY IT MUST NOT
 #      BE ON THE LIST. "Not enough stock" is the most permanent-looking refusal
 #      in the schema; `0017` and `0020` both guard it with `if v_enforce and not
-#      v_offline`, and the flush sets `recorded_offline` from `attempts > 1`. So
+#      v_offline`, and the flush sets `recorded_offline` on every attempt after the first. So
 #      the same uuid that was refused lands in FULL on its second attempt, and
 #      dead-lettering it would downgrade a sale that was about to be recorded
 #      properly. Measured as a pair: refused online, landed offline.
@@ -336,7 +336,7 @@ else
   fail "the short-stock refusal was '$C_SHORT' and the offline retry answered $(status "$AGAIN") $(body "$AGAIN")"
   echo "      0017 and 0020 guard the availability check with \`if v_enforce and"
   echo "      not v_offline\`, and the flush sets recorded_offline from"
-  echo "      \`attempts > 1\` — so the second attempt skips the very check that"
+  echo "      every attempt after the first — so the second attempt skips the very check that"
   echo "      raised. If this code is on the app's permanent list, a sale the"
   echo "      retry was about to record IN FULL is instead downgraded: the stock"
   echo "      is reconciled and the money disappears from Números."
