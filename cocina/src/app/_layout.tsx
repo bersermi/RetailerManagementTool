@@ -14,6 +14,7 @@ import { holdSplash, releaseSplash } from '@/lib/splash';
 import { FUENTES } from '@/marca/fuentes';
 import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
 import { Marco } from '@/navigation/Marco';
+import { DeCadaQuien } from '@/ui/DeCadaQuien';
 import { EligeSucursal } from '@/ui/EligeSucursal';
 
 // ============================================================================
@@ -53,7 +54,8 @@ export default function RootLayout() {
           <View style={{ flex: 1 }}>
             <NotaProvider>
               <Marco>
-                <Stack screenOptions={{ headerShown: false }} />
+                {/* ⚠️ Not the tabs as one: they are a navigator, and each of theirs is begun anew by itself. */}
+                <Stack screenOptions={{ headerShown: false }} screenLayout={({ route, children }) => (route.name === '(cocina)/(tabs)' ? children : <DeCadaQuien>{children}</DeCadaQuien>)} />
                 <EligeSucursal />
               </Marco>
             </NotaProvider>

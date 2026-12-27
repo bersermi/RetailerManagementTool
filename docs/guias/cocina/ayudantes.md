@@ -102,3 +102,8 @@ owner removes her from *Quién trabaja aquí*. G18: inviting is the owner's. `00
 - ⚠️ **A purchase or a waste taken off from its list is not the queue's**: it carries the turn of whoever is inside (`cancelPurchaseYa`,
   `cancelWasteYa`), and the queue's own sends the one each was done in. What the last one could see of them is dropped (`useRelevo`).
 - ⚠️ A turn is sent before what was done in it, and closed only after the last of it: closed first, a refund still waiting is refused.
+- ⚠️ **What one leaves half done is hers alone.** Every screen is begun anew when another person enters (`@/ui/DeCadaQuien`, which each navigator
+  hands its screens to: **a new navigator needs it too**), and what is kept half done is kept by person (`@/lib/persona`, inside `@/lib/aMedias`).
+  The same one coming back finds it as it was. An import of a menu half read (`traer-menu`) is the kitchen's: whoever runs it may go on.
+- ⚠️ **What waits to be sent goes in the turn of who did it**, whoever is there by then, and waits for nobody to come back. On the screen it says
+  money only as a saved one would (`esDeOtra` in `@/lib/turno`; `soloCuales` for a till).

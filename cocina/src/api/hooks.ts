@@ -92,7 +92,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
-import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
+import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, sePuede, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
@@ -117,7 +117,7 @@ import { COMPRAS_KEY, YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasDe, comprasKe
 import { COSTOS_KEY, NO_VE_LOS_NUMEROS, kitchenMarginArgs, margenKey, preciosKey } from '@/api/costos';
 import { cancelWasteArgs, kitchenWasteArgs, MERMA_KEY, mermaDe, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
 import { ANOTADO_KEY, INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
-import { CAJA_KEY, cajaKey, hojaDeCajaKey, joinTillsArgs, juntasKey, splitTillsArgs, salesArgs, sheetArgs, sinLoQueDebe, ventasKey, detalleDeVentasKey, type Caja, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { CAJA_KEY, cajaKey, hojaDeCajaKey, joinTillsArgs, juntasKey, splitTillsArgs, salesArgs, sheetArgs, sinLoQueDebe, soloCuales, ventasKey, detalleDeVentasKey, type Caja, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type PrecioDeLugar, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -314,7 +314,7 @@ import { pedidoDe, cuentasDe, type Carro, type ComoVa } from '@/lib/vender';
 import { colaAhora, encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
-import { useTurno } from '@/lib/turno';
+import { esDeOtra, useTurno } from '@/lib/turno';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { escaneoId, momentoDeLaLlamada, tarjetaErrorMessage, type Escaneo } from '@/lib/tarjeta';
 import { usaPlatillos } from '@/lib/platillos';
@@ -1016,11 +1016,14 @@ export function useCajas(kitchenId: string | null, { activa }: { activa: boolean
   });
   const cola = useCola();
   const { data } = lectura;
+  // ⚠️ What waits on this phone, and what was read before, may be another's: money for who is told it.
+  const poderes = usePoderes(kitchenId);
+  const laVe = sePuede(poderes, 'caja') || sePuede(poderes, 'ver_esperado');
   const conCola = useMemo(() => {
     if (data === undefined) return undefined;
-    const todas = cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)));
-    return cajasDe(todas, aqui);
-  }, [data, cola, userId, kitchenId, aqui]);
+    const todas = cajasDe(cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId))), aqui);
+    return laVe ? todas : soloCuales(todas);
+  }, [data, cola, userId, kitchenId, aqui, laVe]);
   return { ...lectura, data: conCola };
 }
 
@@ -1097,10 +1100,13 @@ export function useCompras(kitchenId: string | null, { activa }: { activa: boole
   });
   const cola = useCola();
   const { data } = lectura;
+  const turno = useTurno(kitchenId)?.id ?? null;
   const compras = useMemo(() => {
-    const todas = comprasConCola(data?.pages, comprasEnCola(deLaCocina(cola, userId, kitchenId)));
+    // ⚠️ `turno`: what one wrote and waits here is not told whole to the next one.
+    void turno;
+    const todas = comprasConCola(data?.pages, comprasEnCola(deLaCocina(cola, userId, kitchenId)), (e) => esDeOtra(e.turno));
     return todas === undefined ? undefined : deEstaSucursal(todas, aqui, (c) => c.lugar);
-  }, [data, cola, userId, kitchenId, aqui]);
+  }, [data, cola, userId, kitchenId, aqui, turno]);
   return { ...lectura, compras };
 }
 

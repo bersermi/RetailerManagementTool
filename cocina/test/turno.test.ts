@@ -3,11 +3,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { sinLoQueDebe, type Cajas } from '@/api/caja';
+import { sinLoQueDebe, soloCuales, type Cajas } from '@/api/caja';
 import { VACIA, adoptar, crearDrenaje, encolar, escribirCola, leerCola, llamadaDe, type EstadoDeCola, type Llamada } from '@/api/cola';
 import { teamFrom } from '@/api/personas';
 import { SE_BLOQUEA_MS, SIN_TURNOS, abrirTurnoArgs, cerrarTurnoArgs, entradaFrom, escribirTurnos, leerTurnos, mudados, nadieContesto, nuncaEntra, porCerrar, quienesEntran, seBloquea, sinSobras, type Turno, type Turnos } from '@/api/turno';
 import { timedOutError } from '@/lib/plazo';
+import { alPie } from '@/lib/teclado';
 import type { DeviceStore } from '@/lib/store';
 
 // ============================================================================
@@ -168,6 +169,26 @@ describe('what is done carries it', () => {
     expect(await drenar(async () => null)).toEqual({ stop: 'drained', cortado: false, turnos: [null], esperan: 0 });
   });
 
+  it('⚠️ what each did goes in her own turn, whoever is at the device by then: nothing waits for her to come back', async () => {
+    let estado = cola(entrega('a', 't1'), entrega('b', 't2'), entrega('c'));
+    const van: unknown[] = [];
+    const r = await crearDrenaje({
+      leer: () => estado,
+      escribir: (s) => {
+        estado = s;
+      },
+      usuario: () => 'pc1',
+      esMostrador: () => true,
+      turno: async (id) => id,
+      enviar: async (l) => void van.push('p_turn' in l.args ? l.args.p_turn : null),
+      llego: () => undefined,
+      ahora: () => T0,
+    }).drenar();
+    expect([r.stop, van, estado.envios.length]).toEqual(['drained', ['t1', 't2', null], 0]);
+    // The one inside is asked only when something is written, never when it is sent.
+    expect(leer('lib/cola.ts')).toMatch(/turno: turnoDeEnvio,/);
+  });
+
   it('⚠️ every function it goes to takes it, as the last migration writes it', () => {
     const carpeta = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
     const sql = readdirSync(carpeta).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(`${carpeta}${f}`, 'utf8')).join('\n');
@@ -204,6 +225,26 @@ describe('what the last one could see is not the next one’s', () => {
     expect(JSON.stringify(sin)).not.toMatch(/9900|-900/);
     expect(sin.cajas[0]).toMatchObject({ fondo: 100, debe: null, conteos: [{ contado: 9_000, debia: null, diferencia: null, tarde: null }] });
     expect(sin.sinCaja).toBeNull();
+  });
+
+  it('⚠️ who neither works a till nor may see what should be in it reads no money of it, waiting here or read before', () => {
+    const caja = { id: 'c', nombre: 'Caja', fondo: 100, abrio: 'Ana', debe: 9_900, movimientos: [{ id: 'm', monto: 777 }], conteos: [{ id: 'k', contado: 9_000 }] };
+    const nada = soloCuales({ dia: '2026-12-27', seOfrece: true, aCiegas: true, sinCaja: 500, sinCajaPorLugar: { l1: 500 }, cajas: [caja] } as unknown as Cajas);
+    expect(nada).toMatchObject({ sinCaja: null, sinCajaPorLugar: null, cajas: [{ id: 'c', nombre: 'Caja', fondo: null, abrio: null, debe: null, movimientos: [], conteos: [] }] });
+  });
+
+  it('⚠️ every screen is begun anew when another person enters: what the last one typed is in no box of the next one', () => {
+    expect(leer('ui/DeCadaQuien.tsx')).toMatch(/<Fragment key=\{useDeQuienEs\(\)\}>/);
+    // The ones hers to be in: every navigator of the app hands its screens over, or is inside one that does.
+    const navegan = readdirSync(`${SRC}app`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('_layout.tsx') && /<(Stack|Tabs)\b/.test(leer(`app/${f}`)));
+    const sin = navegan.filter((f) => !/screenLayout=\{[^\n]*<DeCadaQuien>/.test(leer(`app/${f}`)));
+    expect(sin.filter((f) => !f.startsWith('(cocina)/direccion') && !f.startsWith('(onboarding)') && !f.startsWith('(auth)'))).toEqual([]);
+    expect(leer('lib/turno.ts')).toMatch(/dentro = turno\.id;\s*tocado\(\);\s*\/\/.*\s*ponerDeQuienEs\(turno\.persona\);/);
+  });
+
+  it('beside a list the button goes up with a tablet’s keyboard, unless too little would be left over it', () => {
+    // The room from 0 to 800: the keyboard at 420, one of a screen 560 tall at 250, and none under it.
+    expect([alPie(0, 800, 420), alPie(0, 560, 250), alPie(0, 800, 800)]).toEqual([380, 0, 0]);
   });
 
   it('⚠️ every sheet is put away while it asks: none is React Native’s own window', () => {

@@ -61,6 +61,7 @@ export function Formulario({
   children,
   contentContainerStyle,
   onScroll,
+  onLayout,
   bajoLaCaja = SIZE.space * 2,
   ...scroll
 }: ScrollViewProps & { children: ReactNode; bajoLaCaja?: number }) {
@@ -85,11 +86,11 @@ export function Formulario({
       });
       return;
     }
-    view.current?.getNativeScrollRef()?.measureInWindow((formLeft, _fy, formWidth) => {
+    view.current?.getNativeScrollRef()?.measureInWindow((formLeft, formTop, formWidth, formHeight) => {
       input.measureInWindow((x, y, _w, height) => {
         // Two forms side by side on a tablet: only the one that holds the box moves.
         if (x < formLeft || formLeft + formWidth <= x) return;
-        const by = desplazamiento(y, height, top, bajoLaCaja);
+        const by = desplazamiento(y, height, Math.min(top, formTop + formHeight), bajoLaCaja);
         if (by > 0) view.current?.scrollTo({ y: offset.current + by, animated: true });
       });
     });
@@ -131,6 +132,11 @@ export function Formulario({
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={16}
       {...scroll}
+      // Made shorter by the keyboard (`@/ui/Cuarto`): the box may be under what stands below the form now.
+      onLayout={(e) => {
+        onLayout?.(e);
+        if (keyboardTop.current !== null) requestAnimationFrame(reveal);
+      }}
       onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
         offset.current = e.nativeEvent.contentOffset.y;
         onScroll?.(e);

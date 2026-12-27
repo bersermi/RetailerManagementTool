@@ -32,17 +32,20 @@ export function loQueNoQuedo(estado: EstadoDeCola, usuario: string | null, cocin
     .sort((a, b) => Date.parse(a.hecho as string) - Date.parse(b.hecho as string));
 }
 
-/** What the card says, a line for each, the same thing done several times said once. */
-export function lineasDeNoQuedo(lista: readonly Rechazo[], insumos: Insumos | undefined): readonly string[] {
+/** `veCompras`: what a purchase came to is not everybody's to read on a device of several. What the card says, a line for each, the same thing done several times said once. */
+export function lineasDeNoQuedo(lista: readonly Rechazo[], insumos: Insumos | undefined, veCompras = true): readonly string[] {
   const veces = new Map<string, number>();
-  for (const r of lista) veces.set(textoDe(r, insumos), (veces.get(textoDe(r, insumos)) ?? 0) + 1);
+  for (const r of lista) {
+    const linea = textoDe(r, insumos, veCompras);
+    veces.set(linea, (veces.get(linea) ?? 0) + 1);
+  }
   return [...veces].map(([linea, n]) => (n === 1 ? linea : ES.noQuedo.veces(linea, n)));
 }
 
 /** *miércoles 16 de diciembre: cancelar un pedido*. */
-function textoDe(r: Rechazo, insumos: Insumos | undefined): string {
+function textoDe(r: Rechazo, insumos: Insumos | undefined, veCompras: boolean): string {
   const t = ES.noQuedo;
   const nombre = r.tipo === 'insumo' ? insumos?.insumos.find((i) => r.reserva.startsWith(`${i.id}:`))?.nombre : undefined;
   const que = r.cosa !== undefined ? t.seTiro(r.cosa) : nombre !== undefined ? t.insumo(nombre) : (t.que as Readonly<Record<string, string>>)[r.tipo];
-  return t.linea(conSuDia(hoyDe(new Date(r.hecho as string))), r.monto === undefined ? que : t.con(que, formatMXN(r.monto)));
+  return t.linea(conSuDia(hoyDe(new Date(r.hecho as string))), r.monto === undefined || (r.tipo === 'compra' && !veCompras) ? que : t.con(que, formatMXN(r.monto)));
 }

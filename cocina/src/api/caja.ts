@@ -500,6 +500,14 @@ export const ventasKey = (userId: string | null, kitchenId: string | null, desde
 
 export const CAJA_KEY = ['cocina', 'caja'] as const;
 
+/** As the database says them to whoever neither works a till nor may see what should be in it: which they are, and no money. */
+export const soloCuales = (cajas: Cajas): Cajas => ({
+  ...cajas,
+  sinCaja: null,
+  sinCajaPorLugar: null,
+  cajas: cajas.cajas.map((c) => ({ ...c, fondo: null, abrio: null, movimientos: [], conteos: [], debe: null })),
+});
+
 /** Card 151: what whoever ran the kitchen could see of them, put away when she leaves the kitchen's device. The next read says it again to who may. */
 export function sinLoQueDebe(cajas: Cajas): Cajas {
   return {

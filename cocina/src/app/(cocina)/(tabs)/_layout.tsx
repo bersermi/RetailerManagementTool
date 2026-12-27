@@ -19,6 +19,7 @@ import { useFestejos } from '@/lib/useFestejos';
 import { useAhora } from '@/lib/useAhora';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
 import { EN_USO, pestanasPara } from '@/navigation/pestanas';
+import { DeCadaQuien } from '@/ui/DeCadaQuien';
 import { Pestanas } from '@/ui/Pestanas';
 
 // ============================================================================
@@ -85,7 +86,7 @@ export default function TabsDeCocina() {
   const visibles = pestanasPara(usePoderes(kitchen?.id ?? null));
   return (
     <RecordatorioProvider kitchenId={kitchen?.id ?? null}>
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <Pestanas {...props} cuentas={cuentas} visibles={visibles} />}>
+      <Tabs screenOptions={{ headerShown: false }} screenLayout={({ children }) => <DeCadaQuien>{children}</DeCadaQuien>} tabBar={(props) => <Pestanas {...props} cuentas={cuentas} visibles={visibles} />}>
         {EN_USO.map((pestana) => (
           <Tabs.Screen key={pestana.ruta} name={pestana.ruta} options={{ title: pestana.label }} />
         ))}
