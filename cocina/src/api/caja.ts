@@ -80,6 +80,9 @@ export interface Caja {
   readonly juntas: readonly CajaJunta[];
 }
 
+/** ⚠️ A till this phone kept from a build before `0147` was read by that build, and has none: `juntas` is read through here and nowhere else. */
+export const juntasDe = (c: Caja): readonly CajaJunta[] => (c.juntas as readonly CajaJunta[] | undefined) ?? [];
+
 export interface Cajas {
   readonly dia: string;
   readonly seOfrece: boolean;
@@ -232,7 +235,7 @@ function caja(v: unknown): Caja {
       };
     }),
     debe: siLoDice(t.expected),
-    // ⚠️ No key before `0147`, nor in a copy this phone kept.
+    // ⚠️ No key before `0147`.
     juntas: (t.joined === undefined ? [] : lista(t.joined)).map((w) => {
       const j = objeto(w);
       return {
@@ -280,8 +283,8 @@ export function cajaGuardadaFrom(v: unknown): CajaGuardada | undefined {
   });
 }
 
-/** Why two were not joined: another phone did it first, one was closed before the other was opened, or it was closed days ago. */
-export type NoSeJuntan = 'ya' | 'no_a_la_vez' | 'hace_mucho';
+/** Why two were not joined: another phone did it first, or took apart what this one had just joined (`separadas`), one was closed before the other was opened, or it was closed days ago. */
+export type NoSeJuntan = 'ya' | 'separadas' | 'no_a_la_vez' | 'hace_mucho';
 /** What `join_tills` answers: joined, what it would leave (`soloVer`), or why not. */
 export type Juntadas =
   | { readonly k: 'juntas'; readonly caja: Caja }
@@ -292,7 +295,7 @@ export function juntadasFrom(v: unknown): Juntadas | undefined {
     const o = objeto(v);
     if (siono(o.joined)) return { k: 'juntas', caja: caja(o.till) };
     if (o.why === 'solo_ver') return { k: 'ver', antes: lista(o.before).map(caja), caja: caja(o.till), dosConteos: siono(o.two_counts) };
-    return { k: 'no', porque: o.why === 'ya' || o.why === 'no_a_la_vez' || o.why === 'hace_mucho' ? o.why : null };
+    return { k: 'no', porque: o.why === 'ya' || o.why === 'separadas' || o.why === 'no_a_la_vez' || o.why === 'hace_mucho' ? o.why : null };
   });
 }
 

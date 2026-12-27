@@ -72,10 +72,29 @@ describe('two tills that were one drawer (card 211)', () => {
     expect(cierra(18).cerradaEn).toEqual(las(18));
   });
 
+  it('⚠️ a till this phone kept from a build before there were joinings is drawn, charged to and closed the same', () => {
+    const { juntas: _, ...vieja } = una('t1');
+    const guardadas = con(vieja as Caja);
+    const cierra = { ...base, tipo: 'cuenta', caja: 't1', conteo: { id: 'k', contado: 100, cierra: true, nota: null }, en: las(18).toISOString() } as unknown as DeUnaCaja;
+    expect([paraCobrar(guardadas, 't9'), seSepara(vieja as Caja), cajasConCola(guardadas, [cierra]).cajas[0]?.cerradaEn]).toEqual(['t1', null, las(18)]);
+  });
+
+  it('⚠️ the one that stayed, closed here before they were joined and sent now: with 0 the drawer goes on; with money and nothing after, it closes', () => {
+    const junta = { id: 'j1', caja: 't2', nombre: 'Caja', abiertaEn: las(9, 20), abrio: 'Luis', fondo: 50000, en: las(17), quien: 'Mari', seSepara: true };
+    const quieta = una('t1', { juntas: [junta], movimientos: [], conteos: [] });
+    const cierra = (contado: number, a: number) => ({ ...base, tipo: 'cuenta', caja: 't1', conteo: { id: 'k', contado, cierra: true, nota: null }, en: las(a).toISOString() }) as unknown as DeUnaCaja;
+    const queda = (e: DeUnaCaja, c = quieta) => cajasConCola(con(c), [e]).cajas[0];
+    expect(queda(cierra(0, 16))).toMatchObject({ cerradaEn: null, conteos: [{ cierra: false, cerroLaOtra: true }] });
+    expect(queda(cierra(500, 16))?.cerradaEn).toEqual(las(16));
+    expect(queda(cierra(500, 10), una('t1', { juntas: [junta] }))?.cerradaEn).toBeNull();
+    expect(queda(cierra(0, 18))?.cerradaEn).toEqual(las(18));
+  });
+
   it('answered joined, the other one is gone from the list; and what this phone charged into goes on to the one', () => {
     const queda = conCaja(con(una('t1'), una('t2'), una('t3')), juntada);
     expect(queda.cajas.map((c) => c.id)).toEqual(['t1', 't3']);
-    expect([paraCobrar(queda, 't2'), paraCobrar(queda, null), esSuya(juntada, 't2')]).toEqual(['t1', undefined, true]);
+    // ⚠️ It keeps saying the one it chose, so taken apart that one has what this phone charged.
+    expect([paraCobrar(queda, 't2'), paraCobrar(con(juntada), 't2'), paraCobrar(con(juntada), null), paraCobrar(queda, null), esSuya(juntada, 't2')]).toEqual(['t2', 't2', 't1', undefined, true]);
   });
 
   it('what is asked, and what is answered', () => {

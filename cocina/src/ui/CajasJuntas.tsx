@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import type { Caja } from '@/api/caja';
+import { juntasDe, type Caja } from '@/api/caja';
 import { useJuntarCajas } from '@/api/hooks';
 import { juntaTexto, parejaTexto, seSepara } from '@/lib/caja';
 import { useNota } from '@/lib/NotaProvider';
@@ -42,12 +42,11 @@ export function PudieronSerUna({ parejas, ahora }: { parejas: readonly Pareja[];
   );
 }
 
-/** What it was joined with, by whom and when; and a way back, while there is one. */
-/** `yaDicho`: the sheet over it says it already. */
+/** What it was joined with, by whom and when; and a way back, while there is one. `yaDicho`: the sheet over it says it already. */
 export function EsDeDos({ kitchenId, caja, puede, ahora, yaDicho = false }: { kitchenId: string | null; caja: Caja; puede: boolean; ahora: Date; yaDicho?: boolean }) {
   const { separar, busy } = useJuntarCajas(kitchenId);
   const { avisar } = useNota();
-  if (caja.juntas.length === 0) return null;
+  if (juntasDe(caja).length === 0) return null;
   const ultima = puede ? seSepara(caja) : null;
   async function aparte(junta: string) {
     const fallo = await separar(junta);
@@ -55,7 +54,7 @@ export function EsDeDos({ kitchenId, caja, puede, ahora, yaDicho = false }: { ki
   }
   return (
     <View>
-      {!yaDicho && caja.juntas.map((j) => (
+      {!yaDicho && juntasDe(caja).map((j) => (
         <Text key={j.id} style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tinta }}>
           {juntaTexto(j, (en) => momentOf(en, ahora)).join(' ')}
         </Text>

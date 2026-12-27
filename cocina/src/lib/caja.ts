@@ -1,5 +1,5 @@
 import type { DeUnaCaja, Rechazo } from '@/api/cola';
-import type { Caja, CajaJunta, Cajas, Conteo, Movimiento } from '@/api/caja';
+import { juntasDe, type Caja, type CajaJunta, type Cajas, type Conteo, type Movimiento } from '@/api/caja';
 import { NO_ES_DE_SU_PUESTO } from '@/api/poderes';
 import { enUso, type LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
@@ -47,15 +47,19 @@ function conEnvio(cajas: readonly Caja[], e: DeUnaCaja): readonly Caja[] {
     const { id, contado, cierra, nota } = e.conteo;
     if (c.conteos.some((x) => x.id === id)) return c;
     // Counted before they were joined, it closed the one it says and not the two (`0147`).
-    if (cierra && c.juntas.some((j) => j.caja === e.caja && en < j.en)) {
+    const cede = juntasDe(c).some((j) => (j.caja === e.caja || (c.id === e.caja && (contado === 0 || siguio(c, en)))) && en < j.en);
+    if (cierra && cede) {
       return { ...c, conteos: [...c.conteos, { id, cierra: false, contado, nota, en, quien: null, debia: null, diferencia: null, tarde: null, cerroLaOtra: true }] };
     }
     return { ...c, cerradaEn: cierra ? (c.cerradaEn ?? en) : c.cerradaEn, conteos: [...c.conteos, { id, cierra, contado, nota, en, quien: null, debia: null, diferencia: null, tarde: null, cerroLaOtra: false }] };
   });
 }
 
+/** Whether anything is written in one after a moment; whose of the two it was, the phone does not know, and the database says when it is sent. */
+const siguio = (c: Caja, en: Date): boolean => c.movimientos.some((m) => m.en > en) || c.conteos.some((x) => x.en > en);
+
 /** Whether what says that till is of this one: itself, or one joined with it. */
-export const esSuya = (c: Caja, caja: string): boolean => c.id === caja || c.juntas.some((j) => j.caja === caja);
+export const esSuya = (c: Caja, caja: string): boolean => c.id === caja || juntasDe(c).some((j) => j.caja === caja);
 
 /** A till the database answered, in the place of the one read, and of those joined with it. */
 export function conCaja(leidas: Cajas, caja: Caja): Cajas {
@@ -121,7 +125,7 @@ export const juntaTexto = (j: CajaJunta, cuando: (en: Date) => string): readonly
 ];
 
 /** Joined one after another, only the last can be taken back; `null`, none. */
-export const seSepara = (c: Caja): CajaJunta | null => c.juntas.find((j) => j.seSepara) ?? null;
+export const seSepara = (c: Caja): CajaJunta | null => juntasDe(c).find((j) => j.seSepara) ?? null;
 
 /** *la de Ana, desde las 9:10; la de Luis, desde las 9:20*. */
 export const cualesTexto = (varias: readonly Caja[], ahora: Date): string => varias.map((c) => ES.caja.laDe(c.abrio, desdeTexto(c, ahora))).join('; ');
@@ -261,5 +265,12 @@ export function guardarDeAqui(store: DeviceStore | undefined, kitchenId: string,
  */
 export function paraCobrar(cajas: Cajas | undefined, elegida: string | null): string | undefined {
   const suyas = cajas === undefined ? [] : abiertas(cajas);
-  return (suyas.length > 1 ? suyas.find((c) => elegida !== null && esSuya(c, elegida)) : suyas[0])?.id;
+  const suya = suyas.length > 1 ? suyas.find((c) => elegida !== null && esSuya(c, elegida)) : suyas[0];
+  return suya === undefined ? undefined : laDeAqui(suya, elegida);
 }
+
+/**
+ * The one this phone went by, though it is read inside another now (`0147`): what it charges and moves keeps saying which, so taking them
+ * apart gives each its own.
+ */
+export const laDeAqui = (c: Caja, elegida: string | null): string => (elegida !== null && esSuya(c, elegida) ? elegida : c.id);

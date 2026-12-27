@@ -298,10 +298,39 @@ $$;
 select string_agg(public._toca(q), ' ') as t64 from unnest(array['delete from servicio.till_join', 'update servicio.till_join set float = 1', 'update servicio.till_join set cancelled_at = null, cancelled_by = null where cancelled_at is not null']) q \gset
 select public.chk('6.4 ⚠️ a joining is not edited nor deleted, nor is one taken back put back', :'t64' = '42501 42501 42501', :'t64');
 
+-- ---- 6b. what the first review found -----------------------------------------------------------
+-- The one that stays was closed with no signal before they were joined, with 0, and the other went on.
+select concat_ws(' ', public._par(:'ws', 60, 'Tarde'), public._junta(:mari, 'x', :'ws', 70, 60, 61, '500')) as t65 \gset
+select concat_ws(' ', public._cuenta(:mari, 'k0', :'ws', 60, 60, '0', true, jsonb_build_object('at', now() - interval '2 hours')), public._cuenta(:mari, 'k0b', :'ws', 60, 60, '0', true, jsonb_build_object('at', now() - interval '2 hours')),
+  public._cobra(:'ws', 60, '{}', now() - interval '1 hour', 61), public._cuenta(:mari, 'k1', :'ws', 60, 61, '520', true)) as t65b \gset
+select public.chk('6.5 ⚠️ closed with 0 before they were joined and sent now, the one that stays goes on open: that 0 is a count with nothing missing, and the real one closes it',
+  :'t65' || :'t65b' = 'okok okok ok okok ok' and public._body('k0') @> '{"counted": true}' and public._body('k0b') = public._body('k0') and public._body('k0') -> 'till' -> 'closed_at' = 'null'
+  and public._body('k0') -> 'till' -> 'counts' -> 0 @> '{"closes": false, "closed_other": true, "counted": "0.00"}' and not (public._body('k0') -> 'till' -> 'counts' -> 0) ? 'difference'
+  and public._body('k1') @> '{"counted": true}' and public._body('k1') -> 'till' -> 'counts' -> 1 @> '{"closes": true, "difference": "0.00"}', :'t65b' || public._body('k1')::text);
+select concat_ws(' ', public._par(:'ws', 62, 'Antes'), public._junta(:mari, 'x', :'ws', 72, 62, 63, '500'), public._cuenta(:mari, 'k2', :'ws', 62, 62, '500', true, jsonb_build_object('at', now() - interval '2 hours'))) as t66 \gset
+select public.chk('6.6 and with its money counted and nothing in the other after, it closes the two', :'t66' = 'okok ok ok' and public._body('k2') -> 'till' ->> 'closed_at' is not null
+  and public._body('k2') -> 'till' -> 'counts' -> 0 @> '{"closes": true, "difference": "0.00"}', :'t66' || public._body('k2')::text);
+select concat_ws(' ', public._junta(:mari, 'x', :'ws', 73, 32, 33, '1000'), public._as(:mari, 'h', format('select public.kitchen_history(%L, %L, %L)', :'ws', ((now() - interval '1 day') at time zone servicio.kitchen_zone(:'ws'))::date, (now() at time zone servicio.kitchen_zone(:'ws'))::date))) as t67 \gset
+select public.chk('6.7 ⚠️ who put 0 in the other, as the app told her, is not said to be missing the whole drawer', :'t67' = 'ok ok'
+  and not exists (select 1 from jsonb_array_elements(public._body('h') -> 'rows') e where e ->> 'what' = 'corte' and (e ->> 'id')::uuid in (public._id('k', 32), public._id('k', 33), public._id('k', 60))), public._body('h')::text);
+select concat_ws(' ', public._separa(:mari, 'x', :'ws', 72), public._par(:'ws', 64, 'Otra vez'), public._junta(:mari, 'x', :'ws', 74, 64, 65, '500'), public._separa(:mari, 'x', :'ws', 74), public._junta(:mari, 'otravez', :'ws', 74, 64, 65, '500')) as t68 \gset
+select public.chk('6.8 ⚠️ sent again once somebody took them apart, it says they are two', :'t68' = 'ok okok ok ok ok' and public._body('otravez') @> '{"joined": false, "why": "separadas"}' and jsonb_array_length(public._body('otravez') -> 'before') = 2, :'t68' || public._body('otravez')::text);
+-- Two of one drawer, and a third phone that charges to neither.
+insert into public.member_location (member_id, location_id, workspace_id) select m.id, l.id, m.workspace_id from public.workspace_member m join public.location l on l.workspace_id = m.workspace_id
+ where m.workspace_id = :'casa' and not exists (select 1 from public.member_location x where x.workspace_id = :'casa');
+select concat_ws(' ', public._abre(:tere, 'x', :'casa', 80, jsonb_build_object('at', now() - interval '5 hours')), public._abre(:tere, 'x', :'casa', 81, jsonb_build_object('at', now() - interval '4 hours')),
+  public._take(:tere, 'x', :'casa', public._order(80) || jsonb_build_object('taken_at', now() - interval '3 hours')), public._pay(:tere, 'x', :'casa', 80, jsonb_build_array(public._cash(80, '20')), now() - interval '3 hours'),
+  public._cajas(:tere, 'sueltos', :'casa'), public._junta(:tere, 've', :'casa', 80, 80, 81, '500', '{"preview": true}'), public._junta(:tere, 'x', :'casa', 80, 80, 81, '500'), public._cajas(:tere, 'juntos', :'casa'),
+  public._as(:tere, 'hoja', format('select public.till_sheet(%L, %L)', :'casa', public._id('c', 80))), public._separa(:tere, 'x', :'casa', 80), public._cajas(:tere, 'aparte', :'casa')) as t69 \gset
+select public.chk('6.9 ⚠️ cash charged with neither said, while only those two were open, is in the drawer once they are one, and in none again once they are not',
+  :'t69' = 'ok ok ok ok ok ok ok ok ok ok ok' and (select till_id is null from servicio.kitchen_payment where id = public._id('y', 80)) and public._body('sueltos') ->> 'outside' = '20.00'
+  and public._body('ve') -> 'till' ->> 'expected' = '520.00' and public._una('juntos', 80) ->> 'expected' = '520.00' and public._body('juntos') ->> 'outside' = '0.00'
+  and public._body('hoja') @> '{"outside": "0.00"}' and public._body('hoja') -> 'cash' ->> 'charged' = '20.00' and public._body('aparte') = public._body('sueltos'), :'t69' || public._body('juntos')::text);
+
 -- ---- 7. who, and what is said of it ------------------------------------------------------------
 select public._as(:mari, 'h', format('select public.kitchen_history(%L, %L, %L)', :'ws', ((now() - interval '1 day') at time zone servicio.kitchen_zone(:'ws'))::date, (now() at time zone servicio.kitchen_zone(:'ws'))::date)) as t7 \gset
 select public.chk('7.1 ⚠️ who joined them and who took them apart is in the history, with what the float came down by',
-  (select count(*) filter (where e ->> 'what' = 'caja_junta') = (select count(*) from servicio.till_join) and count(*) filter (where e ->> 'what' = 'caja_separa') = (select count(*) from servicio.till_join where cancelled_at is not null)
+  (select count(*) filter (where e ->> 'what' = 'caja_junta') = (select count(*) from servicio.till_join where workspace_id = :'ws') and count(*) filter (where e ->> 'what' = 'caja_separa') = (select count(*) from servicio.till_join where workspace_id = :'ws' and cancelled_at is not null)
      and bool_and(e ->> 'by' = 'mari 0147') and bool_or(e ->> 'amount' = '500.00') from jsonb_array_elements(public._body('h') -> 'rows') e where e ->> 'what' like 'caja\_%'), :'t7');
 update servicio.feature_switch set is_on = true where name = 'equipo';
 select public._as(:mari, 'x', format('select public.save_person(%L, %L::jsonb)', :'ws', jsonb_build_object('id', public._id('p', 1), 'name', 'Caja', 'posts', jsonb_build_array('caja')))) as t72 \gset
@@ -319,8 +348,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 25 then
-    raise exception 'expected 25 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
+  if (select count(*) from public._verify) <> 30 then
+    raise exception 'expected 30 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
 end;

@@ -98,7 +98,11 @@ export default function JuntarCajas() {
     setIntento({ fondo, id: suId });
     setProblema(null);
     const fallo = await juntar({ id: suId, una, otra, fondo });
-    if (fallo !== null) return setProblema(fallo);
+    if (fallo !== null) {
+      // Taken apart since: her next tap is another joining.
+      if (fallo === t.porque.separadas) setIntento(null);
+      return setProblema(fallo);
+    }
     avisar(t.listo);
     volver();
   }
