@@ -221,6 +221,11 @@ update public.workspace_member set display_name = 'Cocinera 0120' where workspac
 select public._team(:cook, 'eq', :'ws') as r2d \gset
 select public.chk('2.3 her name changed is changed here: it is read, never copied', public._of_team('eq', public._p(:'ws', :cook)) ->> 'name' = 'Cocinera 0120'
   and (select name is null and level is null from servicio.person where id = public._p(:'ws', :cook)));
+select public._team(:mari, 'du', :'ws') as r2e \gset
+select public.chk('2.4 only the owner is told whose membership each is, to end it; an owner''s is told to nobody', :'r2e' = 'ok'
+  and public._of_team('du', public._p(:'ws', :cook)) ->> 'user_id' = :cook::text and public._of_team('du', public._p(:'ws', :otro)) ->> 'user_id' = :otro::text
+  and public._of_team('du', public._p(:'ws', :mari)) ->> 'user_id' is null and public._of_team('du', public._p(:'ws', :mari)) ? 'user_id'
+  and not exists (select 1 from jsonb_array_elements(public._body('eq') -> 'people') e where e ->> 'user_id' is not null), public._body('du')::text);
 
 
 -- ---- 3. adding, changing, removing -----------------------------------------------------------
