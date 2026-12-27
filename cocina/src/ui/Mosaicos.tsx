@@ -8,6 +8,7 @@ import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { EL_RESTO } from '@/theme/ventanaAncha';
 
 // ============================================================================
 // *HOY*'S TILES — ONE PER FEATURE SHE USES, TWO PER ROW (the family-shell page's zone 4, `htile`).
@@ -45,27 +46,28 @@ export function Mosaicos({ mosaicos }: { mosaicos: readonly UnMosaico[] }) {
 
 function Tesela({ mosaico }: { mosaico: UnMosaico }) {
   const accion = mosaico.vivo?.accion ?? null;
-  if (accion === null) return <Cara mosaico={mosaico} />;
   return (
-    <View style={{ flex: 1, gap: 6 }}>
+    <View style={{ ...EL_RESTO, gap: 6 }}>
       <Cara mosaico={mosaico} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accion.etiqueta}
-        onPress={() => router.push(accion.abre)}
-        style={({ pressed }) => ({
-          minHeight: SIZE.tapTarget - 4,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          borderRadius: ESQUINA.boton,
-          backgroundColor: pressed ? PALETTE.tinta : PALETTE.accion,
-        })}
-      >
-        <Icono name={accion.icono ?? 'qrcode'} size={16} color={PALETTE.superficie} />
-        <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{accion.etiqueta}</Text>
-      </Pressable>
+      {accion !== null && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={accion.etiqueta}
+          onPress={() => router.push(accion.abre)}
+          style={({ pressed }) => ({
+            minHeight: SIZE.tapTarget - 4,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            borderRadius: ESQUINA.boton,
+            backgroundColor: pressed ? PALETTE.tinta : PALETTE.accion,
+          })}
+        >
+          <Icono name={accion.icono ?? 'qrcode'} size={16} color={PALETTE.superficie} />
+          <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{accion.etiqueta}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

@@ -6,10 +6,12 @@
 // the left and a sheet is a box in the middle; narrower, the app is the phone's. A window
 // made narrow on a computer is the phone's app too, with its bar at the foot.
 //
-// ⚠️ ONLY A BROWSER ASKS IT TODAY (`useAncha.web.ts`). A tablet lying flat would pass the
-// same number, and an update would hand it a frame nobody has looked at there: a phone's
-// and a tablet's build answer *no* (`useAncha.ts`) until somebody does.
+// ⚠️ A BROWSER ASKS IT (`useAncha.web.ts`) AND SO DOES AN ANDROID TABLET (`useAncha.ts`, card
+// wera-mx/pendientes#215): lying down it passes the same number, standing up it is the phone's. A
+// phone lying down is wide and low, and stays the phone's: `tabletaAncha`.
 // ============================================================================
+
+import { ESQUINA } from '@/theme/density';
 
 /** The narrowest window with a menu at its left. */
 export const MENU_DESDE = 900;
@@ -22,13 +24,37 @@ export function esAncha(ventana: number): boolean {
   return ventana >= MENU_DESDE;
 }
 
+/** A tablet's shorter side, Android's own line between a phone and a tablet. */
+const TABLETA_DESDE = 600;
+
+/** On a device: wide, and not a phone lying down. */
+export function tabletaAncha(ancho: number, alto: number): boolean {
+  return esAncha(ancho) && alto >= TABLETA_DESDE;
+}
+
 /** Where a sheet stands in a wide window: its room below, a fifth of the height. */
 export function aireBajoLaHoja(alto: number): number {
   return Math.round(alto / 5);
 }
 
+/** What a sheet's box adds there. */
+export function hojaAncha(alto: number) {
+  return {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: HOJA_ANCHO,
+    marginBottom: aireBajoLaHoja(alto),
+    borderBottomLeftRadius: ESQUINA.hoja,
+    borderBottomRightRadius: ESQUINA.hoja,
+    overflow: 'hidden',
+  } as const;
+}
+
 /** The window that faces the customers: whole, with no menu (`(cocina)/para-tus-clientes`). */
 export const PARA_CLIENTES = '/para-tus-clientes';
+
+/** The first thing a stranger sees: its drawing starts at the window's own middle. */
+const APERTURA = '/hola';
 
 const COLUMNA = { mostrador: 1240, lectura: 680, comandas: 1900 } as const;
 /** The two that hold the code's box beside them (`@/ui/CajaDeEntrega`), and the rooms in columns (`@/ui/DosLados`, `@/ui/Rejilla`). */
@@ -63,6 +89,13 @@ export const LISTA_ANCHO = 304;
 /** From here the list, the order and the box stand side by side; narrower, the box is over the order. */
 const TRES_DESDE = MENU_ANCHO + LISTA_ANCHO + CAJA_ANCHO + 400;
 
+/**
+ * The side of a row that takes what the others leave. ⚠️ NEVER `flex: 1` THERE: when a tablet is turned
+ * React Native's layout can keep what the content measured as that side's basis, and the other side ends
+ * off the screen. A width of its own is read again every time.
+ */
+export const EL_RESTO = { width: 0, flexGrow: 1, flexShrink: 1 } as const;
+
 /** Half of a form's sheet: two photos, or a photo and its warnings, side by side only while each has this. */
 export const MEDIA_HOJA = 340;
 
@@ -79,7 +112,7 @@ export function cabenTres(ventana: number): boolean {
 
 /** The widest a screen is drawn: what stands in columns more than one list or one form. */
 export function columnaDe(ruta: string): number | undefined {
-  if (ruta === PARA_CLIENTES) return undefined;
+  if (ruta === PARA_CLIENTES || ruta === APERTURA) return undefined;
   // The kitchen's screen is read from far, and each column more is an order more in sight.
   if (ruta === '/comandas') return COLUMNA.comandas;
   return MOSTRADOR.includes(ruta) ? COLUMNA.mostrador : COLUMNA.lectura;

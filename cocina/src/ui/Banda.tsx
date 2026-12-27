@@ -87,8 +87,9 @@ function BandaAncha({
   volver: { readonly label: string; readonly onPress: () => void } | null;
   accion: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.space, paddingHorizontal: SIZE.space * 1.5, paddingTop: SIZE.space * 1.5, paddingBottom: SIZE.space }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SIZE.space, paddingHorizontal: SIZE.space * 1.5, paddingTop: insets.top + SIZE.space * 1.5, paddingBottom: SIZE.space }}>
       <View style={{ flex: 1, gap: 2 }}>
         {volver !== null && (
           <Pressable accessibilityRole="button" accessibilityLabel={volver.label} onPress={volver.onPress} hitSlop={SIZE.rowGap} style={{ alignSelf: 'flex-start', paddingBottom: SIZE.rowGap / 2 }}>
