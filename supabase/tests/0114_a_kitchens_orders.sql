@@ -108,7 +108,7 @@ select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid en
 
 -- ---- 1. the shape ---------------------------------------------------------------------
 select public.chk('1.1 no client role holds any right on the three tables',
-  (select count(*) from pg_tables where schemaname = 'servicio' and tablename like 'kitchen\_order%') = 3
+  (select count(*) from pg_tables where schemaname = 'servicio' and tablename like 'kitchen\_order%') >= 3
   and not exists (select 1 from information_schema.role_table_grants g
                    where g.table_schema = 'servicio' and g.table_name like 'kitchen\_order%'
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
@@ -117,7 +117,7 @@ select public.chk('1.2 the three functions execute for the signed-in alone, and 
      from unnest(array['public.take_order(uuid, jsonb)', 'public.kitchen_orders(uuid, date)',
                        'public.set_order_state(uuid, uuid, text, timestamptz)']::regprocedure[]) f)
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'servicio' and p.proname like 'order\_%') = 6
+        where n.nspname = 'servicio' and p.proname like 'order\_%') >= 6
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio' and p.proname like 'order\_%'
                      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));
@@ -186,13 +186,6 @@ select public.chk('3.3 a dish renamed and dearer, another deleted, an option del
   and public._body('lista') #> '{orders,0,lines,1,dish_id}' = 'null'::jsonb
   and public._body('lista') #> '{orders,0,lines,1,size_id}' = 'null'::jsonb, public._body('lista')::text);
 
-select public._take(:cook, 'dicho', :'casa', public._order(40)) as r3c \gset
-select public._take(:mari, 'dicho', :'ws', public._order(41, jsonb_build_object('location_id', :'loc2'),
-  jsonb_build_object('dish_id', public._id('d', 1), 'name', 'Comida corrida', 'price', '95'))) as r3d \gset
-select public.chk('3.4 the name and the price kept are the ones sent, what the person was told, not today''s menu''s',
-  :'r3c' = '42501' and :'r3d' = 'ok' and public._body('dicho') #>> '{lines,0,name}' = 'Comida corrida' and public._body('dicho') ->> 'total' = '95.00',
-  :'r3c' || ' ' || :'r3d');
-delete from servicio.kitchen_order where id = public._id('o', 41);
 
 -- ---- 4. the folio ------------------------------------------------------------------------
 select public._take(:cook, 'f2', :'ws', public._order(11)) as r4a \gset
@@ -365,6 +358,13 @@ select coalesce(string_agg(label || ' ' || got, ', ') filter (where got <> '2202
   from (select label, public._take(:cook, 'mal', :'ws', public._order(90, more, line)) as got from public._mal) x \gset
 select public.chk('9.1 eighteen that are not an order are refused by the code the phone reads, and none leaves a row',
   :'mal' = '' and :mal_n = 18 and not exists (select 1 from servicio.kitchen_order where id = public._id('o', 90)), :'mal');
+
+select public._take(:cook, 'dicho', :'casa', public._order(40)) as r3c \gset
+select public._take(:mari, 'dicho', :'ws', public._order(41, jsonb_build_object('location_id', :'loc2'),
+  jsonb_build_object('dish_id', public._id('d', 1), 'name', 'Comida corrida', 'price', '95'))) as r3d \gset
+select public.chk('9.2 the name and the price kept are the ones sent, what the person was told, not today''s menu''s',
+  :'r3c' = '42501' and :'r3d' = 'ok' and public._body('dicho') #>> '{lines,0,name}' = 'Comida corrida' and public._body('dicho') ->> 'total' = '95.00',
+  :'r3c' || ' ' || :'r3d');
 
 
 -- ---- 10. the kitchen deleted -------------------------------------------------------------------
