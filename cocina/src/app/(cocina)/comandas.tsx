@@ -16,6 +16,7 @@ import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DejarDeUsar } from '@/ui/DejarDeUsar';
@@ -152,6 +153,7 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
               ))}
             </View>
           )}
+          {viendo === 'porHacer' && <AsiFuncionaVacia kitchenId={kitchenId} servicio="comandas" vacia={vistas.length === 0} />}
           {vistas.length === 0 ? (
             <Text style={{ ...texto, paddingVertical: SIZE.space * 2, textAlign: 'center', color: PALETTE.tintaApagada }}>{viendo === 'porHacer' ? t.nadaPorHacer : t.nadaListo}</Text>
           ) : (

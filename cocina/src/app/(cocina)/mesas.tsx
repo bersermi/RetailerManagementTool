@@ -21,6 +21,7 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cobro } from '@/ui/Cobro';
@@ -95,6 +96,7 @@ export default function Mesas() {
           {mesas !== undefined ? (
             <>
               <Text style={texto}>{!mesas.seOfrece ? ES.plano.apagado : lleva ? t.ninguna : t.ningunaAyudante}</Text>
+              {mesas.seOfrece && lleva && kitchenId !== null && <AsiFuncionaVacia kitchenId={kitchenId} servicio="mesas" vacia />}
               {mesas.seOfrece && lleva && <BotonLleno variante="principal" label={t.ponerlas} onPress={aPlano} />}
               {alPie}
             </>
@@ -212,16 +214,19 @@ export default function Mesas() {
         banda={banda}
         aviso={senal === false || espera ? <SinSenal sinSenal={senal === false} leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={[...sala.porEnviar, ...pedidosEnCola(deLaCocina(cola, userId, kitchenId))]} ahora={ahora} /> : null}
         arriba={
-          (rechazo !== undefined || losQueNoEntran(cola.envios).length > 0) && (
-            <View style={{ gap: SIZE.rowGap }}>
-              {kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={deEsoDias} />}
-              {rechazo !== undefined && (
-                <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
-                  <Text style={texto}>{porque}</Text>
-                </View>
-              )}
-            </View>
-          )
+          <>
+            {kitchenId !== null && seDibuja(poderes, 'pedir') && <AsiFuncionaVacia kitchenId={kitchenId} servicio="mesas" vacia={mesas.sentadas === undefined ? undefined : mesas.sentadas.length === 0} />}
+            {(rechazo !== undefined || losQueNoEntran(cola.envios).length > 0) && (
+              <View style={{ gap: SIZE.rowGap }}>
+                {kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={deEsoDias} />}
+                {rechazo !== undefined && (
+                  <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
+                    <Text style={texto}>{porque}</Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </>
         }
         onPaso={seDibuja(poderes, 'pedir') ? hacer : null}
         acciones={usa ? acciones : undefined}

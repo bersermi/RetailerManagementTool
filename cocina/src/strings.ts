@@ -846,6 +846,10 @@ export const ES = {
       insumos: ['Escribes lo que usas', 'Tocas lo que ya no hay o queda poco', 'Mandas la lista de lo que falta'],
       mesas: ['Tocas una mesa y dices cuántos son', 'Anotas lo que van pidiendo', 'Les cobras y la mesa queda libre'],
       comandas: ['Cada pedido llega solo a la cocina', 'Ves cuánto lleva esperando', 'Lo tocas cuando está listo'],
+      menu: ['Escribes lo que vendes y su precio', 'Queda listo para anotar tus pedidos', 'Marcas lo que hoy ya no hay'],
+      equipo: ['Agregas a quien te ayuda, con su PIN', 'Eliges qué hace cada quien', 'Cada quien entra con su PIN'],
+      compras: ['Tocas lo que compraste, y cuánto si lo sabes', 'Tu lista de insumos se pone al día sola', 'Así sabes cuánto te cuesta cada platillo'],
+      ventas: ['Cobras un pedido y se suma solo', 'Ves cuánto fue, cómo y quién lo cobró', 'Eliges de qué días'],
     },
   },
 

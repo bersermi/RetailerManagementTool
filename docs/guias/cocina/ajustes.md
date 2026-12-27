@@ -104,6 +104,9 @@ by `test/empujones.test.ts` against a calendar in Mexico City's zone.
   dot for what waits. ⚠️ **The card's since `10.9e-ii`**, with *Sellar* on it (`EnVivo`'s `accion`) — the next section.
 - ***Así funciona*** (`@/ui/AsiFunciona`, `useAsiFunciona`): three pictures (`PASOS_DE`) at the top of a feature's one screen the first time
   she opens it, gone when she uses it (`usado`) or closes it. **Built here, drawn by each feature's row** — the card's since `10.9e-ii`.
+  ⚠️ **In a room that starts empty it is `AsiFuncionaVacia`** (card 190): the menu, the team, the tables, *Comandas* and *Ventas* draw it only while
+  there is nothing in them, and never again once there was something or she closed it. `vacia` is `undefined` while the room is being read, and the
+  strip is not drawn to who cannot do its first step (the menu's, to who only looks). The room's own line stays beside it: it says the first step.
 - ⚠️ **The one nudge that leaves the phone is the database's** (`0094`'s `primera_oferta`, `10.9h-i`; the nudges' ruling of
   2026-11-17: *"don't discard the nudge notification"*): *¿Tienes alguna oferta? · Publícala y tus vecinos la verán.* at 12:00 on her kitchen's second day with nothing
   published, to every member; a tap opens *Publicar* (`RUTAS`, `10.9h-ii`). ⚠️ **It reaches only a phone that already shows

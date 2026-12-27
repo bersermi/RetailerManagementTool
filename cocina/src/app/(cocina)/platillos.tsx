@@ -25,6 +25,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
@@ -144,7 +145,10 @@ export default function Menu() {
       )}
       {menu.platillos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{donde.k === 'aqui' ? `${ES.platillos.comoHay} ${ES.preciosDeLugar.hayEn(donde.sucursal.nombre)}` : ES.platillos.comoHay}</Text>}
       {menu.platillos.length === 0 ? (
-        <Text style={texto}>{ES.platillos.vacio}</Text>
+        <>
+          {puede && <AsiFuncionaVacia kitchenId={kitchen.id} servicio="menu" vacia />}
+          <Text style={texto}>{ES.platillos.vacio}</Text>
+        </>
       ) : (
         partesDe(menu).map((parte) => (
           <View key={parte.id ?? 'sin'} style={{ gap: SIZE.rowGap }}>

@@ -10,6 +10,7 @@ import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
@@ -112,6 +113,7 @@ export default function SuEquipo() {
   const hayEncargada = equipo.personas.some((m) => m.nivel === 'manager');
   const lista = (
     <>
+      <AsiFuncionaVacia kitchenId={kitchen.id} servicio="equipo" vacia={equipo.personas.length <= 1} />
       <Grupo>
         {equipo.personas.map((m) => (
           <Renglon key={m.id} miembro={m} elegida={ancha && abierta?.miembro?.id === m.id} onPress={seCambia(m, rol) ? () => abrir(m) : undefined} />

@@ -18,6 +18,7 @@ import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
@@ -167,7 +168,12 @@ function Compras({ cual }: { cual: string }) {
     return null;
   };
 
-  const encima = offline && <SinSenal sinSenal leidoEn={null} porEnviar={comprasEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />;
+  const encima = (
+    <>
+      {offline && <SinSenal sinSenal leidoEn={null} porEnviar={comprasEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />}
+      {kitchenId !== null && puede && seOfrece && <AsiFuncionaVacia kitchenId={kitchenId} servicio="compras" vacia={compras === undefined ? undefined : compras.length === 0} />}
+    </>
+  );
   const nueva = (marco: Marco, alFinal: ReactNode) =>
     insumos === undefined || lugar === null || !seOfrece || !puede ? null : (
       <CompraNuevaPaso borrador={borrador} onBorrador={setBorrador} insumos={insumos} lugar={lugar} proveedores={proveedores} alFinal={alFinal} onGuardar={guardar} onAtras={null} marco={marco} />
