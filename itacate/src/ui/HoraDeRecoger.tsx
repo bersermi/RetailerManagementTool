@@ -9,6 +9,7 @@ import { clockOf, dayOf, momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Icono } from '@/ui/Icono';
 import { Rueda, Ruedas } from '@/ui/Rueda';
@@ -25,6 +26,8 @@ import { Rueda, Ruedas } from '@/ui/Rueda';
 
 /** Her hour, and the way to change it. With one hour left there is nothing to change: no arrow, and no tap. */
 export function FilaDeHora({ hora, ahora, unica, onAbrir }: { hora: Date; ahora: Date; unica: boolean; onAbrir: () => void }) {
+  // Very large letters: the day goes over the hour, or it would be squeezed out.
+  const grande = useLetraGrande();
   return (
     <Pressable
       accessibilityRole={unica ? 'text' : 'button'}
@@ -43,8 +46,10 @@ export function FilaDeHora({ hora, ahora, unica, onAbrir }: { hora: Date; ahora:
         backgroundColor: pressed ? PALETTE.accionSuave : PALETTE.superficie,
       })}
     >
-      <Text style={{ flex: 1, fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{dayOf(hora, ahora)}</Text>
-      <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{clockOf(hora)}</Text>
+      <View style={{ flex: 1, flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'flex-start' : 'center', columnGap: SIZE.rowGap }}>
+        <Text style={{ flex: grande ? undefined : 1, fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{dayOf(hora, ahora)}</Text>
+        <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{clockOf(hora)}</Text>
+      </View>
       {!unica && <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />}
     </Pressable>
   );
