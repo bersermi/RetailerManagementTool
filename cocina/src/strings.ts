@@ -977,12 +977,13 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
       if (sellos > 0) partes.push(sellos === 1 ? '1 sello' : `${sellos} sellos`);
       if (premios > 0) partes.push(premios === 1 ? '1 premio' : `${premios} premios`);
+      if (cambios > 0) partes.push(cambios === 1 ? '1 cambio del menú' : `${cambios} cambios del menú`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -2226,6 +2227,12 @@ export const ES = {
     /** The dishes with no part, once others have one. */
     sinParte: 'Lo demás',
     noSeVende: 'No se vende',
+    /** Card 131: over the list, what its switches are. */
+    comoHay: 'Apaga lo que ya no hay. Mañana aparece otra vez.',
+    hayHoy: (nombre: string) => `Hoy hay ${nombre}`,
+    /** Why it is out: she marked it, no size is left, or the list with nothing left to choose. */
+    yaNoHay: (porque: string) => (porque === 'marcado' ? 'Hoy ya no hay' : porque === 'tamanos' ? 'Hoy ya no hay de ningún tamaño' : `Hoy ya no hay: se acabó todo en ${porque}`),
+    hoyNoHay: (n: number) => (n === 1 ? 'Hoy ya no hay 1' : `Hoy ya no hay ${n}`),
     editarAyuda: (nombre: string) => `Cambiar ${nombre}`,
     menuEscrito: 'Tu menú escrito',
     menuEscritoDetalle: 'El texto que ya muestra tu página',

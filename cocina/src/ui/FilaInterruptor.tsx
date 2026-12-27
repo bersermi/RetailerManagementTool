@@ -40,6 +40,7 @@ export function FilaInterruptor({
       accessibilityRole="switch"
       accessibilityLabel={detalle === null ? titulo : `${titulo}. ${detalle}`}
       accessibilityState={{ checked: encendido, disabled: quieto }}
+      aria-checked={encendido}
       disabled={quieto}
       onPress={() => onCambiar?.(!encendido)}
       style={({ pressed }) => ({
@@ -59,20 +60,27 @@ export function FilaInterruptor({
           <Text style={{ fontSize: SIZE.smallSize - 0.6, lineHeight: 18, color: PALETTE.tintaApagada }}>{detalle}</Text>
         )}
       </View>
-      <View
-        style={{
-          width: 46,
-          height: 28,
-          borderRadius: ESQUINA.boton,
-          padding: 3,
-          justifyContent: 'center',
-          alignItems: encendido ? 'flex-end' : 'flex-start',
-          backgroundColor: encendido ? PALETTE.accion : PALETTE.linea,
-          opacity: fijo ? 0.55 : disabled ? 0.7 : 1,
-        }}
-      >
-        <View style={{ width: 22, height: 22, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.superficie }} />
-      </View>
+      <DibujoDeInterruptor encendido={encendido} opacidad={fijo ? 0.55 : disabled ? 0.7 : 1} />
     </Pressable>
+  );
+}
+
+/** The switch alone, drawn: what is tapped is whoever holds it. */
+export function DibujoDeInterruptor({ encendido, opacidad = 1 }: { encendido: boolean; opacidad?: number }) {
+  return (
+    <View
+      style={{
+        width: 46,
+        height: 28,
+        borderRadius: ESQUINA.boton,
+        padding: 3,
+        justifyContent: 'center',
+        alignItems: encendido ? 'flex-end' : 'flex-start',
+        backgroundColor: encendido ? PALETTE.accion : PALETTE.linea,
+        opacity: opacidad,
+      }}
+    >
+      <View style={{ width: 22, height: 22, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.superficie }} />
+    </View>
   );
 }

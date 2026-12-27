@@ -67,7 +67,7 @@ import {
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
-import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos } from '@/api/platillos';
+import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
 import {
@@ -154,7 +154,7 @@ import {
   kitchenMenu,
   setKitchenMenu,
 } from '@/api/calls';
-import { deLaCocina, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, deLaCocina, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -195,6 +195,7 @@ import { makeKitchen, withKitchen, type Draft } from '@/api/registro';
 import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
+import { menuConCola } from '@/lib/agotados';
 import { encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
@@ -523,11 +524,32 @@ export function useMenu(kitchenId: string | null) {
 export function usePlatillos(kitchenId: string | null) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
-  return useQuery<Platillos>({
+  const lectura = useQuery<Platillos>({
     queryKey: platillosKey(userId, kitchenId),
     queryFn: () => kitchenDishes(kitchenId as string),
     enabled: ready && userId !== null && kitchenId !== null,
   });
+  const cola = useCola();
+  const { data } = lectura;
+  // Card 131: ⚠️ what she marked and has not been sent is laid over every read, so a switch never jumps back.
+  const conCola = useMemo(
+    () => (data === undefined ? undefined : menuConCola(data, agotadosEnCola(deLaCocina(cola, userId, kitchenId)))),
+    [data, cola, userId, kitchenId],
+  );
+  return { ...lectura, data: conCola };
+}
+
+/** Card 131: *Hoy ya no hay* of one thing, or that there is again — on the phone before this returns, then sent. */
+export function useMarcarAgotado(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useCallback(
+    (que: QueNoHay, cosa: string, noHay: boolean) => {
+      if (userId === null || kitchenId === null) return;
+      encolarEnvio({ tipo: 'agotado', usuario: userId, cocina: kitchenId, reserva: `${que}:${cosa}`, en: new Date(), que, cosa, noHay });
+    },
+    [userId, kitchenId],
+  );
 }
 
 /** What became of a save. ⚠️ `otro`: another phone changed it since, and this is her menu as it stands now. */

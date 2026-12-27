@@ -11,6 +11,7 @@ export function Ficha({ texto, on, disabled, onPress }: { texto: string; on: boo
       accessibilityRole="radio"
       accessibilityLabel={texto}
       accessibilityState={{ checked: on, disabled }}
+      aria-checked={on}
       disabled={disabled}
       onPress={onPress}
       style={{

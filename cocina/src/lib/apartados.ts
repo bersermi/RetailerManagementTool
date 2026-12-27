@@ -356,10 +356,10 @@ export function sinSenalTexto(leidoEn: Date, now: Date): string {
 }
 
 /** `10.5b-iv-b`: *2 entregas y 1 calificación por enviar*, or `null` when nothing waits. */
-export function porEnviarTexto(envios: readonly { readonly tipo: 'entrega' | 'pulgar' | 'sello' | 'premio' }[]): string | null {
+export function porEnviarTexto(envios: readonly { readonly tipo: 'entrega' | 'pulgar' | 'sello' | 'premio' | 'agotado' }[]): string | null {
   const cuantas = (tipo: string) => envios.filter((e) => e.tipo === tipo).length;
   // ⚠️ `10.9e-ii`: and the card's scans that waited for signal — *1 sello*, *1 premio*.
-  return envios.length === 0 ? null : ES.cola.porEnviar(cuantas('entrega'), cuantas('pulgar'), cuantas('sello'), cuantas('premio'));
+  return envios.length === 0 ? null : ES.cola.porEnviar(cuantas('entrega'), cuantas('pulgar'), cuantas('sello'), cuantas('premio'), cuantas('agotado'));
 }
 
 /** Whether *sola* agrees with everything waiting — only handovers and thumbs are feminine (`ES.cola.seEnvian`). */

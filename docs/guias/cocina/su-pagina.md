@@ -57,6 +57,12 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   itself, apart from the dish under it, and says in how many dishes the list is before she touches it. ⚠️ Taking a list off moves the
   `version` of each dish that used it: `sinLista` follows it by that one step, or her next *Guardar* would read as another phone's. The
   most is never under the least (`limites`), and an option that costs nothing more shows no price. *Menú* lists them only once she has one.
+- ***Hoy ya no hay*** (card 131): the switch at the end of each dish, size and option in *Menú* (`@/ui/HayHoy`), anybody's who works
+  there. ⚠️ **It always goes through the queue** (`@/api/cola`'s `agotado`, one waiting per thing, the last tap with its own moment), and
+  `usePlatillos` lays what waits over every read, so a switch never jumps back. Her dishes are kept on the phone (`@/api/persist`), so it
+  works after a restart with no signal. Why a dish is out — marked, no size left, or a list they must choose from with nothing left — is
+  `porqueNoHay` (`@/lib/agotados`, `test/agotados.test.ts`), the twin of the database's `servicio.dish_out`: change both or neither. A dish
+  out for the last two draws its switch off and fixed, and says why. *Hoy*'s tile says how many are out, and nothing of it when none is.
 - **She places her logo in its circle** (cards `wera-mx/pendientes#20` and `#21`; the owner's yes of 2026-12-25, no AI). *Tomar foto* or
   *Elegir* opens `@/ui/HojaLogo`: one finger moves it, two or *Más chico* · *Más grande* size it, *Color de atrás* fills what is behind,
   *Listo* saves the same `720.jpg` and `160.jpg`, so the neighbours' app changes nothing. It opens on a guess (`lugarInicial`): a sign on a
