@@ -164,6 +164,11 @@ signed_in (proname) as (values
   ('my_powers'), ('set_manager_rules'), ('allow_once'),
   -- the sales that arrived already made by who may not make them: whoever runs the kitchen
   ('done_against_post'),
+  -- what an Empleado reads of the shop (`0122`, card 51): the two sets her policies ask, both
+  -- keyed on her membership, and two answers in place of the rows she no longer reads — what a
+  -- supplier last charged, and what a product usually arrives as. `daily_sales` is security
+  -- definer since then: its order is the shop's, its pesos her own
+  ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

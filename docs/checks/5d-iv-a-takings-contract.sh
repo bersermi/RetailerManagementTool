@@ -25,11 +25,9 @@
 #     answers a void with a SECOND row rather than a delete. That is a claim
 #     about an applied function, and this is the only thing in the repository
 #     that asks it rather than reading its source.
-#   * THE FENCE, OR RATHER ITS ABSENCE. `sale_select` (`0003`) admits every
-#     member at their own locations, which is what lets a CASHIER see the day's
-#     takings — ruled 2026-09-14, *"a cashier keeps seeing quantity and
-#     revenue."* A migration that narrowed it would empty the top of Inicio for
-#     the person at the counter, and a policy that allows LESS breaks no test.
+#   * THE FENCE. Since `0122` (card wera-mx/pendientes#51) `sale_select` answers an
+#     Empleado only the sales she recorded, reversing the ruling of 2026-09-14. A
+#     migration that widened it again would breach nothing any other test reads.
 #
 # WHAT IT ASSERTS, all against a REAL round trip, with a real shop, a second
 # shop, an owner and a cashier:
@@ -382,7 +380,9 @@ else
   echo "      till. A figure that showed net would be short by the IVA, every day."
 fi
 
-# --- 9. a cashier reads the day's takings ----------------------------------
+# --- 9. a cashier does not read the day's takings --------------------------
+# ⚠️⚠️ REVERSED BY `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26): she reads the sales
+# she recorded, and these are the owner's. What follows is the ruling it reverses.
 # ⚠️⚠️ THE DECISION OF 2026-09-14 — *"a cashier keeps seeing quantity and
 # revenue"* — measured against the applied policy rather than restated.
 note
@@ -400,15 +400,12 @@ TOKEN="$STAFF_TOKEN"
 STAFF_READ="$(api GET "$READ_PATH")"
 STAFF_FILE="$(stash staff "$STAFF_READ")"
 STAFF_N="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(len(d) if isinstance(d,list) else -1)" "$STAFF_FILE" 2>/dev/null)"
-if [[ "$(status "$STAFF_READ")" == "200" && "${STAFF_N:-0}" -ge 2 ]]; then
-  ok "a cashier reads the day's sales — sale_select is member-level, as ruled"
+if [[ "$(status "$STAFF_READ")" == "200" && "${STAFF_N:-9}" -eq 0 ]]; then
+  ok "a cashier reads none of the sales somebody else recorded (0122)"
 else
   fail "a cashier read $(status "$STAFF_READ") with ${STAFF_N:-?} rows"
-  echo "      Ruled 2026-09-14: she keeps seeing revenue. sale_select (0003) admits"
-  echo "      every member at their own locations, and a migration that narrowed it"
-  echo "      would empty the top of Inicio for the person at the counter — which"
-  echo "      breaks no other test in this repository."
-  echo "      member: $(status "$ADDED") / location: $(status "$PLACED")"
+  echo "      sale_select is hers alone since 0122: in a browser anyone reads what the"
+  echo "      server answers, and the shop's takings are the Encargado's and the Dueño's."
 fi
 
 # --- 10. another shop reads none of it -------------------------------------

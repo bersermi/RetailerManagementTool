@@ -1896,6 +1896,14 @@ answered the wide reading. **`0040` drops `has_role(workspace_id, 'manager')` fr
 cashier reads the deliveries at **her own stores** and the price memory Comprar
 prefills from.
 
+⚠️⚠️ **AMENDED AGAIN 2026-12-26, ON THE DECISION MAKER'S YES (`0122`, card wera-mx/pendientes#51): the
+database answers an Empleado only the sales, purchases and write-offs she recorded**, and whatever cancels one of
+them, whoever did. It reverses, for that role, *a cashier may see revenue* (2026-09-14) and the paragraph above. The
+reason is the computer: in a browser anyone reads what the server answered, and until here only the screens hid it.
+What her counter needs of the shop reaches her as an answer and not as rows: Vender's order (`daily_sales`' `times_sold`;
+the pesos beside it are her own), Comprar's remembered costs (`remembered_costs`) and the usual delivery
+(`usual_purchases`, two medians). An Encargado and the Dueño read what they read.
+
 ⚠️ **THE PARAGRAPH ABOVE IS NOT WITHDRAWN AND IS NOT WRONG.** *"Separating it after
 the fact means rewriting every query"* is an argument about the cost of ADDING the
 separation later; it says nothing about removing one that is already there, which is

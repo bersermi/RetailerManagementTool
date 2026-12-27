@@ -38,6 +38,8 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
+import { esSinSenal } from '@/lib/sinSenal';
+
 // ----------------------------------------------------------------------------
 // The read — her kitchen's reservations
 // ----------------------------------------------------------------------------
@@ -610,6 +612,6 @@ export function fallaDe(error: unknown): Falla {
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'sinSenal';
   const message = (error as { message?: unknown }).message;
-  if (typeof message === 'string' && /network request failed|fetch failed|aborted|timed out/i.test(message)) return 'sinSenal';
+  if (esSinSenal(message) || (typeof message === 'string' && /aborted|timed out/i.test(message))) return 'sinSenal';
   return 'otra';
 }

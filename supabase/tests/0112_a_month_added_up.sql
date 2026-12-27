@@ -225,8 +225,9 @@ select set_config('request.jwt.claims', :jwt_manager, false);
 select public.chk('5.2 a manager reads what the owner reads',
   public.month_statement(:'ws', '2026-03-01')::text = (select j::text from st));
 select set_config('request.jwt.claims', :jwt_staff, false);
-select public.chk('5.3 a cashier who reads her store''s sales reads NULL here',
-  (select count(*) from public.sale where workspace_id = :'ws') > 0
+select public.chk('5.3 a cashier at that store reads NULL here',
+  -- Since `0122` she reads no sale but her own, so it is her store that shows she is in the shop.
+  exists (select 1 from public.location l where l.workspace_id = :'ws' and l.id in (select public.my_locations()))
   and public.month_statement(:'ws', '2026-03-01') is null);
 select set_config('request.jwt.claims', :jwt_owner_b, false);
 select public.chk('5.4 another shop''s owner reads NULL',
