@@ -545,7 +545,7 @@ export function lineBody(line: LineDraft, cocina: ComoSeCome | null = null): Lin
     usual_price: formatDecimal(usual, SCALE.money),
     image_path: pathOf(line.foto),
     ...comoSeComeDe(line, cocina),
-    ...delMenuBody(line.surprise ? null : (line.delMenu ?? null)),
+    ...delMenuBody(line.surprise ? undefined : line.delMenu),
   };
 }
 

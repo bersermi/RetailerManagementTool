@@ -39,10 +39,13 @@ describe('which one it is', () => {
 });
 
 describe('as it is sent', () => {
-  it('⚠️ of a kitchen that keeps no supplies, and of one that is no dish, the call is today’s', () => {
+  it('⚠️ of a kitchen that keeps no supplies, and of one of which nobody said, the call is today’s; said to be none, it says so', () => {
     const hoy = publishBody('p', [linea()], W);
     expect(publishBody('p', conSuPlatillo([linea({ delMenu: CORRIDA })], null), W)).toEqual(hoy);
-    expect(publishBody('p', conSuPlatillo([linea({ delMenu: null })], MENU), W)).toEqual(hoy);
+    expect(publishBody('p', conSuPlatillo([linea({ delMenu: null })], null), W)).toEqual(hoy);
+    const otra = { name: 'Birria' };
+    expect(publishBody('p', conSuPlatillo([linea(otra)], MENU), W)).toEqual(publishBody('p', [linea(otra)], W));
+    expect(publishBody('p', conSuPlatillo([linea({ delMenu: null })], MENU), W).p_lines[0].dish_id).toBeNull();
     expect(hoy.p_lines[0]).not.toHaveProperty('dish_id');
   });
 
@@ -59,7 +62,7 @@ describe('*Repetir*', () => {
     id: 'o1', placeId: 'p', start: new Date(2026, 11, 26, 13), end: new Date(2026, 11, 26, 16), createdAt: new Date(2026, 11, 26, 9), withdrawnAt: null, desechableCentavos: null,
     lines: [{ name: 'Lo de hoy', description: null, tags: [], priceCentavos: 6000, count: 5, surprise: false, usualCentavos: 12000, imagePath: null, llevar: true, aqui: false }],
   };
-  const dichos = [{ ofertaId: 'o1', linea: 1, platillo: 'mole', tamano: null }, { ofertaId: 'otra', linea: 1, platillo: 'corrida', tamano: null }];
+  const dichos = [{ ofertaId: 'o1', linea: 1, dicho: { platillo: 'mole', tamano: null } }, { ofertaId: 'otra', linea: 1, dicho: CORRIDA }];
 
   it('is the dish it was; one nobody said keeps its name’s', () => {
     expect(conPlatilloRepetido([linea()], ayer, dichos)[0].delMenu).toEqual({ platillo: 'mole', tamano: null });
@@ -67,18 +70,26 @@ describe('*Repetir*', () => {
     expect(conPlatilloRepetido([linea()], ayer, undefined)[0]).toEqual(linea());
   });
 
-  it('⚠️ in one tap says it, and never opens the form because it was not read', () => {
+  it('⚠️ said to be none of her menu, it is none again though one has its name', () => {
+    const [l] = conPlatilloRepetido([linea()], ayer, [{ ofertaId: 'o1', linea: 1, dicho: null }]);
+    expect(delMenuDe(l, MENU)).toBeNull();
+    expect(publishBody('p', conSuPlatillo([l], MENU), W).p_lines[0].dish_id).toBeNull();
+  });
+
+  it('⚠️ in one tap says it; the form opens only while it is being read', () => {
     const con = (delMenu?: Parameters<typeof planDeRepetir>[6]) => {
       const plan = planDeRepetir(ayer, 'p', new Date(2026, 11, 27, 10), () => 'k', null, null, delMenu);
       return plan.kind === 'publicar' ? plan.body.p_lines[0] : plan.kind;
     };
     expect(con({ menu: MENU, dichos })).toMatchObject({ dish_id: 'mole' });
+    expect(con({ menu: MENU, dichos: undefined, porLeer: true })).toBe('formulario');
     expect(con({ menu: MENU, dichos: undefined })).toEqual(con());
     expect(con({ menu: null, dichos })).toEqual(con());
   });
 });
 
 it('reads the database’s answer, leaving out only what it cannot read', () => {
-  expect(platillosDeOfertasFrom([{ listing_id: 'o1', line_no: 2, dish_id: 'd', size_id: null }, { listing_id: 'o1' }, 3])).toEqual([{ ofertaId: 'o1', linea: 2, platillo: 'd', tamano: null }]);
+  expect(platillosDeOfertasFrom([{ listing_id: 'o1', line_no: 2, dish_id: 'd', size_id: null }, { listing_id: 'o1', line_no: 3, dish_id: null, size_id: null }, { listing_id: 'o1', line_no: 4 }, 3])).toEqual([
+    { ofertaId: 'o1', linea: 2, dicho: { platillo: 'd', tamano: null } }, { ofertaId: 'o1', linea: 3, dicho: null }]);
   expect(platillosDeOfertasFrom({})).toBeUndefined();
 });

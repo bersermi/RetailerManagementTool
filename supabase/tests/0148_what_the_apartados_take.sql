@@ -203,8 +203,8 @@ select concat_ws(' ', public._oferta(:cook, :'loc', 1, jsonb_build_array(public.
 select public.chk('2.1 a helper publishes and says which each is; sent twice it is the first; read by who works at that place, and by nobody else', :'t2' = 'ok ok ok ok 42501 42501'
   and (select string_agg(concat(e ->> 'line_no', right(e ->> 'dish_id', 1), right(e ->> 'size_id', 1)), ' ') from jsonb_array_elements(public._body('platos')) e) = '11 211 43' and public._body('lejos') = '[]', :'t2' || public._body('platos')::text);
 select public._oferta(:mari, :'loc', 2, jsonb_build_array(public._dicho(9), jsonb_build_object('dish_id', 'no'), jsonb_build_object('dish_id', 7, 'size_id', '{}'::jsonb), jsonb_build_object('dish_id', null), public._dicho(1) || '{"surprise": true}', public._dicho(3, 1))) as t22 \gset
-select public.chk('2.2 ⚠️ it never stops a publication: another kitchen''s dish, no id, a surprise; and a size that is not of that dish is left out', :'t22' = 'ok'
-  and (select string_agg(concat(l.line_no, right(d.dish_id::text, 1), right(d.size_id::text, 1)), ' ') from servicio.offer_dish d join public.listing_line l on l.id = d.listing_line_id where l.listing_id = public._id('f', 2)) = '63'
+select public.chk('2.2 ⚠️ it never stops a publication: another kitchen''s dish, no id, a surprise; a size that is not of that dish is left out, and said to be none it is kept so', :'t22' = 'ok'
+  and (select string_agg(concat(l.line_no, right(d.dish_id::text, 1), right(d.size_id::text, 1)), ' ' order by l.line_no) from servicio.offer_dish d join public.listing_line l on l.id = d.listing_line_id where l.listing_id = public._id('f', 2)) = '4 63'
   and (select count(*) from public.listing_line where listing_id = public._id('f', 2)) = 6, :'t22');
 
 -- ---- 3. what an apartado takes -----------------------------------------------------------------

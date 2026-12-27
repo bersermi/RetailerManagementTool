@@ -22,15 +22,16 @@ export interface DelMenu {
   readonly tamano: string | null;
 }
 
-/** What a line of `publish_listing` carries of it. ⚠️ No key at all when it is none: the call is then the one it always was. */
+/** What a line of `publish_listing` carries of it. ⚠️ No key at all when nobody said: the call is then the one it always was. `null`: she said it is none. */
 export interface DelMenuBody {
-  readonly dish_id?: string;
+  readonly dish_id?: string | null;
   readonly size_id?: string;
 }
-export const delMenuBody = (d: DelMenu | null): DelMenuBody => (d === null ? {} : { dish_id: d.platillo, ...(d.tamano === null ? {} : { size_id: d.tamano }) });
+export const delMenuBody = (d: DelMenu | null | undefined): DelMenuBody => (d === undefined ? {} : d === null ? { dish_id: null } : { dish_id: d.platillo, ...(d.tamano === null ? {} : { size_id: d.tamano }) });
 
-/** One line of one of her offers of the last month, numbered from one. */
-export interface PlatilloDeOferta extends DelMenu {
+/** One line of one of her offers of the last month, numbered from one. `dicho` null: she said it is none of her menu. */
+export interface PlatilloDeOferta {
+  readonly dicho: DelMenu | null;
   readonly ofertaId: string;
   readonly linea: number;
 }
@@ -41,8 +42,8 @@ export function platillosDeOfertasFrom(v: unknown): readonly PlatilloDeOferta[] 
   return v.flatMap((x: unknown): PlatilloDeOferta[] => {
     if (typeof x !== 'object' || x === null) return [];
     const o = x as Record<string, unknown>;
-    if (typeof o.listing_id !== 'string' || typeof o.line_no !== 'number' || typeof o.dish_id !== 'string') return [];
-    return [{ ofertaId: o.listing_id, linea: o.line_no, platillo: o.dish_id, tamano: typeof o.size_id === 'string' ? o.size_id : null }];
+    if (typeof o.listing_id !== 'string' || typeof o.line_no !== 'number' || (o.dish_id !== null && typeof o.dish_id !== 'string')) return [];
+    return [{ ofertaId: o.listing_id, linea: o.line_no, dicho: o.dish_id === null ? null : { platillo: o.dish_id, tamano: typeof o.size_id === 'string' ? o.size_id : null } }];
   });
 }
 

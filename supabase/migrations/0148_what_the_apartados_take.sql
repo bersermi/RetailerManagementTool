@@ -18,14 +18,15 @@ create table servicio.offer_dish (
   workspace_id    uuid not null,
   listing_line_id uuid not null references public.listing_line (id) on delete cascade,
   -- ⚠️ Not references: what was offered took what it took once it leaves the menu.
-  dish_id         uuid not null,
+  -- Null: she said it is none of them, and publishing it again does not guess.
+  dish_id         uuid,
   size_id         uuid,
 
   primary key (listing_line_id)
 );
 create index offer_dish_of on servicio.offer_dish (workspace_id);
 comment on table servicio.offer_dish is
-  'Which dish of the kitchen''s menu, and which size, a line of an offer is. None for a line of which nobody said. Written when it is published, never after. 0148.';
+  'Which dish of the kitchen''s menu, and which size, a line of an offer is. No dish: she said it is none. Not here: nobody said. Written when it is published, never after. 0148.';
 revoke all on servicio.offer_dish from public, anon, authenticated;
 
 -- What was offered to choose from, kept though it leaves the menu, as `0137` keeps what was sold.
@@ -60,7 +61,8 @@ as $$
   select p_workspace_id, l.id, i.id, (select s.id from servicio.menu_item_size s where s.workspace_id = i.workspace_id and s.item_id = i.id and s.id::text = lower(e.line ->> 'size_id'))
     from jsonb_array_elements(p_lines) with ordinality as e (line, n)
     join public.listing_line l on l.listing_id = p_listing_id and l.line_no = e.n and not l.surprise
-    join servicio.menu_item i on i.workspace_id = p_workspace_id and i.id::text = lower(e.line ->> 'dish_id')
+    left join servicio.menu_item i on i.workspace_id = p_workspace_id and i.id::text = lower(e.line ->> 'dish_id')
+   where i.id is not null or e.line -> 'dish_id' = 'null'::jsonb
 $$;
 comment on function servicio.offer_dishes_said(uuid, uuid, jsonb) is
   'Keeps which dish of the menu each line of an offer just published is. What is not in it is left out, never refused. Granted to nobody. 0148.';
@@ -103,7 +105,7 @@ end;
 $$;
 comment on function public.offer_dishes(uuid) is
   'Any member: which dish of her menu, and which size, each line of the kitchen''s offers of the last 31 days is: [{listing_id, line_no, dish_id, size_id}]. '
-  'One not there, nobody said. 42501. 0148.';
+  'With no dish_id, she said it is none; not there, nobody said. 42501. 0148.';
 revoke all on function public.offer_dishes(uuid) from public, anon;
 grant execute on function public.offer_dishes(uuid) to authenticated;
 

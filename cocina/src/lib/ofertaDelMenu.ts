@@ -8,7 +8,7 @@ import { plano } from '@/lib/cambiosDeMenu';
 //
 // ⚠️ SHE IS NOT ASKED WHEN IT IS PLAIN: one that is called as a dish of her menu is that dish, and the form says so. What she says
 // herself, that it is another or that it is none, is never guessed over.
-// ⚠️ NOTHING OF IT STOPS A PUBLICATION, nor opens the form of *Repetir*.
+// ⚠️ NOTHING OF IT STOPS A PUBLICATION, nor opens the form of *Repetir*, but while which they were is on its way.
 // ============================================================================
 
 /** The dish a line is, or `null`: a surprise, none she said, or none with that name. More than one with that name is none. */
@@ -22,13 +22,13 @@ export function delMenuDe(line: LineDraft, menu: Platillos): DelMenu | null {
 
 /** Her lines with it said, as they are sent. `menu` null: she keeps no supplies, and nothing is said. */
 export const conSuPlatillo = (lines: readonly LineDraft[], menu: Platillos | null): readonly LineDraft[] =>
-  lines.map((line) => ({ ...line, delMenu: menu === null ? null : delMenuDe(line, menu) }));
+  lines.map((line) => ({ ...line, delMenu: menu === null ? undefined : (delMenuDe(line, menu) ?? (line.delMenu === null ? null : undefined)) }));
 
 /** *Repetir*: each is the dish it was. One nobody said is found by its name, as a new one. */
 export function conPlatilloRepetido(lines: readonly LineDraft[], listing: Listing, dichos: readonly PlatilloDeOferta[] | undefined): LineDraft[] {
   return lines.map((line, i) => {
     const antes = dichos?.find((d) => d.ofertaId === listing.id && d.linea === i + 1);
-    return antes === undefined ? line : { ...line, delMenu: { platillo: antes.platillo, tamano: antes.tamano } };
+    return antes === undefined ? line : { ...line, delMenu: antes.dicho };
   });
 }
 
