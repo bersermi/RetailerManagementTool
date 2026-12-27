@@ -3701,6 +3701,8 @@ export const ES = {
   },
   cobrar: {
     titulo: 'Cobrar',
+    /** Two open, and this phone has not said into which it charges. */
+    faltaCualCaja: 'Elige en cuál caja entra el efectivo.',
     metodo: { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', plataforma: 'App de reparto' },
     otroMetodo: 'Otra forma',
     como: '¿Cómo paga?',
