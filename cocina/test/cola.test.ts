@@ -302,7 +302,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : l.args.p_code}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_code' in l.args ? l.args.p_code : l.args.p_order.id}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -607,7 +607,7 @@ describe('card 137: how far along an order is, tapped with or without signal', (
     const store = memoria();
     escribirCola(store, c, at(4));
     expect(leerCola(store).envios).toEqual(c.envios);
-    expect(porEnviarTexto(c.envios)).toBe('2 cambios en tus pedidos por enviar');
+    expect(porEnviarTexto(c.envios)).toBe('1 pedido por enviar');
   });
 
   it('⚠️ an order that is not at her kitchens any more leaves the queue: it never holds the rest', () => {

@@ -196,7 +196,7 @@ describe('the words', () => {
 
   it('of its tile on Hoy', () => {
     const deAyer = pedido('9', { dia: '2026-12-26' });
-    expect(pedidosEnVivo(leidos(), las(9))).toEqual({ valor: 'Ninguno por entregar', detalle: 'Todavía no hay pedidos hoy', porHacer: false });
+    expect(pedidosEnVivo(leidos(), las(9))).toEqual({ valor: 'Ninguno por entregar', detalle: 'Todavía no hay pedidos hoy', porHacer: false, accion: { etiqueta: 'Vender', abre: '/vender', icono: 'cash-register' } });
     expect(pedidosEnVivo(leidos(deAyer, pedido('1'), pedido('2', { estado: 'entregado' })), las(14))).toMatchObject({ valor: '2 por entregar', detalle: '2 pedidos hoy' });
   });
 });

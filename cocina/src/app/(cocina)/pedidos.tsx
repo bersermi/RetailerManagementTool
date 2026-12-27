@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
 import { useApartados, useElegirServicios, useKitchen, usePedidos, useServicios, useSuRol } from '@/api/hooks';
-import type { Pedido } from '@/api/pedidos';
+import { POR_COBRAR, type Pedido } from '@/api/pedidos';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { ordenesDe } from '@/lib/apartados';
@@ -23,6 +23,7 @@ import {
   filaDePedido,
   hoyDePedidos,
   losDeHoy,
+  losPorCobrar,
   partesDePedidos,
   resumenDePedido,
   tituloDe,
@@ -40,11 +41,13 @@ import { useLetraGrande } from '@/theme/useLetraGrande';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DetalleDePedido, MarcaDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
+import { MarcaDePedido } from '@/ui/DetalleDePedido';
 import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
 import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Enlace } from '@/ui/Paso';
+import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { Marca } from '@/ui/TarjetaOrden';
@@ -75,6 +78,8 @@ export default function Pedidos() {
   const ahora = useAhora(60_000);
   const hoy = deHoy.data === undefined ? null : hoyDePedidos(deHoy.data, ahora);
   const deAyer = usePedidos(kitchenId, { activa: usa && ayer && hoy !== null, dia: hoy === null ? null : ayerDe(hoy) });
+  // Card 141: what is still to charge, today's and the days before's. ⚠️ Not read, today's alone is said.
+  const sinCuadrar = usePedidos(kitchenId, { activa: usa, dia: POR_COBRAR });
   const apartados = useApartados(usa ? kitchenId : null);
   const senal = useSenal();
   const cola = useCola();
@@ -95,18 +100,21 @@ export default function Pedidos() {
   const deWera = ordenes === null || hoy === null ? [] : apartadosDelDia(ordenes, ayer ? ayerDe(hoy) : hoy, ahora, !ayer);
   const suyos = leidos === undefined || hoy === null ? null : ayer ? leidos.pedidos : losDeHoy(leidos, hoy);
   const delDia = suyos === null ? null : [...suyos.map(filaDePedido), ...deWera];
-  const canales = delDia === null ? [] : canalesDe(delDia);
+  const deben = deHoy.data === undefined ? [] : losPorCobrar(deHoy.data, sinCuadrar.data);
+  const deLosCanales = delDia === null ? [] : canalesDe(delDia);
+  const canales: readonly Canal[] = deben.length === 0 ? deLosCanales : [...(deLosCanales.length === 0 ? ['todos'] : deLosCanales), 'porCobrar'];
   // A channel the day no longer has shows everything, never an empty list with nothing marked.
   const elegido = canales.includes(canal) ? canal : 'todos';
+  const cobrando = elegido === 'porCobrar';
   const partes = delDia === null ? null : partesDePedidos(delCanal(delDia, elegido));
-  const enLaCaja = ancha ? leidos?.pedidos.find((p) => p.id === abierto) : undefined;
+  const enLaCaja = ancha ? [...(leidos?.pedidos ?? []), ...deben].find((p) => p.id === abierto) : undefined;
 
   function abrir({ de }: Fila) {
     asi.usado();
     if ('apartado' in de) return router.push({ pathname: '/apartado/[id]', params: { id: de.apartado.id, desde: 'pedidos' } });
     const p = de.pedido;
     if (ancha) return setAbierto(p.id);
-    router.push({ pathname: '/pedido', params: ayer ? { id: p.id, dia: p.dia } : { id: p.id } });
+    router.push({ pathname: '/pedido', params: { id: p.id, ...(cobrando && !deHoy.data?.pedidos.some((x) => x.id === p.id) ? { dia: POR_COBRAR } : ayer && !cobrando ? { dia: p.dia } : null) } });
   }
 
   async function dejar() {
@@ -126,13 +134,14 @@ export default function Pedidos() {
         </Text>
         <Grupo sinIconos>
           {filas.map((f) => (
-            <Renglon key={f.id} fila={f} hoy={ayer ? ayerDe(hoy) : hoy} ahora={ahora} elegido={enLaCaja?.id === f.id} onPress={() => abrir(f)} />
+            <Renglon key={f.id} fila={f} hoy={ayer && !cobrando ? ayerDe(hoy) : hoy} ahora={ahora} elegido={enLaCaja?.id === f.id} onPress={() => abrir(f)} />
           ))}
         </Grupo>
       </View>
     );
 
   const banda = <Banda titulo={ES.pedidos.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.pedidos.volver, onPress: salir }} />;
+  const vender = <BotonLleno variante="principal" icon="cash-register" label={ES.vender.titulo} onPress={() => router.push('/vender')} />;
   const lista = (
     <>
       {senal === false && (
@@ -155,11 +164,13 @@ export default function Pedidos() {
       {canales.length > 0 && (
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.pedidos.deDonde} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
           {canales.map((c) => (
-            <Ficha key={c} texto={canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
+            <Ficha key={c} texto={c === 'porCobrar' ? ES.pedidos.porCobrarFiltro(formatMXN(deben.reduce((suma, p) => suma + (p.debe ?? 0), 0))) : canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
           ))}
         </View>
       )}
-      {partes !== null ? (
+      {cobrando ? (
+        parte(ES.pedidos.porCobrar, deben.map(filaDePedido))
+      ) : partes !== null ? (
         <>
           {ordenes === null && apartados.isError && <Text style={texto}>{ES.pedidos.sinApartados}</Text>}
           {ordenes !== null && delDia?.length === 0 && <Text style={texto}>{ayer ? ES.pedidos.vacioAyer : ES.pedidos.vacioHoy}</Text>}
@@ -202,26 +213,52 @@ export default function Pedidos() {
         <DosLados
           izquierda={lista}
           derecha={
-            enLaCaja !== undefined && kitchenId !== null && hoy !== null ? (
+            <>
+              {vender}
+              {enLaCaja !== undefined && kitchenId !== null && hoy !== null ? (
               <>
-                <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-                  {ES.pedidos.pedido(enLaCaja.folio)}
-                </Text>
-                <DetalleDePedido pedido={enLaCaja} hoy={hoy} />
-                <PasoDePedido kitchenId={kitchenId} pedido={enLaCaja} />
+                <PedidoPorPasos
+                  key={enLaCaja.id}
+                  kitchenId={kitchenId}
+                  pedido={enLaCaja}
+                  hoy={hoy}
+                  marco={({ titulo, cuerpo, pie, atras }) => (
+                    <>
+                      {atras !== null && <Enlace texto={ES.vender.volver} onPress={atras} />}
+                      <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+                        {titulo}
+                      </Text>
+                      {cuerpo}
+                      <View style={{ gap: SIZE.rowGap }}>{pie}</View>
+                    </>
+                  )}
+                />
               </>
             ) : (
               delDia !== null && delDia.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.eligeUno}</Text>
-            )
+            )}
+            </>
           }
         />
       </View>
     );
   }
   return (
-    <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.5}>
+    <PantallaConPie banda={banda} pie={vender} gap={SIZE.space * 1.5}>
       {lista}
     </PantallaConPie>
+  );
+}
+
+const debeAun = (p: Pedido): boolean => (p.debe ?? 0) > 0;
+
+/** How far along it is, and whether it is still to charge. */
+function Marcas({ pedido }: { pedido: Pedido }) {
+  return (
+    <>
+      <MarcaDePedido estado={pedido.estado} />
+      {debeAun(pedido) && <Marca texto={ES.pedidos.porCobrar} fondo={PALETTE.marcaSuave} tinta={PALETTE.marca} />}
+    </>
   );
 }
 
@@ -239,7 +276,7 @@ function decirFila({ de }: Fila, hoy: string, ahora: Date) {
     que: resumenDePedido(p),
     // A cancelled one comes to nothing: no amount, never *$0*.
     total: p.estado === 'cancelado' ? null : formatMXN(p.total),
-    marca: p.estado === 'otro' ? null : ES.pedidos.estado[p.estado],
+    marca: [p.estado === 'otro' ? null : ES.pedidos.estado[p.estado], debeAun(p) ? ES.pedidos.porCobrar : null].filter((x) => x !== null).join('. '),
   };
 }
 
@@ -271,7 +308,7 @@ function Renglon({ fila, hoy, ahora, elegido, onPress }: { fila: Fila; hoy: stri
       </View>
       <View style={{ gap: 6, alignItems: grande ? 'flex-start' : 'flex-end' }}>
         {total !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{total}</Text>}
-        {'pedido' in fila.de ? <MarcaDePedido estado={fila.de.pedido.estado} /> : <Marca {...deApartado(fila.de.apartado, ahora).marca} />}
+        {'pedido' in fila.de ? <Marcas pedido={fila.de.pedido} /> : <Marca {...deApartado(fila.de.apartado, ahora).marca} />}
       </View>
     </Pressable>
   );

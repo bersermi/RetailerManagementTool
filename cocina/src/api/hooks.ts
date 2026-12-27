@@ -68,7 +68,7 @@ import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
-import { pedidosKey, type EstadoDePedido, type Pedidos } from '@/api/pedidos';
+import { POR_COBRAR, pedidosKey, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -132,6 +132,7 @@ import {
   deletePictures,
   kitchenDishes,
   kitchenOrders,
+  kitchenOrdersOwed,
   saveDishes,
   withdrawListing,
   kitchenFollowers,
@@ -200,7 +201,10 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
-import { pedidosConCola } from '@/lib/pedidos';
+import { fecha, pedidosConCola } from '@/lib/pedidos';
+import { online } from '@/lib/connectivityMonitor';
+import { folioSinSenal } from '@/lib/folio';
+import { pedidoDe, type Carro, type ComoVa } from '@/lib/vender';
 import { encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
@@ -583,15 +587,15 @@ export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia
   const userId = session?.user.id ?? null;
   const lectura = useQuery<Pedidos>({
     queryKey: pedidosKey(userId, kitchenId, dia),
-    queryFn: () => kitchenOrders(kitchenId as string, dia),
+    queryFn: () => (dia === POR_COBRAR ? kitchenOrdersOwed(kitchenId as string, fecha(new Date())) : kitchenOrders(kitchenId as string, dia)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     refetchInterval: alDia ? APARTADOS_CADA_MS : false,
   });
   const cola = useCola();
   const { data } = lectura;
   const conCola = useMemo(
-    () => (data === undefined ? undefined : pedidosConCola(data, pedidosEnCola(deLaCocina(cola, userId, kitchenId)))),
-    [data, cola, userId, kitchenId],
+    () => (data === undefined ? undefined : pedidosConCola(data, pedidosEnCola(deLaCocina(cola, userId, kitchenId)), dia)),
+    [data, cola, userId, kitchenId, dia],
   );
   return { ...lectura, data: conCola };
 }
@@ -607,6 +611,34 @@ export function useMoverPedido(kitchenId: string | null) {
     },
     [userId, kitchenId],
   );
+}
+
+/**
+ * Cards 140 to 143: an order taken, charged, or cancelled — on the phone before this returns, then sent, with signal or
+ * without. `tomar` answers the order's id. ⚠️ With no signal it carries this phone's own number (`@/lib/folio`).
+ */
+export function useVender(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useMemo(() => {
+    if (userId === null || kitchenId === null) return null;
+    const base = { usuario: userId, cocina: kitchenId };
+    return {
+      tomar(carro: Carro, como: ComoVa): string {
+        const en = new Date();
+        const id = newId();
+        const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en }) });
+        return id;
+      },
+      cobrar(pedido: string, pago: PagoNuevo): void {
+        encolarEnvio({ ...base, tipo: 'cobro', reserva: pago.id, en: new Date(), pedido, pagos: [pago] });
+      },
+      cancelar(pedido: string, porque: string): void {
+        encolarEnvio({ ...base, tipo: 'cancela', reserva: `${pedido}:cancela`, en: new Date(), pedido, porque });
+      },
+    };
+  }, [userId, kitchenId]);
 }
 
 /** What became of a save. ⚠️ `otro`: another phone changed it since, and this is her menu as it stands now. */

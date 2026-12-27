@@ -4,7 +4,7 @@ import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
 import { useMoverPedido } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { useNota } from '@/lib/NotaProvider';
-import { canalTexto, cuandoTexto, historiaDe, pideTexto, quitadoTexto, sigueDe } from '@/lib/pedidos';
+import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe } from '@/lib/pedidos';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -94,6 +94,16 @@ export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: strin
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{ES.pedidos.total}</Text>
         <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(p.total)}</Text>
       </View>
+      {p.pagos.map((y) => (
+        <Text key={y.id} style={quieto}>
+          {pagoTexto(y)}
+        </Text>
+      ))}
+      {p.debe !== null && (p.debe !== 0 || p.pagos.length > 0) && (
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: p.debe === 0 ? PALETTE.accion : PALETTE.marca }}>
+          {p.debe === 0 ? ES.pedidos.cobrado : p.debe > 0 ? ES.pedidos.faltaCobrar(formatMXN(p.debe)) : ES.pedidos.porDevolver(formatMXN(-p.debe))}
+        </Text>
+      )}
     </View>
   );
 }

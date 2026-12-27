@@ -1,0 +1,474 @@
+import { Redirect, router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+
+import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { useKitchen, useMoverPedido, usePedidos, usePlatillos, useServicios, useVender } from '@/api/hooks';
+import type { PagoNuevo, RenglonNuevo } from '@/api/pedidos';
+import type { Platillo, Platillos } from '@/api/platillos';
+import { useAuth } from '@/auth/AuthProvider';
+import { formatMXN } from '@/format/mxn';
+import { enCurso, guardarEnCurso } from '@/lib/carro';
+import { useCola } from '@/lib/cola';
+import { newId } from '@/lib/ids';
+import { useNota } from '@/lib/NotaProvider';
+import { usaPedidos } from '@/lib/pedidos';
+import { partesDe, precioTexto } from '@/lib/platillos';
+import { useAhora } from '@/lib/useAhora';
+import { useSenal } from '@/lib/useSenal';
+import {
+  COMO_VA,
+  SIN_BUSCADOR,
+  agregar,
+  cambiar,
+  cuantosDe,
+  cuantosVan,
+  eleccionNueva,
+  losQueVende,
+  porqueNoSeVende,
+  renglonDe,
+  seVendeDeUnToque,
+  sumar,
+  totalDe,
+  type Carro,
+  type ComoVa,
+} from '@/lib/vender';
+import { ES } from '@/strings';
+import { ESQUINA } from '@/theme/density';
+import { letraEncabezado, letraNumero } from '@/theme/letra';
+import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
+import { columnasDe } from '@/theme/ventanaAncha';
+import { Banda } from '@/ui/Banda';
+import { BotonLleno } from '@/ui/BotonLleno';
+import { CajaDeBusqueda } from '@/ui/Buscador';
+import { Cobro } from '@/ui/Cobro';
+import { Cuenta, HojaHora } from '@/ui/Cuenta';
+import { DosLados } from '@/ui/DosLados';
+import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
+import { Ficha } from '@/ui/Ficha';
+import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
+import { SinSenal } from '@/ui/SinSenal';
+
+// ============================================================================
+// *VENDER*: her dishes to touch, the account, and the charge. Cards 140, 141 and 143 of the board, on `0114` and `0117`.
+// ⚠️ Hers with *Pedidos* and gone with it. A helper sells too.
+//
+// ⚠️ THREE TAPS FROM A DISH TO SOLD: the dish, *Cobrar*, *Cobrar*. Nothing may be put between them; a name, an hour, a
+// tip or a bill are there for who needs them. After it she is on her dishes again, with the change in sight.
+// ⚠️ THE SALE IS ON THE PHONE BEFORE ANYTHING IS SENT (`useVender`): it sells the same with no signal.
+// ⚠️ ON A PHONE each step takes the screen; IN A WIDE WINDOW the account and its steps stand beside the dishes.
+// NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11); its rules are `@/lib/vender`'s.
+// ============================================================================
+
+type Donde =
+  | { readonly k: 'platillos' }
+  | { readonly k: 'elegir'; readonly platillo: Platillo; readonly renglon: RenglonNuevo | null }
+  | { readonly k: 'suelto' }
+  | { readonly k: 'cuenta' }
+  /** `pedido`: one already taken, charged in parts; `null`, the account in sight. */
+  | { readonly k: 'cobrar'; readonly pedido: string | null; readonly debe: number; readonly cobrado: number };
+
+/** The sale just made: its change stays in sight until the next dish. */
+interface Hecha {
+  readonly id: string;
+  readonly cobrado: number;
+  readonly cambio: number;
+  readonly debe: number;
+}
+
+/** How many dishes are drawn at first: a whole menu at once is slow on a cheap phone. */
+const DE_GOLPE = 60;
+
+export default function Vender() {
+  const ancha = useAncha();
+  const grande = useLetraGrande();
+  const kitchen = useKitchen();
+  const kitchenId = kitchen?.id ?? null;
+  const userId = useAuth().session?.user.id ?? null;
+  const servicios = useServicios(kitchenId).data;
+  const usa = usaPedidos(servicios);
+  const platillos = usePlatillos(kitchenId);
+  const pedidos = usePedidos(kitchenId, { activa: usa });
+  const vender = useVender(kitchenId);
+  const mover = useMoverPedido(kitchenId);
+  const ahora = useAhora(30_000);
+  const senal = useSenal();
+  const cola = useCola();
+  const { avisar } = useNota();
+
+  const cual = `${userId ?? ''}/${kitchenId ?? ''}`;
+  const [{ carro, como }, setCuenta] = useState(() => enCurso(cual));
+  useEffect(() => guardarEnCurso(cual, { carro, como }), [cual, carro, como]);
+  const [donde, setDonde] = useState<Donde>({ k: 'platillos' });
+  const [hecha, setHecha] = useState<Hecha | null>(null);
+  const [hora, setHora] = useState(false);
+  const [parte, setParte] = useState<string | null>(null);
+  const [busca, setBusca] = useState('');
+
+  const ponCarro = (c: Carro) => setCuenta((antes) => ({ ...antes, carro: c }));
+  const ponComo = (c: ComoVa) => setCuenta((antes) => ({ ...antes, como: c }));
+  const alosPlatillos = useCallback(() => setDonde({ k: 'platillos' }), []);
+  const salir = () => (router.canGoBack() ? router.back() : router.replace('/pedidos'));
+  // Half charged and left: what is owed stays on the order, and the dishes say so.
+  const dejarCobro = useCallback(() => {
+    if (donde.k !== 'cobrar') return;
+    if (donde.pedido !== null) setHecha({ id: donde.pedido, cobrado: donde.cobrado, cambio: 0, debe: donde.debe });
+    setDonde({ k: 'platillos' });
+  }, [donde]);
+  // In a wide window the dishes never leave, so its back leaves the room unless a step is open.
+  useAtras(donde.k === 'platillos' || hora ? null : donde.k === 'cobrar' ? dejarCobro : alosPlatillos);
+
+  if (servicios !== undefined && !usa) return <Redirect href="/" />;
+
+  const menu = platillos.data;
+  const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
+  const total = totalDe(carro);
+  const van = cuantosVan(carro);
+
+  function poner(r: RenglonNuevo) {
+    setHecha(null);
+    ponCarro(agregar(carro, r));
+    setDonde({ k: 'platillos' });
+  }
+
+  function tocar(m: Platillos, p: Platillo) {
+    if (!seVendeDeUnToque(m, p)) return setDonde({ k: 'elegir', platillo: p, renglon: null });
+    poner(renglonDe(m, p, eleccionNueva(p, m.hoy), newId()));
+  }
+
+  function limpiar() {
+    setCuenta({ carro: [], como: COMO_VA });
+    setBusca('');
+  }
+
+  function anotar() {
+    if (vender === null || carro.length === 0) return;
+    const id = vender.tomar(carro, como);
+    setHecha({ id, cobrado: 0, cambio: 0, debe: total });
+    limpiar();
+    setDonde({ k: 'platillos' });
+  }
+
+  function cobrar(pago: PagoNuevo, cambio: number) {
+    if (vender === null || donde.k !== 'cobrar') return;
+    const id = donde.pedido ?? vender.tomar(carro, como);
+    vender.cobrar(id, pago);
+    if (donde.pedido === null) limpiar();
+    const debe = donde.debe - pago.monto;
+    const cobrado = donde.cobrado + pago.monto + pago.propina;
+    if (debe > 0) return setDonde({ k: 'cobrar', pedido: id, debe, cobrado });
+    setHecha({ id, cobrado, cambio, debe: 0 });
+    setDonde({ k: 'platillos' });
+  }
+
+  function vaciar() {
+    const antes = { carro, como };
+    limpiar();
+    setDonde({ k: 'platillos' });
+    avisar(ES.vender.vaciada, () => setCuenta(antes), { hecho: ES.vender.regreso, fallo: (porque) => porque });
+  }
+
+  const aCobrar = () => setDonde({ k: 'cobrar', pedido: null, debe: total, cobrado: 0 });
+
+  const paso = (marco: Marco) => {
+    if (donde.k === 'elegir' && menu !== undefined) {
+      return (
+        <ElegirPlatillo
+          key={donde.renglon?.id ?? donde.platillo.id}
+          menu={menu}
+          platillo={donde.platillo}
+          renglon={donde.renglon}
+          ahora={ahora}
+          onAtras={() => setDonde({ k: donde.renglon === null ? 'platillos' : 'cuenta' })}
+          onListo={(r) => {
+            if (donde.renglon === null) return poner(r);
+            ponCarro(cambiar(carro, r));
+            setDonde({ k: 'cuenta' });
+          }}
+          marco={marco}
+        />
+      );
+    }
+    if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
+    if (donde.k === 'cobrar') return <Cobro key={donde.debe} debe={donde.debe} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
+    if (carro.length === 0) return null;
+    return (
+      <Cuenta
+        carro={carro}
+        como={como}
+        ahora={ahora}
+        onSumar={(id, n) => {
+          const queda = sumar(carro, id, n);
+          ponCarro(queda);
+          if (queda.length === 0) setDonde({ k: 'platillos' });
+        }}
+        onCambiar={(id) => {
+          const renglon = carro.find((r) => r.id === id);
+          const platillo = menu?.platillos.find((p) => p.id === renglon?.platillo);
+          if (renglon !== undefined && platillo !== undefined) setDonde({ k: 'elegir', platillo, renglon });
+        }}
+        onComo={ponComo}
+        onHora={() => setHora(true)}
+        onVaciar={vaciar}
+        onCobrar={aCobrar}
+        onAnotar={anotar}
+        onAtras={ancha ? null : alosPlatillos}
+        marco={marco}
+      />
+    );
+  };
+
+  const hoja = hora && (
+    <HojaHora
+      paraLas={como.paraLas}
+      ahora={ahora}
+      onCerrar={() => setHora(false)}
+      onListo={(paraLas) => {
+        ponComo({ ...como, paraLas });
+        setHora(false);
+      }}
+    />
+  );
+
+  const suPedido = hecha === null ? undefined : pedidos.data?.pedidos.find((p) => p.id === hecha.id);
+  const laHecha = hecha !== null && (
+    <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: hecha.debe > 0 ? PALETTE.marcaSuave : PALETTE.accionSuave }}>
+      <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+          {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : ES.vender.quedoCobrado(formatMXN(hecha.cobrado))].join(' · ')}
+        </Text>
+        {hecha.cambio > 0 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
+            <Text style={texto}>{ES.cobrar.cambio}</Text>
+            <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(hecha.cambio)}</Text>
+          </View>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
+        {/* Handed over at once, as at a stall: it never waits in *Pedidos*. */}
+        {hecha.debe === 0 && suPedido !== undefined && suPedido.estado !== 'entregado' && (
+          <Enlace
+            texto={ES.vender.yaLoEntregue}
+            onPress={() => {
+              mover(hecha.id, 'entregado');
+              setHecha(null);
+              avisar(ES.pedidos.movido.entregado(suPedido.folio), () => mover(hecha.id, 'tomado'), { hecho: ES.pedidos.deshecho, fallo: (porque) => porque });
+            }}
+          />
+        )}
+        {suPedido !== undefined && <Enlace texto={ES.vender.verPedido} onPress={() => router.push({ pathname: '/pedido', params: { id: hecha.id } })} />}
+      </View>
+    </View>
+  );
+
+  const suelto = <Enlace texto={ES.vender.suelto} onPress={() => setDonde({ k: 'suelto' })} />;
+  const seVenden = menu === undefined || !menu.seOfrecen ? [] : menu.platillos.filter((p) => p.activo);
+  const lista = (
+    <>
+      {senal === false && (
+        <SinSenal sinSenal leidoEn={menu === undefined ? null : new Date(platillos.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
+      )}
+      {laHecha}
+      {menu === undefined ? (
+        platillos.isError || platillos.fetchStatus === 'paused' ? (
+          <>
+            <Text style={texto}>{ES.vender.sinLeer}</Text>
+            <BotonLleno label={ES.cocina.otraVez} busy={platillos.isFetching} onPress={() => void platillos.refetch()} />
+          </>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
+            <ActivityIndicator color={PALETTE.accion} />
+            <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.leyendo}</Text>
+          </View>
+        )
+      ) : seVenden.length === 0 ? (
+        <>
+          <Text style={texto}>{ES.vender.vacio}</Text>
+          {menu.seOfrecen && <BotonLleno label={ES.vender.escribirMenu} onPress={() => router.push('/platillos')} />}
+        </>
+      ) : (
+        <Platos
+          menu={menu}
+          cuantos={seVenden.length}
+          carro={carro}
+          ahora={ahora}
+          parte={parte}
+          busca={busca}
+          onParte={setParte}
+          onBusca={setBusca}
+          onTocar={(p) => tocar(menu, p)}
+        />
+      )}
+      {suelto}
+    </>
+  );
+
+  if (ancha) {
+    const enCaja: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
+      <>
+        {atras !== null && <Enlace texto={ES.vender.volver} onPress={atras} />}
+        <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+          {titulo}
+        </Text>
+        {cuerpo}
+        <View style={{ gap: SIZE.rowGap }}>{pie}</View>
+      </>
+    );
+    return (
+      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
+        <Banda titulo={ES.vender.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />
+        <DosLados izquierda={lista} derecha={paso(enCaja) ?? (hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>)} />
+        {hoja}
+      </View>
+    );
+  }
+
+  if (donde.k !== 'platillos') {
+    const enPantalla: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
+      <PantallaConPie banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: atras ?? alosPlatillos }} />} pie={pie} gap={SIZE.space * 1.5}>
+        {cuerpo}
+      </PantallaConPie>
+    );
+    // `flex: 1` and no more: the wheel's sheet is laid over all of it.
+    return (
+      <View style={{ flex: 1 }}>
+        {paso(enPantalla)}
+        {hoja}
+      </View>
+    );
+  }
+
+  const porTelefono = como.tipo === 'telefono';
+  const verla = (total_: boolean) => (
+    <BotonLleno
+      variante={porTelefono || grande ? 'principal' : 'suave'}
+      label={total_ ? ES.vender.verCuentaTotal(van, formatMXN(total)) : ES.vender.verCuenta(van)}
+      onPress={() => setDonde({ k: 'cuenta' })}
+    />
+  );
+  return (
+    <PantallaConPie
+      banda={<Banda titulo={ES.vender.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />}
+      // ⚠️ With very large letters the foot is one button and stays in sight: two would leave no room for a dish.
+      pieFijo
+      pie={
+        van === 0 ? null : porTelefono || grande ? (
+          verla(true)
+        ) : (
+          <>
+            <BotonLleno variante="principal" label={ES.vender.cobrar(formatMXN(total))} onPress={aCobrar} />
+            {verla(false)}
+          </>
+        )
+      }
+      gap={SIZE.space * 1.5}
+    >
+      {lista}
+    </PantallaConPie>
+  );
+}
+
+/** Her dishes to touch: a search and the parts of her menu once there are many. */
+function Platos({
+  menu,
+  cuantos,
+  carro,
+  ahora,
+  parte,
+  busca,
+  onParte,
+  onBusca,
+  onTocar,
+}: {
+  menu: Platillos;
+  cuantos: number;
+  carro: Carro;
+  ahora: Date;
+  parte: string | null;
+  busca: string;
+  onParte: (parte: string | null) => void;
+  onBusca: (busca: string) => void;
+  onTocar: (p: Platillo) => void;
+}) {
+  const grande = useLetraGrande();
+  const [ancho, setAncho] = useState(0);
+  const [todos, setTodos] = useState(false);
+  const partes = partesDe(menu).filter((p) => p.platillos.some((x) => x.activo));
+  const conPartes = SIN_BUSCADOR < cuantos && partes.length > 1;
+  // A part she no longer has shows everything, never nothing.
+  const elegida = conPartes && partes.some((p) => (p.id ?? '') === parte) ? parte : null;
+  const salen = losQueVende(menu, elegida, busca);
+  const hueco = SIZE.rowGap;
+  const columnas = grande ? 1 : Math.max(2, columnasDe(ancho, 170, hueco, 5));
+  const filas: Platillo[][] = [];
+  const vistos = todos ? salen : salen.slice(0, DE_GOLPE);
+  for (let i = 0; i < vistos.length; i += columnas) filas.push(vistos.slice(i, i + columnas));
+  return (
+    <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)} style={{ gap: SIZE.space }}>
+      {SIN_BUSCADOR < cuantos && (
+        <CajaDeBusqueda texto={busca} onTexto={onBusca} onFoco={() => undefined} onBorrar={() => onBusca('')} onBuscar={() => undefined} hint={ES.vender.buscar} etiqueta={ES.vender.buscar} />
+      )}
+      {conPartes && busca.trim() === '' && (
+        <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.partes} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+          <Ficha texto={ES.vender.todo} on={elegida === null} disabled={false} onPress={() => onParte(null)} />
+          {partes.map((p) => (
+            <Ficha key={p.id ?? ''} texto={p.nombre ?? ES.platillos.sinParte} on={elegida === (p.id ?? '')} disabled={false} onPress={() => onParte(p.id ?? '')} />
+          ))}
+        </View>
+      )}
+      {salen.length === 0 && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.vender.ninguno}</Text>}
+      <View style={{ gap: hueco }}>
+        {filas.map((fila) => (
+          <View key={fila[0]?.id} style={{ flexDirection: 'row', gap: hueco }}>
+            {fila.map((p) => (
+              <Plato key={p.id} menu={menu} platillo={p} van={cuantosDe(carro, p.id)} ahora={ahora} onPress={() => onTocar(p)} />
+            ))}
+            {/* The last row's empty places, so its dishes are as wide as the rest. */}
+            {Array.from({ length: columnas - fila.length }, (_, i) => (
+              <View key={i} style={{ flex: 1 }} />
+            ))}
+          </View>
+        ))}
+      </View>
+      {vistos.length < salen.length && <BotonLleno label={ES.vender.verMas} onPress={() => setTodos(true)} />}
+    </View>
+  );
+}
+
+function Plato({ menu, platillo: p, van, ahora, onPress }: { menu: Platillos; platillo: Platillo; van: number; ahora: Date; onPress: () => void }) {
+  const porque = porqueNoSeVende(menu, p, ahora);
+  const precio = p.tamanos.length > 1 ? ES.vender.desde(formatMXN(Math.min(...p.tamanos.map((t) => t.precio)))) : precioTexto(p);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[p.nombre, precio, porque === null ? null : ES.vender.noHay[porque], van > 0 ? ES.vender.van(van) : null].filter((x) => x !== null).join('. ')}
+      accessibilityState={{ disabled: porque !== null }}
+      disabled={porque !== null}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: SIZE.tapTarget * 1.75,
+        justifyContent: 'space-between',
+        gap: SIZE.rowGap,
+        padding: SIZE.space,
+        borderRadius: ESQUINA.hoja,
+        borderWidth: 1.5,
+        borderColor: van > 0 ? PALETTE.accion : PALETTE.superficie,
+        backgroundColor: porque !== null ? PALETTE.fondo : pressed ? PALETTE.accionSuave : PALETTE.superficie,
+      })}
+    >
+      <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: porque === null ? PALETTE.tinta : PALETTE.tintaApagada }}>{p.nombre}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+        <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: porque === null ? '700' : '600', color: porque === null ? PALETTE.tinta : PALETTE.marca }}>{porque === null ? precio : ES.vender.noHay[porque]}</Text>
+        {van > 0 && (
+          <View style={{ minWidth: 28, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: ESQUINA.chip, backgroundColor: PALETTE.accion }}>
+            <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{van}</Text>
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}

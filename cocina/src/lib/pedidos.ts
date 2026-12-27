@@ -1,5 +1,5 @@
-import type { PedidoEnCola } from '@/api/cola';
-import type { EstadoDePedido, Pedido, Pedidos, RenglonDePedido } from '@/api/pedidos';
+import { deQuePedido, type DeUnPedido } from '@/api/cola';
+import { totalDeRenglon, type EstadoDePedido, type PagoDePedido, type PagoNuevo, type Pedido, type PedidoNuevo, type Pedidos, type RenglonDePedido } from '@/api/pedidos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
 import { POR_ENTREGAR, coloresDe, horaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
@@ -25,7 +25,7 @@ import { ES } from '@/strings';
 export const SIN_FILTROS = 5;
 
 const dos = (n: number): string => String(n).padStart(2, '0');
-const fecha = (at: Date): string => `${at.getFullYear()}-${dos(at.getMonth() + 1)}-${dos(at.getDate())}`;
+export const fecha = (at: Date): string => `${at.getFullYear()}-${dos(at.getMonth() + 1)}-${dos(at.getDate())}`;
 
 /** Her kitchen's day now: what the read said, or this phone's once it is past it. */
 export function hoyDePedidos(leidos: Pedidos, ahora: Date): string {
@@ -45,6 +45,8 @@ export function usaPedidos(loQueUsa: LoQueUsa | undefined, hechos: readonly Eleg
 
 /** An order moved, as `0114` moves it: a moment already kept stays, going back clears what came after. */
 export function conEstado(p: Pedido, estado: EstadoDePedido, en: Date): Pedido {
+  // Cancelled, no step moves it.
+  if (p.estado === 'cancelado') return p;
   const cuando = en.getTime() < p.tomadoEn.getTime() ? p.tomadoEn : en;
   return {
     ...p,
@@ -55,18 +57,89 @@ export function conEstado(p: Pedido, estado: EstadoDePedido, en: Date): Pedido {
 }
 
 /** Her orders with every tap still on the phone laid over them, the latest last. */
-export function pedidosConCola(leidos: Pedidos, envios: readonly PedidoEnCola[]): Pedidos {
+export function pedidosConCola(leidos: Pedidos, envios: readonly DeUnPedido[], dia: string | null = null): Pedidos {
   if (envios.length === 0) return leidos;
   const enOrden = [...envios].sort((a, b) => Date.parse(a.en) - Date.parse(b.en));
+  const estan = new Set(leidos.pedidos.map((p) => p.id));
+  // ⚠️ Taken and not sent: it is in her list like any other. Read already, its reply was only on its way.
+  const nuevos = enOrden.flatMap((e) => (e.tipo === 'toma' && !estan.has(e.nuevo.id) ? [pedidoTomado(e.nuevo)] : [])).filter((p) => dia === null || p.dia === dia);
+  return { ...leidos, pedidos: [...leidos.pedidos, ...nuevos].map((p) => enOrden.filter((e) => deQuePedido(e) === p.id).reduce(conEnvio, p)) };
+}
+
+function conEnvio(p: Pedido, e: DeUnPedido): Pedido {
+  const en = new Date(e.en);
+  if (e.tipo === 'pedido') return conEstado(p, e.estado, en);
+  if (e.tipo === 'cobro') return conPagos(p, e.pagos);
+  if (e.tipo === 'cancela') return conCancelado(p, e.porque, en);
+  return p;
+}
+
+/** An order as the database will answer it, until it does; its folio is empty while it has none. */
+export function pedidoTomado(n: PedidoNuevo): Pedido {
+  const total = n.renglones.reduce((suma, r) => suma + totalDeRenglon(r), 0);
   return {
-    ...leidos,
-    pedidos: leidos.pedidos.map((p) => enOrden.filter((e) => e.pedido === p.id).reduce((x, e) => conEstado(x, e.estado, new Date(e.en)), p)),
+    id: n.id,
+    dia: fecha(new Date(n.en)),
+    folio: n.folio ?? '',
+    canal: n.canal,
+    comer: n.comer,
+    nombre: n.nombre,
+    nota: n.nota,
+    estado: 'tomado',
+    paraLas: n.paraLas === null ? null : new Date(n.paraLas),
+    tomadoEn: new Date(n.en),
+    listoEn: null,
+    entregadoEn: null,
+    tomadoPor: null,
+    canceladoEn: null,
+    canceladoPor: null,
+    porque: null,
+    total,
+    debe: total,
+    pagos: [],
+    renglones: n.renglones.map((r) => ({
+      id: r.id,
+      nombre: r.nombre,
+      tamano: r.tamano,
+      cantidad: r.cantidad,
+      nota: r.nota,
+      total: totalDeRenglon(r),
+      cancelado: false,
+      cambiado: false,
+      porque: null,
+      elecciones: r.elecciones.map(({ grupo, nombre, extra }) => ({ grupo, nombre, extra })),
+    })),
   };
 }
 
-/** Her orders with one as the database kept it. */
-export function conPedido(leidos: Pedidos, pedido: Pedido): Pedidos {
+/** Charged, as `pay_order` does: a payment it already has is counted once. */
+export function conPagos(p: Pedido, pagos: readonly PagoNuevo[]): Pedido {
+  const nuevos = pagos.filter((y) => !p.pagos.some((x) => x.id === y.id));
+  return {
+    ...p,
+    debe: p.debe === null ? null : p.debe - nuevos.reduce((suma, y) => suma + y.monto, 0),
+    pagos: [...p.pagos, ...nuevos.map((y) => ({ ...y, devuelto: false }))],
+  };
+}
+
+/** Cancelled, as `cancel_order` does: the first cancel stands, it comes to nothing, and what was paid is to give back. */
+export function conCancelado(p: Pedido, porque: string, en: Date): Pedido {
+  if (p.estado === 'cancelado') return p;
+  return { ...p, estado: 'cancelado', canceladoEn: en, porque, total: 0, debe: p.debe === null ? null : p.debe - p.total };
+}
+
+/** Her orders with one as the database kept it; `anadir`, one taken on this phone that the list did not have. */
+export function conPedido(leidos: Pedidos, pedido: Pedido, anadir = false): Pedidos {
+  if (anadir && !leidos.pedidos.some((p) => p.id === pedido.id)) return { ...leidos, pedidos: [...leidos.pedidos, pedido] };
   return { ...leidos, pedidos: leidos.pedidos.map((p) => (p.id === pedido.id ? pedido : p)) };
+}
+
+/** Everything still to charge: the days before's (`owed`, or nothing while it is not read) and today's, each once, the oldest first. */
+export function losPorCobrar(deHoy: Pedidos, deAntes: Pedidos | undefined): readonly Pedido[] {
+  const suyos = new Set(deHoy.pedidos.map((p) => p.id));
+  return [...(deAntes?.pedidos ?? []).filter((p) => !suyos.has(p.id)), ...deHoy.pedidos]
+    .filter((p) => (p.debe ?? 0) > 0)
+    .sort((a, b) => a.tomadoEn.getTime() - b.tomadoEn.getTime());
 }
 
 /** Today's: a list kept from yesterday loses what was handed over yesterday. */
@@ -158,7 +231,7 @@ export function conDias(deHoy: number, viendoAyer: boolean): boolean {
 
 /** *38 · Ana*, or *38 · Mostrador* when it has no name. */
 export function tituloDe(p: Pedido): string {
-  return `${p.folio} · ${p.nombre ?? canalTexto(p.canal)}`;
+  return [p.folio, p.nombre ?? canalTexto(p.canal)].filter((x) => x !== '').join(' · ');
 }
 
 /** *13:05 · Teléfono · para llevar · para las 14:30*; `hoy` names the day of one from before. */
@@ -190,7 +263,7 @@ export function resumenDePedido(p: Pedido): string {
 }
 
 /** What was asked of one line: its size and its choices, *Grande · Mole · Huevo + $12*. */
-export function pideTexto(r: RenglonDePedido): string | null {
+export function pideTexto(r: Pick<RenglonDePedido, 'tamano' | 'elecciones'>): string | null {
   const partes = [r.tamano, ...r.elecciones.map((e) => (e.extra === 0 ? e.nombre : `${e.nombre} + ${formatMXN(e.extra)}`))].filter((x) => x !== null);
   return partes.length === 0 ? null : partes.join(' · ');
 }
@@ -212,6 +285,13 @@ export function deApartado(o: Orden, ahora: Date) {
     total: formatMXN(o.cobroCentavos),
     marca: { texto: marca === 'entregado' ? ES.pedidos.estado.entregado : marcaTexto(o, ahora), ...coloresDe(marca) },
   };
+}
+
+/** *Efectivo $75 · propina $8*; one given back says so. */
+export function pagoTexto(p: PagoDePedido): string {
+  const metodo = (ES.cobrar.metodo as Readonly<Record<string, string>>)[p.metodo] ?? ES.cobrar.otroMetodo;
+  const monto = `${metodo} ${formatMXN(p.monto)}${p.propina === 0 ? '' : ` · ${ES.cobrar.conPropina(formatMXN(p.propina))}`}`;
+  return p.devuelto ? ES.cobrar.devuelto(monto) : monto;
 }
 
 /** What a line taken off says under its name. */
@@ -240,5 +320,6 @@ export function pedidosEnVivo(leidos: Pedidos, ahora: Date): EnVivo {
     valor: esperan === 0 ? ES.pedidos.ningunoEspera : ES.pedidos.porEntregar(esperan),
     detalle: ES.pedidos.cuantosHoy(deHoy.filter((p) => p.dia === hoy && p.estado !== 'cancelado').length),
     porHacer: false,
+    accion: { etiqueta: ES.vender.titulo, abre: '/vender', icono: 'cash-register' },
   };
 }

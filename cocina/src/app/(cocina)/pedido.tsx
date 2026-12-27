@@ -2,19 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Text } from 'react-native';
 
 import { useKitchen, usePedidos } from '@/api/hooks';
-import { hoyDePedidos, pendiente } from '@/lib/pedidos';
+import { hoyDePedidos } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import type { Marco, UnPaso } from '@/ui/Paso';
+import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
 
 // ============================================================================
 // ONE ORDER ON A PHONE'S SCREEN OF ITS OWN (`/pedido?id=…`, and `&dia=` when it was opened from
-// yesterday's). Card 137 of the board; a wide window draws it beside the list. Handed over, it goes
-// back to the list, where the next one waits.
+// yesterday's or from what is still to charge). Card 137 of the board; a wide window draws it beside the list.
 // ============================================================================
 
 function volver() {
@@ -33,31 +33,33 @@ export default function UnPedido() {
   const sinLeer = pedidos.isError || pedidos.fetchStatus === 'paused';
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
 
-  return (
+  const marco: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
     <PantallaConPie
-      banda={
-        <Banda
-          titulo={pedido === undefined ? ES.pedidos.titulo : ES.pedidos.pedido(pedido.folio)}
-          antetitulo={kitchen?.displayName ?? null}
-          volver={{ label: ES.pedidos.titulo, onPress: volver }}
-        />
-      }
-      pie={
-        pedido !== undefined && kitchenId !== null && pendiente(pedido) ? (
-          <PasoDePedido
-            kitchenId={kitchenId}
-            pedido={pedido}
-            onListo={(estado) => {
-              if (estado === 'entregado') volver();
-            }}
-          />
-        ) : null
-      }
+      banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: atras === null ? ES.pedidos.titulo : ES.vender.volver, onPress: atras ?? volver }} />}
+      pie={pie}
       gap={SIZE.space * 1.5}
     >
-      {leidos !== undefined && pedido !== undefined ? (
-        <DetalleDePedido pedido={pedido} hoy={hoyDePedidos(leidos, ahora)} />
-      ) : leidos !== undefined ? (
+      {cuerpo}
+    </PantallaConPie>
+  );
+  if (leidos !== undefined && pedido !== undefined && kitchenId !== null) {
+    return (
+      <PedidoPorPasos
+        kitchenId={kitchenId}
+        pedido={pedido}
+        hoy={hoyDePedidos(leidos, ahora)}
+        // Handed over with nothing left to charge, it goes back to the list, where the next one waits.
+        onEstado={(estado) => {
+          if (estado === 'entregado' && (pedido.debe ?? 0) <= 0) volver();
+        }}
+        marco={marco}
+      />
+    );
+  }
+  return marco({
+    titulo: ES.pedidos.titulo,
+    cuerpo:
+      leidos !== undefined ? (
         <Text style={texto}>{ES.pedidos.yaNoEsta}</Text>
       ) : sinLeer ? (
         <>
@@ -66,7 +68,8 @@ export default function UnPedido() {
         </>
       ) : (
         <ActivityIndicator color={PALETTE.accion} />
-      )}
-    </PantallaConPie>
-  );
+      ),
+    pie: null,
+    atras: null,
+  });
 }

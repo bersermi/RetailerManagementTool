@@ -97,13 +97,21 @@ import {
 import { KITCHEN_MENU, SET_KITCHEN_MENU, menuArgs, menuFrom, setMenuArgs, type Menu } from '@/api/menu';
 import {
   KITCHEN_ORDERS,
+  KITCHEN_ORDERS_OWED,
+  CANCEL_ORDER,
+  PAY_ORDER,
   SET_ORDER_STATE,
+  TAKE_ORDER,
   kitchenOrdersArgs,
   pedidoFrom,
   pedidosFrom,
+  porCobrarFrom,
   type Pedido,
   type Pedidos,
+  type CancelOrderArgs,
+  type PayOrderArgs,
   type SetOrderStateArgs,
+  type TakeOrderArgs,
 } from '@/api/pedidos';
 import {
   KITCHEN_DISHES,
@@ -631,14 +639,28 @@ export async function kitchenOrders(kitchenId: string, dia: string | null): Prom
   return pedidos;
 }
 
-/** Card 137: how far along one is (`0114`) — any member; it answers the order as kept. */
-export async function setOrderState(args: SetOrderStateArgs): Promise<Pedido> {
-  const { data, error } = await supabase.rpc(SET_ORDER_STATE, args);
+/** Card 141: every order still to charge or to give back, of any day (`0118`) — any member. */
+export async function kitchenOrdersOwed(kitchenId: string, hoy: string): Promise<Pedidos> {
+  const { data, error } = await supabase.rpc(KITCHEN_ORDERS_OWED, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const pedidos = porCobrarFrom(data, hoy);
+  if (pedidos === undefined) throw new TypeError(`${KITCHEN_ORDERS_OWED}: an answer this build cannot read`);
+  return pedidos;
+}
+
+async function pedidoDe(fn: string, args: object): Promise<Pedido> {
+  const { data, error } = await supabase.rpc(fn, args);
   if (error) throw error;
   const pedido = pedidoFrom(data);
-  if (pedido === undefined) throw new TypeError(`${SET_ORDER_STATE}: an answer this build cannot read`);
+  if (pedido === undefined) throw new TypeError(`${fn}: an answer this build cannot read`);
   return pedido;
 }
+
+/** Cards 137 to 143, any member's, each answering the order as kept: how far along one is, one taken, charged, cancelled. */
+export const setOrderState = (args: SetOrderStateArgs): Promise<Pedido> => pedidoDe(SET_ORDER_STATE, args);
+export const takeOrder = (args: TakeOrderArgs): Promise<Pedido> => pedidoDe(TAKE_ORDER, args);
+export const payOrder = (args: PayOrderArgs): Promise<Pedido> => pedidoDe(PAY_ORDER, args);
+export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(CANCEL_ORDER, args);
 
 /**
  * ⚠️ `10.5-ii`: EVERY FILE OF EVERY PICTURE TAKEN, into `cocina`, before what

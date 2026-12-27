@@ -16,7 +16,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { giveReward, giveStamp, handOverReservation, rateNeighbour, setDishOut, setOrderState } from '@/api/calls';
+import { cancelOrder, giveReward, giveStamp, handOverReservation, payOrder, rateNeighbour, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
   crearDrenaje,
   encolar,
@@ -107,6 +107,12 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
           // Card 137: how far along an order is, at the moment she tapped.
           case 'pedido':
             return setOrderState(llamada.args);
+          case 'toma':
+            return takeOrder(llamada.args);
+          case 'cobro':
+            return payOrder(llamada.args);
+          case 'cancela':
+            return cancelOrder(llamada.args);
         }
       },
       llego: (envio, respuesta) => alLlegar?.(envio, respuesta),

@@ -62,7 +62,7 @@ function Tesela({ mosaico }: { mosaico: UnMosaico }) {
           backgroundColor: pressed ? PALETTE.tinta : PALETTE.accion,
         })}
       >
-        <Icono name="qrcode" size={16} color={PALETTE.superficie} />
+        <Icono name={accion.icono ?? 'qrcode'} size={16} color={PALETTE.superficie} />
         <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{accion.etiqueta}</Text>
       </Pressable>
     </View>

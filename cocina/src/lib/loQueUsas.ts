@@ -148,7 +148,7 @@ export interface EnVivo {
   readonly detalle: string;
   readonly porHacer: boolean;
   /** ⚠️ `10.9e-ii`: a button of its own on the tile — the card's *Sellar* (the page's `tsell`). */
-  readonly accion?: { readonly etiqueta: string; readonly abre: Href };
+  readonly accion?: { readonly etiqueta: string; readonly abre: Href; readonly icono?: NombreIcono };
 }
 
 /** One tile on *Hoy*: its feature, the one screen it opens, and its live words — `null` while not set up. */

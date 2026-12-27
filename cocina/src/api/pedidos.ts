@@ -14,8 +14,21 @@
 
 /** `0114`'s read: today's and every one still not delivered, or one day's alone — any member. */
 export const KITCHEN_ORDERS = 'kitchen_orders';
+/** `0118`'s: every order not squared, of any day — any member. */
+export const KITCHEN_ORDERS_OWED = 'kitchen_orders_owed';
 /** `0114`'s how far along — any member; the later tap wins. */
 export const SET_ORDER_STATE = 'set_order_state';
+
+/** `0114`'s order taken — any member; the same id again answers the order as it stands. */
+export const TAKE_ORDER = 'take_order';
+/** `0117`'s charge — any member; the same ids again charge nothing. */
+export const PAY_ORDER = 'pay_order';
+/** `0116`'s cancel, with its reason — any member; cancelled again, the first stands. */
+export const CANCEL_ORDER = 'cancel_order';
+
+/** How it was paid. ⚠️ Never an account, a card's number nor a proof of transfer. */
+export const METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
+export type Metodo = (typeof METODOS)[number];
 
 /** How far along an order is, in its order. */
 export const ESTADOS_DE_PEDIDO = ['tomado', 'preparando', 'listo', 'entregado'] as const;
@@ -88,7 +101,21 @@ export interface Pedido {
   readonly porque: string | null;
   /** Centavos. */
   readonly total: number;
+  /** Centavos still owed; below 0, to give back. `null` when the database does not say. */
+  readonly debe: number | null;
+  readonly pagos: readonly PagoDePedido[];
   readonly renglones: readonly RenglonDePedido[];
+}
+
+/** One payment of it, or one given back. Centavos. */
+export interface PagoDePedido {
+  readonly id: string;
+  readonly devuelto: boolean;
+  /** The database's word: one of `METODOS`, `plataforma`, or a newer one. */
+  readonly metodo: string;
+  readonly monto: number;
+  readonly propina: number;
+  readonly recibido: number | null;
 }
 
 export interface Pedidos {
@@ -104,6 +131,185 @@ export function kitchenOrdersArgs(kitchenId: string, dia: string | null): Kitche
 
 export function setOrderStateArgs(kitchenId: string, pedido: string, estado: EstadoDePedido, cuando: Date): SetOrderStateArgs {
   return { p_workspace_id: kitchenId, p_order_id: pedido, p_state: estado, p_at: cuando.toISOString() };
+}
+
+// ---- an order as she takes it ----
+
+/** One line of it. ⚠️ Its name and its prices are what she saw when she sold it: her menu may change, the order does not. */
+export interface RenglonNuevo {
+  readonly id: string;
+  readonly platillo: string | null;
+  readonly tamanoId: string | null;
+  readonly nombre: string;
+  readonly tamano: string | null;
+  /** Centavos of one, its choices apart. */
+  readonly precio: number;
+  readonly cantidad: number;
+  readonly nota: string | null;
+  readonly elecciones: readonly (EleccionDeRenglon & { readonly opcion: string | null })[];
+}
+
+/** ⚠️ Plain values alone, its moments as text: it is written to the phone as it is, and sent from there. */
+export interface PedidoNuevo {
+  readonly id: string;
+  /** Only one taken with no signal: this phone's letter and its count. `null`: the database gives it the next number. */
+  readonly folio: string | null;
+  readonly canal: string;
+  readonly comer: string;
+  readonly nombre: string | null;
+  readonly nota: string | null;
+  readonly paraLas: string | null;
+  readonly en: string;
+  readonly renglones: readonly RenglonNuevo[];
+}
+
+export interface TakeOrderArgs {
+  readonly p_workspace_id: string;
+  readonly p_order: Readonly<Record<string, unknown>>;
+}
+
+const pesos = (centavos: number): string => `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`;
+
+/**
+ * ⚠️ `even_if_out` ALWAYS: her phone already keeps her from choosing what it knows there is none of, and an order
+ * the kitchen has said yes to is never refused afterwards for what another phone marked a moment before.
+ */
+export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs {
+  return {
+    p_workspace_id: kitchenId,
+    p_order: {
+      id: n.id,
+      ...(n.folio === null ? null : { folio: n.folio }),
+      channel: n.canal,
+      eat: n.comer,
+      label: n.nombre,
+      note: n.nota,
+      due_at: n.paraLas,
+      taken_at: n.en,
+      even_if_out: true,
+      lines: n.renglones.map((r) => ({
+        id: r.id,
+        dish_id: r.platillo,
+        size_id: r.tamanoId,
+        name: r.nombre,
+        size: r.tamano,
+        price: pesos(r.precio),
+        quantity: r.cantidad,
+        note: r.nota,
+        choices: r.elecciones.map((e) => ({ option_id: e.opcion, group: e.grupo, name: e.nombre, extra_price: pesos(e.extra) })),
+      })),
+    },
+  };
+}
+
+/** One payment as she takes it. Centavos. */
+export interface PagoNuevo {
+  readonly id: string;
+  readonly metodo: Metodo;
+  readonly monto: number;
+  readonly propina: number;
+  /** The cash she was handed, when she said. */
+  readonly recibido: number | null;
+}
+
+export interface PayOrderArgs {
+  readonly p_workspace_id: string;
+  readonly p_order_id: string;
+  readonly p_payments: readonly Readonly<Record<string, unknown>>[];
+  readonly p_at: string;
+}
+
+export function payOrderArgs(kitchenId: string, pedido: string, pagos: readonly PagoNuevo[], cuando: Date): PayOrderArgs {
+  return {
+    p_workspace_id: kitchenId,
+    p_order_id: pedido,
+    p_payments: pagos.map((p) => ({ id: p.id, method: p.metodo, amount: pesos(p.monto), tip: pesos(p.propina), tendered: p.recibido === null ? null : pesos(p.recibido) })),
+    p_at: cuando.toISOString(),
+  };
+}
+
+export interface CancelOrderArgs {
+  readonly p_workspace_id: string;
+  readonly p_order_id: string;
+  readonly p_reason: string;
+  readonly p_at: string;
+}
+
+export function cancelOrderArgs(kitchenId: string, pedido: string, porque: string, cuando: Date): CancelOrderArgs {
+  return { p_workspace_id: kitchenId, p_order_id: pedido, p_reason: porque, p_at: cuando.toISOString() };
+}
+
+/** Payments still on the phone, read back; anything that is not whole is `null`. */
+export function pagosNuevosOf(v: unknown): readonly PagoNuevo[] | null {
+  const entero = (x: unknown): number => {
+    exige(typeof x === 'number' && Number.isInteger(x) && x >= 0);
+    return x;
+  };
+  return (
+    leido(() => {
+      const pagos = lista(v).map((x): PagoNuevo => {
+        const p = objeto(x);
+        const metodo = METODOS.find((m) => m === p.metodo);
+        exige(metodo !== undefined);
+        return { id: texto(p.id), metodo, monto: entero(p.monto), propina: entero(p.propina), recibido: oNada(p.recibido, entero) };
+      });
+      exige(pagos.length > 0);
+      return pagos;
+    }) ?? null
+  );
+}
+
+/** One line's centavos, its choices counted. */
+export function totalDeRenglon(r: Pick<RenglonNuevo, 'precio' | 'cantidad' | 'elecciones'>): number {
+  return r.cantidad * r.elecciones.reduce((suma, e) => suma + e.extra, r.precio);
+}
+
+/** What is still on the phone, read back; anything that is not whole is `null`. */
+export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
+  const suelto = (x: unknown): string | null => {
+    exige(x === null || typeof x === 'string');
+    return x;
+  };
+  const entero = (x: unknown): number => {
+    exige(typeof x === 'number' && Number.isInteger(x) && x >= 0);
+    return x;
+  };
+  return (
+    leido((): PedidoNuevo => {
+      const n = objeto(v);
+      momento(n.en);
+      if (n.paraLas !== null) momento(n.paraLas);
+      const renglones = lista(n.renglones).map((x) => {
+        const r = objeto(x);
+        return {
+          id: texto(r.id),
+          platillo: suelto(r.platillo),
+          tamanoId: suelto(r.tamanoId),
+          nombre: texto(r.nombre),
+          tamano: suelto(r.tamano),
+          precio: entero(r.precio),
+          cantidad: entero(r.cantidad),
+          nota: suelto(r.nota),
+          elecciones: lista(r.elecciones).map((y) => {
+            const e = objeto(y);
+            return { opcion: suelto(e.opcion), grupo: texto(e.grupo), nombre: texto(e.nombre), extra: entero(e.extra) };
+          }),
+        };
+      });
+      exige(renglones.length > 0);
+      return {
+        id: texto(n.id),
+        folio: suelto(n.folio),
+        canal: texto(n.canal),
+        comer: texto(n.comer),
+        nombre: suelto(n.nombre),
+        nota: suelto(n.nota),
+        paraLas: suelto(n.paraLas),
+        en: texto(n.en),
+        renglones,
+      };
+    }) ?? null
+  );
 }
 
 // ---- the answer read ----
@@ -133,6 +339,11 @@ function dinero(v: unknown): number {
   const partes = typeof v === 'string' ? /^(\d+)\.(\d{2})$/.exec(v) : null;
   exige(partes !== null);
   return Number(partes[1]) * 100 + Number(partes[2]);
+}
+/** What is owed, which may be below nothing. */
+function saldo(v: unknown): number {
+  const dicho = texto(v);
+  return dicho.startsWith('-') ? -dinero(dicho.slice(1)) : dinero(dicho);
 }
 function momento(v: unknown): Date {
   const at = new Date(texto(v));
@@ -199,6 +410,12 @@ function pedido(v: unknown): Pedido {
     canceladoPor: dicho(o.cancelled_by),
     porque: dicho(o.cancel_reason),
     total: dinero(o.total),
+    // ⚠️ `0117`'s: absent from an answer older than it, and then nobody is told what is owed.
+    debe: o.due === undefined ? null : saldo(o.due),
+    pagos: (o.payments === undefined ? [] : lista(o.payments)).map((w) => {
+      const y = objeto(w);
+      return { id: texto(y.id), devuelto: y.kind === 'devolucion', metodo: texto(y.method), monto: dinero(y.amount), propina: dinero(y.tip), recibido: oNada(y.tendered, dinero) };
+    }),
     renglones: lista(o.lines).map(renglon),
   };
 }
@@ -216,6 +433,14 @@ export function pedidosFrom(data: unknown): Pedidos | undefined {
     return { seOfrecen: m.offered, hoy: dia(m.today), pedidos: lista(m.orders).map(pedido) };
   });
 }
+
+/** The orders not squared, as `kitchen_orders_owed` answers them; `hoy` is the caller's. */
+export function porCobrarFrom(data: unknown, hoy: string): Pedidos | undefined {
+  return leido(() => ({ seOfrecen: true, hoy, pedidos: lista(objeto(data).orders).map(pedido) }));
+}
+
+/** In the place of a day, in the key: what is not squared. ⚠️ Kept as another day's list is, so a send that lands is drawn in it. */
+export const POR_COBRAR = 'por-cobrar';
 
 /** Today's orders are cached and kept on the phone under this. */
 export const PEDIDOS_KEY = ['cocina', 'pedidos'] as const;

@@ -24,7 +24,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/api/apartados';
-import { esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { deQuePedido, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
@@ -49,12 +49,13 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     });
     return;
   }
-  if (envio.tipo === 'pedido') {
+  if (deQuePedido(envio) !== null) {
     // ⚠️ The order the database answered, not this tap: a later one from another phone wins. It may be in both lists.
     const deUnDia = client.getQueryCache().findAll({ queryKey: [...PEDIDOS_DE_UN_DIA_KEY, envio.usuario, envio.cocina] });
-    for (const key of [pedidosKey(envio.usuario, envio.cocina), ...deUnDia.map((q) => q.queryKey)]) {
+    const deHoy = pedidosKey(envio.usuario, envio.cocina);
+    for (const key of [deHoy, ...deUnDia.map((q) => q.queryKey)]) {
       await client.cancelQueries({ queryKey: key });
-      client.setQueryData<Pedidos>(key, (leidos) => (leidos === undefined ? undefined : conPedido(leidos, respuesta as Pedido)), {
+      client.setQueryData<Pedidos>(key, (leidos) => (leidos === undefined ? undefined : conPedido(leidos, respuesta as Pedido, envio.tipo === 'toma' && key === deHoy)), {
         updatedAt: client.getQueryState(key)?.dataUpdatedAt,
       });
     }
