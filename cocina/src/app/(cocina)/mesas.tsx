@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { deLaCocina, losQueNoEntran, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
 import { seDibuja, sePuede } from '@/api/poderes';
@@ -27,6 +27,7 @@ import { Cobro } from '@/ui/Cobro';
 import { DejarDeUsar } from '@/ui/DejarDeUsar';
 import { Fila } from '@/ui/Fila';
 import { Grupo as Renglones } from '@/ui/Grupo';
+import { NoEntro } from '@/ui/NoEntro';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, useAtras, type Marco } from '@/ui/Paso';
 import { SalaDelDia } from '@/ui/SalaDelDia';
@@ -211,9 +212,14 @@ export default function Mesas() {
         banda={banda}
         aviso={senal === false || espera ? <SinSenal sinSenal={senal === false} leidoEn={new Date(sala.dataUpdatedAt)} porEnviar={[...sala.porEnviar, ...pedidosEnCola(deLaCocina(cola, userId, kitchenId))]} ahora={ahora} /> : null}
         arriba={
-          rechazo !== undefined && (
-            <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
-              <Text style={texto}>{porque}</Text>
+          (rechazo !== undefined || losQueNoEntran(cola.envios).length > 0) && (
+            <View style={{ gap: SIZE.rowGap }}>
+              {kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={deEsoDias} />}
+              {rechazo !== undefined && (
+                <View accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
+                  <Text style={texto}>{porque}</Text>
+                </View>
+              )}
             </View>
           )
         }

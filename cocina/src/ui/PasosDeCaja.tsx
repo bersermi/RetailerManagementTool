@@ -182,7 +182,9 @@ export function ContarCaja({ cual, onListo, onAtras, marco }: { cual: string; on
 
   function listo(cierra: boolean) {
     if (total === null && suma === null) return setProblema(ES.caja.piezasMal);
-    if (contado === null || contado > LO_MAS) return setProblema(ES.caja.faltaContar);
+    if (total !== null && total.trim() !== '' && contado === null) return setProblema(ES.caja.totalMal(formatMXN(LO_MAS)));
+    if (contado !== null && contado > LO_MAS) return setProblema(ES.cobrar.hasta(formatMXN(LO_MAS)));
+    if (contado === null) return setProblema(ES.caja.faltaContar);
     if (pareceCuenta(nota)) return setProblema(ES.caja.sinCuentas);
     guardarAMedias(`conteo:${cual}`, null, new Date());
     onListo({ contado, cierra, nota: nota.trim() === '' ? null : nota.trim() });

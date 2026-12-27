@@ -5,6 +5,7 @@ import { APARTADOS_KEY } from '@/api/apartados';
 import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
 import { CAJA_KEY } from '@/api/caja';
+import { deQuePedido } from '@/api/cola';
 import { ANOTADO_KEY, INSUMOS_KEY } from '@/api/insumos';
 import { NUMEROS_KEY } from '@/api/numeros';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
@@ -13,7 +14,7 @@ import { TARJETA_KEY } from '@/api/tarjeta';
 import { dibujarLlegada } from '@/api/llegada';
 import { guardarYa } from '@/api/persist';
 import { useAuth } from '@/auth/AuthProvider';
-import { drenarCola, setAlLlegar, setUsuarioDeCola } from '@/lib/cola';
+import { drenarCola, setAlLlegar, setAlRechazar, setUsuarioDeCola } from '@/lib/cola';
 import { onDrain, queued, start } from '@/lib/connectivityMonitor';
 
 // ============================================================================
@@ -32,6 +33,8 @@ import { onDrain, queued, start } from '@/lib/connectivityMonitor';
 // ⚠️ A NEW LOGIN IS A REASON TO DRAIN: her sends waited for her to come back in.
 // ============================================================================
 
+const RELEER_MS = 8_000;
+
 export function ColaProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const { session } = useAuth();
@@ -43,8 +46,16 @@ export function ColaProvider({ children }: { children: ReactNode }) {
       await dibujarLlegada(client, envio, respuesta);
       guardarYa();
     });
+    // ⚠️ An order refused something is read again before the refusal is drawn, so nobody charges the total from before it. A read
+    // that does not come back holds nothing for long.
+    setAlRechazar(async (envio) => {
+      if (deQuePedido(envio) === null) return;
+      const leidos = Promise.all([PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY].map((queryKey) => client.refetchQueries({ queryKey, type: 'active' })));
+      await Promise.race([leidos, new Promise((ya) => setTimeout(ya, RELEER_MS))]);
+    });
     const sinDrenaje = onDrain((drenado) => {
-      if (drenado.landed > 0) {
+      // ⚠️ A refusal too: it was refused because things are not as this phone has them.
+      if (drenado.landed > 0 || drenado.refused > 0) {
         void client.invalidateQueries({ queryKey: APARTADOS_KEY });
         // ⚠️ `10.9e-ii`: a scan sent late changed her card's counts and today's lines.
         void client.invalidateQueries({ queryKey: TARJETA_KEY });
@@ -70,6 +81,7 @@ export function ColaProvider({ children }: { children: ReactNode }) {
       parar();
       sinDrenaje();
       setAlLlegar(null);
+      setAlRechazar(null);
     };
   }, [client]);
 
