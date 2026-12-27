@@ -119,15 +119,15 @@ function sinArchivos(b: Borrador) {
   return { ...b, foto: pathOf(b.foto) };
 }
 
-/** *Tiene tamaños*: ⚠️ the price she had is the first size's. Later ones start empty. */
+/** *Tiene tamaños*: *Chico* and *Grande* already written, hers to change; ⚠️ the price she had is the first one's. Later ones start empty. */
 export function conOtroTamano(b: Borrador, ids: readonly [string, string]): Borrador {
   if (b.tamanos.length > 0) return { ...b, tamanos: [...b.tamanos, { id: ids[0], nombre: '', precio: '' }] };
   return {
     ...b,
     precio: '',
     tamanos: [
-      { id: ids[0], nombre: '', precio: b.precio },
-      { id: ids[1], nombre: '', precio: '' },
+      { id: ids[0], nombre: ES.platillos.tamanoSugerido[0], precio: b.precio },
+      { id: ids[1], nombre: ES.platillos.tamanoSugerido[1], precio: '' },
     ],
   };
 }

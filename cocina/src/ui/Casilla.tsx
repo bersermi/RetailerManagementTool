@@ -30,6 +30,7 @@ export function Casilla({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: ticked, disabled }}
+      aria-checked={ticked}
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onToggle}

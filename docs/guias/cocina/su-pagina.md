@@ -50,6 +50,9 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   sits beside the list (`DosLados`). ⚠️ **What this editor does not draw goes back as it came** (`resto`: days, hours): a new
   field of a dish goes there or it is wiped by the next *Guardar*. ⚠️ Changed on another phone, her words stay in the boxes and she is
   told how it stands (`trasOtroTelefono`); leaving with something unsaved asks first. The owner or a manager writes; a helper reads.
+  ⚠️ **Very large letters** (`@/theme/useLetraGrande`, from 1.4 on; seen on an iPhone at its largest): `@/ui/PantallaConPie` lets the header and
+  the button scroll with the rest, and what was side by side stacks; a title grows to 1.6 at most. *Chico* and *Grande* come written, and
+  *¿Salir sin guardar?* gives the green button to staying (`HojaConfirmar`'s `quedarse`).
   Its tile on *Hoy* and its row in the computer's menu appear with her first dish; until then the way in is *Tu página*, whose *Tu menú*
   opens the dishes while they are offered, with her written menu one row below them.
 - **Options and extras** (card 130): a list (*Guisado*: mole, tinga) written once and ticked in as many dishes as she wants
@@ -57,6 +60,12 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   itself, apart from the dish under it, and says in how many dishes the list is before she touches it. ⚠️ Taking a list off moves the
   `version` of each dish that used it: `sinLista` follows it by that one step, or her next *Guardar* would read as another phone's. The
   most is never under the least (`limites`), and an option that costs nothing more shows no price. *Menú* lists them only once she has one.
+- ***Hoy ya no hay*** (card 131): the switch at the end of each dish, size and option in *Menú* (`@/ui/HayHoy`), anybody's who works
+  there. ⚠️ **It always goes through the queue** (`@/api/cola`'s `agotado`, one waiting per thing, the last tap with its own moment), and
+  `usePlatillos` lays what waits over every read, so a switch never jumps back. Her dishes are kept on the phone (`@/api/persist`), so it
+  works after a restart with no signal. Why a dish is out — marked, no size left, or a list they must choose from with nothing left — is
+  `porqueNoHay` (`@/lib/agotados`, `test/agotados.test.ts`), the twin of the database's `servicio.dish_out`: change both or neither. A dish
+  out for the last two draws its switch off and fixed, and says why. *Hoy*'s tile says how many are out, and nothing of it when none is.
 - **She places her logo in its circle** (cards `wera-mx/pendientes#20` and `#21`; the owner's yes of 2026-12-25, no AI). *Tomar foto* or
   *Elegir* opens `@/ui/HojaLogo`: one finger moves it, two or *Más chico* · *Más grande* size it, *Color de atrás* fills what is behind,
   *Listo* saves the same `720.jpg` and `160.jpg`, so the neighbours' app changes nothing. It opens on a guess (`lugarInicial`): a sign on a
