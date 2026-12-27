@@ -236,8 +236,8 @@ $$;
 
 create function public._historia(p_who uuid, p_as text, p_ws uuid, p_from integer default 0, p_to integer default 0, p_person uuid default null, p_after jsonb default null, p_turn uuid default null)
 returns text language sql as $$
-  select public._as(p_who, p_as, format('select public.kitchen_history(%L, %L, %L, %L, %L::jsonb, %L)', p_ws, (now() at time zone 'America/Mexico_City')::date - p_from,
-    (now() at time zone 'America/Mexico_City')::date - p_to, p_person, p_after, p_turn))
+  select public._as(p_who, p_as, format('select public.kitchen_history(%L, %L, %L, %L, %L::jsonb, %L)', p_ws, (now() at time zone servicio.kitchen_zone(p_ws))::date - p_from,
+    (now() at time zone servicio.kitchen_zone(p_ws))::date - p_to, p_person, p_after, p_turn))
 $$;
 -- The row of `p_what` about `p_id` in an answer.
 create function public._fila(p_as text, p_what text, p_id uuid) returns jsonb language sql as $$
