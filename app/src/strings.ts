@@ -17,6 +17,8 @@
 // ============================================================================
 
 export const ES = {
+  /** A price's question or name, with how its figure was read when it has a comma (`seLeyo`). */
+  seLee: (de: string, leido: string | null) => (leido === null ? de : `${de}${de.endsWith('?') ? '' : ':'} ${leido}`),
   /** Tab-bar labels. C12.1: the icon NEVER appears without its word. */
   tabs: {
     inicio: 'Inicio',

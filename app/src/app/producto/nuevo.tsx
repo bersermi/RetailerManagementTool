@@ -33,6 +33,7 @@ import {
   type ProductIssue,
 } from '@/api/catalogWrite';
 import { takeProductPhoto, type ProductPhoto } from '@/capture/photo';
+import { seLeyo } from '@/format/escrita';
 import { newWriteId } from '@/lib/ids';
 import { useAskBeforeLeaving } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
@@ -432,7 +433,7 @@ export default function NuevoProducto() {
               )}
             </Campo>
 
-            <Campo label={ES.catalog.create.priceLabel}>
+            <Campo label={ES.seLee(ES.catalog.create.priceLabel, seLeyo(pricePesos))}>
               <Caja>
                 <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>$</Text>
                 <TextInput
