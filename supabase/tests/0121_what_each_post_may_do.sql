@@ -277,13 +277,13 @@ create function public._post(p_n integer) returns text language sql as $$ select
 --                pedir agregar quitar corregir cancelar cobrar casa | devolver cancelar_pagado quitar_pagado descuento | listo entregado agotar
 select public._post(1) as t1, public._post(2) as t2, public._post(3) as t3, public._post(4) as t4, public._post(5) as t5, public._post(6) as t6, public._post(7) as t7, public._post(8) as t8 \gset
 select public.chk('2.1 Caja: takes and charges; giving back and a discount need a PIN; the kitchen''s tickets are not hers',
-  :'entran' = 'oktrue oktrue oktrue oktrue oktrue oktrue oktrue oktrue' and :'t1' = 'ok ok ok ok ok ok ok TD038 TD038 TD038 TD038 42501 ok ok', :'entran' || :'t1');
-select public.chk('2.2 Mesas: the same', :'t2' = 'ok ok ok ok ok ok ok TD038 TD038 TD038 TD038 42501 ok ok', :'t2');
+  :'entran' = 'oktrue oktrue oktrue oktrue oktrue oktrue oktrue oktrue' and :'t1' = 'ok ok ok ok ok ok ok TD038 TD038 TD038 TD038 TD040 ok ok', :'entran' || :'t1');
+select public.chk('2.2 Mesas: the same', :'t2' = 'ok ok ok ok ok ok ok TD038 TD038 TD038 TD038 TD040 ok ok', :'t2');
 select public.chk('2.3 Cocina: says it is ready and what ran out; takes no order and touches no money',
-  :'t3' = '42501 42501 42501 42501 42501 42501 42501 42501 42501 42501 42501 ok ok ok', :'t3');
+  :'t3' = 'TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 ok ok ok', :'t3');
 select public.chk('2.4 Reparto: charges what goes to a home, and hands it over; nothing else',
-  :'t4' = '42501 42501 42501 42501 42501 42501 ok 42501 42501 42501 42501 42501 ok 42501', :'t4');
-select public.chk('2.5 Compras: none of an order', :'t5' = '42501 42501 42501 42501 42501 42501 42501 42501 42501 42501 42501 42501 ok 42501', :'t5');
+  :'t4' = 'TD040 TD040 TD040 TD040 TD040 TD040 ok TD040 TD040 TD040 TD040 TD040 ok TD040', :'t4');
+select public.chk('2.5 Compras: none of an order', :'t5' = 'TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 TD040 ok TD040', :'t5');
 select public.chk('2.6 two posts do what either does; one with a PIN and none does any post''s work, never what needs a PIN',
   :'t8' = 'ok ok ok ok ok ok ok TD038 TD038 TD038 TD038 ok ok ok' and :'t6' = 'ok ok ok ok ok ok ok TD038 TD038 TD038 TD038 ok ok ok', :'t8' || ' | ' || :'t6');
 select public.chk('2.7 a manager with her PIN does all of it, on an employee''s login', :'t7' = 'ok ok ok ok ok ok ok ok ok ok ok ok ok ok', :'t7');
@@ -311,7 +311,7 @@ select public.chk('4.1 ⚠️ a manager the database did not check is no manager
 select public.chk('4.2 ⚠️ in a turn not arrived yet the ordinary is taken, and with no posts what is guarded is as her login''s',
   public._post(77) = :'a1', public._post(77));
 update servicio.person set posts = '{caja}' where workspace_id = :'ws' and user_id = :cook;
-select public.chk('4.3 where it would need a PIN, it asks for the turn first and is not lost', public._post(77) = 'ok ok ok ok ok ok ok TD039 TD039 TD039 TD039 42501 ok ok', public._post(77));
+select public.chk('4.3 where it would need a PIN, it asks for the turn first and is not lost', public._post(77) = 'ok ok ok ok ok ok ok TD039 TD039 TD039 TD039 TD040 ok ok', public._post(77));
 update servicio.person set posts = '{}' where workspace_id = :'ws' and user_id = :cook;
 update servicio.person_turn set created_at = now() - interval '17 hours' where id = public._id('t', 7);
 select public._post(7) as v1 \gset
@@ -345,7 +345,7 @@ select public._allow(:mari, 'p5', :'ws', jsonb_build_object('person_id', public.
 select public.chk('5.4 ⚠️ given on another login it does nothing here', public._post(1) = :'t1', public._post(1));
 select public._allow(:cook, 'p6', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'devolver', 'targets', jsonb_build_array(public._id('y', 900), public._id('o', 2), public._id('l', 2)), 'amount', '5')) as r5d \gset
 select public._allow(:cook, 'p7', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'descuento', 'targets', jsonb_build_array(public._id('d', 900)), 'amount', '5')) as r5e \gset
-select public.chk('5.5 given here: the refund, the order cancelled, its line, and the discount', public._post(1) = 'ok ok ok ok ok ok ok ok ok ok ok 42501 ok ok' and public._post(3) = :'t3', public._post(1));
+select public.chk('5.5 given here: the refund, the order cancelled, its line, and the discount', public._post(1) = 'ok ok ok ok ok ok ok ok ok ok ok TD040 ok ok' and public._post(3) = :'t3', public._post(1));
 select string_agg(r, ' ' order by i) as r5f from (values
   (1, public._allow(:tendera, 'x', :'ws', '{}')), (2, public._allow(:cook, 'x', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'pedir', 'targets', jsonb_build_array(public._id('y', 1))))),
   (3, public._allow(:cook, 'x', :'ws', jsonb_build_object('person_id', public._id('p', 7), 'pin', '1007', 'what', 'devolver')))) x (i, r) \gset
@@ -423,7 +423,7 @@ select concat_ws(' ', public._vende(:'ws', 'x', 'pedido', 70, null), public._ven
   public._vende(:'ws', 'x', 'cambio', 72, now() - interval '110 minutes'),
   public._vende(:'ws', 'x', 'pago', 70, null), public._vende(:'ws', 'v2', 'pago', 70, now() - interval '100 minutes')) as s1 \gset
 select public.chk('7.1 ⚠️ asked now, refused; already made, kept whole: the order, a line, one changed for another, and the payment',
-  :'s1' = '42501 ok 42501 ok ok 42501 ok' and public._body('v2') ->> 'paid' = '20.00' and public._body('v2') ->> 'due' = '20.00', :'s1' || public._body('v2')::text);
+  :'s1' = 'TD040 ok TD040 ok ok TD040 ok' and public._body('v2') ->> 'paid' = '20.00' and public._body('v2') ->> 'due' = '20.00', :'s1' || public._body('v2')::text);
 select public._marcas(:mari, :'ws') as s2 \gset
 select public.chk('7.2 ⚠️ each is marked for the owner: what, whose and when', :'s2' = 'ok' and
   (select string_agg(e ->> 'what', ' ') from jsonb_array_elements(public._body('marcas')) e) = 'pedido renglon renglon pago'
@@ -446,7 +446,7 @@ select concat_ws(' ', public._as(:cook, 'x', format('select public.refund_paymen
   public._as(:cook, 'x', format('select public.discount_order(%L, %L, %L::jsonb, %L)', :'ws', public._id('o', 77), jsonb_build_object('id', public._id('d', 95), 'amount', '5', 'reason', 'x', 'at', now() - interval '1 hour'), public._id('t', 1)))) as s7 \gset
 select public.chk('7.6 ⚠️ saying it already happened gives back no money and makes no discount', :'s7' = 'TD038 TD038', :'s7');
 select public._as(:cook, 'x', format('select public.change_order(%L, %L, %L::jsonb)', :'ws', public._id('o', 1), jsonb_build_object('cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 1), 'reason', 'x')), 'at', now() - interval '1 hour'))) as s7b \gset
-select public.chk('7.7 taking a line off, with none in its place, is no sale: her post refuses it', :'s7b' = '42501' and exists (select 1 from servicio.kitchen_order_line where id = public._id('l', 1) and cancelled_at is null), :'s7b');
+select public.chk('7.7 taking a line off, with none in its place, is no sale: her post refuses it', :'s7b' = 'TD040' and exists (select 1 from servicio.kitchen_order_line where id = public._id('l', 1) and cancelled_at is null), :'s7b');
 select concat_ws(' ', public._marcas(:otro, :'ws'), public._marcas(:cook, :'ws'), public._marcas(:cook, :'ws', public._id('t', 7)), public._marcas(:mari, :'ws', public._id('t', 23)), public._marcas(:tendera, :'ws')) as s8 \gset
 update servicio.feature_switch set is_on = false where name = 'equipo';
 select concat_ws(' ', public._marcas(:mari, :'ws'), public._marcas(:cook, :'ws')) as s9 \gset
