@@ -27,7 +27,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { OBJETOS } from '@/theme/mostrador';
 import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
-import { MENU_ANCHO, columnaDe } from '@/theme/ventana';
+import { MENU_ANCHO, columnaDe, columnaSinMenu } from '@/theme/ventana';
 import { Icono } from '@/ui/Icono';
 
 const VACA = require('@/marca/vaca-oxido.png') as number;
@@ -41,7 +41,7 @@ export function Marco({ children }: { children: ReactNode }) {
   const ancha = useAncha();
   const adentro = session !== null && membership === 'member' && group !== 'auth' && group !== 'onboarding';
   const conMenu = ancha && adentro && !sinMenu(pathname);
-  const columna = ancha && adentro ? columnaDe(pathname) : null;
+  const columna = !ancha ? null : adentro ? columnaDe(pathname) : columnaSinMenu(pathname);
   const lista = useCola(session?.user.id ?? null);
   const detencion = useDetenida();
   const detenida = detencion !== null && adentro;

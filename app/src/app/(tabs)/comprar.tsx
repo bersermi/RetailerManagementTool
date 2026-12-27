@@ -107,7 +107,8 @@ import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
 import { ESQUINA } from '@/theme/density';
-import { useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
+import { NotaAncha } from '@/computadora/NotaAncha';
+import { useColumnas, useHojaAncha, useLugarDelCarrito, useNotaEnTabla } from '@/theme/useAncha';
 
 // ============================================================================
 // COMPRAR — RECEIVING A DELIVERY. Plan task `5g-ii`, and the third of §2.8's
@@ -381,7 +382,10 @@ export default function Comprar() {
   // defensible. The alternative — reopening whenever the provider is null — would
   // flash the window on every cold start, since `defaultProvider` fills it one
   // render later.
-  const [picking, setPicking] = useState(() => cart.length === 0);
+  const enTabla = useNotaEnTabla(mode);
+  const [picking, setPicking] = useState(() => cart.length === 0 && !enTabla);
+  // Another note: the table forgets what was typed in the last one.
+  const [cual, setCual] = useState(0);
 
   // ⚠️⚠️ MAY SHE READ THE MEMORY AT ALL — and the predicate is `@/api/providers`'
   // rather than a comparison written here, because it is a claim about
@@ -591,6 +595,7 @@ export default function Comprar() {
   const emptyCart = useCallback(() => {
     setAsking(false);
     clear('buy');
+    setCual((n) => n + 1);
     setEmptied(true);
   }, [clear]);
 
@@ -605,6 +610,7 @@ export default function Comprar() {
     if (!done.ok) return;
     commitToQueue(done.write);
     clear('buy');
+    setCual((n) => n + 1);
     setCartOpen(false);
     // ⚠️⚠️ `14.3`, CALL 8: BACK TO *TODO* AT THE TOP, ready for the next delivery —
     // Vender's arrangement: the search emptied, the aisle undone, the grid and the
@@ -624,7 +630,7 @@ export default function Comprar() {
       // ⚠️ NO `paddingTop: insets.top` — the tab navigator already draws a header
       // below the notch, and counting the inset again is the dead space the owner
       // reported on Vender on 2026-09-24.
-      style={[{ flex: 1, backgroundColor: PALETTE.compraFondo }, lugar]}
+      style={[{ flex: 1, backgroundColor: PALETTE.compraFondo }, enTabla ? null : lugar]}
       behavior={comportamientoTeclado(Platform.OS, Platform.Version)}
       onLayout={desfase.onLayout}
       keyboardVerticalOffset={desfase.offset}
@@ -634,88 +640,116 @@ export default function Comprar() {
           <Corrigiendo line={correctingLine('purchase', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Proveedor
-        provider={provider}
-        loading={providersOut}
-        waiting={pickLine}
-        onChange={() => setPicking(true)}
-      />
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
-      <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.compra} />
+      {enTabla ? (
+        <NotaAncha
+          loading={loading}
+          failed={failed}
+          online={online}
+          ordered={ordered}
+          factors={factors}
+          typicals={typicals}
+          providers={providers}
+          provider={provider}
+          esperando={pickLine}
+          memory={memory}
+          bought={bought}
+          canRead={canRead}
+          review={review}
+          missing={missing}
+          canBuy={basketful !== null && canCommit(basketful)}
+          cual={cual}
+          libre={!asking && !emptied && !picking}
+          onProveedor={openProvider}
+          onMasProveedores={() => setPicking(true)}
+          onCommit={commit}
+          onVaciar={() => setAsking(true)}
+        />
+      ) : (
+        <>
+          <Proveedor
+            provider={provider}
+            loading={providersOut}
+            waiting={pickLine}
+            onChange={() => setPicking(true)}
+          />
+          <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
+          <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.compra} />
 
-      <View style={{ flex: 1 }}>
-        <Vitrina
-          productos={shown}
-          columnas={columns}
-          grid={grid}
-          vacio={catalogLine(loading, typed, failed, online)}
-          baldosa={(item) => (
-            <BaldosaCompra
-              entry={item}
-              factors={factors}
-              typical={typicals[item.id]}
-              memory={memory}
-              providerId={providerId}
-              boughtAt={bought[item.id]}
-              canRead={canRead}
-              onPad={openPad}
+          <View style={{ flex: 1 }}>
+            <Vitrina
+              productos={shown}
+              columnas={columns}
+              grid={grid}
+              vacio={catalogLine(loading, typed, failed, online)}
+              baldosa={(item) => (
+                <BaldosaCompra
+                  entry={item}
+                  factors={factors}
+                  typical={typicals[item.id]}
+                  memory={memory}
+                  providerId={providerId}
+                  boughtAt={bought[item.id]}
+                  canRead={canRead}
+                  onPad={openPad}
+                />
+              )}
+            />
+          </View>
+
+          {lugar !== null ? null : (
+            <Barra
+              basket={basket}
+              missing={missing}
+              onOpen={openCart}
+              onCommit={commit}
+              onEmpty={() => setAsking(true)}
+              canBuy={basketful !== null && canCommit(basketful)}
             />
           )}
-        />
-      </View>
 
-      {lugar !== null ? null : (
-        <Barra
-          basket={basket}
-          missing={missing}
-          onOpen={openCart}
-          onCommit={commit}
-          onEmpty={() => setAsking(true)}
-          canBuy={basketful !== null && canCommit(basketful)}
-        />
+          <Carrito
+            open={cartOpen}
+            onClose={closeCart}
+            review={review}
+            entries={entries}
+            factors={factors}
+            typicals={typicals}
+            memory={memory}
+            providerId={providerId}
+            provider={provider}
+            canRead={canRead}
+            missing={missing}
+            onCommit={commit}
+            onEmpty={() => setAsking(true)}
+            correcting={correcting}
+            canBuy={basketful !== null && canCommit(basketful)}
+            asking={asking}
+            emptied={emptied}
+            bloom={bloom}
+            onConfirmEmpty={emptyCart}
+            onCancelEmpty={() => setAsking(false)}
+            onPad={openPad}
+            hoja={
+              pesando !== null && cartOpen ? (
+                <BasculaCompra
+                  bare
+                  entry={pesando.entry}
+                  campo={pesando.campo}
+                  factors={factors}
+                  typical={typicals[pesando.entry.id]}
+                  memory={memory}
+                  providerId={providerId}
+                  provider={provider}
+                  canRead={canRead}
+                  boughtAt={bought[pesando.entry.id]}
+                  pricesIncludeTax={workspace?.pricesIncludeTax ?? null}
+                  onClose={closePad}
+                />
+              ) : null
+            }
+          />
+        </>
       )}
-
-      <Carrito
-        open={cartOpen}
-        onClose={closeCart}
-        review={review}
-        entries={entries}
-        factors={factors}
-        typicals={typicals}
-        memory={memory}
-        providerId={providerId}
-        provider={provider}
-        canRead={canRead}
-        missing={missing}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        correcting={correcting}
-        canBuy={basketful !== null && canCommit(basketful)}
-        asking={asking}
-        emptied={emptied}
-        bloom={bloom}
-        onConfirmEmpty={emptyCart}
-        onCancelEmpty={() => setAsking(false)}
-        onPad={openPad}
-        hoja={
-          pesando !== null && cartOpen ? (
-            <BasculaCompra
-              bare
-              entry={pesando.entry}
-              campo={pesando.campo}
-              factors={factors}
-              typical={typicals[pesando.entry.id]}
-              memory={memory}
-              providerId={providerId}
-              provider={provider}
-              canRead={canRead}
-              boughtAt={bought[pesando.entry.id]}
-              pricesIncludeTax={workspace?.pricesIncludeTax ?? null}
-              onClose={closePad}
-            />
-          ) : null
-        }
-      />
 
       {/* ⚠️ OVER THE SCREEN ONLY WHILE THE CARRITO IS CLOSED; with it open the
           pad is drawn inside the Carrito's own `Modal` (`hoja` above) — Vender's

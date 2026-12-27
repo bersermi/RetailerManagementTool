@@ -7,7 +7,7 @@ import { useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { columnasDe } from '@/cart/vitrina';
 import { ESQUINA, type DensityMode } from '@/theme/density';
-import { CARRITO_ANCHO, HOJA_ANCHO, aireBajoLaHoja, anchoDeColumna, columnasAnchas, esAncha } from '@/theme/ventana';
+import { CARRITO_ANCHO, HOJA_ANCHO, aireBajoLaHoja, anchoDeColumna, cabeLaNota, columnasAnchas, esAncha } from '@/theme/ventana';
 
 export function useAncha(): boolean {
   return esAncha(useWindowDimensions().width);
@@ -39,4 +39,8 @@ export function useColumnas(mode: DensityMode): number {
 
 export function useAnchoDeColumna(): number {
   return anchoDeColumna(useWindowDimensions().width, usePathname(), true);
+}
+
+export function useNotaEnTabla(mode: DensityMode): boolean {
+  return cabeLaNota(useWindowDimensions().width, mode);
 }

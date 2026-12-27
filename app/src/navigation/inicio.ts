@@ -117,6 +117,27 @@ export function bloquesDe(role: Role | null): readonly InicioBlock[] {
 }
 
 /**
+ * The same bands on a computer (card wera-mx/pendientes#62), side by side: what she acts on at the left, what
+ * she only reads at the right. ⚠️ One more band enters at the foot of its side and moves none.
+ */
+const AL_LADO: readonly InicioBlock[] = ['ultimo', 'racha', 'semana', 'ahorros', 'recorrido'];
+
+export function enDosLados(role: Role | null): { readonly izquierda: readonly InicioBlock[]; readonly derecha: readonly InicioBlock[] } {
+  const suyos = bloquesDe(role);
+  return {
+    izquierda: suyos.filter((block) => !AL_LADO.includes(block)),
+    derecha: AL_LADO.filter((block) => suyos.includes(block)),
+  };
+}
+
+/** What is quicker on a computer than on the phone, under its three doors. */
+export const MAS_RAPIDO = [
+  { key: 'precios', icon: 'tag-outline', route: '/productos' },
+  { key: 'letreros', icon: 'printer-outline', route: '/productos?ver=letreros' },
+  { key: 'nota', icon: 'truck-delivery', route: '/comprar' },
+] as const satisfies readonly { readonly key: string; readonly icon: GlyphName; readonly route: string }[];
+
+/**
  * Where a door sits and therefore how big it is drawn — §2.8's own two words.
  * *Tarjeta* is a large card for a work module; *fila* is a row for a room.
  */
