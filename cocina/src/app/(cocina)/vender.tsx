@@ -35,7 +35,7 @@ import {
 } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraEncabezado, letraNumero } from '@/theme/letra';
+import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
@@ -49,7 +49,7 @@ import { DosLados } from '@/ui/DosLados';
 import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
-import { Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
+import { EnCaja, Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -307,20 +307,10 @@ export default function Vender() {
   );
 
   if (ancha) {
-    const enCaja: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
-      <>
-        {atras !== null && <Enlace texto={ES.vender.volver} onPress={atras} />}
-        <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-          {titulo}
-        </Text>
-        {cuerpo}
-        <View style={{ gap: SIZE.rowGap }}>{pie}</View>
-      </>
-    );
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
         <Banda titulo={ES.vender.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />
-        <DosLados izquierda={lista} derecha={paso(enCaja) ?? (hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>)} />
+        <DosLados conPie izquierda={lista} derecha={paso(EnCaja) ?? (hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>)} />
         {hoja}
       </View>
     );
@@ -428,7 +418,7 @@ function Platos({
             ))}
             {/* The last row's empty places, so its dishes are as wide as the rest. */}
             {Array.from({ length: columnas - fila.length }, (_, i) => (
-              <View key={i} style={{ flex: 1 }} />
+              <View key={i} style={{ flex: 1, padding: SIZE.space, borderWidth: 1.5, borderColor: 'transparent' }} />
             ))}
           </View>
         ))}

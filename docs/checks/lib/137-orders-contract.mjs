@@ -43,7 +43,7 @@ const move = async (kitchen, id, estado, at, token) => read(`${P.SET_ORDER_STATE
 if (step === 'off') {
   const { fonda, kitchen, id } = JSON.parse(state);
   const hers = await orders(kitchen, null, fonda);
-  if (hers) hers.seOfrecen === false && hers.pedidos.length === 3 ? ok("Wera's switch off: she still reads hers, told they are not offered") : fail(`hers with the switch off: ${JSON.stringify(hers).slice(0, 200)}`);
+  if (hers) hers.seOfrecen === false && hers.pedidos.length === 5 ? ok("Wera's switch off: she still reads hers, told they are not offered") : fail(`hers with the switch off: ${JSON.stringify(hers).slice(0, 200)}`);
   const dado = await move(kitchen, id, 'entregado', new Date(), fonda);
   if (dado) dado.estado === 'entregado' ? ok('and still hands one over') : fail(`handed over with the switch off: ${dado.estado}`);
   process.exit(fails ? 1 : 0);
@@ -73,7 +73,7 @@ const hers = await orders(kitchen, null, fonda);
 if (!hers) process.exit(1);
 const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
-const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, ...rest });
+const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], renglones: rest.renglones });
 const con = [
   ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, nombre: 'Chilaquiles', tamano: 'Grande', cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { grupo: 'Extras', nombre: 'Huevo', extra: 1250 }] }] })],
   ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, nombre: 'Café', tamano: null, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [] }] })],
@@ -95,6 +95,32 @@ await rpc('take_order', { p_workspace_id: kitchen, p_order: otro }, fonda);
 await rpc('cancel_order', { p_workspace_id: kitchen, p_order_id: otro.id, p_reason: 'Se fue', p_at: t3.toISOString() }, fonda);
 const cancelado = (await orders(kitchen, null, fonda))?.pedidos.find((p) => p.id === otro.id);
 cancelado?.estado === 'cancelado' && same([cancelado.canceladoEn, cancelado.canceladoPor, cancelado.porque], [t3, 'fonda', 'Se fue']) ? ok('a cancelled one says when, who and why') : fail(`a cancelled order read ${JSON.stringify(cancelado)}`);
+
+// Cards 140 to 143: sold, charged and cancelled by the app's own calls, each sent twice as a lost reply would.
+const nuevo = (parte) => ({ id: randomUUID(), folio: null, canal: 'mostrador', comer: 'llevar', nombre: 'Beto', nota: null, paraLas: null, en: hace(1).toISOString(),
+  renglones: [{ id: randomUUID(), platillo: null, tamanoId: null, nombre: 'Comida', tamano: 'Chica', precio: 7050, cantidad: 2, nota: 'Sin sal', elecciones: [{ opcion: null, grupo: 'Extras', nombre: 'Queso', extra: 500 }] }], ...parte });
+const [venta, sinSenal] = [nuevo({}), nuevo({ folio: 'B7', canal: 'telefono', nombre: null, paraLas: para.toISOString() })];
+const vendida = async (n) => read(P.TAKE_ORDER, await rpc(P.TAKE_ORDER, P.takeOrderArgs(kitchen, n), fonda), P.pedidoFrom);
+await vendida(venta);
+const [v, s] = [await vendida(venta), await vendida(sinSenal)];
+if (v && s) {
+  const suma = P.totalDeRenglon(venta.renglones[0]);
+  v.id === venta.id && v.nombre === 'Beto' && v.total === suma && v.debe === suma && v.renglones.length === 1 && v.renglones[0].elecciones[0].extra === 500 ? ok('a sale is taken as she made it, once, and all of it is owed') : fail(`a sale was read ${JSON.stringify(v)}`);
+  s.folio === 'B7' && same(s.paraLas, para) ? ok("one taken with no signal keeps its phone's own number") : fail(`one taken with no signal read ${JSON.stringify([s.folio, s.paraLas])}`);
+}
+const pago = { id: randomUUID(), metodo: 'efectivo', monto: 10000, propina: 550, recibido: 20000 };
+const paga = async (p) => read(P.PAY_ORDER, await rpc(P.PAY_ORDER, P.payOrderArgs(kitchen, venta.id, [p], new Date()), fonda), P.pedidoFrom);
+await paga(pago);
+const pagado = await paga(pago);
+if (pagado) pagado.debe === 5100 && same(pagado.pagos, [{ id: pago.id, devuelto: false, metodo: 'efectivo', monto: 10000, propina: 550, recibido: 20000 }]) ? ok('a payment is counted once, its tip apart, and the rest is owed') : fail(`a payment was read ${JSON.stringify([pagado.debe, pagado.pagos])}`);
+const debe = async () => read(P.KITCHEN_ORDERS_OWED, await rpc(P.KITCHEN_ORDERS_OWED, { p_workspace_id: kitchen }, fonda), (d) => P.porCobrarFrom(d, hers.hoy));
+const antes = await debe();
+const quitado = read(P.CANCEL_ORDER, await rpc(P.CANCEL_ORDER, P.cancelOrderArgs(kitchen, sinSenal.id, 'Lo anoté mal', new Date()), fonda), P.pedidoFrom);
+const despues = await debe();
+if (antes && quitado && despues) {
+  const estan = (l) => [venta.id, sinSenal.id].map((id) => l.pedidos.some((p) => p.id === id));
+  same([estan(antes), estan(despues), quitado.estado, quitado.debe, quitado.porque], [[true, true], [true, false], 'cancelado', 0, 'Lo anoté mal']) ? ok('what is still to charge holds both, and not the one she cancelled') : fail(`owed before ${JSON.stringify(estan(antes))}, after ${JSON.stringify(estan(despues))}, cancelled ${JSON.stringify([quitado.estado, quitado.debe, quitado.porque])}`);
+}
 
 const ayer = new Date(Date.parse(`${hers.hoy}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 const deAyer = await orders(kitchen, ayer, fonda);

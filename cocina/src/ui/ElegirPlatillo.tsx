@@ -172,8 +172,10 @@ function Una({ texto, monto, on, unica, noHay, onPress }: { texto: string; monto
         backgroundColor: on || pressed ? PALETTE.accionSuave : PALETTE.superficie,
       })}
     >
-      <Icono name={on ? 'check-circle' : 'circle-outline'} size={22} color={on ? PALETTE.accion : PALETTE.tintaApagada} />
-      <Text style={{ flexGrow: 1, flexShrink: 1, fontSize: SIZE.bodySize, fontWeight: on ? '700' : '500', color: noHay ? PALETTE.tintaApagada : PALETTE.tinta }}>{texto}</Text>
+      <View style={{ flexGrow: 1, flexShrink: 1, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
+        <Icono name={on ? 'check-circle' : 'circle-outline'} size={22} color={on ? PALETTE.accion : PALETTE.tintaApagada} />
+        <Text style={{ flexShrink: 1, fontSize: SIZE.bodySize, fontWeight: on ? '700' : '500', color: noHay ? PALETTE.tintaApagada : PALETTE.tinta }}>{texto}</Text>
+      </View>
       {(noHay || monto !== null) && (
         <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', fontVariant: ['tabular-nums'], color: noHay ? PALETTE.marca : PALETTE.tinta }}>{noHay ? ES.vender.noHay.hoy : monto}</Text>
       )}

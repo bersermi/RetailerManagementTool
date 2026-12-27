@@ -46,7 +46,7 @@ import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
 import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
-import { Enlace } from '@/ui/Paso';
+import { EnCaja } from '@/ui/Paso';
 import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
@@ -211,6 +211,7 @@ export default function Pedidos() {
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
         {banda}
         <DosLados
+          conPie
           izquierda={lista}
           derecha={
             <>
@@ -222,16 +223,7 @@ export default function Pedidos() {
                   kitchenId={kitchenId}
                   pedido={enLaCaja}
                   hoy={hoy}
-                  marco={({ titulo, cuerpo, pie, atras }) => (
-                    <>
-                      {atras !== null && <Enlace texto={ES.vender.volver} onPress={atras} />}
-                      <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
-                        {titulo}
-                      </Text>
-                      {cuerpo}
-                      <View style={{ gap: SIZE.rowGap }}>{pie}</View>
-                    </>
-                  )}
+                  marco={EnCaja}
                 />
               </>
             ) : (

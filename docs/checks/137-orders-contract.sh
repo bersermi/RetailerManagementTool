@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 137-orders-contract — does Wera Cocina read her orders, and move them, by the names the database answers?
 #
-# WHY THIS EXISTS. `cocina/src/api/pedidos.ts` is the app's claim about `0114`: two functions, their
-# arguments and some thirty keys at three levels. A misspelt argument is a 404 from PostgREST, and a key read
+# WHY THIS EXISTS. `cocina/src/api/pedidos.ts` is the app's claim about `0114`: its functions, their
+# arguments and some forty keys at three levels. A misspelt argument is a 404 from PostgREST, and a key read
 # under another name is a list the app drops whole. The typecheck and the suite pass over each one.
 #
 # WHAT IT ASSERTS, over HTTP against a real GoTrue and PostgREST. ⚠️ THE APP'S OWN FILE IS RUN, not its
@@ -13,9 +13,11 @@
 #   4. The day before, asked by its own argument, holds neither.
 #   5. An order that is not hers is refused with the words the queue takes as final; a neighbour and a
 #      signed-out caller read nothing.
-#   6. Wera's switch off: she still reads hers, told they are not offered, and still hands one over.
+#   6. Cards 140 to 143: a sale, a payment and a cancel by the app's own calls, each sent twice counted once; what is still
+#      to charge, read before and after the cancel.
+#   7. Wera's switch off: she still reads hers, told they are not offered, and still hands one over.
 #
-# ⚠️ WHAT IT DOES NOT ASSERT: who may do what, folios, midnight (`supabase/tests/0114_…`).
+# ⚠️ WHAT IT DOES NOT ASSERT: who may do what, midnight, refunds and discounts (`supabase/tests/0114_…` to `0118_…`).
 # ⚠️ IT TURNS WERA'S SWITCH `pedidos` ON AND OFF, and back to what it was. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/137-orders-contract.sh

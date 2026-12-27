@@ -1,5 +1,5 @@
-// Fills a LOCAL database with one kitchen that uses *Pedidos*, eight orders and three *apartados*, to open the list on a phone or an
-// emulator (cards 137 and 138). A person runs it, no workflow:
+// Fills a LOCAL database with one kitchen that uses *Pedidos*, a menu to sell from, eight orders and three *apartados*, to open them on
+// a phone or an emulator (cards 137 to 143). A person runs it, no workflow:
 //   supabase start && supabase db reset && node docs/checks/137-datos-de-prueba.mjs
 import { execFileSync } from 'node:child_process';
 import { randomUUID as u } from 'node:crypto';
@@ -40,6 +40,26 @@ await llamar(`/rest/v1/location?id=eq.${lugar}`, { street: 'Calle Uno', street_n
 
 // Card 137: she uses *Pedidos*, with one order of yesterday never handed over and seven of today.
 await llamar('/rest/v1/rpc/set_kitchen_features', { p_workspace_id: negocio, p_choices: { pedidos: 'on' } }, cocina.ficha);
+
+// Cards 140 to 143: what she sells, one dish with sizes and options, one there is none of today.
+const [comidas, bebidas, guisado, extras] = [u(), u(), u(), u()];
+const opciones = (...de) => de.map(([name, extra_price]) => ({ id: u(), name, extra_price }));
+const vende = (name, price, m = {}) => ({ id: u(), category_id: comidas, name, description: null, photo_path: null, price, days: null, from_minute: null, to_minute: null, active: true, sizes: [], groups: [], ...m });
+const menu = [
+  vende('Comida corrida', null, { description: 'Sopa, arroz, guisado y agua', sizes: [{ id: u(), name: 'Media', price: '70.00' }, { id: u(), name: 'Completa', price: '90.00' }], groups: [guisado, extras] }),
+  ...[['Enchiladas verdes', '85.00'], ['Chilaquiles rojos con pollo y crema', '75.00'], ['Pozole', '95.00'], ['Torta de milanesa', '55.00'], ['Sopa de fideo', '35.00'], ['Quesadilla', '25.00']].map(([n, p]) => vende(n, p)),
+  ...[['Agua de jamaica', '20.00'], ['Café de olla', '22.50'], ['Refresco', '25.00']].map(([n, p]) => vende(n, p, { category_id: bebidas })),
+].map((d, position) => ({ ...d, position }));
+await llamar('/rest/v1/rpc/save_dishes', { p_workspace_id: negocio, p_changes: {
+  categories: [{ id: comidas, name: 'Comidas', position: 0 }, { id: bebidas, name: 'Bebidas', position: 1 }],
+  groups: [
+    { id: guisado, name: 'Guisado', min_choices: 1, max_choices: 1, position: 0, options: opciones(['Mole con pollo', '0.00'], ['Tinga', '0.00'], ['Rajas con crema y elote tierno', '0.00']) },
+    { id: extras, name: 'Extras', min_choices: 0, max_choices: null, position: 1, options: opciones(['Aguacate', '15.00'], ['Huevo', '12.00']) },
+  ],
+  dishes: menu, remove: { categories: [], groups: [], dishes: [] },
+} }, cocina.ficha);
+await llamar('/rest/v1/rpc/set_dish_out', { p_workspace_id: negocio, p_what: 'platillo', p_id: menu[3].id, p_out: true, p_at: new Date().toISOString() }, cocina.ficha);
+
 const plato = (name, price, quantity, mas = {}) => ({ id: u(), name, price, quantity, choices: [], ...mas });
 const guiso = (name, extra_price = '0.00') => ({ group: 'Guisado', name, extra_price });
 const pedidos = [

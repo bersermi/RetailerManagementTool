@@ -51,8 +51,15 @@ run C5 red "set_order_state to preparando answered 404" "s/p_state: estado, p_at
 echo "C6  when she tapped, never sent — the last to arrive would win"
 run C6 red "an earlier tap sent later moved it" "s/, p_at: cuando\\.toISOString() }/ }/"
 
+echo "C7  the total owed read from the total asked for"
+run C7 red "a payment was read" "s/saldo(o\\.due)/saldo(o.total)/"
+echo "C8  the cash handed over never sent"
+run C8 red "a payment was read" "s/, tendered: p\\.recibido === null ? null : pesos(p\\.recibido) }/ }/"
+echo "C9  a phone's own number sent under another name"
+run C9 red "take_order answered 400" "s/{ folio: n\\.folio }/{ number: n.folio }/"
+
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 7 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 7."; exit 1; }
+(( pass + fail == 10 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 10."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the orders' contract check can still fail, and fails for the stated reason."

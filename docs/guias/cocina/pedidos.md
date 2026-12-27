@@ -1,6 +1,6 @@
 # Wera Cocina — *Pedidos*
 
-What was asked for at her counter, by telephone or in an app. Cards 135 to 138 of the board; ⚠️ off while Wera's switch `pedidos` is off.
+What was asked for at her counter, by telephone or in an app. Cards 135 to 143 of the board; ⚠️ off while Wera's switch `pedidos` is off.
 
 - **Hers only if she turns it on** (*Lo que usas*, the feature `pedidos`): off, there is no tile, no row in the computer's menu, no
   address and no call. ⚠️ Turning it off hides her orders and deletes nothing. It enters under what she already had: after her dishes'
@@ -20,5 +20,22 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 138 o
   under the channel *Wera*, in its place by its hour. Never a second read (`kitchen_day` answers one, and this screen does not call it)
   nor a copy, so the two screens cannot disagree. It opens `/apartado/[id]` and is handed over there, with its code; no button here
   moves it, *Hoy*'s tile counts orders alone, and its rating stays in *Apartados*. Tomorrow's wait there too.
+- **Selling** (cards 140, 141 and 143, `/vender`; pure in `@/lib/vender`, `test/vender.test.ts`): opened from *Hoy*'s tile and from
+  *Pedidos*. ⚠️ **Three taps from a dish to sold**: the dish, *Cobrar*, *Cobrar*. Nothing goes between them; a name, an hour, a note, a
+  tip or a bill are there for who needs one. A dish with sizes or options asks for them first. What there is none of, or is out of its
+  days or hours, is drawn and cannot be touched (`porqueNoSeVende`, the twin of `servicio.dish_sellable`: change both or neither). It
+  works with no menu written: *Algo que no está en el menú* asks what it is and how much.
+- ⚠️ **A sale, a charge and a cancel always go through the queue** (`toma`, `cobro`, `cancela`), with signal or without, and nothing about
+  an order goes ahead of the order. A sale and a charge the database refuses WAIT and stay drawn, unless the kitchen is not hers any
+  more: the food went out and the money came in. The price is the one she saw. ⚠️ On a phone with no signal the order is numbered by the
+  phone, its letter and its count (`@/lib/folio`, *B12*); the database numbers the rest. In a browser, no internet stops the whole app.
+- **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
+  button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
+  amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
+- **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
+  ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
+  nothing of what is owed.
+- ⚠️ **An order with a payment has no *Cancelar*** until money can be given back (card 142). The steps of a sale are never a `Modal`: a
+  phone gives each the screen, a wide window the box beside the list (`@/ui/Paso`).
 - **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado por otro*
   when another took its place.

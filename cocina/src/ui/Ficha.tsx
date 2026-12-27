@@ -17,6 +17,8 @@ export function Ficha({ texto, on, disabled, onPress }: { texto: string; on: boo
       style={{
         minHeight: SIZE.tapTarget,
         minWidth: SIZE.tapTarget,
+        // Very large letters: it breaks its words inside, never past the screen.
+        maxWidth: '100%',
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: SIZE.space,
