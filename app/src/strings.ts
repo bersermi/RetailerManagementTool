@@ -2348,6 +2348,41 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** Her own list of products, pasted or from a file, on the computer. */
+  suLista: {
+    traer: 'Traer mi lista',
+    pega: 'Pega aquí tus productos',
+    pegaTexto: 'De Excel, de otra app o escritos: nombre y precio, uno por renglón.',
+    archivo: 'Abrir un archivo',
+    archivoTexto: 'De Excel (.xlsx) o CSV',
+    archivoMal: 'No pudimos leer ese archivo. Ábrelo, copia tus productos y pégalos aquí.',
+    ejemplo: 'Tortilla de maíz 24 kg\nServilletas 18 pza',
+    asiQuedan: 'Así quedan',
+    vacia: 'Aquí vas a ver cómo queda cada producto antes de guardar.',
+    sinUnidad: 'Los que no dicen se venden por:',
+    antes: (price: string) => `Antes ${price}`,
+    estado: {
+      nuevo: 'Nuevo',
+      cambia: 'Cambia de precio',
+      igual: 'Ya lo tienes',
+      sinPrecio: 'Le falta el precio',
+      ilegible: 'No se entiende el precio',
+      otraUnidad: 'Lo vendes por otra unidad',
+      retirado: 'Lo quitaste de tus productos',
+      repetido: 'Está dos veces',
+    },
+    /** *18 nuevos · 4 cambian de precio · 2 se quedan fuera*. */
+    nuevos: (n: number) => (n === 1 ? '1 nuevo' : `${n} nuevos`),
+    cambian: (n: number) => (n === 1 ? '1 cambia de precio' : `${n} cambian de precio`),
+    fuera: (n: number) => (n === 1 ? '1 se queda fuera' : `${n} se quedan fuera`),
+    crear: (n: number) => (n === 1 ? 'Crear 1 producto' : `Crear ${n} productos`),
+    cambiar: (n: number) => (n === 1 ? 'Cambiar 1 precio' : `Cambiar ${n} precios`),
+    guardar: 'Guardar mi lista',
+    cancelar: 'Cancelar',
+    listo: (n: number) => (n === 1 ? '1 producto nuevo.' : `${n} productos nuevos.`),
+    aMedias: 'No se guardó completa. Toca otra vez para terminar.',
+  },
+
   /** The computer's Inicio, and the first screen of a new shop there. */
   inicioAncho: {
     rapido: 'Más rápido aquí que en el teléfono',

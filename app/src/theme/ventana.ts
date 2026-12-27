@@ -47,6 +47,9 @@ const COLUMNA = { inicio: 1040, tabla: 1240, lectura: 760 } as const;
 /** What is worked on in a table. */
 const EN_TABLA: readonly string[] = ['/productos'];
 
+/** Her own list being brought in: the text beside how it stays. */
+export const LISTA_ANCHO = 1040;
+
 /** What she only reads, at the right of Inicio. */
 export const LADO_DE_INICIO = 320;
 

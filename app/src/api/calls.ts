@@ -29,6 +29,7 @@
 
 import type { FunctionRegion } from '@supabase/supabase-js';
 
+import type { Altas, TakenNames } from '@/api/suLista';
 import {
   CANCEL_COLLECTION,
   COLLECTION_COLUMNS,
@@ -1094,6 +1095,47 @@ export async function createProduct(
   }
 
   return { ok: true, familyId, variantId, priced: perBase !== null };
+}
+
+/** How many rows one request carries: a list of a thousand products goes in a few. */
+const FILAS_POR_ENVIO = 200;
+
+/**
+ * Many new products at once, from her own list (card wera-mx/pendientes#61, `@/api/suLista`).
+ *
+ * ⚠️ SENDING THE SAME `altas` AGAIN IS SAFE AND IS THE RETRY: a row whose id is already there is left as it
+ * is. A cut between the lists leaves aisles nobody sees or products without a price, and the second try, or
+ * the same list pasted another day, completes them.
+ */
+export async function createProducts(altas: Altas): Promise<void> {
+  const [FAMILY, VARIANT, PRICE] = WRITE_ORDER;
+  const envios: readonly (readonly [string, readonly { readonly id: string }[]])[] = [
+    [FAMILY, altas.familias],
+    [VARIANT, altas.productos],
+    [PRICE, altas.precios],
+  ];
+  for (const [tabla, filas] of envios) {
+    for (let at = 0; at < filas.length; at += FILAS_POR_ENVIO) {
+      const { error } = await supabase
+        .from(tabla)
+        .upsert(filas.slice(at, at + FILAS_POR_ENVIO), { onConflict: INSERT_RETURNING, ignoreDuplicates: true });
+      if (error) throw reported(error);
+    }
+  }
+}
+
+/** The names a new product cannot take or should join: every aisle, and the products put away. */
+export async function takenNames(shopId: string): Promise<TakenNames> {
+  const [familias, retirados] = await Promise.all([
+    shopRows('product_family', 'id,name', shopId),
+    shopRows('product_variant', 'name', shopId).eq('is_active', false),
+  ]);
+  if (familias.error) throw reported(familias.error);
+  if (retirados.error) throw reported(retirados.error);
+  return {
+    familias: (familias.data ?? []) as unknown as TakenNames['familias'],
+    retirados: ((retirados.data ?? []) as unknown as { name: string }[]).map((row) => row.name),
+  };
 }
 
 /**
