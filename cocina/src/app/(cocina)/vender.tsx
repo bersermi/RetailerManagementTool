@@ -49,6 +49,7 @@ import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { columnasDe } from '@/theme/ventanaAncha';
 import { AvisoDeCaja } from '@/ui/AvisoDeCaja';
+import { useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CajaDeBusqueda } from '@/ui/Buscador';
@@ -135,6 +136,8 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const cola = useCola();
   useEnVivo(usa ? kitchenId : null);
   const { avisar } = useNota();
+  // Selling is what *Pedidos* is for: its three pictures are not waiting there after the first one.
+  const { usado } = useAsiFunciona(kitchenId ?? '', 'pedidos');
   const vende = sePuede(usePoderes(kitchenId), 'pedir');
   // Whose table it is. ⚠️ Kept once known: freed from another phone while she writes, what she wrote is not lost.
   const sala = useSala(kitchenId, { activa: sentada !== null });
@@ -204,6 +207,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   }
 
   function tomar(v: NonNullable<typeof vender>, { cuentas: c, en }: Vista): string {
+    usado();
     return v.tomar(carro, como, c.promo === null ? null : { promo: c.promo.promo, en, descuento: c.descuento }, mesa?.suya ?? null);
   }
 

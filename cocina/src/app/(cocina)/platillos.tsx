@@ -138,6 +138,8 @@ export default function Menu() {
   }
 
   const hoy = hoyDe(menu, ahora);
+  // ⚠️ Her page shows her dishes once one is sold, and the text she wrote before only until then.
+  const losVen = menu.platillos.some((p) => p.activo);
   const lista = (
     <>
       {senal === false && (
@@ -178,11 +180,12 @@ export default function Menu() {
           </Grupo>
         </View>
       )}
+      {conTexto && losVen && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.losVen}</Text>}
       {rol !== undefined && !puede && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.soloMirar}</Text>}
       {puede && (
         <Grupo>
           <Fila icono="file-document-outline" titulo={ES.platillos.traer} detalle={ES.platillos.traerDetalle} onPress={() => router.push('/traer-menu')} />
-          {conTexto && <Fila icono="pencil-outline" titulo={ES.platillos.menuEscrito} detalle={ES.platillos.menuEscritoDetalle} onPress={() => router.push('/menu')} />}
+          {conTexto && !losVen && <Fila icono="pencil-outline" titulo={ES.platillos.menuEscrito} detalle={ES.platillos.menuEscritoDetalle} onPress={() => router.push('/menu')} />}
         </Grupo>
       )}
     </>

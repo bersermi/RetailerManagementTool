@@ -3023,6 +3023,8 @@ export const ES = {
   },
   ventas: {
     titulo: 'Ventas y cortes',
+    /** To *Quién hizo qué*, from its foot. */
+    quitado: 'Ver cancelaciones, devoluciones y descuentos',
     detalle: 'Cuánto se cobró, cómo y quién lo cobró',
     volver: 'Volver',
     leyendo: 'Leyendo…',

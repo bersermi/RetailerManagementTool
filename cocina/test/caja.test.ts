@@ -11,7 +11,7 @@ import { VACIA, cajaEnCola, crearDrenaje, desenlaceDe, encolar, escribirCola, le
 import { dibujarLlegada } from '@/api/llegada';
 import type { LoQueUsa } from '@/api/servicios';
 import {
-  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, faltaCual, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, conteosTexto, esSuya, esperanPin, parejas, resultadoTexto, seSepara, sucesosDe, sumaDe, usaCaja,
+  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, faltaCual, fueraDeCaja, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, conteosTexto, esSuya, esperanPin, parejas, resultadoTexto, seSepara, sucesosDe, sumaDe, usaCaja,
 } from '@/lib/caja';
 import { porPedir } from '@/lib/porAutorizar';
 import type { DeviceStore } from '@/lib/store';
@@ -381,9 +381,22 @@ describe('the count, and what this phone keeps', () => {
     const store = almacen();
     guardarDeAqui(store, 'k1', { lugar: 'l1' });
     guardarDeAqui(store, 'k1', { avisado: '2026-12-27' });
-    expect(deAqui(store, 'k1')).toEqual({ lugar: 'l1', elegida: null, avisado: '2026-12-27' });
+    expect(deAqui(store, 'k1')).toEqual({ lugar: 'l1', elegida: null, avisado: '2026-12-27', fuera: null });
     expect(deAqui(store, 'k2').lugar).toBeNull();
     store.setItem('cocina.caja.k2', '[1');
     expect(deAqui(store, 'k2').elegida).toBeNull();
+  });
+
+  it('the cash that is in no till is said while none is open, and not again once she opened one with it', () => {
+    const c = (sinCaja: number | null, ...cajas: Caja[]): Cajas => ({ ...con(...cajas), sinCaja });
+    expect(fueraDeCaja(c(9500), null)).toBe(9500);
+    expect([fueraDeCaja(c(null), null), fueraDeCaja(c(9500, una('t1')), null)]).toEqual([null, null]);
+    // She opened with it, closed, and sold $40 more.
+    const visto = { dia: '2026-12-27', monto: 9500 };
+    expect([fueraDeCaja(c(9500), visto), fueraDeCaja(c(13500), visto)]).toEqual([null, 4000]);
+    expect(fueraDeCaja(c(9500), { ...visto, dia: '2026-12-26' })).toBe(9500);
+    const store = almacen();
+    guardarDeAqui(store, 'k1', { fuera: visto });
+    expect(deAqui(store, 'k1').fuera).toEqual(visto);
   });
 });

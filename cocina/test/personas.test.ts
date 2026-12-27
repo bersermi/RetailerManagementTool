@@ -21,6 +21,7 @@ import {
   conPuesto,
   facil,
   hayEquipo,
+  trabajanVarios,
   llevaElEquipo,
   miembroFrom,
   personaErrorMessage,
@@ -113,6 +114,8 @@ describe('the team, read', () => {
     expect(hayEquipo(undefined)).toBe(false);
     expect(hayEquipo(teamFrom({ offered: true, people: [mari] }))).toBe(false);
     expect(hayEquipo({ ...todos, seOfrece: false })).toBe(false);
+    // *Quién hizo qué* asks only whether there is a second person, whatever Wera offers.
+    expect([trabajanVarios(undefined), trabajanVarios(teamFrom({ offered: true, people: [mari] })), trabajanVarios({ ...todos, seOfrece: false })]).toEqual([false, false, true]);
     expect(hayEquipo(todos)).toBe(true);
   });
 });
