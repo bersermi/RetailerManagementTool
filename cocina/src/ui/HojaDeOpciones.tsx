@@ -87,6 +87,8 @@ export function HojaDeOpciones({
     setEnfocar(id);
     poner({ opciones: [...l.opciones, { id, nombre: '', extra: '' }] });
   }
+  /** Is there somewhere for Enter to go from this one? If not, the key says *Listo* and closes the keyboard. */
+  const sigue = (i: number) => i + 1 < l.opciones.length || (caben && l.opciones[i]?.nombre.trim() !== '');
   /** Enter goes to the next option, and past the last one makes another: a list is typed without a tap. */
   function siguiente(i: number) {
     const que = l.opciones[i + 1];
@@ -242,6 +244,9 @@ export function HojaDeOpciones({
                               inputMode="decimal"
                               autoComplete="off"
                               editable={!busy}
+                              returnKeyType={sigue(i) ? 'next' : 'done'}
+                              submitBehavior={sigue(i) ? 'submit' : 'blurAndSubmit'}
+                              inputAccessoryViewButtonLabel={sigue(i) ? ES.opciones.siguiente : ES.publicar.listo}
                               onSubmitEditing={() => siguiente(i)}
                               onChangeText={(extra) => ponerOpcion(o.id, { extra })}
                             />
