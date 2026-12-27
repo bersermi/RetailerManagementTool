@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Text } from 'react-native';
 
 import { useKitchen, usePedidos } from '@/api/hooks';
+import { useEnVivo } from '@/lib/enVivo';
 import { hoyDePedidos } from '@/lib/pedidos';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
@@ -28,6 +29,7 @@ export default function UnPedido() {
   const kitchenId = kitchen?.id ?? null;
   const pedidos = usePedidos(kitchenId, { activa: true, dia: dia ?? null });
   const ahora = useAhora(60_000);
+  useEnVivo(kitchenId);
   const leidos = pedidos.data;
   const pedido = leidos?.pedidos.find((p) => p.id === id);
   const sinLeer = pedidos.isError || pedidos.fetchStatus === 'paused';

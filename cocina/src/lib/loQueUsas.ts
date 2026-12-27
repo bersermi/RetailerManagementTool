@@ -3,7 +3,7 @@ import type { Href } from 'expo-router';
 
 import { apiErrorMessage } from '@/api/errors';
 import { seOfrece } from '@/api/menu';
-import { NO_SE_OFRECE, SERVICIOS, enUso, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
+import { NECESITA, NO_SE_OFRECE, SERVICIOS, enUso, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -44,7 +44,7 @@ import { ES } from '@/strings';
  * since `10.9e-ii`; her numbers' since `10.9f`; promotions' since `10.9g-ii`. Never the menu, which
  * is *Próximamente* until its own session.
  */
-export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos' };
+export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas' };
 
 /** A feature's setup, opened by *Activar* before *Listo* — only the card has one (`10.9e-ii`). */
 export const PREPARAR: Pantallas = { tarjeta: '/preparar-tarjeta' };
@@ -62,10 +62,12 @@ export const ICONO_DE: Readonly<Record<Servicio, NombreIcono>> = {
   pedidos: 'view-list',
   caja: 'cash-multiple',
   insumos: 'shopping-outline',
+  mesas: 'view-grid-outline',
+  comandas: 'fire',
 };
 
-/** ⚠️ They came after her dishes (cards 137, 156 and 203), so they stand under them, in the menu and on *Hoy*: what was there keeps its place. */
-export const TRAS_SUS_PLATILLOS: readonly Servicio[] = ['pedidos', 'caja', 'insumos'];
+/** ⚠️ They came after her dishes (cards 137, 156, 203, 197 and 210), so they stand under them, in the menu and on *Hoy*: what was there keeps its place. */
+export const TRAS_SUS_PLATILLOS: readonly Servicio[] = ['pedidos', 'caja', 'insumos', 'mesas', 'comandas'];
 
 /**
  * ⚠️ `10.9a-iii`: *ASÍ FUNCIONA*'S THREE PICTURES PER FEATURE (the family-shell page's `STRIP`) — the
@@ -79,6 +81,8 @@ export const PASOS_DE: Readonly<Record<Elegible, readonly [IconoDeServicio, Icon
   pedidos: ['silverware-fork-knife', 'view-list', 'check-circle-outline'],
   caja: ['door-open', 'cash', 'check-circle-outline'],
   insumos: ['view-list', 'check-circle-outline', 'share-variant-outline'],
+  mesas: ['account-group-outline', 'silverware-fork-knife', 'cash'],
+  comandas: ['view-list', 'fire', 'check-circle-outline'],
 };
 
 type IconoDeServicio = NombreIcono;
@@ -98,7 +102,8 @@ export function construidos(pantallas: Pantallas = PANTALLA_DE): Elegible[] {
 
 /** What she may pick or turn on: offered by Wera now AND built here, in the fixed order. */
 export function elegibles(loQueUsa: LoQueUsa, hechos: readonly Elegible[] = construidos()): Elegible[] {
-  return loQueUsa.ofrecidos.filter(esElegible).filter((s) => hechos.includes(s));
+  const usa = enUso(loQueUsa);
+  return loQueUsa.ofrecidos.filter(esElegible).filter((s) => hechos.includes(s) && (NECESITA[s] === undefined || usa.includes(NECESITA[s])));
 }
 
 /** How many steps the first run has — known before her kitchen exists, so from the build alone. */

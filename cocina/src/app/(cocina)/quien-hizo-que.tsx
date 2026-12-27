@@ -1,20 +1,18 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
-import type { Hecho } from '@/api/historial';
 import { useHistorial, useKitchen, useServicios, useSuRol } from '@/api/hooks';
-import { PLAZOS, detallesDe, diasDe, montoTexto, porDia, queTexto, tieneHistorial, type Plazo } from '@/lib/historial';
+import { PLAZOS, diasDe, porDia, tieneHistorial, type Plazo } from '@/lib/historial';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
-import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
-import { Icono } from '@/ui/Icono';
+import { LineaDeHistorial } from '@/ui/LineaDeHistorial';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 
 // ============================================================================
@@ -34,7 +32,9 @@ export default function QuienHizoQue() {
   const suya = tieneHistorial(rol, servicios);
   const ahora = useAhora(60_000);
   const [plazo, setPlazo] = useState<Plazo>('semana');
-  const [persona, setPersona] = useState<string | null>(null);
+  // Opened from one of her team (*Tu equipo*), it begins with that person's.
+  const { persona: deUna } = useLocalSearchParams<{ persona?: string }>();
+  const [persona, setPersona] = useState<string | null>(deUna ?? null);
   const lectura = useHistorial(kitchenId, { activa: suya, ...diasDe(plazo, ahora), persona });
   // The people of the last answer stay while the next one comes, so the row does not jump.
   const [personas, setPersonas] = useState<readonly { readonly id: string; readonly nombre: string }[]>([]);
@@ -86,7 +86,7 @@ export default function QuienHizoQue() {
             </Text>
             <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
               {d.hechos.map((h, i) => (
-                <Linea key={`${h.que}:${h.id}`} hecho={h} primera={i === 0} varias={varias} />
+                <LineaDeHistorial key={`${h.que}:${h.id}`} hecho={h} primera={i === 0} varias={varias} />
               ))}
             </View>
           </View>
@@ -107,56 +107,5 @@ export default function QuienHizoQue() {
         lectura.hasNextPage && <BotonLleno label={ES.historial.masAntes} busy={lectura.isFetchingNextPage} onPress={() => void lectura.fetchNextPage()} />
       )}
     </PantallaConPie>
-  );
-}
-
-/** One thing done. An order's opens it. */
-function Linea({ hecho, primera, varias }: { hecho: Hecho; primera: boolean; varias: boolean }) {
-  const grande = useLetraGrande();
-  const { pedido } = hecho;
-  const monto = montoTexto(hecho);
-  const detalles = detallesDe(hecho, varias);
-  const caja = {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZE.space,
-    padding: SIZE.space,
-    minHeight: SIZE.tapTarget,
-    borderTopWidth: primera ? 0 : 1,
-    borderTopColor: PALETTE.linea,
-  } as const;
-  const dentro = (
-    <>
-      <View style={{ flex: 1, gap: SIZE.rowGap, ...(grande ? null : { flexDirection: 'row', justifyContent: 'space-between' }) }}>
-        <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
-          <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{queTexto(hecho)}</Text>
-          {detalles.map((d) => (
-            <Text key={d} style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>
-              {d}
-            </Text>
-          ))}
-        </View>
-        {monto !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{monto}</Text>}
-      </View>
-      {pedido !== null && <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />}
-    </>
-  );
-  if (pedido === null) {
-    return (
-      <View accessible style={caja}>
-        {dentro}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[queTexto(hecho), monto, ...detalles].filter((x) => x !== null).join('. ')}
-      accessibilityHint={ES.historial.verPedido}
-      onPress={() => router.push({ pathname: '/pedido', params: { id: pedido.id, dia: pedido.dia, desde: 'historial' } })}
-      style={caja}
-    >
-      {dentro}
-    </Pressable>
   );
 }

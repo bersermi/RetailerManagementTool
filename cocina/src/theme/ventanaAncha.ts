@@ -30,7 +30,7 @@ export function aireBajoLaHoja(alto: number): number {
 /** The window that faces the customers: whole, with no menu (`(cocina)/para-tus-clientes`). */
 export const PARA_CLIENTES = '/para-tus-clientes';
 
-const COLUMNA = { mostrador: 1240, lectura: 680 } as const;
+const COLUMNA = { mostrador: 1240, lectura: 680, comandas: 1900 } as const;
 /** The two that hold the code's box beside them (`@/ui/CajaDeEntrega`), and the rooms in columns (`@/ui/DosLados`, `@/ui/Rejilla`). */
 const MOSTRADOR: readonly string[] = [
   '/',
@@ -43,6 +43,8 @@ const MOSTRADOR: readonly string[] = [
   '/caja',
   '/equipo',
   '/insumos',
+  '/plano',
+  '/mesas',
   '/publicar',
   '/pagina',
   '/numeros',
@@ -53,6 +55,7 @@ const MOSTRADOR: readonly string[] = [
   '/mi-cocina',
   '/ubicacion',
   '/registro',
+  '/ventas',
 ];
 
 /** The code's box beside *Hoy* and *Apartados*, and the list of orders at the left of *Apartados*. */
@@ -78,6 +81,8 @@ export function cabenTres(ventana: number): boolean {
 /** The widest a screen is drawn: what stands in columns more than one list or one form. */
 export function columnaDe(ruta: string): number | undefined {
   if (ruta === PARA_CLIENTES) return undefined;
+  // The kitchen's screen is read from far, and each column more is an order more in sight.
+  if (ruta === '/comandas') return COLUMNA.comandas;
   return MOSTRADOR.includes(ruta) ? COLUMNA.mostrador : COLUMNA.lectura;
 }
 

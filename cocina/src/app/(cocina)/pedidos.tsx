@@ -4,13 +4,15 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useApartados, useElegirServicios, useKitchen, usePedidos, usePoderes, useServicios, useSuRol } from '@/api/hooks';
+import { useApartados, useElegirServicios, useKitchen, usePedidos, usePoderes, useSala, useServicios, useSuRol } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
 import { sePuede } from '@/api/poderes';
+import { enUso } from '@/api/servicios';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { ordenesDe } from '@/lib/apartados';
 import { useCola } from '@/lib/cola';
+import { useEnVivo } from '@/lib/enVivo';
 import { useNota } from '@/lib/NotaProvider';
 import {
   apartadosDelDia,
@@ -32,6 +34,7 @@ import {
   type Canal,
   type Fila,
 } from '@/lib/pedidos';
+import { nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
@@ -84,6 +87,9 @@ export default function Pedidos() {
   // Card 141: what is still to charge, today's and the days before's. ⚠️ Not read, today's alone is said.
   const sinCuadrar = usePedidos(kitchenId, { activa: usa, dia: POR_COBRAR });
   const apartados = useApartados(usa ? kitchenId : null);
+  // Whose table each is, while its people are there.
+  const mesas = nombresDeSentadas(useSala(kitchenId, { activa: servicios !== undefined && enUso(servicios).includes('mesas') }).data);
+  useEnVivo(usa ? kitchenId : null);
   const senal = useSenal();
   const cola = useCola();
   const userId = useAuth().session?.user.id ?? null;
@@ -139,7 +145,7 @@ export default function Pedidos() {
         </Text>
         <Grupo sinIconos>
           {filas.map((f) => (
-            <Renglon key={f.id} fila={f} hoy={ayer && !cobrando ? ayerDe(hoy) : hoy} ahora={ahora} elegido={enLaCaja?.id === f.id} onPress={() => abrir(f)} />
+            <Renglon mesas={mesas} key={f.id} fila={f} hoy={ayer && !cobrando ? ayerDe(hoy) : hoy} ahora={ahora} elegido={enLaCaja?.id === f.id} onPress={() => abrir(f)} />
           ))}
         </Grupo>
       </View>
@@ -255,16 +261,17 @@ function Marcas({ pedido }: { pedido: Pedido }) {
 }
 
 /** What a row says, an order's or an *apartado*'s; `marca` is its mark aloud. */
-function decirFila({ de }: Fila, hoy: string, ahora: Date) {
+function decirFila({ de }: Fila, hoy: string, ahora: Date, mesas: ReadonlyMap<string, string>) {
   if ('apartado' in de) {
     const { marca, ...dicho } = deApartado(de.apartado, ahora);
     return { ...dicho, ayuda: [ES.pedidos.abrirApartado(de.apartado.codigo), de.apartado.vecino?.nombre?.replace(/\.$/, '')].filter(Boolean).join('. '), marca: marca.texto };
   }
   const p = de.pedido;
+  const mesa = p.sentada == null ? null : (mesas.get(p.sentada) ?? null);
   return {
-    titulo: tituloDe(p),
-    ayuda: `${ES.pedidos.abrirAyuda(p.folio)}. ${p.nombre ?? canalTexto(p.canal)}`,
-    cuando: cuandoTexto(p, hoy),
+    titulo: tituloDe(p, mesa),
+    ayuda: `${ES.pedidos.abrirAyuda(p.folio)}. ${p.nombre ?? mesa ?? canalTexto(p.canal)}`,
+    cuando: cuandoTexto(p, hoy, mesa),
     que: resumenDePedido(p),
     // A cancelled one comes to nothing: no amount, never *$0*.
     total: p.estado === 'cancelado' ? null : formatMXN(p.total),
@@ -273,10 +280,10 @@ function decirFila({ de }: Fila, hoy: string, ahora: Date) {
 }
 
 /** One row: whose, when, what, how much and how far along. It opens it. */
-function Renglon({ fila, hoy, ahora, elegido, onPress }: { fila: Fila; hoy: string; ahora: Date; elegido: boolean; onPress: () => void }) {
+function Renglon({ fila, mesas, hoy, ahora, elegido, onPress }: { fila: Fila; mesas: ReadonlyMap<string, string>; hoy: string; ahora: Date; elegido: boolean; onPress: () => void }) {
   const grande = useLetraGrande();
   const detalle = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
-  const { titulo, ayuda, cuando, que, total, marca } = decirFila(fila, hoy, ahora);
+  const { titulo, ayuda, cuando, que, total, marca } = decirFila(fila, hoy, ahora, mesas);
   return (
     <Pressable
       accessibilityRole="button"

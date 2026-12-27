@@ -141,6 +141,8 @@ export interface Pedido {
   readonly pagos: readonly PagoDePedido[];
   readonly descuentos: readonly DescuentoDePedido[];
   readonly promo?: PromoDePedido | null;
+  /** The people of a table it hangs from (`0134`); a database before it does not say. */
+  readonly sentada?: string | null;
   readonly renglones: readonly RenglonDePedido[];
 }
 
@@ -212,6 +214,15 @@ export interface PedidoNuevo {
   readonly renglones: readonly RenglonNuevo[];
   /** The promotion on it, as it read when it was charged. */
   readonly promo?: { readonly id: string; readonly nombre: string; readonly regla: Regla };
+  /** The table it is for (card 197). ⚠️ Its people go with it: it may arrive before the tap that seated them. */
+  readonly mesa?: MesaDePedido;
+}
+
+export interface MesaDePedido {
+  /** The sitting, `@/lib/sala`'s. */
+  readonly sentada: string;
+  readonly mesa: string | null;
+  readonly desde: string;
 }
 
 export interface TakeOrderArgs {
@@ -239,6 +250,7 @@ export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs 
       taken_at: n.en,
       even_if_out: true,
       ...(n.promo === undefined ? null : { promo_id: n.promo.id }),
+      ...(n.mesa === undefined ? null : { sitting: { id: n.mesa.sentada, table_id: n.mesa.mesa, opened_at: n.mesa.desde } }),
       lines: n.renglones.map(lineaDe),
     },
   };
@@ -469,6 +481,12 @@ function promoNueva(x: unknown): NonNullable<PedidoNuevo['promo']> {
   return { id: texto(p.id), nombre: texto(p.nombre), regla: { tipo, valor: oNada(r.valor, entero) } };
 }
 
+function mesaNueva(x: unknown): MesaDePedido {
+  const m = objeto(x);
+  momento(m.desde);
+  return { sentada: texto(m.sentada), mesa: suelto(m.mesa), desde: texto(m.desde) };
+}
+
 /** An order still on the phone, read back; anything that is not whole is `null`. */
 export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
   return (
@@ -489,6 +507,7 @@ export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
         en: texto(n.en),
         renglones,
         ...(n.promo === undefined ? null : { promo: promoNueva(n.promo) }),
+        ...(n.mesa === undefined ? null : { mesa: mesaNueva(n.mesa) }),
       };
     }) ?? null
   );
@@ -593,6 +612,7 @@ function pedido(v: unknown): Pedido {
     folio: texto(o.folio),
     canal: texto(o.channel),
     comer: texto(o.eat),
+    sentada: oNada(o.sitting_id ?? null, texto),
     nombre: oNada(o.label, texto),
     nota: oNada(o.note, texto),
     estado: estadoDe(o.state),
