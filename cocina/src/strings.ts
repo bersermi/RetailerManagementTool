@@ -3229,6 +3229,8 @@ export const ES = {
     extra: 'Cuesta más',
     extraDe: (n: number) => `Cuánto más cuesta la opción ${n}`,
     sinExtra: 'No',
+    /** The number keyboard's own key, when it moves on to another option. */
+    siguiente: 'Siguiente',
     quitarOpcion: (n: number) => `Quitar la opción ${n}`,
     otra: 'Agregar otra',
     cuantas: '¿Cuántas pueden elegir?',

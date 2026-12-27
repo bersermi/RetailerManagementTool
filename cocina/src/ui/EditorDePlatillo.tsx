@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, Text, View, type TextInput } from 'react-native';
+import { Keyboard, Platform, Pressable, Text, View, type TextInput } from 'react-native';
 
 import { NINGUNA, newPicturePath, pathOf, porSubir } from '@/api/fotos';
 import { useGuardarPlatillos } from '@/api/hooks';
@@ -201,7 +201,8 @@ export function EditorDePlatillo({
           inputMode="decimal"
           autoComplete="off"
           editable={!busy}
-          onSubmitEditing={() => void enviar(false)}
+          // On a phone the key only closes the keyboard: she may still want *Más*. *Guardar* saves; on a computer, Enter too.
+          onSubmitEditing={Platform.OS === 'web' ? () => void enviar(false) : undefined}
           onChangeText={(precio) => poner({ precio })}
         />
       )}

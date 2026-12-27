@@ -39,7 +39,6 @@ import { Campo } from '@/ui/Campo';
 import { DosLados } from '@/ui/DosLados';
 import { Formulario } from '@/ui/Formulario';
 import { DudaDeExtras, DudaDeGrupo, DudaDeRenglon, FilaDePlatillo, precioLeido } from '@/ui/PorRevisar';
-import { TecladoListo } from '@/ui/TecladoListo';
 
 // ============================================================================
 // *TRAER MI MENÚ ESCRITO* — her menu, as she already sends it, read into dishes. Card 128. She pastes it, sees each
@@ -49,7 +48,6 @@ import { TecladoListo } from '@/ui/TecladoListo';
 // ============================================================================
 
 const W = ES.traerMenu;
-const PAD = 'traer-menu-listo';
 const NADA = borradorDe([]);
 
 function volver() {
@@ -236,7 +234,6 @@ function Traer({ kitchen, actual, escrito }: { kitchen: Kitchen; actual: Platill
           platillo={platillos.find((p) => p.clave === uno.clave && uno.estado !== 'tamano') ?? null}
           responde={!faltan.has(uno.clave) && (uno.estado !== 'pendiente' || platillos.some((p) => p.clave === uno.clave && p.falta === null))}
           editable={!busy}
-          padId={PAD}
           onCambio={(parte) => di(cambiarRenglon(dicho, uno.clave, parte))}
           onBorrador={di}
         />
@@ -279,7 +276,6 @@ function Traer({ kitchen, actual, escrito }: { kitchen: Kitchen; actual: Platill
                 uno={uno?.estado === 'tamano' ? null : uno}
                 yaEsta={ya.has(p.clave)}
                 editable={!busy}
-                padId={PAD}
                 onCambio={(parte) => di(cambiarRenglon(dicho, p.clave, parte))}
               />
             );
@@ -349,7 +345,6 @@ function Traer({ kitchen, actual, escrito }: { kitchen: Kitchen; actual: Platill
           {boton}
         </View>
       )}
-      <TecladoListo padId={PAD} label={W.listo} />
     </View>
   );
 }

@@ -19,6 +19,7 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Hoja } from '@/ui/Hoja';
 import { EligeGuisado } from '@/ui/EligeGuisado';
@@ -79,6 +80,8 @@ export function HojaApartar({
   onVerApartado: () => void;
 }) {
   const { height } = useWindowDimensions();
+  // Very large letters: what stands side by side goes one under the other.
+  const grande = useLetraGrande();
   const { apartar, busy } = useApartar();
   const { darSi, busy: dandoSi } = useDarMiSi();
   const apartados = useApartados();
@@ -165,6 +168,7 @@ export function HojaApartar({
   return (
     <Hoja
       visible={visible}
+      cabe
       titulo={titulo}
       onCerrar={onCerrar}
       encima={
@@ -212,8 +216,8 @@ export function HojaApartar({
 
         {paso === 'elegir' && (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
-              <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: grande ? SIZE.rowGap : SIZE.space }}>
+              <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
                 <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.tinta }}>{cocina.name}</Text>
                 <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>
                   {distancia === null ? ventanaTexto(oferta, ahora) : `${ventanaTexto(oferta, ahora)} · ${distancia}`}
@@ -227,13 +231,14 @@ export function HojaApartar({
             {comeres.length === 2 ? (
               <View style={{ gap: SIZE.rowGap }}>
                 <Text style={{ fontSize: SIZE.smallSize, fontWeight: '700', color: PALETTE.tinta }}>{ES.apartar.comoComes}</Text>
-                <View style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
+                <View style={{ flexDirection: grande ? 'column' : 'row', gap: SIZE.rowGap }}>
                   {comeres.map((forma) => (
                     <Ficha
                       key={forma}
                       texto={ES.apartar.forma[forma]}
                       icono={forma === 'llevar' ? 'shopping-outline' : 'silverware-fork-knife'}
                       elegida={comer === forma}
+                      grande={grande}
                       onPress={() => cambia(() => setComer(forma))}
                     />
                   ))}
@@ -290,7 +295,7 @@ export function HojaApartar({
             {falla !== null && <Falla texto={falla} />}
 
             {horaElegida !== null && (
-            <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: SIZE.rowGap }}>
+            <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: 'stretch', gap: SIZE.rowGap }}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ES.apartar.elegirPago(ES.platillo.pago[pago])}
@@ -316,7 +321,7 @@ export function HojaApartar({
                   <Icono name={pagosAbiertos ? 'chevron-up' : 'chevron-down'} size={18} color={PALETTE.tintaApagada} />
                 )}
               </Pressable>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: grande ? undefined : 1 }}>
                 <BotonLleno
                   label={ES.apartar.boton(formatMXN(cuenta.total))}
                   variante="principal"
@@ -378,11 +383,13 @@ function Ficha({
   texto,
   icono,
   elegida,
+  grande,
   onPress,
 }: {
   texto: string;
   icono: 'shopping-outline' | 'silverware-fork-knife';
   elegida: boolean;
+  grande: boolean;
   onPress: () => void;
 }) {
   return (
@@ -392,7 +399,7 @@ function Ficha({
       accessibilityLabel={texto}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: 1,
+        flex: grande ? undefined : 1,
         minHeight: SIZE.tapTarget - 4,
         flexDirection: 'row',
         alignItems: 'center',

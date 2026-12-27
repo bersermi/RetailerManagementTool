@@ -17,7 +17,7 @@
 // so two taps on two tags between renders both land — the form holds the lines
 // and applies each to the current one, by its key.
 //
-// ⚠️ THE NUMBER BOXES SHARE ONE *Listo* BAR (`padId`, `@/ui/TecladoListo`): an
+// ⚠️ EVERY NUMBER BOX HAS ITS *Listo* (`@/ui/Campo`): an
 // iPhone's number pad has no key to put it away. Hints are muted ink, never
 // values; nothing is chosen for her — a dish, no tag — until she chooses.
 //
@@ -54,7 +54,6 @@ export function Renglon({
   onChange,
   onRemove,
   editable,
-  padId,
   fondo,
   nota,
   onFoto,
@@ -67,7 +66,6 @@ export function Renglon({
   onChange: (change: Change) => void;
   onRemove: (() => void) | null;
   editable: boolean;
-  padId: string;
   /** Her kitchen's drawing and colour — what a dish with no photo wears. */
   fondo: Defaults;
   /** What a refused camera or a failed photo meant, in words; `null` for none. */
@@ -182,7 +180,6 @@ export function Renglon({
           onChangeText={(price) => onChange(() => ({ price }))}
           placeholder={ES.publicar.precioEjemplo}
           keyboardType="decimal-pad"
-          inputAccessoryViewID={padId}
           editable={editable}
         />
         <Campo
@@ -191,7 +188,6 @@ export function Renglon({
           value={line.count}
           onChangeText={(count) => onChange(() => ({ count }))}
           keyboardType="number-pad"
-          inputAccessoryViewID={padId}
           maxLength={3}
           editable={editable}
         />
@@ -202,7 +198,6 @@ export function Renglon({
         onChangeText={(usual) => onChange(() => ({ usual }))}
         placeholder={ES.publicar.valeEjemplo}
         keyboardType="decimal-pad"
-        inputAccessoryViewID={padId}
         editable={editable}
       />
 
@@ -256,7 +251,7 @@ export function Renglon({
           </>
         ))}
 
-      <EligeGuisado line={line} listas={listas} hoy={hoy} editable={editable} padId={padId} onChange={(elige) => onChange(() => ({ elige }))} />
+      <EligeGuisado line={line} listas={listas} hoy={hoy} editable={editable} onChange={(elige) => onChange(() => ({ elige }))} />
     </View>
   );
 }

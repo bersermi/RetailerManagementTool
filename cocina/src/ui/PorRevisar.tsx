@@ -106,7 +106,6 @@ export function DudaDeRenglon({
   platillo,
   responde,
   editable,
-  padId,
   onCambio,
   onBorrador,
 }: {
@@ -117,7 +116,6 @@ export function DudaDeRenglon({
   /** Is it answered? */
   responde: boolean;
   editable: boolean;
-  padId: string;
   onCambio: (parte: Cambio) => void;
   onBorrador: (borrador: Borrador) => void;
 }) {
@@ -150,7 +148,6 @@ export function DudaDeRenglon({
             onChangeText={(precio) => onCambio({ precio, estado: precio.trim() === '' ? 'pendiente' : 'listo' })}
             placeholder={W.precioEjemplo}
             keyboardType="decimal-pad"
-            inputAccessoryViewID={padId}
             editable={editable}
           />
         </NombreYPrecio>
@@ -320,7 +317,6 @@ export function FilaDePlatillo({
   uno,
   yaEsta,
   editable,
-  padId,
   onCambio,
 }: {
   platillo: PlatilloListo;
@@ -328,7 +324,6 @@ export function FilaDePlatillo({
   uno: RenglonLeido | null;
   yaEsta: boolean;
   editable: boolean;
-  padId: string;
   onCambio: (parte: Cambio) => void;
 }) {
   const grande = useLetraGrande();
@@ -344,10 +339,10 @@ export function FilaDePlatillo({
         <Campo label={W.trae} value={uno.descripcion} onChangeText={(texto) => onCambio({ descripcion: texto })} autoCapitalize="sentences" editable={editable} />
         {conTamanos ? (
           uno.tamanos.map((t, i) => (
-            <Campo key={i} label={W.precioDe(t.nombre)} value={t.precio} onChangeText={(texto) => deTamano(i, { precio: texto })} keyboardType="decimal-pad" inputAccessoryViewID={padId} editable={editable} />
+            <Campo key={i} label={W.precioDe(t.nombre)} value={t.precio} onChangeText={(texto) => deTamano(i, { precio: texto })} keyboardType="decimal-pad" editable={editable} />
           ))
         ) : (
-          <Campo label={W.precio} value={uno.precio} onChangeText={(texto) => onCambio({ precio: texto })} placeholder={W.precioEjemplo} keyboardType="decimal-pad" inputAccessoryViewID={padId} editable={editable} />
+          <Campo label={W.precio} value={uno.precio} onChangeText={(texto) => onCambio({ precio: texto })} placeholder={W.precioEjemplo} keyboardType="decimal-pad" editable={editable} />
         )}
         {falta !== null && <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.error }}>{faltaEnPalabras(falta)}</Text>}
         <Opciones>
