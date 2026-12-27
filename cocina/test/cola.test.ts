@@ -28,6 +28,7 @@ import {
   escaneosEnCola,
   noDio,
   losQueNoEntran,
+  noEntroDe,
   porEnviarSolos,
   rechazosDeTarjeta,
   escribirCola,
@@ -973,6 +974,8 @@ describe('⚠️ what the database will never take as it is', () => {
     expect(b.enviadas.map((l) => l.tipo)).toEqual(['toma', 'cobro']);
     const { envios } = leerCola(b.store);
     expect([pedidosEnCola(envios).map((e) => e.tipo), porEnviarSolos(envios)]).toEqual([['toma', 'cobro'], []]);
+    // Its charge is not said as made anywhere, and a sale of another order still is.
+    expect([noEntroDe(envios, 'o1'), noEntroDe(envios, 'o2')]).toEqual(['toma', null]);
   });
 
   it('a clash of two phones, or what Wera has off, waits as it did; and what is not a sale is the last word', () => {

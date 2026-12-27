@@ -27,7 +27,8 @@ export function NoEntro({ kitchenId, de, menos, suyos = [], onCobrar }: { kitche
 function Uno({ envio, pedido, aqui, onCobrar }: { envio: TomaEnCola | CobroEnCola; pedido: Pedido | undefined; aqui: boolean; onCobrar?: () => void }) {
   const [quitando, setQuitando] = useState(false);
   const t = ES.noEntro;
-  const folio = aqui ? null : (pedido?.folio ?? (envio.tipo === 'toma' ? envio.nuevo.folio : null));
+  // Not taken yet, it has no number: empty, and said as none.
+  const folio = aqui ? null : pedido?.folio || (envio.tipo === 'toma' ? envio.nuevo.folio : null) || null;
   const dice =
     envio.tipo === 'toma'
       ? t.toma(folio)

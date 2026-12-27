@@ -100,7 +100,7 @@ export function PorAutorizar({
       {lista.map((p) => (
         <View key={p.clave} accessibilityLiveRegion="polite" style={{ gap: 2, padding: SIZE.space, paddingBottom: SIZE.rowGap, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave }}>
           <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
-            {faltaPinTexto(p, de === undefined ? (suyos.find((x) => x.id === p.de)?.folio ?? null) : null)}
+            {faltaPinTexto(p, de === undefined ? (suyos.find((x) => x.id === p.de)?.folio || null) : null)}
           </Text>
           {comoVuelveTexto(p) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{comoVuelveTexto(p)}</Text>}
           {otroDescuentoTexto(p, suyos) !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '700', color: PALETTE.tinta }}>{otroDescuentoTexto(p, suyos)}</Text>}
