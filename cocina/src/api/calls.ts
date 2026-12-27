@@ -108,6 +108,8 @@ import {
   type Platillos,
   type SetDishOutArgs,
 } from '@/api/platillos';
+import { KITCHEN_TABLES, SAVE_TABLES, mesasFrom, planoGuardadoFrom, planoPayload, type Mesas, type PlanoGuardado } from '@/api/mesas';
+import type { Plano } from '@/lib/plano';
 import {
   MY_POWERS,
   MY_TEAM,
@@ -818,6 +820,24 @@ export async function setPersonPin(kitchenId: string, personId: string, pin: str
 export async function removePerson(kitchenId: string, personId: string): Promise<void> {
   const { error } = await supabase.rpc(REMOVE_PERSON, { p_workspace_id: kitchenId, p_person_id: personId });
   if (error) throw error;
+}
+
+/** Card 196: her tables, place by place (`kitchen_tables`, `0127`) — any member. */
+export async function kitchenTables(kitchenId: string): Promise<Mesas> {
+  const { data, error } = await supabase.rpc(KITCHEN_TABLES, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const mesas = mesasFrom(data);
+  if (mesas === undefined) throw new TypeError(`${KITCHEN_TABLES}: an answer this build cannot read`);
+  return mesas;
+}
+
+/** A place's plan, whole. ⚠️ Every id is the app's, so the same one sent twice is one plan. */
+export async function saveTables(kitchenId: string, plano: Plano): Promise<PlanoGuardado> {
+  const { data, error } = await supabase.rpc(SAVE_TABLES, { p_workspace_id: kitchenId, p_plan: planoPayload(plano) });
+  if (error) throw error;
+  const guardado = planoGuardadoFrom(data);
+  if (guardado === undefined) throw new TypeError(`${SAVE_TABLES}: an answer this build cannot read`);
+  return guardado;
 }
 
 /** What the owner lets her manager do (`my_powers`, `0121`). */

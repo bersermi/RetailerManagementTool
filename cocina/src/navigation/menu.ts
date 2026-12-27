@@ -77,7 +77,7 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/platillos': ['/platillo', '/traer-menu'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
-  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion', '/equipo', '/persona'],
+  '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion', '/equipo', '/persona', '/plano'],
 };
 
 /** Is she in this row's room? */

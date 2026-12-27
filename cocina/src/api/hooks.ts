@@ -64,6 +64,8 @@ import {
   type MemberRow,
   type Rol,
 } from '@/api/equipo';
+import { conPlano, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
+import type { Plano } from '@/lib/plano';
 import {
   PERSONAS_KEY,
   conMiembro,
@@ -119,7 +121,9 @@ import {
   setManagerRule,
   allowOnce,
   myPowers,
+  kitchenTables,
   savePerson,
+  saveTables,
   removePerson,
   managerRules,
   kitchenPeople,
@@ -1462,6 +1466,43 @@ export function useGuardarPersona(kitchenId: string | null) {
       }
     },
     busy: guardado.isPending || quitado.isPending,
+  };
+}
+
+/** Card 196: her tables, and whether Wera offers them. ⚠️ `undefined` is *not read*, never a place with none. */
+export function useMesas(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Mesas>({
+    queryKey: mesasKey(userId, kitchenId),
+    queryFn: () => kitchenTables(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/** Her plan, saved whole: `cambio` is somebody else's, come back instead of being written over. */
+export function useGuardarPlano(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = mesasKey(session?.user.id ?? null, kitchenId);
+  const poner = (plano: Plano) => queries.setQueryData<Mesas>(key, (mesas) => conPlano(mesas, plano));
+  const envio = useMutation({
+    mutationFn: (plano: Plano) => saveTables(kitchenId as string, plano),
+    onSuccess: ({ guardado, plano }) => {
+      if (guardado) poner(plano);
+    },
+  });
+  return {
+    async guardar(plano: Plano, antes: Plano): Promise<{ kind: 'guardado' } | { kind: 'cambio'; plano: Plano } | { kind: 'fallo'; problema: string }> {
+      try {
+        const r = await envio.mutateAsync(plano);
+        return r.guardado ? { kind: 'guardado' } : { kind: 'cambio', plano: r.plano };
+      } catch (thrown) {
+        return { kind: 'fallo', problema: planoErrorMessage(thrown, antes) };
+      }
+    },
+    poner,
+    busy: envio.isPending,
   };
 }
 
