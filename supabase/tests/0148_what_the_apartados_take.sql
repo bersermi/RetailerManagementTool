@@ -2,7 +2,7 @@
 -- 0148 — what the apartados take of the kitchen's supplies.
 --
 -- 1 the wall, and who reads which dish. 2 publishing says it, and is never stopped by it. 3 what an apartado takes, and what comes back.
--- 4 what was chosen. 5 orders and apartados together, and a recipe changed.
+-- 4 what was chosen. 5 orders and apartados together, a recipe changed, and what they left.
 --
 -- Every call is made AS THE PERSON, under `set role authenticated`.
 -- ⚠️ ONE TRANSACTION THAT ROLLS BACK, so `now()` is one moment throughout.
@@ -240,9 +240,20 @@ update public.reservation set created_at = now() - interval '20 minutes' where i
 with fin as (update servicio.recipe_line set to_at = now() - interval '25 minutes' where workspace_id = :'ws' and target_id = public._id('d', 3) returning *)
 insert into servicio.recipe_line (workspace_id, kind, target_id, supply_id, quantity, base_code, unit_code, from_at) select workspace_id, kind, target_id, supply_id, quantity * 2, base_code, unit_code, to_at from fin;
 select public.chk('5.3 ⚠️ by the recipe there was when it was set aside: the four soups at 50 g, this one at 100', public._hoy(:mari, :'ws', :'loc', 1) = '9.35 9.35 0.65 0', public._hoy(:mari, :'ws', :'loc', 1));
+update servicio.feature_switch set is_on = true where name = 'compras';
+select concat_ws(' ', public._as(:cook, 'x', format('select to_jsonb(public.hand_over_reservation(%L))', public._id('r', 4))),
+  public._as(:mari, 'x', format('select public.save_purchase(%L, %L::jsonb)', :'ws', jsonb_build_object('id', public._id('b', 1), 'location_id', :'loc', 'at', now() - interval '3 days', 'sent', now(), 'lines', jsonb_build_array(
+    jsonb_build_object('id', public._id('c', 1), 'supply_id', public._id('s', 1), 'name', 'Masa', 'quantity', '10', 'unit', 'kg', 'paid', '200'),
+    jsonb_build_object('id', public._id('c', 2), 'supply_id', public._id('s', 2), 'name', 'Queso', 'quantity', '5', 'unit', 'kg', 'paid', '500'))))),
+  public._as(:mari, 'deja', format('select public.kitchen_margin(%L, %L, %L)', :'ws', (now() at time zone 'America/Tijuana')::date - 2, (now() at time zone 'America/Tijuana')::date)),
+  public._as(:mari, 'otra', format('select public.kitchen_margin(%L, %L, %L, null, %L)', :'ws', (now() at time zone 'America/Tijuana')::date - 2, (now() at time zone 'America/Tijuana')::date, :'loc2'))) as t54m \gset
+select string_agg(concat_ws(' ', e ->> 'quantity', e ->> 'sold', coalesce(e ->> 'cost', '-')), ' / ' order by e ->> 'sold', e ->> 'cost') as deja from jsonb_array_elements(public._body('deja') -> 'dishes') e \gset
+select public.chk('5.4 ⚠️ what it left counts what was handed over, with its size and what was chosen, and not what is still set aside', :'t54m' = 'ok ok ok ok'
+  and :'deja' = '1 30.00 3.00 / 1 30.00 5.00 / 4 80.00 4.00' and public._body('deja') ->> 'sold' = '140.00' and public._body('deja') -> 'known' = '{"cost": "12.00", "sold": "140.00"}', concat_ws(' | ', :'t54m', :'deja', public._body('deja') -> 'known'));
+select public.chk('5.5 and nothing of it at the other place', public._body('otra') ->> 'sold' = '0.00', public._body('otra')::text);
 update public.reservation set held_until = now() - interval '1 minute' where workspace_id = :'ws';
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0148')) as t54 \gset
-select public.chk('5.4 with the business deleted, it goes', :'t54' = 'ok' and not exists (select 1 from servicio.offer_dish where workspace_id = :'ws'), :'t54');
+select public.chk('5.6 with the business deleted, it goes', :'t54' = 'ok' and not exists (select 1 from servicio.offer_dish where workspace_id = :'ws'), :'t54');
 
 select n, case when passed then 'ok' else 'FAIL' end as r, label, case when passed is not true then detail end as detail from public._verify order by n;
 
@@ -253,8 +264,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 15 then
-    raise exception 'expected 15 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
+  if (select count(*) from public._verify) <> 17 then
+    raise exception 'expected 17 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
 end;

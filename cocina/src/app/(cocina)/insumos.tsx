@@ -4,8 +4,9 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, insumosEnCola, rechazosDeInsumos } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useDecirDeInsumo, useElegirServicios, useGuardarInsumos, useInsumos, useKitchen, useMarcarAgotado, usePlace, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
+import { useDecirDeInsumo, useElegirServicios, useGuardarInsumos, useInsumos, useKitchen, useMarcarAgotado, useLugarId, usePlatillos, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import type { CambiosDeInsumos, EnLugar, EstadoDeInsumo, Insumo } from '@/api/insumos';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { hoyDe } from '@/lib/agotados';
 import { aqui, cuantoTexto, cuantosFaltan, enSuLista, loLlevan, loLlevanTexto, rechazoTexto, usaInsumos, type LoLleva } from '@/lib/insumos';
@@ -24,6 +25,8 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
+import { Fila } from '@/ui/Fila';
+import { Grupo } from '@/ui/Grupo';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
@@ -53,7 +56,7 @@ export default function PantallaInsumos() {
   const usa = usaInsumos(servicios);
   const duena = esDuena(useSuRol(kitchenId).data);
   const lectura = useInsumos(kitchenId, { activa: usa });
-  const lugarLeido = usePlace(usa ? kitchenId : null).data?.id ?? null;
+  const lugarLeido = useLugarId(usa ? kitchenId : null);
   // ⚠️ Her menu is read only once something of it says what it takes.
   const menu = usePlatillos(usa && lectura.data?.insumos.some((i) => i.usadoEn.length > 0) === true ? kitchenId : null).data;
   const marcar = useMarcarAgotado(kitchenId);
@@ -62,6 +65,7 @@ export default function PantallaInsumos() {
   const { guardar, busy } = useGuardarInsumos(kitchenId);
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
+  const poderes = usePoderes(kitchenId);
   const ahora = useAhora(60_000);
   const senal = useSenal();
   const asi = useAsiFunciona(kitchenId ?? '', 'insumos');
@@ -86,6 +90,7 @@ export default function PantallaInsumos() {
   // ⚠️ With no signal after a restart her place is not read, and each supply says which are hers.
   const lugar = lugarLeido ?? suyos[0]?.lugares[0]?.lugar ?? null;
   const faltan = leidos === undefined ? 0 : cuantosFaltan(leidos, lugar);
+  const compra = leidos?.compras === true && sePuede(poderes, 'compras');
   const puedeCambiar = leidos?.cambia === true && leidos.seOfrece;
   const llevan = (i: Insumo): readonly LoLleva[] => (menu === undefined ? [] : loLlevan(i, menu, hoyDe(menu, ahora)));
   const laDe = 'de' in donde ? suyos.find((i) => i.id === donde.de) : undefined;
@@ -127,7 +132,7 @@ export default function PantallaInsumos() {
     const suyo = aqui(laDe, lugar);
     const clave = `${donde.k}:${laDe.id}`;
     if (donde.k === 'uno') {
-      return <UnInsumo key={clave} insumo={laDe} aqui={suyo} cambia={leidos.cambia} ahora={ahora} llevan={llevan(laDe)} onHay={(que, id, hay) => marcar(que, id, !hay)} onDecir={(e) => dice(laDe, e)} onIr={(k) => setDonde({ k, de: laDe.id })} onAtras={atras} marco={marco} />;
+      return <UnInsumo key={clave} insumo={laDe} aqui={suyo} cambia={leidos.cambia} ahora={ahora} llevan={llevan(laDe)} onHay={(que, id, hay) => marcar(que, id, !hay)} onDecir={(e) => dice(laDe, e)} onMerma={() => router.push({ pathname: '/merma', params: { insumo: laDe.id } })} onIr={(k) => setDonde({ k, de: laDe.id })} onAtras={atras} marco={marco} />;
     }
     if (donde.k === 'cambiar' && puedeCambiar) {
       return (
@@ -212,6 +217,10 @@ export default function PantallaInsumos() {
       puedeCambiar ? null : leidos.seOfrece && <Text style={texto}>{ES.insumos.vaciaAyudante}</Text>
     ) : (
       <>
+        <Grupo>
+          {compra && <Fila icono="shopping-outline" titulo={ES.compras.titulo} detalle={ES.compras.entrada} onPress={() => router.push('/compras')} />}
+          <Fila icono="delete-outline" titulo={ES.tirado.titulo} detalle={ES.tirado.entrada} onPress={() => router.push('/merma')} />
+        </Grupo>
         {/* ⚠️ There with nothing missing too: coming in at the first mark it would push the list down under her finger. */}
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.insumos.ver} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
           <Ficha texto={ES.insumos.todo(suyos.length)} on={!deFalta} disabled={false} onPress={() => setSoloFalta(false)} />

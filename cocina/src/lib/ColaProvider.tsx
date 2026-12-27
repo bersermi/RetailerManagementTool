@@ -6,7 +6,10 @@ import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
 import { CAJA_KEY } from '@/api/caja';
 import { deQuePedido } from '@/api/cola';
+import { COMPRAS_KEY } from '@/api/compras';
+import { COSTOS_KEY } from '@/api/costos';
 import { ANOTADO_KEY, INSUMOS_KEY } from '@/api/insumos';
+import { MERMA_KEY } from '@/api/merma';
 import { NUMEROS_KEY } from '@/api/numeros';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
 import { PLATILLOS_KEY } from '@/api/platillos';
@@ -76,6 +79,9 @@ export function ColaProvider({ children }: { children: ReactNode }) {
         // Card 203: and her supplies.
         void client.invalidateQueries({ queryKey: INSUMOS_KEY });
         void client.invalidateQueries({ queryKey: ANOTADO_KEY });
+        void client.invalidateQueries({ queryKey: COMPRAS_KEY });
+        void client.invalidateQueries({ queryKey: MERMA_KEY });
+        void client.invalidateQueries({ queryKey: COSTOS_KEY });
       }
     });
     const parar = start(async () => {

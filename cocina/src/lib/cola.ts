@@ -16,7 +16,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { cancelOrder, changeOrder, changeSitting, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markLines, markSupply, moveTill, openSitting, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
+import { cancelOrder, cancelPurchase, cancelWaste, changeOrder, changeSitting, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markLines, markSupply, moveTill, openSitting, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, savePurchase, saveWaste, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
   autorizado,
   crearDrenaje,
@@ -24,10 +24,12 @@ import {
   escribirCola,
   leerCola,
   soltado,
+  vistos,
   type Drenado,
   type Envio,
   type EstadoDeCola,
   type Nuevo,
+  type Rechazo,
 } from '@/api/cola';
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
@@ -82,6 +84,11 @@ export function mandarAutorizados(envios: readonly Envio[], visto?: number): voi
 /** Card 153: she would rather not do these after all. */
 export function soltarEnvios(envios: readonly Envio[]): void {
   escribir(envios.reduce(soltado, actual()));
+}
+
+/** Card 226: she has read what was not kept. */
+export function marcarVistos(cuales: readonly Rechazo[]): void {
+  escribir(vistos(actual(), cuales));
 }
 
 let usuario: string | null = null;
@@ -158,6 +165,17 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
             return moveTill(llamada.args);
           case 'cuenta':
             return countTill(llamada.args);
+          // Card 185: what she bought.
+          case 'compra':
+            return savePurchase(llamada.args);
+          // And what she threw away.
+          case 'merma':
+            return saveWaste(llamada.args);
+          // And either, taken off while it waited here.
+          case 'quitaCompra':
+            return cancelPurchase(llamada.args);
+          case 'quitaMerma':
+            return cancelWaste(llamada.args);
           // Card 203: what there is of a supply.
           case 'insumo':
             return markSupply(llamada.args);

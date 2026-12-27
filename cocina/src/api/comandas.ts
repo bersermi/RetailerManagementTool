@@ -72,6 +72,7 @@ export function comandaFrom(data: unknown): Comanda | null {
     etiqueta: palabra(c.label),
     nota: palabra(c.note),
     mesas: palabras(c.tables),
+    ...(typeof c.location_id === 'string' ? { lugar: c.location_id } : null),
     tomadaEn,
     paraLas,
     entregadaEn,

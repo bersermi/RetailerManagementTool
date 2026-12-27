@@ -22,8 +22,8 @@ import { Enlace } from '@/ui/Paso';
 // a percentage she types once, corrected by the order if she wants. Never taken off what was charged; not known, never guessed.
 // ============================================================================
 
-export function ComisionDeApps({ kitchenId, desde, hasta }: { kitchenId: string; desde: string; hasta: string }) {
-  const lectura = useComisiones(kitchenId, { activa: true, desde, hasta });
+export function ComisionDeApps({ kitchenId, desde, hasta, lugar }: { kitchenId: string; desde: string; hasta: string; lugar: string | null }) {
+  const lectura = useComisiones(kitchenId, { activa: true, desde, hasta, lugar });
   if (lectura.data === undefined || lectura.data.pedidos.length === 0) return null;
   return (
     <View style={{ gap: SIZE.rowGap }}>
@@ -32,7 +32,7 @@ export function ComisionDeApps({ kitchenId, desde, hasta }: { kitchenId: string;
       </Text>
       <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.comisiones.queEs}</Text>
       {porApp(lectura.data).map((a) => (
-        <DeUnaApp key={a.app} kitchenId={kitchenId} de={a} />
+        <DeUnaApp key={a.app} kitchenId={kitchenId} de={a} cambia={lectura.data.cambia} />
       ))}
     </View>
   );
@@ -41,7 +41,7 @@ export function ComisionDeApps({ kitchenId, desde, hasta }: { kitchenId: string;
 /** What is being typed: the app's percentage, or what it kept of one order. */
 type Escribe = { readonly k: 'porciento' } | { readonly k: 'pedido'; readonly id: string };
 
-function DeUnaApp({ kitchenId, de }: { kitchenId: string; de: ComisionDeApp }) {
+function DeUnaApp({ kitchenId, de, cambia }: { kitchenId: string; de: ComisionDeApp; cambia: boolean }) {
   const T = ES.comisiones;
   const { hacer, busy } = useCambiarComision(kitchenId);
   const [abierta, setAbierta] = useState(false);
@@ -72,7 +72,7 @@ function DeUnaApp({ kitchenId, de }: { kitchenId: string; de: ComisionDeApp }) {
         />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
-          <Enlace texto={de.porciento === null ? T.poner(app) : T.cambiar} onPress={() => setEscribe({ k: 'porciento' })} />
+          {cambia && <Enlace texto={de.porciento === null ? T.poner(app) : T.cambiar} onPress={() => setEscribe({ k: 'porciento' })} />}
           <Enlace texto={abierta ? T.ocultar : T.verPedidos(de.pedidos.length)} onPress={() => setAbierta(!abierta)} />
         </View>
       )}

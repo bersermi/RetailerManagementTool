@@ -16,6 +16,7 @@ import {
   usePage,
   usePersonas,
   usePlace,
+  usePoderes,
   useReglas,
   useSalirDeLaCocina,
   useServicios,
@@ -45,6 +46,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { FilaDeSucursales } from '@/ui/EligeSucursal';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
@@ -330,7 +332,8 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
                 onPress={() => router.push('/ajustes-apartados')}
               />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
-              {tieneHistorial(rol, servicios.data) && (
+              <FilaDeSucursales kitchenId={kitchen.id} />
+              {tieneHistorial(rol, servicios.data, undefined) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
                   <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
@@ -408,6 +411,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
   const lleva = useLleva(kitchen.id)?.promociones;
   const { salir, busy } = useSalirDeLaCocina(kitchen.id);
   const [hoja, setHoja] = useState(false);
+  const poderes = usePoderes(kitchen.id);
   const equipo = usePersonas(rol === 'manager' ? kitchen.id : null).data;
   const { reglas } = useReglas(kitchen.id, rol === 'manager' && equipo?.seOfrece === true);
   const cuenta = cuentaDe(session?.user);
@@ -427,7 +431,8 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
               <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
               <SusAvisos />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
-              {tieneHistorial(rol, servicios.data) && (
+              <FilaDeSucursales kitchenId={kitchen.id} />
+              {tieneHistorial(rol, servicios.data, poderes) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
                   <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />

@@ -182,3 +182,47 @@ $$;
 comment on function servicio.supplies_used(uuid, uuid, uuid[], timestamptz[], timestamptz[]) is
   'What the orders and the apartados of a place took of some supplies, each after a moment and before another, by the recipe there was when each '
   'was sold or set aside: sold, and wasted (made and cancelled, orders only). One not answered, nothing. Granted to nobody. 0137, 0148.';
+
+
+-- ----------------------------------------------------------------------------
+-- What a dish costs and what it leaves (`0143`), with what was set aside and handed over in it
+-- ----------------------------------------------------------------------------
+-- By the recipe of when it was set aside, as above, and on the day it was handed over, which is when it was paid for. ⚠️ What it was sold for
+-- is its own price: what is charged for the container is not the dish's, as no recipe says the container.
+do $$
+declare
+  v_one  record;
+  v_def  text;
+  v_said text;
+begin
+  select pg_get_functiondef(p.oid) into strict v_def from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'kitchen_margin';
+  for v_one in
+    select * from (values
+      (E'      union all\n      select ''tirado'', w.id,', $a$      union all
+      -- `0148`: what was set aside and handed over.
+      select 'apartado', md5(v.id::text || y.line_no)::uuid, d.dish_id, d.size_id, l.name, null, v.created_at, (coalesce(v.handed_over_at, v.picked_up_at) at time zone v_zone)::date, true,
+             y.quantity, y.quantity * y.unit_price, null, null
+        from public.reservation v
+        join public.reservation_line y on y.reservation_id = v.id
+        join public.listing_line l on l.id = y.listing_line_id
+        left join servicio.offer_dish d on d.listing_line_id = l.id
+       where v.workspace_id = p_workspace_id and v.location_id in (select servicio.places_read(p_location_id))
+         and coalesce(v.handed_over_at, v.picked_up_at) >= p_from::timestamp at time zone v_zone and coalesce(v.handed_over_at, v.picked_up_at) < (p_to + 1)::timestamp at time zone v_zone
+      union all
+      select 'tirado', w.id,$a$),
+      ('where h.sold_option is not null) c', $a$where h.sold_option is not null
+              union all select k.id, k.day, k.at, f.sold_option from cosas k
+                          join public.reservation_line y on k.de = 'apartado' and y.workspace_id = p_workspace_id and k.id = md5(y.reservation_id::text || y.line_no)::uuid
+                          join servicio.reservation_choice h on h.reservation_id = y.reservation_id
+                          join servicio.offer_choice f on f.id = h.choice_id and f.listing_line_id = y.listing_line_id where f.sold_option is not null) c$a$)
+    ) as x (before, after)
+  loop
+    v_said := replace(v_def, v_one.before, v_one.after);
+    if (length(v_said) - length(v_def)) is distinct from (length(v_one.after) - length(v_one.before)) then
+      raise exception '0148: kitchen_margin does not say once what is changed in it';
+    end if;
+    v_def := v_said;
+  end loop;
+  execute v_def;
+end;
+$$;

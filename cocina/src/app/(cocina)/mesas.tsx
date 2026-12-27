@@ -5,7 +5,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { deLaCocina, losQueNoEntran, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePoderes, useSala, useServicios, useSinEnviar, useSuRol, useVender } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
-import { seDibuja, sePuede } from '@/api/poderes';
+import { llevaSuLugar, seDibuja, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { useCola } from '@/lib/cola';
@@ -74,7 +74,7 @@ export default function Mesas() {
   const mesas = sala.data;
   useEnVivo(mesas?.seOfrece === true ? kitchenId : null);
   const plano = mesas === undefined ? undefined : planoDe(mesas);
-  const lleva = rol === 'owner' || rol === 'manager';
+  const lleva = llevaSuLugar(rol, poderes, 'menu');
   const aPlano = () => router.push('/plano');
   const banda = (
     <Banda

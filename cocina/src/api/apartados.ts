@@ -56,7 +56,7 @@ export const RESERVATION_LINES_TABLE = 'reservation_line';
  * IS GRANTED TO NOBODY, and a `*` would be refused. ⚠️ ONE LINE: the contract check
  * reads it with one `sed`.
  */
-export const RESERVATION_COLUMNS = 'id,listing_id,code,pickup_at,pickup_day,held_until,payment,eat,created_at,cancelled_at,cancelled_by,handed_over_at,picked_up_at,reservation_line(line_no,quantity,unit_price,container_price,listing_line(line_no,name,surprise))';
+export const RESERVATION_COLUMNS = 'id,listing_id,code,location_id,pickup_at,pickup_day,held_until,payment,eat,created_at,cancelled_at,cancelled_by,handed_over_at,picked_up_at,reservation_line(line_no,quantity,unit_price,container_price,listing_line(line_no,name,surprise))';
 
 /** The column the read is filtered on — the open kitchen's id. The walls show a login every kitchen she belongs to. */
 export const RESERVATION_OWNER_COLUMN = 'workspace_id';
@@ -368,6 +368,8 @@ export interface Plato {
 export interface Reserva extends Momentos {
   readonly id: string;
   readonly ofertaId: string;
+  /** Which of her places it is of. ⚠️ One kept on the phone from before, or read from a seal, does not say. */
+  readonly lugar?: string;
   /** The three digits the neighbour says at the counter. */
   readonly codigo: string;
   /** The day she collects, `YYYY-MM-DD` — the day the code is unique on. */
@@ -500,6 +502,7 @@ export function reservaOf(value: unknown): Reserva {
   return {
     id: text(r.id),
     ofertaId: text(r.listing_id),
+    ...(text(r.location_id) === '' ? null : { lugar: text(r.location_id) }),
     codigo: codigoOf(r.code),
     dia: text(r.pickup_day),
     hora: instantOf(r.pickup_at),

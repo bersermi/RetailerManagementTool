@@ -78,7 +78,7 @@ export default function TabsDeCocina() {
   useLlavesDeSello(kitchen?.id ?? null);
   const servicios = useServicios(kitchen?.id ?? null);
   const lleva = useLleva(kitchen?.id ?? null);
-  useFestejos(kitchen?.id ?? null, apartados.data?.reservas, veSusNumeros(servicios.data, lleva?.numeros === true));
+  useFestejos(kitchen?.id ?? null, apartados.data?.todas, veSusNumeros(servicios.data, lleva?.numeros === true));
   const listings = useListings(kitchen?.id ?? null);
   useAvisosDelTelefono((listings.data?.length ?? 0) > 0);
   // Card 153: the tabs of her post.

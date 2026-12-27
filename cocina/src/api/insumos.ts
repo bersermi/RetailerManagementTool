@@ -71,6 +71,8 @@ export interface Insumos {
   readonly seOfrece: boolean;
   /** Whether she changes the list; marking and counting are everybody's. */
   readonly cambia: boolean;
+  /** Whether Wera offers writing what was bought (`@/api/compras`): here, so that it is known with no signal. */
+  readonly compras: boolean;
   readonly insumos: readonly Insumo[];
 }
 
@@ -252,7 +254,7 @@ export const insumoFrom = (v: unknown): Insumo | undefined => leido(() => insumo
 export function insumosFrom(v: unknown): Insumos | undefined {
   return leido(() => {
     const o = objeto(v);
-    return { seOfrece: siono(o.offered), cambia: siono(o.changes), insumos: lista(o.supplies).map(insumo) };
+    return { seOfrece: siono(o.offered), cambia: siono(o.changes), compras: o.buys === true, insumos: lista(o.supplies).map(insumo) };
   });
 }
 

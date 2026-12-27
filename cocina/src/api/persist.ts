@@ -34,6 +34,7 @@
 //   - card 156: her tills of today and those open (`['cocina', 'caja']`), so one is moved and counted with no signal;
 //   - card 203: her supplies (`['cocina', 'insumos']`), so they are marked and counted with no signal;
 //   - card 137: today's orders (`['cocina', 'pedidos']`): what is still to prepare and to hand over.
+//   - card 226: which places her kitchen has (`['cocina', 'sucursales']`), so a sale with no signal says where it was made.
 // Nothing else: her page, her place and the trades are read when she opens them, and
 // none is needed at the counter. ⚠️ WHO RESERVED EACH IS KEPT TOO — the neighbour's
 // short name and score, while the order waits or waits for its thumb (`0080`): what the
@@ -69,6 +70,7 @@ import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
 import { PODERES_KEY } from '@/api/poderes';
 import { REGLAS_KEY } from '@/api/personas';
+import { SUCURSALES_KEY } from '@/api/sucursales';
 import { SELLO_KEY } from '@/api/sello';
 import { SERVICIOS_KEY } from '@/api/servicios';
 import { TARJETA_KEY } from '@/api/tarjeta';
@@ -96,7 +98,7 @@ export const CACHE_GC_TIME = Infinity;
 export const CACHE_THROTTLE_MS = 3_000;
 
 /** The reads kept, as key prefixes. Everything else is refused. */
-export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY, PEDIDOS_KEY, CAJA_KEY, INSUMOS_KEY, PROMOS_KEY, REGLAS_KEY, PODERES_KEY, MESAS_KEY, COMANDAS_KEY];
+export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY, PEDIDOS_KEY, CAJA_KEY, INSUMOS_KEY, PROMOS_KEY, REGLAS_KEY, PODERES_KEY, MESAS_KEY, COMANDAS_KEY, SUCURSALES_KEY];
 
 /** One of them — a prefix match, one way: a key shorter than a root never matches. */
 export function shouldPersistKey(key: readonly unknown[]): boolean {

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { historialKey, historyArgs, paginaFrom, type Hecho } from '@/api/historial';
 import { shouldPersistKey } from '@/api/persist';
+import { poderesFrom } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
 import { detallesDe, diasDe, montoTexto, porDia, queTexto, tieneHistorial } from '@/lib/historial';
 
@@ -20,7 +21,7 @@ const deCaja = { order_id: null, folio: null, day: null, till_id: 't1' };
 describe('what the database answers', () => {
   it('is read whole, a person with no name left out of who may be chosen', () => {
     expect(paginaFrom(RESPUESTA)).toEqual({
-      hechos: [{ que: 'cancelado', id: 'o1', en: a(14, 5), monto: 8000, porque: 'Se equivocó', detalle: null, quien: 'Beto', cuenta: 'Beto', sinRevisar: false, permitio: null, pedido: { id: 'o1', folio: '12', dia: '2026-12-27' }, deApartado: false }],
+      hechos: [{ que: 'cancelado', id: 'o1', en: a(14, 5), monto: 8000, porque: 'Se equivocó', detalle: null, quien: 'Beto', cuenta: 'Beto', sinRevisar: false, permitio: null, pedido: { id: 'o1', folio: '12', dia: '2026-12-27' }, deApartado: false, lugar: 'l1' }],
       sigue: null,
       personas: [{ id: 'p1', nombre: 'Beto' }],
       varias: true,
@@ -32,8 +33,8 @@ describe('what the database answers', () => {
     const p = paginaFrom({ ...RESPUESTA, rows: [FILA, nueva], more: true })!;
     expect(p.hechos.map((h) => h.id)).toEqual(['o1']);
     expect(p.sigue).toEqual({ at: '2026-12-27T20:05:00.123456+00:00', id: 'x', what: 'propina' });
-    expect(historyArgs('k1', '2026-12-21', '2026-12-27', 'p1', p.sigue)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-21', p_to: '2026-12-27', p_person: 'p1', p_after: p.sigue });
-    expect(historyArgs('k1', '2026-12-27', '2026-12-27', null, null)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-27', p_to: '2026-12-27' });
+    expect(historyArgs('k1', '2026-12-21', '2026-12-27', 'p1', p.sigue, null)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-21', p_to: '2026-12-27', p_person: 'p1', p_after: p.sigue });
+    expect(historyArgs('k1', '2026-12-27', '2026-12-27', null, null, null)).toEqual({ p_workspace_id: 'k1', p_from: '2026-12-27', p_to: '2026-12-27' });
   });
 
   it('what it cannot read is not half read', () => {
@@ -41,7 +42,7 @@ describe('what the database answers', () => {
   });
 
   it('⚠️ is never kept on the phone: it names people', () => {
-    expect(shouldPersistKey(historialKey('u1', 'k1', '2026-12-27', '2026-12-27', null))).toBe(false);
+    expect(shouldPersistKey(historialKey('u1', 'k1', '2026-12-27', '2026-12-27', null, null))).toBe(false);
   });
 });
 
@@ -89,10 +90,15 @@ describe('in words', () => {
     expect(diasDe('semana', AHORA)).toEqual({ desde: '2026-12-21', hasta: '2026-12-27' });
     expect(diasDe('mes', AHORA)).toEqual({ desde: '2026-11-28', hasta: '2026-12-27' });
     const usa = (...estos: ('pedidos' | 'caja' | 'numeros')[]): LoQueUsa => ({ elecciones: Object.fromEntries(estos.map((s) => [s, { estado: 'on' as const, desde: a(9) }])), ofrecidos: estos, proximamente: false, pedidosDeMenu: 0 });
-    expect(tieneHistorial('owner', usa('caja'))).toBe(true);
-    expect(tieneHistorial('manager', usa('pedidos'))).toBe(true);
-    expect(tieneHistorial('staff', usa('pedidos', 'caja'))).toBe(false);
-    expect(tieneHistorial('owner', usa('numeros'))).toBe(false);
-    expect(tieneHistorial(undefined, usa('caja'))).toBe(false);
+    expect(tieneHistorial('owner', usa('caja'), undefined)).toBe(true);
+    expect(tieneHistorial('manager', usa('pedidos'), undefined)).toBe(true);
+    expect(tieneHistorial('staff', usa('pedidos', 'caja'), undefined)).toBe(false);
+    expect(tieneHistorial('owner', usa('numeros'), undefined)).toBe(false);
+    expect(tieneHistorial(undefined, usa('caja'), undefined)).toBe(false);
+    // ⚠️ A manager of some places alone is staff for the shared rule: `my_powers` says it, and only while the team is offered.
+    const dice = (offered: boolean, historial: string) => poderesFrom({ offered, powers: { historial } });
+    expect(tieneHistorial('staff', usa('caja'), dice(true, 'si'))).toBe(true);
+    expect(tieneHistorial('staff', usa('caja'), dice(true, 'no'))).toBe(false);
+    expect(tieneHistorial('staff', usa('caja'), dice(false, 'si'))).toBe(false);
   });
 });

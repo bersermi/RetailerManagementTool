@@ -31,6 +31,10 @@ describe('what it says', () => {
       'Subtotal $227', 'Descuento −$20', 'Total $207', 'Propina $10', 'Efectivo $110', 'Transferencia $107', '—', ES.ticket.noEsFactura,
     ]);
   });
+  it('with several places, whose it is, under her kitchen’s name; and never the same name twice', () => {
+    expect(dice(ticketDe('La Güera', pedido(), 'Norte')).slice(0, 2)).toEqual(['La Güera', 'Norte']);
+    expect(ticketDe('La Güera', pedido(), 'La Güera')).toEqual(ticketDe('La Güera', pedido()));
+  });
   it('⚠️ nothing of who ordered, of what was noted, nor of why', () => {
     const p = pedido({ nombre: 'Ana', nota: 'sin sal', tomadoPor: 'Mari', renglones: [renglon({ nota: 'bien cocido' })], descuentos: [{ id: 'd', monto: 100, porque: 'Se quejó', quitado: false }] });
     expect(dice(ticketDe('K', p)).join(' ')).not.toMatch(/Ana|sal|Mari|cocido|quej/);

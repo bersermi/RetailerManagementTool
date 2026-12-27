@@ -34,7 +34,7 @@ export function useLoQueVen(kitchenId: string | null): {
   return {
     ajustes: ajustes.data ?? null,
     estrellas: estrellasDe(calificaciones.data ?? null),
-    tomados: apartados.data === undefined ? null : tomadosDe(apartados.data.reservas),
+    tomados: apartados.data === undefined ? null : tomadosDe(apartados.data.todas),
     servicios: enLaPuerta(servicios.data ?? null),
     // ⚠️ A query switched off still hands its last answer: once she stops using them, none — never a cached band.
     promociones: usa ? promocionesVistas(promociones.data) : [],

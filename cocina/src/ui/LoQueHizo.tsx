@@ -21,7 +21,7 @@ const CUANTOS = 5;
 
 export function LoQueHizo({ kitchenId, persona }: { kitchenId: string; persona: Pick<Miembro, 'id' | 'nombre'> }) {
   const ahora = useAhora(60_000);
-  const lectura = useHistorial(kitchenId, { activa: true, ...diasDe('semana', ahora), persona: persona.id });
+  const lectura = useHistorial(kitchenId, { activa: true, ...diasDe('semana', ahora), lugar: null, persona: persona.id });
   const hechos = lectura.data?.pages.flatMap((p) => p.hechos);
   const quieto = { fontSize: SIZE.bodySize - 1, lineHeight: 20, color: PALETTE.tintaApagada } as const;
   const sinLeer = hechos === undefined && (lectura.isError || lectura.fetchStatus === 'paused');

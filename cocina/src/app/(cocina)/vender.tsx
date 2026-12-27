@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
-import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
+import { useDondeEsta, useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
@@ -108,8 +108,9 @@ export default function Vender() {
   const kitchenId = useKitchen()?.id ?? null;
   const userId = useAuth().session?.user.id ?? null;
   // ⚠️ KEYED BY WHOSE IT IS TOO: opened cold it draws before that is read, and an account begun by nobody would be
-  // written over the one she left half made.
-  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${pedido ?? sentada ?? ''}`;
+  // written over the one she left half made. And by which of her places: what is on it has that one's prices.
+  const { donde } = useDondeEsta(kitchenId);
+  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${pedido ?? sentada ?? ''}${donde.k === 'aqui' ? `/${donde.sucursal.id}` : ''}`;
   return <Mostrador key={cual} cual={cual} sentada={sentada} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
 }
 
@@ -121,7 +122,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const userId = useAuth().session?.user.id ?? null;
   const servicios = useServicios(kitchenId).data;
   const usa = usaPedidos(servicios);
-  const platillos = usePlatillos(kitchenId);
+  const platillos = useMenuParaVender(kitchenId);
   const pedidos = usePedidos(kitchenId, { activa: usa });
   const promos = usePromos(kitchenId, { activa: usa });
   const vender = useVender(kitchenId);

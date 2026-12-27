@@ -42,3 +42,49 @@ Cards 206 and 207, on `0137`. ⚠️ No switch of its own: it is there while she
   the same switch as the menu's, through the same queue. When there is again, those she turned off are offered back (`loLlevan`).
 - ⚠️ The line of what takes a supply is there whether there is any or not: one that came and went would move the rows under her finger.
 - `docs/checks/206-recipes-contract.sh` runs `@/api/recetas` and what sales took in `@/api/insumos` against the schema.
+
+## What she buys
+
+Card 185, on `0141`. ⚠️ Off while Wera's switch `compras` is off; on, it is there for a kitchen that uses *Insumos*, with nothing else to turn on.
+
+- **Only what was bought is asked for** (`/compras`; pure in `@/lib/compras`, `test/compras.test.ts`; the parts in `@/ui/PasosDeCompra`). How much, for how much,
+  in how many packs, from whom, the ticket's total and its tax are each hers to leave out. ⚠️ What she leaves out is never guessed: a total is not
+  the sum of what has a price, and the tax is only what the ticket says, never worked out.
+- **What comes in is added to what there is** by the database, as *Entró* is; bought with no quantity, what was low or gone reads *Hay*.
+  ⚠️ Taking a purchase back takes off what it added and keeps it on the list as *Quitada*; a *Hay* it caused stays, because nobody knows what there was.
+  ⚠️ One taken off while it still waits on the phone is told to the database too (`quita`, `@/api/cola`): it may have arrived and its answer been lost.
+- ⚠️ **Amounts are told to whoever sees the kitchen's numbers** (`numeros`), and to who wrote a purchase, hers of that day. Anybody else reads
+  it without them (`montos`), and the screen says so. The database leaves them out; the screen hides nothing it was given.
+- ⚠️ **A supplier is a name and nothing else**: no phone, no account, no photo of the ticket. A name that reads as a phone number is refused by the
+  screen and by the database. It lives in the kitchen's own `provider` rows, which a shop's *Proveedores* never shows: they are two businesses.
+- ⚠️ **Purchases are never kept on the phone.** What was not sent is, in the queue (`compra`), and it is never dropped: a refusal waits, says why
+  and is hers to take off. What she was writing is kept half-made until she saves or leaves it.
+- `docs/checks/185-purchases-contract.sh` runs `@/api/compras` as it is against the schema: that file imports nothing but types.
+
+## What she throws away
+
+Card 185, on `0142`. ⚠️ No switch of its own: it is there wherever *Insumos* is.
+
+- **What, how much and why** (`/merma`; pure in `@/lib/merma`, `test/merma.test.ts`; the parts in `@/ui/PasosDeMerma`): a supply, or a dish already made with its
+  size. Why is one of four, never her own words. How much of a supply is hers to leave out, and then nothing is taken off; of a dish it is how many.
+- **It is taken off what there is** by the database: a dish, by its recipe of now. Taken back, it is there again as of that same moment, so a count made
+  since stands. ⚠️ An order cancelled once it was made is NOT said here: it is taken off by itself, and the screen says so.
+- ⚠️ **Whoever runs the kitchen reads it all; anybody else, what she wrote that day.** It is never kept on the phone; what was not sent is, in the queue (`merma`).
+- ⚠️ **The screen never says *merma* nor *sobró*** (`test/palabras.test.ts`): it is *Lo que se tiró*, and what nobody bought *No se vendió*.
+- `docs/checks/185-waste-contract.sh` runs `@/api/merma` as it is against the schema: that file imports nothing but types.
+
+## What a dish costs and what it leaves
+
+Card 185, on `0143`. ⚠️ Off with `compras`: with no price of what she buys there is nothing to say. Only whoever may see the numbers reads it; for
+anybody else the database refuses and nothing of it is drawn.
+
+- **Today's cost** (`@/lib/costos`, `test/costos.test.ts`; `@/ui/CuantoCuesta` under *Qué lleva*, and in the dish's own line): what it takes, each at
+  what was last paid for it, by size, and from the least to the most by what they may choose. It is of what is saved: while she has something else
+  written it is not drawn.
+- **What the past days left** (`@/ui/LoQueDeja`, in *Ventas y cortes*): the database's, each sale by the recipe of then and at its own day's price, with
+  the discounts off. A purchase written late, or taken back, puts it right.
+- ⚠️ **A cost with something missing is never said as if it were whole.** A supply with no price, or a dish with no recipe: no cost, and it says what is
+  missing. The amount at the top counts only what has its whole cost, and says how much was sold beside it. What was lost is *Al menos* then.
+- ⚠️ **What a recipe only names (*Sal*) is not in the cost, and it always says so.** Asking for its price would stop every dish for a pinch of salt.
+- ⚠️ **It counts supplies alone**, and says so: not gas, rent, wages, containers nor what the apps charge. What was set aside and handed over is in it (`0148`), by the dish each offer says it is. The screen says *te deja*, never *margen* nor *utilidad*.
+- `docs/checks/185-costs-contract.sh` runs `@/api/costos` as it is against the schema: that file imports nothing but types.

@@ -14,6 +14,7 @@ import { holdSplash, releaseSplash } from '@/lib/splash';
 import { FUENTES } from '@/marca/fuentes';
 import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
 import { Marco } from '@/navigation/Marco';
+import { EligeSucursal } from '@/ui/EligeSucursal';
 
 // ============================================================================
 // THE ROOT OF WERA COCINA. Plan tasks `10.2a` (one screen), `10.4b-iii-a`
@@ -53,6 +54,7 @@ export default function RootLayout() {
             <NotaProvider>
               <Marco>
                 <Stack screenOptions={{ headerShown: false }} />
+                <EligeSucursal />
               </Marco>
             </NotaProvider>
           </View>

@@ -126,10 +126,10 @@ const nunca = read(C.JOIN_TILLS, await rpc(C.JOIN_TILLS, C.joinTillsArgs(kitchen
 if (nunca) same(nunca, { k: 'no', porque: 'no_a_la_vez' }) ? ok('two that were never open at once are not joined, and it says why') : fail(`never open at once read ${JSON.stringify(nunca)}`);
 
 const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1)), token);
+const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1), null), token);
 const suyas = read(C.KITCHEN_SALES, await ventas(), C.ventasFrom);
 if (suyas) same([suyas.ventas, suyas.cajas.map((c) => [c.id, c.conteos.find((x) => x.cierra)?.diferencia])], [[{ quien: 'fonda', canal: 'mostrador', metodo: 'efectivo', cobros: 3, cobrado: 11500, propinas: 0, devuelto: 0, propinasDevueltas: 0 }], [[nueva.id, 0]]]) ? ok('what was charged those days, by whom, from where and how; and the till closed in them, not the one still open') : fail(`what was charged read ${JSON.stringify(suyas)}`);
-const detalle = async (token = fonda) => rpc(C.KITCHEN_SALES_DETAIL, C.salesArgs(kitchen, dia(-2), dia(1)), token);
+const detalle = async (token = fonda) => rpc(C.KITCHEN_SALES_DETAIL, C.salesArgs(kitchen, dia(-2), dia(1), null), token);
 const numeros = read(C.KITCHEN_SALES_DETAIL, await detalle(), C.detalleDeVentasFrom);
 const sumadas = (l) => l.reduce((n, x) => n + x.cobrado, 0);
 if (numeros) same([numeros.ventas, sumadas(numeros.dias), sumadas(numeros.horas)], [3, 11500, 11500]) && numeros.platillos.length > 0 ? ok('by day and by hour it comes to the same, in three sales, and says what was sold') : fail(`the numbers of those days read ${JSON.stringify(numeros)}`);

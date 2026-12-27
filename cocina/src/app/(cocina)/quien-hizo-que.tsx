@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useHistorial, useKitchen, useServicios, useSuRol } from '@/api/hooks';
+import { useHistorial, useKitchen, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import { PLAZOS, diasDe, porDia, tieneHistorial, type Plazo } from '@/lib/historial';
 import { useAhora } from '@/lib/useAhora';
 import { ES } from '@/strings';
@@ -11,6 +11,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { DeCualSucursal, useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { Ficha } from '@/ui/Ficha';
 import { LineaDeHistorial } from '@/ui/LineaDeHistorial';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -29,20 +30,24 @@ export default function QuienHizoQue() {
   const kitchenId = kitchen?.id ?? null;
   const rol = useSuRol(kitchenId).data;
   const servicios = useServicios(kitchenId).data;
-  const suya = tieneHistorial(rol, servicios);
+  const poderes = usePoderes(kitchenId);
+  const suya = tieneHistorial(rol, servicios, poderes);
   const ahora = useAhora(60_000);
   const [plazo, setPlazo] = useState<Plazo>('semana');
   // Opened from one of her team (*Tu equipo*), it begins with that person's.
   const { persona: deUna } = useLocalSearchParams<{ persona?: string }>();
   const [persona, setPersona] = useState<string | null>(deUna ?? null);
-  const lectura = useHistorial(kitchenId, { activa: suya, ...diasDe(plazo, ahora), persona });
+  const [lugar, setLugar] = useState<string | null>(null);
+  const sucursal = useNombreDeSucursal(kitchenId);
+  const lectura = useHistorial(kitchenId, { activa: suya, ...diasDe(plazo, ahora), lugar, persona });
   // The people of the last answer stay while the next one comes, so the row does not jump.
   const [personas, setPersonas] = useState<readonly { readonly id: string; readonly nombre: string }[]>([]);
   const leidas = lectura.data?.pages[0]?.personas;
   const varias = lectura.data?.pages[0]?.varias === true;
   if (leidas !== undefined && leidas !== personas) setPersonas(leidas);
 
-  if (rol !== undefined && servicios !== undefined && !suya) return <Redirect href="/" />;
+  // A helper's powers not read yet are not a no.
+  if (rol !== undefined && servicios !== undefined && !suya && (rol !== 'staff' || poderes !== undefined)) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const etiqueta = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
@@ -61,6 +66,7 @@ export default function QuienHizoQue() {
           ))}
         </View>
       </View>
+      <DeCualSucursal kitchenId={kitchenId} de={lugar} onElegir={setLugar} />
       {personas.length > 0 && (varias || personas.length > 1 || persona !== null) && (
         <View style={{ gap: SIZE.rowGap }}>
           <Text style={etiqueta}>{ES.historial.deQuien}</Text>
@@ -86,7 +92,7 @@ export default function QuienHizoQue() {
             </Text>
             <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
               {d.hechos.map((h, i) => (
-                <LineaDeHistorial key={`${h.que}:${h.id}`} hecho={h} primera={i === 0} varias={varias} />
+                <LineaDeHistorial key={`${h.que}:${h.id}`} hecho={h} primera={i === 0} varias={varias} sucursal={lugar === null ? sucursal(h.lugar) : null} />
               ))}
             </View>
           </View>

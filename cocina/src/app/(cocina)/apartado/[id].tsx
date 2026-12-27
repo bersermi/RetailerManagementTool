@@ -53,7 +53,7 @@ export default function ApartadoAbierto() {
     );
   }
 
-  const orden = ordenesDe(apartados.data.reservas, apartados.data.vecinos, ahora).find((o) => o.id === id) ?? null;
+  const orden = ordenesDe(apartados.data.todas, apartados.data.vecinos, ahora).find((o) => o.id === id) ?? null;
   if (orden === null) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>

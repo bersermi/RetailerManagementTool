@@ -343,8 +343,16 @@ export interface SalesArgs {
   readonly p_workspace_id: string;
   readonly p_from: string;
   readonly p_to: string;
+  /** `0146`. */
+  readonly p_location_id?: string;
 }
-export const salesArgs = (kitchenId: string, desde: string, hasta: string): SalesArgs => ({ p_workspace_id: kitchenId, p_from: desde, p_to: hasta });
+/** ⚠️ Of every place, it names none: a database from before `0146` has no such argument. */
+export const salesArgs = (kitchenId: string, desde: string, hasta: string, lugar: string | null): SalesArgs => ({
+  p_workspace_id: kitchenId,
+  p_from: desde,
+  p_to: hasta,
+  ...(lugar === null ? null : { p_location_id: lugar }),
+});
 
 /** What one person charged, of one origin and in one way. Centavos; the tips apart, and what was given back beside it. */
 export interface Venta {
@@ -359,9 +367,19 @@ export interface Venta {
   readonly propinasDevueltas: number;
 }
 
+/** What one place charged, what was given back off. Centavos; the tips apart. */
+export interface VentaDeLugar {
+  readonly lugar: string;
+  readonly cobros: number;
+  readonly cobrado: number;
+  readonly propinas: number;
+}
+
 export interface Ventas {
   /** ⚠️ `null` to a manager the owner does not let see the numbers: she reads the tills alone. */
   readonly ventas: readonly Venta[] | null;
+  /** `0146`: the most first. */
+  readonly lugares: readonly VentaDeLugar[];
   /** Those closed in those days, the latest first. */
   readonly cajas: readonly Caja[];
 }
@@ -383,6 +401,7 @@ export function ventasFrom(v: unknown): Ventas | undefined {
           propinasDevueltas: dinero(s.refunded_tips),
         };
       }),
+      lugares: (o.places == null ? [] : lista(o.places)).map(objeto).map((p) => ({ lugar: texto(p.location_id), cobros: entero(p.payments), cobrado: dinero(p.charged), propinas: dinero(p.tips) })),
       cajas: lista(o.tills).map(caja),
     };
   });
@@ -427,7 +446,7 @@ export function detalleDeVentasFrom(v: unknown): DetalleDeVentas | undefined {
 }
 
 /** ⚠️ Not under `CAJA_KEY`: read each time, as `ventasKey`. */
-export const detalleDeVentasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'detalle-de-ventas', userId, kitchenId, desde, hasta] as const;
+export const detalleDeVentasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, lugar: string | null) => ['cocina', 'detalle-de-ventas', userId, kitchenId, desde, hasta, lugar] as const;
 
 export const TILL_SHEET = 'till_sheet';
 
@@ -475,7 +494,7 @@ export const hojaDeCajaKey = (userId: string | null, kitchenId: string | null, c
 export const juntasKey = (userId: string | null, kitchenId: string | null, una: string, otra: string, fondo: number) => ['cocina', 'juntar-cajas', userId, kitchenId, una, otra, fondo] as const;
 
 /** ⚠️ Not under `CAJA_KEY`, which the phone keeps: this names people. */
-export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'ventas', userId, kitchenId, desde, hasta] as const;
+export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, lugar: string | null) => ['cocina', 'ventas', userId, kitchenId, desde, hasta, lugar] as const;
 
 export const CAJA_KEY = ['cocina', 'caja'] as const;
 

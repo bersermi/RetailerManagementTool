@@ -183,6 +183,18 @@ signed_in (proname) as (values
   ('kitchen_supplies'), ('save_supplies'), ('mark_supply'), ('supply_marks'),
   -- what each dish takes of them (`0137`): whoever runs the kitchen
   ('kitchen_recipes'), ('save_recipes'),
+  -- what a kitchen buys (`0141`): any member reads what was bought where she works, as her post may she
+  -- writes it, and the amounts are told to the numbers' readers and to who wrote it, that day
+  ('kitchen_purchases'), ('save_purchase'), ('cancel_purchase'), ('save_supplier'),
+  -- what a kitchen throws away (`0142`): any member writes it where she works and reads her own of that
+  -- day; whoever runs the kitchen, all of it
+  ('kitchen_waste'), ('save_waste'), ('cancel_waste'),
+  -- the places of a kitchen (`0144`): any member reads where she works; the owner alone makes and closes one
+  ('kitchen_places'), ('save_place'),
+  -- the menu of each place (`0145`): the owner and a manager put its prices
+  ('save_place_prices'),
+  -- what a dish costs and leaves (`0143`): the numbers' readers alone
+  ('supply_prices'), ('kitchen_margin'),
   -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
   -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
   ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),

@@ -4,7 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { LO_MAS, type Caja } from '@/api/caja';
 import { deLaCocina, porEnviarSolos } from '@/api/cola';
-import { useJuntarCajas, useKitchen, useServicios, useSuRol, useVerJuntas } from '@/api/hooks';
+import { useJuntarCajas, useKitchen, usePoderes, useServicios, useSuRol, useVerJuntas } from '@/api/hooks';
 import { parsePesos } from '@/api/listing';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
@@ -47,7 +47,8 @@ export default function JuntarCajas() {
   const kitchenId = kitchen?.id ?? null;
   const rol = useSuRol(kitchenId).data;
   const servicios = useServicios(kitchenId).data;
-  const suya = tieneHistorial(rol, servicios);
+  const poderes = usePoderes(kitchenId);
+  const suya = tieneHistorial(rol, servicios, poderes);
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
   const ahora = useAhora(60_000);
