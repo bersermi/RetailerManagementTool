@@ -56,6 +56,7 @@ import { APARTADOS_KEY } from '@/api/apartados';
 import { ROL_KEY } from '@/api/equipo';
 import { KITCHENS_KEY } from '@/api/kitchen';
 import { LISTINGS_KEY } from '@/api/listing';
+import { PLATILLOS_KEY } from '@/api/platillos';
 import { SELLO_KEY } from '@/api/sello';
 import { SERVICIOS_KEY } from '@/api/servicios';
 import { TARJETA_KEY } from '@/api/tarjeta';
@@ -82,9 +83,9 @@ export const CACHE_GC_TIME = Infinity;
 export const CACHE_THROTTLE_MS = 3_000;
 
 /** The reads kept, as key prefixes. Everything else is refused. */
-export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY];
+export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY];
 
-/** One of the seven — a prefix match, one way: a key shorter than a root never matches. */
+/** One of them — a prefix match, one way: a key shorter than a root never matches. */
 export function shouldPersistKey(key: readonly unknown[]): boolean {
   return PERSISTED_KEYS.some((root) => root.every((segment, at) => key[at] === segment));
 }

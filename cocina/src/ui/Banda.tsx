@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { letraEncabezado, letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 
 export function Banda({
   titulo,
@@ -55,7 +56,7 @@ export function Banda({
           {antetitulo}
         </Text>
       )}
-      <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
+      <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }} maxFontSizeMultiplier={TITULO_HASTA}>
         {titulo}
       </Text>
     </View>
