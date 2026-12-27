@@ -2390,6 +2390,7 @@ export const ES = {
     traer: 'Traer mi lista',
     pega: 'Pega aquí tus productos',
     pegaTexto: 'De Excel, de otra app o escritos: nombre y precio, uno por renglón.',
+    pegaTelefono: 'De un mensaje, de tus notas o de Excel: nombre y precio, uno por renglón.',
     archivo: 'Abrir un archivo',
     archivoTexto: 'De Excel (.xlsx) o CSV',
     archivoMal: 'No pudimos leer ese archivo. Ábrelo, copia tus productos y pégalos aquí.',

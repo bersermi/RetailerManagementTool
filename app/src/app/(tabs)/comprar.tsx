@@ -74,6 +74,7 @@ import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { ordenDeCompra, porOrden } from '@/cart/orden';
 import { qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useCart, useCartStore, useCorrects, useProviderId, useTyped } from '@/cart/store';
+import { useIgualQueLaUltima } from '@/cart/useIgualQueLaUltima';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
 import { pasilloAlEscribir, vitrinaDe } from '@/cart/vitrina';
 import { formatLastBought, formatLastBoughtShort } from '@/format/date';
@@ -93,6 +94,7 @@ import { PALETTE } from '@/theme/palette';
 import { EMPTIED_BLOOM_MS } from '@/theme/pulse';
 import { Baldosa } from '@/ui/Baldosa';
 import { Bascula } from '@/ui/Bascula';
+import { BotonLleno } from '@/ui/BotonLleno';
 import { Buscador } from '@/ui/Buscador';
 import { Cantidad } from '@/ui/Cantidad';
 import { CierreCarrito } from '@/ui/CierreCarrito';
@@ -541,6 +543,13 @@ export default function Comprar() {
   }, [pesando]);
   const openCart = useCallback(() => setCartOpen(true), []);
 
+  // Read before it is recorded: the cart opens with it.
+  const ultima = useIgualQueLaUltima(providerId, entries, factors);
+  const repetir = () => {
+    ultima?.repetir();
+    openCart();
+  };
+
   const [asking, setAsking] = useState(false);
   const [emptied, setEmptied] = useState(false);
   const bloom = useRef(new Animated.Value(0)).current;
@@ -704,6 +713,7 @@ export default function Comprar() {
               onCommit={commit}
               onEmpty={() => setAsking(true)}
               canBuy={basketful !== null && canCommit(basketful)}
+              onIgual={ultima === null ? null : repetir}
             />
           )}
 
@@ -1783,6 +1793,7 @@ function Barra({
   onCommit,
   onEmpty,
   canBuy,
+  onIgual,
 }: {
   basket: Basket | null;
   missing: number;
@@ -1790,6 +1801,8 @@ function Barra({
   onCommit: () => void;
   onEmpty: () => void;
   canBuy: boolean;
+  /** *Igual que la última vez*, where the slide will be. `null` when this supplier has no last time. */
+  onIgual: (() => void) | null;
 }) {
   const { scale } = useDensity();
   const live = basket !== null && basket.lines > 0;
@@ -1862,7 +1875,11 @@ function Barra({
             blocked={<Bloqueo missing={missing} />}
           />
         </View>
-      ) : null}
+      ) : onIgual === null ? null : (
+        <View style={{ paddingHorizontal: scale.space, paddingBottom: scale.space }}>
+          <BotonLleno label={ES.nota.igual} icon="repeat" variante="discreto" onPress={onIgual} />
+        </View>
+      )}
     </View>
   );
 }

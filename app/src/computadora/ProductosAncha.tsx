@@ -13,18 +13,16 @@ import { FlatList, Text, View, useWindowDimensions, type ScrollView, type TextIn
 import { catalogLine, isoDay, type CatalogEntry } from '@/api/catalog';
 import { canWriteCatalog } from '@/api/catalogWrite';
 import { useCatalog, useLastCosts, useMyRole, useSales, useUnitFactors, useWorkspace } from '@/api/hooks';
-import { conCambio, porGuardar, vendidoEstaSemana, type Cambios, type PorGuardar } from '@/api/priceTable';
+import { conCambio, porGuardar, vendidoEstaSemana, type Cambios } from '@/api/priceTable';
 import { aislesOf, inAisle } from '@/api/productPage';
-import { queuePrice, type QueuedPrice } from '@/api/shelfPrice';
 import { CambioEnGrupo } from '@/computadora/CambioEnGrupo';
 import { FichaAlLado } from '@/computadora/FichaAlLado';
 import { CabezaDePrecios, FilaDePrecio } from '@/computadora/FilaDePrecio';
 import { Letreros } from '@/computadora/Letreros';
-import { TraerLista } from '@/computadora/TraerLista';
+import { TraerLista } from '@/ui/TraerLista';
 import { useSalirSinGuardar } from '@/computadora/useSalirSinGuardar';
 import type { ComoSale } from '@/letreros/hoja';
-import { commitPrices } from '@/lib/commitRunner';
-import { newWriteId, nowIso } from '@/lib/ids';
+import { guardarLoTraido, guardarPrecios } from '@/lib/guardarPrecios';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
@@ -145,16 +143,6 @@ export function ProductosAncha({
     setPestana('letreros');
   }
 
-  function guardarPrecios(lista: PorGuardar['lista']): readonly string[] {
-    const now = nowIso();
-    const precios = lista
-      .map(({ draft }) => queuePrice(draft, { id: newWriteId(), now }))
-      .filter((price): price is QueuedPrice => price !== null);
-    if (precios.length === 0) return [];
-    commitPrices(precios);
-    return precios.map((price) => price.variantId);
-  }
-
   function guardar(): readonly string[] {
     const ids = guardarPrecios(pendiente.lista);
     if (ids.length === 0) return ids;
@@ -166,11 +154,10 @@ export function ProductosAncha({
   }
 
   function trajo(nuevos: readonly string[], precios: Cambios) {
-    const lista = porGuardar(precios, todos, factors, workspace?.id ?? '', isoDay(new Date())).lista;
-    const ids = guardarPrecios(lista);
+    const { tocados, dicho } = guardarLoTraido(nuevos, precios, todos, factors, workspace?.id ?? '');
     setTrayendo(false);
-    setCambiaron([...nuevos, ...ids]);
-    setAviso([nuevos.length > 0 ? ES.suLista.listo(nuevos.length) : null, ids.length > 0 ? ES.tablaPrecios.guardados(ids.length) : null].filter(Boolean).join(' '));
+    setCambiaron(tocados);
+    setAviso(dicho);
   }
 
   return (

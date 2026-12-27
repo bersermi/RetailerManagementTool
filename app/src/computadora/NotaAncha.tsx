@@ -14,10 +14,7 @@ import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 
 
 import { catalogLine, type CatalogEntry, type UnitFactors } from '@/api/catalog';
 import type { Online } from '@/api/connectivity';
-import { prefillOf } from '@/api/corrections';
-import type { ShopDocument } from '@/api/documents';
 import type { ApiMessageKey } from '@/api/errors';
-import { useDocuments } from '@/api/hooks';
 import type { Typicals } from '@/api/magnitude';
 import { memoryFor, memoryState, type MemoryRow, type Provider } from '@/api/providers';
 import type { Review } from '@/cart/cart';
@@ -25,12 +22,9 @@ import {
   borradorDe,
   conModo,
   conTexto,
-  enCajas,
   filasDeNota,
-  igualQue,
   renglonDe,
   subieron,
-  ultimaDe,
   type Borrador,
   type Borradores,
   type CampoDeNota,
@@ -38,6 +32,7 @@ import {
   type Subio,
 } from '@/cart/nota';
 import { useCart, useCartStore, useCorrects, useTyped } from '@/cart/store';
+import { useIgualQueLaUltima } from '@/cart/useIgualQueLaUltima';
 import { useLlegadas } from '@/cart/useLlegadas';
 import { vitrinaDe } from '@/cart/vitrina';
 import { CabezaDeNota, FilaDeNota } from '@/computadora/FilaDeNota';
@@ -116,8 +111,6 @@ export function NotaAncha({
   const setPrice = useCartStore((state) => state.setPrice);
   const setQty = useCartStore((state) => state.setQty);
   const quitar = useCartStore((state) => state.remove);
-  const cargar = useCartStore((state) => state.load);
-  const { documents } = useDocuments('purchase');
   const providerId = provider?.id ?? null;
 
   const [typed, setTyped] = useState('');
@@ -148,7 +141,7 @@ export function NotaAncha({
   const perdidos = (review?.rows ?? []).filter((row) => row.name === null);
   const anteriorDe = (entry: CatalogEntry) => memoryFor(memory, providerId, entry.id, entry.priceUnit, factors)?.perBase ?? null;
 
-  const ultima = useMemo(() => ultimaDe(documents, providerId), [documents, providerId]);
+  const ultima = useIgualQueLaUltima(providerId, ordered, factors);
 
   // What the row handlers read, so that a key pressed in one row does not draw the other two hundred.
   const ahora = useRef({ borradores, bases, quotes, llegadas, filas, buscando, unica: false, anteriorDe });
@@ -257,15 +250,8 @@ export function NotaAncha({
     suya?.focus();
   }, []);
 
-  function repetir(una: ShopDocument) {
-    const nota = igualQue(una, prefillOf(una), ordered);
-    for (const { variantId, base } of nota.lines) {
-      const entry = ordered.find((one) => one.id === variantId);
-      const perBase = nota.quotes[variantId];
-      const cajas = entry === undefined || perBase === undefined ? null : enCajas(entry, base, perBase, llegadas[variantId], factors);
-      if (cajas !== null) recordar(variantId, 'paquete', cajas.trae, cajas.linea);
-    }
-    cargar(nota);
+  function repetir() {
+    ultima?.repetir();
     setBorradores({});
     box.current?.focus();
   }
@@ -406,7 +392,7 @@ export function NotaAncha({
             canBuy={canBuy}
             registrada={registrada}
             confirmando={confirmando}
-            onIgual={cart.length > 0 || ultima === null ? null : () => repetir(ultima)}
+            onIgual={cart.length > 0 || ultima === null ? null : repetir}
             onQuitar={sacar}
             onPedir={pedir}
             onRegresar={() => setPorConfirmar(null)}
