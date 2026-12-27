@@ -124,8 +124,9 @@ select public.chk('1.4 how many and what', (select array_agg((public._body(q || 
 select public.chk('1.5 what it left: each plate at what the kitchen paid, wherever it was bought', public._body('uno.kitchen_margin') -> 'known' = '{"sold": "100.00", "cost": "20.00"}' and public._body('dos.kitchen_margin') -> 'known' = '{"sold": "500.00", "cost": "100.00"}'
   and public._body('todas.kitchen_margin') -> 'known' = '{"sold": "600.00", "cost": "120.00"}', concat_ws(' ', public._body('uno.kitchen_margin') -> 'known', public._body('dos.kitchen_margin') -> 'known', public._body('todas.kitchen_margin') -> 'known'));
 select public.chk('1.6 what the apps kept', (select array_agg(jsonb_array_length(public._body(q || '.app_fees') -> 'orders') order by q) from unnest(array['uno', 'dos', 'todas']) q) = array[1, 1, 0], public._body('todas.app_fees')::text);
-select public.chk('1.7 who did what: the difference of each till, there', (select array_agg((select string_agg(distinct e ->> 'location_id', ',') from jsonb_array_elements(public._body(q || '.kitchen_history') -> 'rows') e) order by q) from unnest(array['uno', 'dos']) q) = array[:'loc2', :'loc']
-  and jsonb_array_length(public._body('todas.kitchen_history') -> 'rows') = jsonb_array_length(public._body('uno.kitchen_history') -> 'rows') + jsonb_array_length(public._body('dos.kitchen_history') -> 'rows'), public._body('todas.kitchen_history') ->> 'rows');
+select public.chk('1.7 who did what: the difference of each till, there; the menu, of no place, only with them all', (select array_agg((select string_agg(distinct e ->> 'location_id', ',') from jsonb_array_elements(public._body(q || '.kitchen_history') -> 'rows') e) order by q) from unnest(array['uno', 'dos']) q) = array[:'loc2', :'loc']
+  and jsonb_array_length(public._body('todas.kitchen_history') -> 'rows') = jsonb_array_length(public._body('uno.kitchen_history') -> 'rows') + jsonb_array_length(public._body('dos.kitchen_history') -> 'rows')
+    + (select count(*) from jsonb_array_elements(public._body('todas.kitchen_history') -> 'rows') e where e ->> 'what' = 'menu' and e ->> 'location_id' is null), public._body('todas.kitchen_history') ->> 'rows');
 
 -- ---- 2. a place that is not hers -----------------------------------------------------------
 select public._lee(:mari, 'ajena', :'ws', :'hoy', :'ajeno') as r2 \gset
