@@ -952,6 +952,44 @@ comment on function servicio.person_pin_mixed(text) is
   'A PIN mixed with the secret in the vault, to be hashed. Granted to nobody. 0120.';
 revoke all on function servicio.person_pin_mixed(text) from public, anon, authenticated;
 
+-- ⚠️ THE ONE PLACE A PIN IS TRIED: null when it is hers, else why not. The row is held, so
+-- many tries at once are counted one by one.
+create function servicio.pin_refused(p_person servicio.person, p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_n servicio.person_pin%rowtype;
+begin
+  select n.* into v_n from servicio.person_pin n
+   where n.workspace_id = p_person.workspace_id and n.person_id = p_person.id for update;
+  if not found or not servicio.person_works(p_person)
+     or not coalesce((select s.is_on from servicio.feature_switch s where s.name = 'equipo'), false) then
+    return jsonb_build_object('why', 'sin_pin');
+  end if;
+  -- Closed, it is not even tried.
+  if v_n.wrong >= 20 or v_n.closed_until > now() then
+    return jsonb_build_object('why', 'cerrado', 'person', servicio.person_answer(p_person));
+  end if;
+  if extensions.crypt(servicio.person_pin_mixed(p_pin), v_n.hash) <> v_n.hash then
+    update servicio.person_pin n set wrong = n.wrong + 1,
+      closed_until = case n.wrong + 1 when 5 then now() + interval '1 minute' when 10 then now() + interval '5 minutes'
+                                      when 15 then now() + interval '15 minutes' end
+     where n.workspace_id = p_person.workspace_id and n.person_id = p_person.id
+    returning n.* into v_n;
+    return jsonb_build_object('why', 'pin', 'tries_left', 4 - (v_n.wrong + 4) % 5, 'person', servicio.person_answer(p_person));
+  end if;
+  update servicio.person_pin n set wrong = 0, closed_until = null
+   where n.workspace_id = p_person.workspace_id and n.person_id = p_person.id and (n.wrong > 0 or n.closed_until is not null);
+  return null;
+end;
+$$;
+comment on function servicio.pin_refused(servicio.person, text) is
+  'Tries a PIN and counts it: null when it is hers, else {why, tries_left, person}. Granted to nobody. 0120.';
+revoke all on function servicio.pin_refused(servicio.person, text) from public, anon, authenticated;
+
 create function public.set_person_pin(p_workspace_id uuid, p_person_id uuid, p_pin text)
 returns jsonb
 language plpgsql
@@ -1036,7 +1074,7 @@ as $$
 declare
   v_t      servicio.person_turn%rowtype;
   v_p      servicio.person%rowtype;
-  v_n      servicio.person_pin%rowtype;
+  v_no     jsonb;
   v_pin    text;
   v_person uuid;
 begin
@@ -1070,25 +1108,10 @@ begin
   end if;
 
   if v_pin is not null then
-    select n.* into v_n from servicio.person_pin n where n.workspace_id = p_workspace_id and n.person_id = v_person for update;
-    if not found or not servicio.person_works(v_p)
-       or not coalesce((select s.is_on from servicio.feature_switch s where s.name = 'equipo'), false) then
-      return jsonb_build_object('entered', false, 'why', 'sin_pin');
+    v_no := servicio.pin_refused(v_p, v_pin);
+    if v_no is not null then
+      return jsonb_build_object('entered', false) || v_no;
     end if;
-    -- Closed, it is not even tried.
-    if v_n.wrong >= 20 or v_n.closed_until > now() then
-      return jsonb_build_object('entered', false, 'why', 'cerrado', 'person', servicio.person_answer(v_p));
-    end if;
-    if extensions.crypt(servicio.person_pin_mixed(v_pin), v_n.hash) <> v_n.hash then
-      update servicio.person_pin n set wrong = n.wrong + 1,
-        closed_until = case n.wrong + 1 when 5 then now() + interval '1 minute' when 10 then now() + interval '5 minutes'
-                                        when 15 then now() + interval '15 minutes' end
-       where n.workspace_id = p_workspace_id and n.person_id = v_person
-      returning n.* into v_n;
-      return jsonb_build_object('entered', false, 'why', 'pin', 'tries_left', 4 - (v_n.wrong + 4) % 5, 'person', servicio.person_answer(v_p));
-    end if;
-    update servicio.person_pin n set wrong = 0, closed_until = null
-     where n.workspace_id = p_workspace_id and n.person_id = v_person and (n.wrong > 0 or n.closed_until is not null);
     v_t.checked := 'pin';
   elsif v_t.checked = 'aparato'
         and not exists (select 1 from servicio.person_turn t where t.workspace_id = p_workspace_id

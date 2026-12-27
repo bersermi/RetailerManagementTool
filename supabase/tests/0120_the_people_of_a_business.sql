@@ -196,7 +196,7 @@ select public.chk('1.2 ⚠️ no client role reads or writes any of the five tab
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'servicio' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
       and p.proname in ('sign_as', 'signer', 'sign_later', 'sign_row', 'signatures', 'sign_completed', 'person_name', 'person_level',
-        'person_works', 'signed', 'signed_how', 'person_answer', 'person_mine', 'person_pin_mixed', 'person_of_a_member', 'person_of_no_member',
+        'person_works', 'signed', 'signed_how', 'person_answer', 'person_mine', 'person_pin_mixed', 'pin_refused', 'person_of_a_member', 'person_of_no_member',
         'take_order', 'set_order_state', 'change_order', 'cancel_order', 'pay_order', 'refund_payment', 'discount_order', 'hand_over_reservation')));
 select public.chk('1.3 who has not signed in runs none of the seven, and each write is there once: its turn is never ambiguous',
   not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
