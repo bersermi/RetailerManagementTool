@@ -129,6 +129,10 @@ export const PERMANENT_CODES: Readonly<Record<string, string>> = {
   // The cast that 0016's own comment says happens before any validation arm is
   // reached — a malformed uuid or a non-numeric quantity in a line.
   '22P02': 'a value in the payload is not the type the argument takes',
+  // A quantity or a total past its column (`numeric(12,2)` ends at ten thousand
+  // million pesos). Retried, it would fail the same way forever and hold every
+  // write queued behind it.
+  '22003': 'a figure in the payload is larger than its column holds',
   // §2.6's "a constraint", spelled as the four Postgres actually raises.
   '23502': 'a not-null constraint refused the row',
   '23503': 'a foreign key refused the row — something it names is gone',

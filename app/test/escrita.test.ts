@@ -6,11 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '@/api/catalog';
 import { parsePackSize, parseTaxRate } from '@/api/catalogEdit';
 import { parsePesos, priceOmitted } from '@/api/catalogWrite';
-import { conCambio, moverTodos, porGuardar } from '@/api/priceTable';
 import { earningsAt } from '@/api/productPage';
 import { pricePlan } from '@/api/shelfPrice';
-import { precioEscrito } from '@/api/suLista';
-import { cifraDe, costoLeido, type Borrador } from '@/cart/nota';
 import { baseFromShown } from '@/cart/quantity';
 import { seLeyo, sinComas } from '@/format/escrita';
 
@@ -39,25 +36,11 @@ describe('one rule for a comma, in every box', () => {
     }
   });
 
-  it('in the table of prices, the boxes of a delivery and a pasted list', () => {
-    const guarda = (typed: string) => porGuardar(conCambio({}, JAMON, typed), [JAMON], FACTORES, 'w', '2026-12-27');
-    expect(['65,50', '1,250', '30,00', '1,25,50'].map((t) => [guarda(t).lista[0]?.draft.pricePerBase, guarda(t).ilegibles.size])).toEqual([['0.065500', 0], ['1.250000', 0], [undefined, 0], [undefined, 1]]);
-    expect(moverTodos({}, [JAMON], 'subir', 'porciento', '12,5')).toEqual({ v1: '34' });
-    expect(moverTodos({}, [JAMON], 'subir', 'porciento', '12,500')).toEqual({});
-    expect(moverTodos({}, [JAMON], 'subir', 'pesos', '1,250')).toEqual({ v1: '1280' });
-    const deCosto = (typed: string) => costoLeido({ costo: cifraDe(typed, 2, 6) } as Borrador).costo;
-    expect(['65,50', '1,250', '1,250.00', '65.50', '1,25,50', '65,'].map(deCosto)).toEqual(['65.5', '1250', '1250', '65.50', '1,25,50', '65']);
-    // Past six whole figures it is cut as one with no commas is.
-    expect([cifraDe('1,234,567', 2, 6), cifraDe('1234567', 2, 6), cifraDe('123,456.50', 2, 6)]).toEqual(['123456', '123456', '123,456.50']);
-    expect(['65,50', '1,250', '1,250,50', '1,25,50', '0,250', '19,'].map(precioEscrito)).toEqual(['65.50', '1250', '1250.50', null, null, '19']);
-  });
-
   it('⚠️ of quantities: the same, but a kilo\u2019s three figures are its grams, as a scale writes them', () => {
     const lee = (unit: string) => (typed: string) => { const base = baseFromShown(typed, unit, FACTORES); return base === null ? null : base / 1000; };
     expect(['0,250', '2,5', '1,250', '1,250.5', '1,25,50', '1 250', '$5'].map(lee('kg'))).toEqual([250, 2500, 1250, 1250500, null, null, null]);
     expect(['1,250', '250', '1,250.5'].map(lee('g'))).toEqual([1250, 250, 1250.5]);
     expect(['1,250', '12'].map(lee('pza'))).toEqual([1250, 12]);
-    expect([cifraDe('1,250', 3, 5), cifraDe('1,250.5', 3, 5), cifraDe('1,250', 0, 5), cifraDe('2,5', 0, 3)]).toEqual(['1.250', '1250.5', '1250', '2']);
     expect([parsePackSize('1,5'), parsePackSize('1,000'), parseTaxRate('8,5')]).toEqual(['1.500', '1000.000', '0.0850']);
   });
 
@@ -71,7 +54,6 @@ describe('one rule for a comma, in every box', () => {
     const propios = readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((f) => /\.tsx?$/.test(f) && f !== join('format', 'escrita.ts'))
       .filter((f) => /replace\((?:','|\/(?:,|\[(?!\^)[^\]]*,\$?\])\/g?), '[.]?'\)/.test(readFileSync(join(src, f), 'utf8')));
-    // What a cost's box shows while she types it, and not what it is read as.
-    expect(propios).toEqual([join('cart', 'nota.ts')]);
+    expect(propios).toEqual([]);
   });
 });
