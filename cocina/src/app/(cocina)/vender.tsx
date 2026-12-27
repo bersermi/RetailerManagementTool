@@ -2,7 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { deLaCocina, noEntroDe, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
@@ -56,6 +56,7 @@ import { CompartirTicket } from '@/ui/CompartirTicket';
 import { Cuenta, HojaHora } from '@/ui/Cuenta';
 import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
+import { NoEntro } from '@/ui/NoEntro';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
@@ -265,7 +266,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       );
     }
     if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
-    if (donde.k === 'cobrar') return <Cobro key={donde.debe} debe={donde.debe} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
+    if (donde.k === 'cobrar') return <Cobro key={donde.debe} kitchenId={kitchenId ?? ''} debe={donde.debe} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
     if (carro.length === 0) return null;
     if (donde.k === 'descuento') {
       return (
@@ -323,7 +324,8 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   );
 
   const suPedido = hecha === null ? undefined : pedidos.data?.pedidos.find((p) => p.id === hecha.id);
-  const laHecha = hecha !== null && (
+  // What the database would not take is said by its notice (`NoEntro`), and never here as sold.
+  const laHecha = hecha !== null && noEntroDe(cola.envios, hecha.id) === null && (
     <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: hecha.debe > 0 ? PALETTE.marcaSuave : PALETTE.accionSuave }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
@@ -356,13 +358,16 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
 
   const suelto = <Enlace texto={ES.vender.suelto} onPress={() => setDonde({ k: 'suelto' })} />;
   const seVenden = menu === undefined || !menu.seOfrecen ? [] : menu.platillos.filter((p) => p.activo);
+  const noEntro = kitchenId !== null && <NoEntro kitchenId={kitchenId} suyos={pedidos.data?.pedidos} />;
   const lista = (
     <>
       {senal === false && (
         <SinSenal sinSenal leidoEn={menu === undefined ? null : new Date(platillos.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {!ancha && noEntro}
       {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" suyos={pedidos.data?.pedidos} pide />}
-      {para === null && kitchenId !== null && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
+      {/* Not while she charges: the bill asks which till itself. */}
+      {para === null && kitchenId !== null && donde.k !== 'cobrar' && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
       {!ancha && laHecha}
       {menu === undefined ? (
         platillos.isError || platillos.fetchStatus === 'paused' ? (
@@ -450,8 +455,9 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       lista={lista}
       // Beside the list the bill is always in sight; on a phone it is a step of its own.
       paso={ancha ? paso(EnCaja) : donde.k === 'platillos' ? null : paso(enPantalla)}
-      // ⚠️ The change she owes is said where she charged: over the list, scrolled down, it would be out of sight.
-      sinPaso={hecha === null ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text> : laHecha}
+      // ⚠️ The change she owes, and an order or a charge that never went in, are said where she charged: over the list, scrolled down, they would be out of sight.
+      sobre={noEntro}
+      sinPaso={laHecha === false ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text> : laHecha}
       angosto={angosto}
     >
       {hoja}

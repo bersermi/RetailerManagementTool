@@ -7,8 +7,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
-import { parsePesos } from '@/api/catalogWrite';
-import { moverTodos, soloCifras, type Cambios, type Medida, type Sentido } from '@/api/priceTable';
+import { cuantoSeMueve, moverTodos, soloCifras, type Cambios, type Medida, type Sentido } from '@/api/priceTable';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
@@ -32,7 +31,7 @@ export function CambioEnGrupo({
   const [cuanto, setCuanto] = useState('');
   const conPrecio = filas.filter((entry) => entry.centavos !== null).length;
   const aplicar = () => onCambios(moverTodos(cambios, filas, sentido, medida, cuanto));
-  const listo = (parsePesos(cuanto) ?? 0) > 0;
+  const listo = cuantoSeMueve(cuanto, medida) !== null;
   const W = ES.tablaPrecios.grupo;
   if (conPrecio === 0) return null;
   return (

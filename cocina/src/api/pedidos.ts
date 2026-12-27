@@ -301,7 +301,11 @@ export interface DescuentoNuevo {
   readonly monto: number;
   readonly porque: string;
   readonly quita: boolean;
+  /** Centavos already off by hand, as she saw it. ⚠️ With more there by then, another phone got there first and it is refused (`YA_LE_DESCONTARON`). */
+  readonly visto?: number;
 }
+/** `0137`: more was already off that order than she saw. */
+export const YA_LE_DESCONTARON = 'TD044';
 
 export interface DiscountOrderArgs {
   readonly p_workspace_id: string;
@@ -311,7 +315,7 @@ export interface DiscountOrderArgs {
 
 export function discountOrderArgs(kitchenId: string, pedido: string, d: DescuentoNuevo, cuando: Date): DiscountOrderArgs {
   const at = cuando.toISOString();
-  return { p_workspace_id: kitchenId, p_order_id: pedido, p_discount: d.quita ? { id: d.id, cancel: true, at } : { id: d.id, amount: pesos(d.monto), reason: d.porque, at } };
+  return { p_workspace_id: kitchenId, p_order_id: pedido, p_discount: d.quita ? { id: d.id, cancel: true, at } : { id: d.id, amount: pesos(d.monto), reason: d.porque, at, ...(d.visto === undefined ? null : { seen: pesos(d.visto) }) } };
 }
 
 /** `0124`: which till the cash goes in or comes out of. Not said, it is the only one open. */
@@ -400,7 +404,7 @@ export function descuentoNuevoOf(v: unknown): DescuentoNuevo | null {
   return (
     leido(() => {
       const d = objeto(v);
-      return { ...(d.promo === true ? { promo: true as const } : null), id: texto(d.id), monto: entero(d.monto), porque: texto(d.porque), quita: d.quita === true };
+      return { ...(d.promo === true ? { promo: true as const } : null), id: texto(d.id), monto: entero(d.monto), porque: texto(d.porque), quita: d.quita === true, ...(d.visto === undefined ? null : { visto: entero(d.visto) }) };
     }) ?? null
   );
 }

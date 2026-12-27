@@ -1,3 +1,4 @@
+import { LO_MAS } from '@/api/caja';
 import { pesosText } from '@/api/listing';
 import { totalDeRenglon, type AppDeReparto, type MesaDePedido, type Metodo, type PagoNuevo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Promo } from '@/api/promos';
@@ -233,7 +234,7 @@ const BILLETES = [2_000, 5_000, 10_000, 20_000, 50_000, 100_000] as const;
 
 /** What she may be handed for an amount, one tap each: the next bills that cover it, at most three. Exact cash is no tap at all. */
 export function billetesPara(monto: number): readonly number[] {
-  const cubren = BILLETES.flatMap((b) => [b, Math.ceil(monto / b) * b]).filter((x) => x > monto && x <= Math.max(100_000, monto + 100_000));
+  const cubren = BILLETES.flatMap((b) => [b, Math.ceil(monto / b) * b]).filter((x) => x > monto && x <= LO_MAS && x <= Math.max(100_000, monto + 100_000));
   return [...new Set(cubren)].sort((a, b) => a - b).slice(0, 3);
 }
 
@@ -255,6 +256,21 @@ export function cobroDe(debe: number, c: Cobrando): { readonly monto: number; re
   const total = monto + propina;
   const queda = c.metodo !== 'efectivo' || c.recibido === null ? 0 : c.recibido - total;
   return { monto, propina, total, cambio: queda < 0 ? null : queda, falta: Math.max(0, -queda) };
+}
+
+/**
+ * Why it cannot be charged as it stands, in words, or `null`. `escrito`: what she typed and is no figure, and `sinCaja`, that no till is said for the cash.
+ * ⚠️ THE DATABASE TAKES UP TO `LO_MAS` IN EACH AMOUNT, the tip and what she was handed too: past it the charge would never be kept.
+ */
+export function noSeCobra(debe: number, c: Cobrando, escrito: { readonly parteMal: boolean; readonly montoMal: boolean; readonly sinCaja: boolean }): string | null {
+  if (escrito.sinCaja && c.metodo === 'efectivo') return ES.cobrar.faltaCualCaja;
+  const tope = Math.min(debe, LO_MAS);
+  if (escrito.parteMal || (c.parte !== null && c.parte > tope)) return ES.cobrar.parteMal(formatMXN(tope));
+  if (escrito.montoMal) return ES.cobrar.monto;
+  const { monto, propina, cambio, falta } = cobroDe(debe, c);
+  if (monto > LO_MAS) return ES.cobrar.enPartes(formatMXN(LO_MAS));
+  if (propina > LO_MAS || (c.metodo === 'efectivo' && c.recibido !== null && c.recibido > LO_MAS)) return ES.cobrar.hasta(formatMXN(LO_MAS));
+  return cambio === null ? ES.cobrar.faltan(formatMXN(falta)) : null;
 }
 
 /** *Cobrado $60 · Cambio $40*. */

@@ -136,6 +136,10 @@ if (rebajado) same([rebajado.total, rebajado.descuentos], [6500, [{ id: rebaja.i
 const devuelta = { id: randomUUID(), pago: pago.id, metodo: 'transferencia', monto: 3500, propina: 0, porque: 'Se tardó mucho' };
 const cuadrado = await dos(P.REFUND_PAYMENT, P.refundPaymentArgs(kitchen, devuelta, new Date()));
 if (cuadrado) cuadrado.debe === 0 && same(cuadrado.pagos[1], { id: devuelta.id, devuelve: pago.id, metodo: 'transferencia', monto: 3500, propina: 0, recibido: null }) ? ok('money given back is counted once, on the payment it came from') : fail(`a refund was read ${JSON.stringify([cuadrado.debe, cuadrado.pagos])}`);
+// Card 206, `0137`: another phone that had not seen it is refused by the code the app says it for; one that had, is not.
+const otra = async (visto) => (await rpc(P.DISCOUNT_ORDER, P.discountOrderArgs(kitchen, venta.id, { ...rebaja, id: randomUUID(), monto: 100, visto }, new Date()), fonda));
+const ciega = await otra(0);
+ciega.body?.code === P.YA_LE_DESCONTARON ? ok('⚠️ a discount given without having seen the other is refused, by its code') : fail(`a discount given blind answered ${ciega.status} ${JSON.stringify(ciega.body).slice(0, 120)}`);
 const entera = await dos(P.DISCOUNT_ORDER, P.discountOrderArgs(kitchen, venta.id, { ...rebaja, quita: true }, new Date()));
 if (entera) entera.total === 7550 && entera.descuentos[0]?.quitado === true ? ok('and a discount taken back counts for nothing') : fail(`a discount taken back read ${JSON.stringify([entera.total, entera.descuentos])}`);
 const demas = await rpc(P.REFUND_PAYMENT, P.refundPaymentArgs(kitchen, { ...devuelta, id: randomUUID(), monto: 9000 }, new Date()), fonda);

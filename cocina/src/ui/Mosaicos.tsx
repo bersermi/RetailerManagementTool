@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import type { Servicio } from '@/api/servicios';
 import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
@@ -27,9 +27,13 @@ import { EL_RESTO } from '@/theme/ventanaAncha';
 /** A service's, or since card 129 her menu's. */
 type UnMosaico = Mosaico<Servicio>;
 
+/** From here *Promociones* breaks in the middle of half a phone's width: each takes its row. */
+const UNA_POR_FILA = 1.7;
+
 export function Mosaicos({ mosaicos }: { mosaicos: readonly UnMosaico[] }) {
+  const porFila = useWindowDimensions().fontScale >= UNA_POR_FILA ? 1 : 2;
   const filas: UnMosaico[][] = [];
-  for (let i = 0; i < mosaicos.length; i += 2) filas.push(mosaicos.slice(i, i + 2));
+  for (let i = 0; i < mosaicos.length; i += porFila) filas.push(mosaicos.slice(i, i + porFila));
   return (
     <View style={{ gap: SIZE.rowGap + 2 }}>
       {filas.map((fila) => (

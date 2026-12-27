@@ -6,6 +6,7 @@ import { isoDay, type CatalogEntry } from '@/api/catalog';
 import { useUnitFactors } from '@/api/hooks';
 import { earningsAt } from '@/api/productPage';
 import { pricePlan, queuePrice } from '@/api/shelfPrice';
+import { seLeyo } from '@/format/escrita';
 import { formatMXN } from '@/format/mxn';
 import { commitPrice } from '@/lib/commitRunner';
 import { newWriteId, nowIso } from '@/lib/ids';
@@ -122,9 +123,13 @@ export function PrecioRapido({
       name={entry.name}
       picture={entry.picture}
       detail={entry.centavos === null ? ES.sell.priceSheet.first : ES.sell.priceSheet.now(entry.price)}
-      question={entry.centavos === null ? ES.sell.priceSheet.ask : ES.sell.priceSheet.askAgain}
+      question={ES.seLee(entry.centavos === null ? ES.sell.priceSheet.ask : ES.sell.priceSheet.askAgain, seLeyo(typed))}
       value={typed}
-      onChange={setTyped}
+      onChange={(text) => {
+        setTyped(text);
+        // The refusal was about the figure she is changing.
+        setUnreadable(false);
+      }}
       per={ES.sell.per(unit)}
       inputLabel={ES.sell.priceSheet.title(entry.name)}
       line={line}

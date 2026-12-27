@@ -161,10 +161,12 @@ export default function PantallaCaja() {
     return null;
   };
 
+  // ⚠️ Said again while she counts: money taken out that still waits for its PIN is not in the count's difference.
+  const porPin = (pide: boolean) => kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="caja" pide={pide} nota={donde.k === 'contar' ? ES.caja.porPinAlContar : undefined} />;
   const encima = (
     <>
       {senal === false && <SinSenal sinSenal leidoEn={cajas === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={enCola} ahora={ahora} />}
-      {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="caja" pide />}
+      {porPin(true)}
       {asi.visible && kitchenId !== null && <AsiFunciona servicio="caja" onCerrar={asi.cerrar} />}
       {noQuedo.map((r) => (
         <View key={`${r.tipo}:${r.reserva}`} accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
@@ -257,7 +259,7 @@ export default function PantallaCaja() {
         pie={pie}
         gap={SIZE.space * 1.5}
       >
-        {titulo !== null && encima}
+        {titulo !== null ? encima : donde.k === 'contar' && porPin(false)}
         {dentro}
         {titulo !== null && alFondo}
       </PantallaConPie>

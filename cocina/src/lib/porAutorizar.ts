@@ -3,6 +3,7 @@ import type { MovimientoNuevo } from '@/api/caja';
 import { METODOS, PLATAFORMA, type Metodo, type Pedido } from '@/api/pedidos';
 import type { Permiso } from '@/api/poderes';
 import { formatMXN } from '@/format/mxn';
+import { yaDescontado } from '@/lib/pedidos';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -86,10 +87,15 @@ export function avisoDeLaHoja(p: PorPedir, suyos: readonly Pedido[]): string | n
   return mueve !== undefined ? ES.permiso.esPara(paraMover(mueve.movimiento)) : (comoVuelveTexto(p) ?? otroDescuentoTexto(p, suyos));
 }
 
+/** How much that order has off beside the one asked for; `undefined`, it is not a discount or the order is not here. */
+export function otroDescuento(p: PorPedir, suyos: readonly Pedido[]): number | undefined {
+  const suyo = p.permiso.que === 'descuento' ? suyos.find((x) => x.id === p.de) : undefined;
+  return suyo === undefined ? undefined : yaDescontado(suyo, p.permiso.de);
+}
+
 /** A discount asked for on an order that already has another: from another phone, since here it would not be offered. */
 export function otroDescuentoTexto(p: PorPedir, suyos: readonly Pedido[]): string | null {
-  if (p.permiso.que !== 'descuento') return null;
-  const ya = (suyos.find((x) => x.id === p.de)?.descuentos ?? []).filter((d) => !d.quitado && !p.permiso.de.includes(d.id)).reduce((n, d) => n + d.monto, 0);
+  const ya = otroDescuento(p, suyos) ?? 0;
   return ya === 0 ? null : ES.permiso.yaTiene(formatMXN(ya));
 }
 
