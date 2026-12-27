@@ -13,6 +13,7 @@ import {
   useNumeros,
   usePage,
   usePlace,
+  usePlatillos,
   usePromociones,
   useSeguidores,
   useServicios,
@@ -29,6 +30,7 @@ import { cerrarServicio, useMemoria, verHoy, type Linea } from '@/lib/empujones'
 import { chipDe, diaDe, estadoDe, ICONO_DE_PENDIENTE, nombreDe, repetibles } from '@/lib/hoy';
 import { cuentanosEnHoy, ICONO_DE, mosaicosDe, PANTALLA_DE, type Elegible, type EnVivo } from '@/lib/loQueUsas';
 import { useNota } from '@/lib/NotaProvider';
+import { usaPlatillos } from '@/lib/platillos';
 import { enVivoDe as numerosEnVivo, leidoHoy, veSusNumeros } from '@/lib/numeros';
 import { enVivoDe as promocionesEnVivo, seLeen as seLeenPromociones } from '@/lib/promociones';
 import { useRecordatorio } from '@/lib/RecordatorioProvider';
@@ -241,6 +243,20 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
     // ⚠️ `10.9g-ii`: and promotions' — never *Crea tu primera promoción* over a kitchen that has one running.
     .filter((m) => m.servicio !== 'promociones' || promocionesVivas !== undefined);
 
+  // Card 129: her dishes' tile, once she has one, after every other — hers and her helpers'.
+  const platillos = usePlatillos(kitchen.id).data;
+  const conMenu =
+    platillos !== undefined && usaPlatillos(platillos)
+      ? [
+          ...mosaicos,
+          {
+            servicio: 'menu' as const,
+            abre: '/platillos' as const,
+            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: ES.platillos.enHoy, porHacer: false },
+          },
+        ]
+      : mosaicos;
+
   function abrirLinea(linea: Linea) {
     router.push(linea.abre);
   }
@@ -347,9 +363,9 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
           )}
         </Llega>
 
-        {mosaicos.length > 0 && (
+        {conMenu.length > 0 && (
           <Llega i={3}>
-            <Mosaicos mosaicos={mosaicos} />
+            <Mosaicos mosaicos={conMenu} />
           </Llega>
         )}
 

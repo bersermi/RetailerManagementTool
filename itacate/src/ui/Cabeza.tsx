@@ -19,7 +19,9 @@ import { PALETTE, SIZE } from '@/theme/palette';
 //
 // ⚠️ `11.7-i`: THE NAME MAY TAKE TWO LINES. Archivo is wider than Nunito, and at the
 // iPhone's largest text it cut *Cerca de ti* to *Cerca d…* while held to one (found on
-// `11.5-ii`'s screens; the design system: *titles may take two lines*).
+// `11.5-ii`'s screens; the design system: *titles may take two lines*). ⚠️ And what is
+// at its right goes UNDER it when that would leave the name under half the line: beside *Ordenar: Ahora* at the
+// phone's largest letters the name kept one narrow column and read *Ce.*
 // ============================================================================
 
 export function Cabeza({
@@ -44,11 +46,11 @@ export function Cabeza({
         gap: SIZE.rowGap / 2,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap, minHeight: 36 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: SIZE.rowGap, minHeight: 36 }}>
         <Text
           accessibilityRole="header"
           numberOfLines={2}
-          style={{ flex: 1, ...letraTitulo(SIZE), color: PALETTE.tinta }}
+          style={{ flexGrow: 1, flexShrink: 1, minWidth: '50%', ...letraTitulo(SIZE), color: PALETTE.tinta }}
         >
           {titulo}
         </Text>

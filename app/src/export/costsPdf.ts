@@ -45,7 +45,7 @@
 // `height: 792` — US Letter at 72 PPI** — and `@/export/share` passes neither.
 // `5g-iii` sized the plot at 660 px on a comment that said *"A4 at 96 dpi is
 // ~794 px; this leaves the margins room"*. **A4 was never the page.** With
-// `PAGE.edge` of 24 a side, the drawable width is **564 px**, and the chart plus
+// `PAGE.edge` of 24 a side, the drawable width is **564 pt**, and the chart plus
 // its axis column was about 130 px past it. Whether a web view clips that or
 // shrinks the whole page to fit differs by platform, and neither is a document a
 // person can read — so *"doesn't survive the Web view"* may well have been
@@ -86,6 +86,7 @@
 // by having no colour-borne state to announce.
 // ============================================================================
 
+import { searchTerm } from '@/api/catalog';
 import { matrixOf, type Costs } from '@/api/costs';
 import { formatLedgerDay } from '@/format/date';
 import { ES } from '@/strings';
@@ -115,18 +116,24 @@ import { PALETTE } from '@/theme/palette';
  */
 const PAGE = {
   /**
-   * `expo-print`'s default page, in CSS px: US Letter at 72 PPI.
+   * `expo-print`'s default page: US Letter, 612 pt. ⚠️ Every size here is a point:
+   * in `px` the document filled three quarters of its sheet (seen 2026-12-26).
    * ⚠️ It bounds the body's width and it is what `DAYS_PER_BLOCK`'s arithmetic
    * is against — so it is a MEASUREMENT this file acts on, not a note.
    */
   pageWidth: 612,
-  /** The body margin, each side. */
+  /** The paper's margin, each side. */
   edge: 24,
+  /** The body adds none of its own. */
+  bodyEdge: 0,
   titleSize: 20,
   subtitleSize: 13,
   bodySize: 12,
-  /** The month and the year under a day heading, and the made-on line. */
-  smallSize: 10,
+  /**
+   * The month and the year under a day heading, and the made-on line. ⚠️ At 10 an
+   * iPhone's *septiembre* crossed its column's edge.
+   */
+  smallSize: 9,
   /**
    * The table fills the page. ⚠️ IT IS IN THIS TABLE AND NOT TYPED INTO THE CSS,
    * and the reason is `R6`'s argument rather than its pattern: the gate reads a
@@ -141,28 +148,42 @@ const PAGE = {
   headGap: 18,
   blockGap: 14,
   tableGap: 16,
-  footGap: 24,
   titleGap: 2,
 } as const;
+
+/** The paper's margin in points. ⚠️ `@/export/share` hands it to an iPhone; Android and a browser read `@page`. */
+export const COSTS_MARGIN = PAGE.edge;
+
+/** `costos-pollo-entero.pdf`: ASCII only, because it becomes a path. */
+export function costsFileName(title: string): string {
+  const stem = searchTerm(title).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return stem === '' ? `${ES.costs.fileName}.pdf` : `${ES.costs.fileName}-${stem}.pdf`;
+}
+
+/** `26 de diciembre de 2026`; a day this app cannot read is printed as it came. */
+function longDay(day: string): string {
+  const parts = formatLedgerDay(day);
+  return parts === null ? day : ES.statement.fullDay(Number(parts.day), parts.month, parts.year);
+}
 
 /**
  * ⚠️⚠️ HOW MANY DAY COLUMNS GO IN ONE TABLE, AND THE ARITHMETIC IS HERE BECAUSE
  * IT IS THE ONLY THING KEEPING THE DOCUMENT ON ITS PAGE.
  *
- *   * the page is `PAGE.pageWidth` = 612 px, less `PAGE.edge` twice → **564 px**
- *   * the provider stub takes `STUB_PERCENT` of it → about **135 px**, which
+ *   * the page is `PAGE.pageWidth` = 612 pt, less `PAGE.edge` twice → **564 pt**
+ *   * the provider stub takes `STUB_PERCENT` of it → about **135 pt**, which
  *     holds *Bodega del Centro* on two lines at `bodySize`
- *   * that leaves about **429 px** for the day columns
+ *   * that leaves about **429 pt** for the day columns
  *   * the widest thing a day column has to hold is a price, and the widest price
  *     a shop's purchase line realistically carries is `$1,234.50` — nine glyphs
- *     at `bodySize`, about **62 px** — plus `cellPadX` twice → **78 px**
+ *     at `bodySize`, about **62 pt** — plus `cellPadX` twice → **78 pt**
  *   * 429 / 78 → **5.5**, so **six** columns is one block that fits with the
  *     four-digit case, and seven is one that does not
  *
- * ⚠️⚠️ AND THE NUMBER IS 62 px BECAUSE A CELL IS ALLOWED TO WRAP, WHICH IS THE
+ * ⚠️⚠️ AND THE NUMBER IS 62 pt BECAUSE A CELL IS ALLOWED TO WRAP, WHICH IS THE
  * ONE THING THIS ARITHMETIC DEPENDS ON THAT IS NOT A CONSTANT IN THIS FILE.
  * `MatrixCell.price` is C3.10's whole sentence — `$18.50 / kg` — and on ONE line
- * that is 11 glyphs, not 9, and with a four-digit figure it is **109 px**, which
+ * that is 11 glyphs, not 9, and with a four-digit figure it is **109 pt**, which
  * would leave room for four columns. **The unit clause drops to a second line
  * instead**, and a money figure has no space in it so it can never break itself.
  * ⚠️ The alternative was to strip the unit and state it once above the table;
@@ -171,7 +192,7 @@ const PAGE = {
  * in the one document a shopkeeper forwards to somebody who cannot ask.
  *
  * ⚠️ A DAY HEADING IS NARROWER THAN A PRICE AND DOES NOT DRIVE THE NUMBER:
- * *septiembre* at `smallSize` is about 50 px.
+ * *septiembre* at `smallSize` is about 48 pt.
  *
  * ⚠️ AND IF A LATER SIZE CHANGE MAKES THIS WRONG, IT IS WRONG QUIETLY — there is
  * no instrument in this repository that can measure a rendered page (`R9`). What
@@ -342,36 +363,40 @@ export function costsHtml(costs: Costs, title: string, madeOn: string): string {
 <title>${safe(ES.costs.fileTitle)} — ${safe(title)}</title>
 <style>
   /* THE CONTENT IS BOUNDED BY THE PAGE, NOT BY THE VIEWPORT. printToFileAsync
-     renders at 612px so the bound is a no-op there — it is what keeps the file
+     renders at 612pt so the bound is a no-op there — it is what keeps the file
      laying out the same way when somebody opens it in a browser instead, which
      is how the owner read the first version of this document. */
   /* ⚠️ 11.6: THE PAGE IS A SHEET — white, as paper is. Since direction A
      the ground (fondo) is the counter's grey, which a printer would lay over every page;
      the grey stays only in the zebra and the head row. */
+  /* ⚠️ THE MARGIN IS THE PAGE'S AND NOT THE BODY'S: a body's is above its first line
+     only, and from the second sheet on the tables touched the paper's edge. An iPhone
+     takes it from COSTS_MARGIN instead. */
+  @page { margin: ${COSTS_MARGIN}pt; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         background: ${PALETTE.superficie}; color: ${PALETTE.tinta}; margin: ${PAGE.edge}px;
-         max-width: ${PAGE.pageWidth - PAGE.edge * 2}px; }
-  h1 { font-size: ${PAGE.titleSize}px; margin-top: 0;
-       margin-bottom: ${PAGE.titleGap}px; }
-  h2 { font-size: ${PAGE.subtitleSize}px; font-weight: 600; color: ${PALETTE.tintaApagada};
-       margin-top: 0; margin-bottom: ${PAGE.headGap}px; }
-  .note { font-size: ${PAGE.bodySize}px; color: ${PALETTE.tintaApagada};
-          margin-top: 0; margin-bottom: ${PAGE.blockGap}px; }
+         background: ${PALETTE.superficie}; color: ${PALETTE.tinta}; margin: ${PAGE.bodyEdge};
+         max-width: ${PAGE.pageWidth - PAGE.edge * 2}pt; }
+  h1 { font-size: ${PAGE.titleSize}pt; margin-top: 0;
+       margin-bottom: ${PAGE.titleGap}pt; }
+  h2 { font-size: ${PAGE.subtitleSize}pt; font-weight: 600; color: ${PALETTE.tintaApagada};
+       margin-top: 0; margin-bottom: ${PAGE.titleGap}pt; }
+  .note { font-size: ${PAGE.bodySize}pt; color: ${PALETTE.tintaApagada};
+          margin-top: 0; margin-bottom: ${PAGE.blockGap}pt; }
   /* ⚠️ FIXED LAYOUT AND A FULL-WIDTH TABLE: the columns are decided by the
      colgroup rather than by the longest price in them, so a four-digit figure
      cannot widen the table past the page. See DAYS_PER_BLOCK above. */
   table { border-collapse: collapse; table-layout: fixed; width: ${PAGE.full};
-          font-size: ${PAGE.bodySize}px; margin-bottom: ${PAGE.tableGap}px;
+          font-size: ${PAGE.bodySize}pt; margin-bottom: ${PAGE.tableGap}pt;
           page-break-inside: avoid; }
   .stubcol { width: ${STUB_PERCENT}%; }
-  th, td { border: ${PAGE.hairline}px solid ${PALETTE.linea};
-           padding: ${PAGE.cellPadY}px ${PAGE.cellPadX}px; text-align: right;
+  th, td { border: ${PAGE.hairline}pt solid ${PALETTE.linea};
+           padding: ${PAGE.cellPadY}pt ${PAGE.cellPadX}pt; text-align: right;
            vertical-align: bottom; }
   thead th { background: ${PALETTE.banda}; font-weight: 600; }
   /* ⚠️ THE DAY IS THE LINE THE EYE LANDS ON; the month and the year are under it
      and quieter. Three lines, one column's width — see dayHeading above. */
-  thead th b { display: block; font-size: ${PAGE.bodySize}px; }
-  thead th span { display: block; font-size: ${PAGE.smallSize}px; font-weight: 400;
+  thead th b { display: block; font-size: ${PAGE.bodySize}pt; }
+  thead th span { display: block; font-size: ${PAGE.smallSize}pt; font-weight: 400;
                   color: ${PALETTE.tintaApagada}; }
   /* EVERYTHING WRAPS, AND A FIGURE STILL CANNOT BREAK. A long supplier name on
      one unbreakable line would push the grid off the page. A price cell is a
@@ -383,19 +408,20 @@ export function costsHtml(costs: Costs, title: string, madeOn: string): string {
   th.who { text-align: left; background: ${PALETTE.superficie}; font-weight: 600;
            white-space: normal; overflow-wrap: break-word; }
   th.who em { display: block; font-style: normal; font-weight: 400;
-              font-size: ${PAGE.smallSize}px; color: ${PALETTE.tintaApagada}; }
+              font-size: ${PAGE.smallSize}pt; color: ${PALETTE.tintaApagada}; }
   td { background: ${PALETTE.superficie}; }
   /* ⚠️ A QUIET ZEBRA, IN TWO ROLES THAT ALREADY EXIST. Six price columns is
      where an eye loses its row, and on paper there is no finger to follow. */
   tbody tr:nth-child(even) td { background: ${PALETTE.fondo}; }
   tbody tr:nth-child(even) th.who { background: ${PALETTE.fondo}; }
   td.gap { color: ${PALETTE.tintaApagada}; }
-  .made { font-size: ${PAGE.smallSize}px; color: ${PALETTE.tintaApagada};
-          margin-top: ${PAGE.footGap}px; }
+  /* ⚠️ Under the title and not at the foot, where it took a last sheet to itself. */
+  .made { font-size: ${PAGE.smallSize}pt; color: ${PALETTE.tintaApagada};
+          margin-top: 0; margin-bottom: ${PAGE.headGap}pt; }
 </style></head><body>
 <h1>${safe(title)}</h1>
 <h2>${safe(ES.costs.subtitle)}</h2>
+<p class="made">${safe(ES.costs.fileMadeOn)} ${safe(longDay(madeOn))}</p>
 ${note}${tables}
-<p class="made">${safe(ES.costs.fileMadeOn)} ${safe(madeOn)}</p>
 </body></html>`;
 }

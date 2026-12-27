@@ -60,6 +60,23 @@
   - **Internal:** §2.3 opens *"Nineteen tables"* (there are 22). §6 says `record_transfer`
     ships in `0004` (it is `0020`). §2.10 names `@rmt/money` (the package is `@tienda/money`).
     §8's checklist has every box unticked, among them the invites, built in `0027`–`0029`.
+- **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's order is rows of its own, not a `sale`, and it holds amounts** (card
+  `wera-mx/pendientes#135`, `0114`; switched off). A `sale` is written once and finished, its lines are a `product_variant` with
+  units and stock, and writing it moves stock; an order lives for hours, its lines are a dish with a size, a guisado and a note,
+  and it is paid later or not at all. A business is a shop or a kitchen, never both, so no report has to read two ledgers for one.
+  Three tables in the closed `servicio` schema, one function per action. **An apartado stays a `reservation` and is never copied
+  into an order**, so it cannot be counted twice. **An order keeps the name and the price of each thing as they were said**; its
+  total is added up, never stored. ⚠️ **This is the first amount of money kept for a kitchen**, which until now kept only how it is
+  paid: it stays off until the privacy notice says so, and an account, a card number or a proof of transfer is never kept. Every
+  row has its login (`by_user`) and an empty place for a person with a PIN (`by_person`), since a past order could never learn
+  who took it. Evidence under §9: `supabase/tests/0114_a_kitchens_orders.sql`.
+- **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
+  `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
+  maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So
+  six tables in the closed `servicio` schema, keyed by the kitchen and an id made on the phone, written by one function
+  (`save_dishes`) that refuses an edit made from an older version instead of letting the last one win. **§2.7's rule, applied
+  again**: a neighbour reads one kitchen's through one definer function (`dishes_of`), only what is on sale. `0111`'s written
+  menu stays beside it. Evidence under §9: `supabase/tests/0113_a_kitchens_dishes.sql`.
 - **Revised:** 2026-11-21 — **§2.9: Números' sales are read through ONE function over the ledger** (plan `12.2`, `0095`; the
   decision maker's yes to `12.1`'s option C). *"SQL views over the ledger, so reports cannot drift from transactions"* still
   holds: `daily_sales(p_workspace_id, p_since)` is SQL over the same ledger, `security invoker` (a cashier her own stores'), at

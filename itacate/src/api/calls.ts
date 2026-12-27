@@ -93,6 +93,7 @@ import {
   type Switches,
 } from '@/api/siguiendo';
 import { MENU_OF, menuFrom, menuOfArgs, type Menu } from '@/api/menu';
+import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/api/platillos';
 import {
   CLAIM_WITH_CODE,
   MY_CARDS,
@@ -127,6 +128,15 @@ export async function menuOf(kitchenId: string): Promise<Menu | null> {
   if (error) throw error;
   const menu = menuFrom(data);
   if (menu === undefined) throw new TypeError(`${MENU_OF}: an answer this build cannot read`);
+  return menu;
+}
+
+/** Card 132: one kitchen's dishes (`0113`), asked as its page opens — empty when it has none. */
+export async function dishesOf(kitchenId: string): Promise<MenuDePlatillos> {
+  const { data, error } = await supabase.rpc(DISHES_OF, dishesOfArgs(kitchenId));
+  if (error) throw error;
+  const menu = dishesFrom(data);
+  if (menu === undefined) throw new TypeError(`${DISHES_OF}: an answer this build cannot read`);
   return menu;
 }
 

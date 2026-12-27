@@ -63,6 +63,8 @@ export function Campo({
             borderColor: PALETTE.linea,
             borderRadius: ESQUINA.campo,
             paddingHorizontal: SIZE.space,
+            // Without it a browser draws the first line of a tall box against its edge.
+            paddingVertical: input.multiline === true ? SIZE.rowGap : undefined,
             paddingRight: mostrable ? SIZE.tapTarget + SIZE.space / 2 : SIZE.space,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,

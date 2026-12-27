@@ -75,3 +75,10 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   Unread or failed, her page draws no menu and says nothing: it is not what a neighbour came for. What each line is, is
   `src/lib/menu.ts`'s (`test/menu.test.ts`): no line lost, no price guessed. Drawn by `@/ui/SeccionMenu` after *Hoy*, handed by the
   route, to read and never to tap. Asked of a real PostgREST by `docs/checks/75-menu-contract.sh` (its own job, `kitchen-menu`).
+- **A kitchen's dishes are `src/api/platillos.ts`** (card 132 of the board, `0113`): `dishes_of`, asked for ONE kitchen as its page opens
+  (`usePlatillos`, in memory only). ⚠️ **Her dishes take the place of her text, and the page waits for this answer before it draws
+  either**: three empty lists — none written, her menu off, or Wera's switch `platillos` off — and a failed read both leave her text.
+  ⚠️ One field this build cannot read is the whole answer unread. The words (a price, *Elige de 1 a 2*, when it is served) and the search
+  are `src/lib/platillos.ts`'s; drawn by `@/ui/SeccionPlatillos` (her first six) and `@/ui/MenuCompleto` (its route, `/menu/[id]`), each
+  dish unfolding where it is (`@/ui/FilaDelMenu`), to read and never to choose. Wera Cocina copies all five for *Ver como la ven*
+  (`cocina/test/vecinos.test.ts` holds them). This file is run against a real PostgREST by `docs/checks/127-dishes-contract.sh`.

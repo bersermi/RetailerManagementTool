@@ -147,6 +147,11 @@ on:
       # name `0111`'s three. Its own job, `kitchen-menu`, below.
       - "docs/checks/75-menu-contract.sh"
       - "docs/checks/75-menu-contract-falsify.sh"
+      # ⚠️ Card 127, HER DISHES: Wera Cocina's `platillos.ts` (under `cocina/src/api/**`) names `0113`'s
+      # three of the kitchen's side. Its own job, `kitchen-dishes`, below.
+      - "docs/checks/127-dishes-contract.sh"
+      - "docs/checks/127-dishes-contract-falsify.sh"
+      - "docs/checks/lib/127-dishes-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -2302,12 +2307,13 @@ jobs:
       # never reaching the phone; all three kinds in one month with the void flagged
       # and negated; the month filter choosing the month (its neighbours read `[]`);
       # paging reassembling below `max_rows`; and a CASHIER reading ZERO rows — the
-      # fence the owner's ruling of 2026-09-28 (no download for her) rests on.
-      - name: Contract — does app/src/api/monthExport.ts still describe the schema (plan 7d)
+      # fence the owner's ruling of 2026-09-28 (no download for her) rests on. ⚠️ And the
+      # same month added up for the PDF (`month_statement`, `0112`; `src/api/estado.ts`).
+      - name: Contract — does app/src/api/monthExport.ts still describe the schema (plan 7d), and the month added up
         run: bash docs/checks/7d-month-export-contract.sh
 
-      # And its five fixtures, each red for its OWN reason.
-      - name: Contract — can the month export check still fail (its own five fixtures)
+      # And its seven fixtures, each red for its OWN reason.
+      - name: Contract — can the month export check still fail (its own seven fixtures)
         run: bash docs/checks/7d-month-export-contract-falsify.sh
 
       # ⚠️⚠️ PRECIOS, APPENDED HERE TOO (`7b`, 2026-09-28) — Números is its door and
@@ -2746,6 +2752,45 @@ jobs:
 
       - name: Contract — can the menu check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/75-menu-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # HER DISHES (card 127, `0113`): Wera Cocina's own `platillos.ts` run against a real PostgREST — a
+  # category, a group and a dish with every field sent and read back, an edit, another phone's older
+  # version refused, *Hoy ya no hay* of each kind, a neighbour's read, and Wera's switch off. Its own job
+  # for `kitchen-menu`'s reason: the falsifier runs the check nine times, two sign-ups each.
+  # ===========================================================================
+  kitchen-dishes:
+    name: a kitchen's dishes, against Wera Cocina's own file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — does cocina/src/api/platillos.ts save and read her dishes by the names 0113 answers (card 127)
+        run: bash docs/checks/127-dishes-contract.sh
+
+      - name: Contract — can the dishes check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/127-dishes-contract-falsify.sh
 
       - name: Stop
         if: always()

@@ -56,6 +56,12 @@ function tablas(): string {
   return readFileSync(join(MIGRATIONS, file), 'utf8').replace(/\s+/g, ' ');
 }
 
+/** The last migration that writes which features there are, its whitespace folded. */
+function ultimaLista(): string {
+  const textos = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(join(MIGRATIONS, f), 'utf8'));
+  return textos.filter((t) => /kitchen_feature_known\s+check \(feature in/.test(t)).slice(-1)[0].replace(/\s+/g, ' ');
+}
+
 const SINCE = '2026-11-17T18:08:33.340171+00:00';
 
 function respuesta(over: Record<string, unknown> = {}): Record<string, unknown> {
@@ -93,12 +99,12 @@ describe('the names, held to `0081`', () => {
     expect(Object.keys(menuRequestArgs('k', 'x'))).toEqual(['p_workspace_id', 'p_text']);
   });
 
-  it('the four features in the fixed order, the three states — the table’s and the functions’ own lists', () => {
+  it('the four features in the fixed order and `pedidos` after them, which no screen names yet; the three states', () => {
     const sql = tablas();
     expect([...SERVICIOS]).toEqual(['tarjeta', 'promociones', 'numeros', 'menu']);
-    expect(sql).toContain("check (feature in ('tarjeta', 'promociones', 'numeros', 'menu'))");
-    expect(ultimaQueDefine(SET_KITCHEN_FEATURES).body).toContain("not in ('tarjeta', 'promociones', 'numeros', 'menu')");
-    expect(ultimaQueDefine(MY_KITCHEN_FEATURES).body).toContain("array_position(array['tarjeta', 'promociones', 'numeros', 'menu'], f.feature)");
+    expect(ultimaLista()).toContain("check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos'))");
+    expect(ultimaQueDefine(SET_KITCHEN_FEATURES).body).toContain("not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos')");
+    expect(ultimaQueDefine(MY_KITCHEN_FEATURES).body).toContain("array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos'], f.feature)");
     expect([...ESTADOS]).toEqual(['on', 'off', 'interesada']);
     expect(sql).toContain("check (state in ('on', 'off', 'interesada'))");
     expect(ultimaQueDefine(SET_KITCHEN_FEATURES).body).toContain("not in ('on', 'off', 'interesada')");

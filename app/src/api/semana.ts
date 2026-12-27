@@ -259,10 +259,11 @@ function quantityOf(qty: number, unitCode: string | null, factors: UnitFactors):
   return spoken(`${shown} ${unitCode}`);
 }
 
-/** *64 pza* as a sentence says it: *64 piezas*. Any other unit stays as written (*1.5 kg*). */
+/** *64 pza* as a sentence says it: *64 piezas*, and *54 manojo*, *54 manojos*. Any other unit stays as written (*1.5 kg*). */
 export function spoken(quantity: string): string {
-  const m = /^(\S+) pza$/.exec(quantity);
-  return m === null ? quantity : ES.numbers.semana.piece(m[1] ?? '');
+  const m = /^(\S+) (pza|manojo)$/.exec(quantity);
+  if (m === null) return quantity;
+  return m[2] === 'pza' ? ES.numbers.semana.piece(m[1] ?? '') : ES.numbers.semana.bunch(m[1] ?? '');
 }
 
 /** *13 al 19 de octubre*, or *28 de septiembre al 4 de octubre*. */

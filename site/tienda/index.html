@@ -10,6 +10,7 @@
 </head>
 <body class="sitio tono-wera">
 <svg class="tinta-def" aria-hidden="true" focusable="false"><filter id="tinta" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="4" result="r1"/><feDisplacementMap in="SourceGraphic" in2="r1" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="11" result="r2"/><feColorMatrix in="r2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.05" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
+<!-- Wera Tienda's page: in both stores. Its pictures are an invented shop's. -->
 <header class="cabecera">
   <div class="envoltura">
     <a class="marca" href="../">Wera</a>
@@ -18,23 +19,25 @@
       <a href="../para-cocinas/">Cocinas</a>
       <a href="../vecinos/">Vecinos</a>
       <a href="../ayuda/">Ayuda</a>
+      <a class="entrar" href="../entrar/">Entrar</a>
     </nav>
   </div>
 </header>
 <main>
-
 <section class="portada">
   <div class="envoltura">
     <div class="portada-texto">
       <img class="icono" src="../img/wera-icono.png" alt="" width="72" height="72">
       <h1 class="titulo-app">Wera Tienda</h1>
       <p class="entrada">Tu tienda, en tu mano.</p>
-      <p class="frase">Ten a la mano qué vendiste y cuánto te dejó cada producto. Funciona con el teléfono que ya
-      tienes, aunque no haya señal.</p>
+      <p class="frase">Ten a la mano qué vendiste y cuánto te dejó cada producto. Funciona con el teléfono que ya tienes, aunque no haya señal.</p>
+      <p class="botones">
+        <a class="boton-tienda" href="https://apps.apple.com/mx/app/id6818418895">Descárgala en el App Store</a>
+        <a class="boton-tienda" href="https://play.google.com/store/apps/details?id=mx.wera.app">Descárgala en Google Play</a>
+      </p>
     </div>
   </div>
 </section>
-
 <section class="seccion">
   <div class="envoltura">
     <div class="nota">
@@ -53,12 +56,23 @@
       </div>
       <div class="renglon">
         <h2 class="sellito">Números</h2>
-        <p>¿Qué vendiste y cuánto te dejó? Por día, semana o mes.</p>
+        <p>¿Qué vendiste y cuánto te dejó? Por día, semana o mes, y el mes listo para tu contador.</p>
       </div>
     </div>
   </div>
 </section>
-
+<section class="seccion">
+  <div class="envoltura">
+    <figure class="capturas">
+      <div class="capturas-fila">
+        <img src="../img/tienda-inicio.jpg" alt="Inicio, en Wera Tienda" width="540" height="960" loading="lazy">
+        <img src="../img/tienda-vender.jpg" alt="Vender, en Wera Tienda" width="540" height="960" loading="lazy">
+        <img src="../img/tienda-numeros.jpg" alt="Números, en Wera Tienda" width="540" height="960" loading="lazy">
+      </div>
+      <figcaption>Wera Tienda, con datos de ejemplo.</figcaption>
+    </figure>
+  </div>
+</section>
 <section class="seccion">
   <div class="envoltura">
     <div class="talon llamado">
@@ -71,27 +85,29 @@
     </div>
   </div>
 </section>
-
 <section class="seccion">
   <div class="envoltura">
-    <figure class="capturas">
-      <div class="capturas-fila">
-        <img src="../img/tienda-inicio.jpg" alt="Inicio, en Wera Tienda" width="540" height="960">
-        <img src="../img/tienda-vender.jpg" alt="Vender, en Wera Tienda" width="540" height="960">
-        <img src="../img/tienda-numeros.jpg" alt="Números, en Wera Tienda" width="540" height="960">
-      </div>
-      <figcaption>Wera Tienda, con datos de ejemplo.</figcaption>
-    </figure>
-    <p class="despues"><a href="../ayuda/">Ayuda y privacidad de Wera Tienda</a></p>
+    <div class="obra" id="pronto">
+      <h2 class="titulo">Lo que estamos construyendo</h2>
+      <ul class="obra-lista">
+          <li>Wera Tienda en tu computadora, con tu misma cuenta</li>
+        </ul>
+      <p class="despues"><a href="../entrar/">Cómo entrarás desde la computadora</a></p>
+    </div>
   </div>
 </section>
-
+<section class="seccion">
+  <div class="envoltura">
+    <p><a href="../ayuda/">Ayuda y privacidad de Wera Tienda</a></p>
+  </div>
+</section>
 </main>
 <footer class="pie">
   <div class="envoltura">
     <p class="despedida">¡Amos a comer!</p>
-    <p><a href="../bernardo/">Wera nace del amor por México.</a></p>
+    <p><a href="../#vision">Wera nace del amor por México.</a></p>
     <nav aria-label="Enlaces">
+      <a href="../entrar/">Entrar</a>
       <a href="../ayuda/">Ayuda</a>
       <a href="../datos/">Tus datos</a>
       <a href="../privacidad/">Aviso de privacidad</a>
