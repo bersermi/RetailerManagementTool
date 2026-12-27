@@ -44,6 +44,7 @@ import { SCALE, divRoundHalfUpAwayFromZero, formatDecimal, parseDecimal } from '
 
 import type { CatalogEntry, UnitFactors } from '@/api/catalog';
 import { stepOf } from '@/cart/cart';
+import { cantidadSinComas } from '@/format/escrita';
 
 /**
  * The price units the quantity field speaks in DIRECTLY. Everything else reads
@@ -123,7 +124,7 @@ export function qtyShown(base: number, unitCode: string, factors: UnitFactors): 
  * `SCALE.quantity` — or `null` when it is not a quantity at all.
  *
  * ⚠️ IT IS `keyedBase`'s RULE WITH THE UNIT PUT BACK. Zero is refused because a
- * zero quantity is not a line (C3.3), a comma is read as a decimal point
+ * zero quantity is not a line (C3.3), a comma is `cantidadSinComas`' to read
  * because a Spanish keyboard offers one, and more decimals than the field's own
  * unit can hold is refused rather than rounded away — the same refusal the
  * price box makes, for the same reason: the number she reads back must be the
@@ -143,8 +144,8 @@ export function baseFromShown(
 ): number | null {
   const per = baseUnitsPer(unitCode, factors);
   if (per === null) return null;
-  const clean = typed.trim().replace(',', '.');
-  if (clean === '') return null;
+  const clean = cantidadSinComas(typed, unitCode);
+  if (clean === null || clean === '') return null;
   try {
     const shown = parseDecimal(clean, SCALE.quantity);
     if (shown <= 0) return null;

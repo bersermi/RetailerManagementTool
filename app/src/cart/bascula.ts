@@ -39,17 +39,11 @@ import type { UnitFactors } from '@/api/catalog';
 import { parsePesos } from '@/api/catalogWrite';
 import { typedPerBase } from '@/api/providers';
 import { baseFromShown } from '@/cart/quantity';
+import { CON_DECIMALES } from '@/format/escrita';
 import { ES } from '@/strings';
 
 /** How the pad's digits read: in thousandths, like the scale, or as a count. */
 export type Teclado = 'balanza' | 'cuenta';
-
-/**
- * The units the scale shows with three decimals. ⚠️ A shown unit, as
- * `shownUnitOf` answers it — a product priced per 250 g is shown in `g` and is
- * keyed as a count of grams.
- */
-export const CON_DECIMALES: ReadonlySet<string> = new Set(['kg', 'l']);
 
 /**
  * How many digits the pad takes. ⚠️ `balanza` stops at 999.999 — six digits,
@@ -206,7 +200,7 @@ export function escribir(texto: string, tecla: Tecla, decimales: number, enteros
  * twelve: she has not finished, and the figure on the box is still 12.
  */
 export function cantidadDe(texto: string, shownUnit: string, factors: UnitFactors): number | null {
-  return baseFromShown(texto.replace(/\.$/, ''), shownUnit, factors);
+  return baseFromShown(texto.replace(/[.,]$/, ''), shownUnit, factors);
 }
 
 /**
@@ -217,7 +211,7 @@ export function cantidadDe(texto: string, shownUnit: string, factors: UnitFactor
  * (`typedPerBase`'s rule: a sample the provider gave is still a delivery).
  */
 export function costoDe(texto: string, priceUnit: string, factors: UnitFactors): string | null {
-  const limpio = texto.replace(/\.$/, '');
+  const limpio = texto.replace(/[.,]$/, '');
   if (limpio.trim() === '') return null;
   return typedPerBase(parsePesos(limpio), priceUnit, factors);
 }

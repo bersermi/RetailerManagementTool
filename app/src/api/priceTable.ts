@@ -27,9 +27,9 @@ export function enCaja(centavos: number): string {
   return formatDecimal(centavos, SCALE.money).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
 }
 
-/** What a box keeps of what is typed: figures and one kind of point. */
+/** What a box keeps of what is typed: figures, their point and their commas, which `parsePesos` reads. */
 export function soloCifras(typed: string): string {
-  return typed.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  return typed.replace(/[^\d.,]/g, '');
 }
 
 /** One box typed in. Back to the price it had, or emptied, the product is no longer changed. */
@@ -49,6 +49,16 @@ function redondo(centavos: number): number {
 }
 
 /**
+ * How much they all move: hundredths of a peso, or of a point. ⚠️ No percentage is in thousands: *12,500* there is a figure in
+ * doubt, and is refused.
+ */
+export function cuantoSeMueve(typed: string, medida: Medida): number | null {
+  if (medida === 'porciento' && /,\d{3}/.test(typed)) return null;
+  const cuanto = parsePesos(typed);
+  return cuanto === 0 ? null : cuanto;
+}
+
+/**
  * Every price in view moved by the same percentage or the same pesos, into its box and no further:
  * she sees them all before saving. ⚠️ FROM THE PRICE THE SHOP HAS and not from the box, so asking
  * twice is asking once. A product with no price has nothing to move and stays as it is.
@@ -60,9 +70,8 @@ export function moverTodos(
   medida: Medida,
   typed: string,
 ): Cambios {
-  // Hundredths of a peso, or hundredths of a point: whole numbers either way.
-  const cuanto = parsePesos(typed);
-  if (cuanto === null || cuanto === 0) return cambios;
+  const cuanto = cuantoSeMueve(typed, medida);
+  if (cuanto === null) return cambios;
   let sale = cambios;
   for (const entry of entries) {
     if (entry.centavos === null) continue;

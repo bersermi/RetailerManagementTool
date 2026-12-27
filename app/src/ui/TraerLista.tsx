@@ -43,6 +43,8 @@ const W = ES.suLista;
 const RENGLONES_EN_TELEFONO = 7;
 /** Letters larger than this make it no taller: her lines must still fit under it. */
 const LETRA_HASTA = 1.5;
+/** Over a keyboard, a screen shorter than this many of her letters has no room for a title and buttons that hold still. */
+const LETRAS_DE_ALTO = 19;
 
 const TINTA: Readonly<Record<Estado, string>> = {
   nuevo: PALETTE.accion,
@@ -70,6 +72,8 @@ export function TraerLista({
   const ancha = useAncha();
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
+  /** The phone's sheet as it is, and as tall as it has been: shorter than that, the keyboard is up. */
+  const [alto, setAlto] = useState({ ahora: 0, lleno: 0 });
   const { shopId, factors, bases, taken, failed, crear, busy, refrescar } = useSuLista();
   const [texto, setTexto] = useState('');
   const [sinUnidad, setSinUnidad] = useState<(typeof SIN_UNIDAD)[number]>('pza');
@@ -181,7 +185,7 @@ export function TraerLista({
       </View>
     </>
   );
-  const lista = (cabeza: ReactElement | null) => (
+  const lista = (cabeza: ReactElement | null, pie: ReactElement | null = null) => (
     <FlatList
       style={{ flex: 1, backgroundColor: cabeza === null ? PALETTE.superficie : undefined }}
       data={vistos}
@@ -191,6 +195,7 @@ export function TraerLista({
       keyboardShouldPersistTaps="handled"
       ItemSeparatorComponent={Separador}
       ListHeaderComponent={cabeza}
+      ListFooterComponent={pie}
       ListEmptyComponent={<Vacio line={W.vacia} />}
       renderItem={({ item }) => (
         <Fila
@@ -223,22 +228,35 @@ export function TraerLista({
     // ⚠️ THE BOX SCROLLS WITH HER LINES: over a phone's keyboard there is room for one of the two, and never for both held still.
     // ⚠️ THE ROOM AT THE EDGES IS THE INNER VIEW'S: over the keyboard `KeyboardAvoidingView` writes its own `paddingBottom`, and
     // on Android it kept it, so the buttons sat under the gesture bar.
+    // ⚠️ WITH THE PHONE'S LARGEST LETTERS the title and the buttons alone filled what a keyboard leaves, and *Guardar* went behind it:
+    // there they scroll with the rest, until the keyboard goes down.
+    const apretado = alto.ahora < alto.lleno * 0.85 && alto.ahora < LETRAS_DE_ALTO * scale.bodySize * fontScale;
+    const cierre = (
+      <View style={{ gap: scale.space, paddingTop: apretado ? scale.space : 0 }}>
+        {cuenta}
+        {dicho}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: scale.space }}>{botones}</View>
+      </View>
+    );
     return (
       <Modal visible animationType="slide" onRequestClose={busy ? undefined : cerrar}>
         <KeyboardAvoidingView behavior={comportamientoTeclado(Platform.OS, Platform.Version)} style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-          <View style={{ flex: 1, gap: scale.space, paddingHorizontal: scale.space, paddingTop: insets.top + scale.space, paddingBottom: insets.bottom + scale.space }}>
-            {titulo}
+          <View
+            onLayout={({ nativeEvent: { layout } }) => setAlto(({ lleno }) => ({ ahora: layout.height, lleno: Math.max(lleno, layout.height) }))}
+            style={{ flex: 1, gap: scale.space, paddingHorizontal: scale.space, paddingTop: insets.top + scale.space, paddingBottom: insets.bottom + scale.space }}
+          >
+            {apretado ? null : titulo}
             {lista(
               <View style={{ gap: scale.rowGap, paddingBottom: scale.rowGap }}>
+                {apretado ? titulo : null}
                 {pega}
                 <View style={{ height: scale.rowGap }} />
                 {preguntaUnidad}
                 {asiQuedan}
               </View>,
+              apretado ? cierre : null,
             )}
-            {cuenta}
-            {dicho}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: scale.space }}>{botones}</View>
+            {apretado ? null : cierre}
           </View>
         </KeyboardAvoidingView>
       </Modal>

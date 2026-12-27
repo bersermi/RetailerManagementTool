@@ -22,6 +22,7 @@ import {
   borradorDe,
   conModo,
   conTexto,
+  costoLeido,
   filasDeNota,
   renglonDe,
   subieron,
@@ -210,10 +211,11 @@ export function NotaAncha({
   );
   const salir = useCallback(
     (entry: CatalogEntry) => {
-      const borrador = ahora.current.borradores[entry.id];
-      if (borrador === undefined) return;
+      const escrito = ahora.current.borradores[entry.id];
+      if (escrito === undefined) return;
+      const borrador = costoLeido(escrito);
       const vacia = borrador.costo === '';
-      if (vacia || renglonDe(deDonde(entry), borrador).qtyBase === null) poner(entry, vacia ? { ...borrador, costo: null } : borrador, true);
+      if (vacia || borrador !== escrito || renglonDe(deDonde(entry), borrador).qtyBase === null) poner(entry, vacia ? { ...borrador, costo: null } : borrador, true);
     },
     [deDonde, poner],
   );
