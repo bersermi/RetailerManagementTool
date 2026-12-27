@@ -162,7 +162,7 @@ create trigger sitting_event_kept before update or delete on servicio.sitting_ev
 create trigger sitting_signed before insert on servicio.sitting for each row execute function servicio.sign_row();
 create trigger sitting_event_signed before insert on servicio.sitting_event for each row execute function servicio.sign_row();
 
--- `0122`'s, with the two of here.
+-- `0124`'s, with the two of here.
 create or replace function servicio.signatures()
 returns table (signed text, slot text, login text)
 language sql
@@ -636,7 +636,7 @@ grant execute on function public.kitchen_tables(uuid)                    to auth
 
 
 -- ----------------------------------------------------------------------------
--- 4. Each kitchen's own choice: `0122`'s two functions, with one name more
+-- 4. Each kitchen's own choice: `0124`'s two functions, with one name more
 -- ----------------------------------------------------------------------------
 alter table servicio.kitchen_feature drop constraint kitchen_feature_known;
 alter table servicio.kitchen_feature add constraint kitchen_feature_known
@@ -682,7 +682,7 @@ comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
   'fixed order tarjeta, promociones, numeros, menu, pedidos, caja, mesas —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0122, 0127.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0127.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -775,5 +775,5 @@ comment on function public.set_kitchen_features(uuid, jsonb) is
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0114, 0122, 0127.';
+  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0127.';
 
