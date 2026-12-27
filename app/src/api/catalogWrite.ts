@@ -78,6 +78,7 @@ import {
   type UnitRow,
 } from '@/api/catalog';
 import { ROLES, type Role } from '@/api/members';
+import { sinComas } from '@/format/escrita';
 import { ES } from '@/strings';
 
 /**
@@ -243,10 +244,9 @@ export function unitColumns(unitCode: string, bases: UnitBases): UnitColumns {
  * constructed. `src/format/mxn.ts` is the other direction and the only other
  * module allowed near this boundary (`R5`).
  *
- * ⚠️ A COMMA IS A THOUSANDS SEPARATOR HERE AND IS STRIPPED, NOT TREATED AS A
- * DECIMAL POINT. C12.2 renders `$1,234.50` — comma thousands, point decimals —
- * so a shopkeeper copying what the app showed her must be able to type it back.
- * The `$` and surrounding spaces go the same way.
+ * ⚠️⚠️ A COMMA IS `sinComas`' (`@/format/escrita`) AND WAS SIMPLY STRIPPED UNTIL
+ * CARD wera-mx/pendientes#224: *65,50* saved $6,550 while the price sheet said what
+ * $65.50 would earn. `$1,234.50`, as C12.2 renders it, is still typed back as it reads.
  *
  * ⚠️ EVERYTHING ELSE IS REFUSED RATHER THAN REPAIRED: an exponent, a minus
  * sign, three decimals, a word. `parseDecimal` throws on each, and the throw
@@ -255,25 +255,14 @@ export function unitColumns(unitCode: string, bases: UnitBases): UnitColumns {
  * charges.
  */
 export function parsePesos(typed: string): number | null {
-  const figure = cleanPesos(typed);
-  if (figure === '') return null;
+  const figure = sinComas(typed, SCALE.money);
+  if (figure === null || figure === '') return null;
   try {
     const centavos = parseDecimal(figure, SCALE.money);
     return centavos < 0 ? null : centavos;
   } catch {
     return null;
   }
-}
-
-/**
- * What is left of a typed price once the decoration is off: the `$`, the
- * thousands commas and the spaces. ⚠️ ONE HOME FOR THE CLEANING, because
- * `priceOmitted` and `parsePesos` must agree exactly about what *empty* means —
- * a box holding `"  $  "` is an empty box, and if only one of them thought so
- * the other would refuse a product the owner ruled may be created.
- */
-function cleanPesos(typed: string): string {
-  return typed.replace(/[\s,$]/g, '');
 }
 
 /**
@@ -292,7 +281,7 @@ function cleanPesos(typed: string): string {
  * omission from a bug and would post a price row it has no figure for.
  */
 export function priceOmitted(typed: string): boolean {
-  return cleanPesos(typed) === '';
+  return sinComas(typed, SCALE.money) === '';
 }
 
 /**
