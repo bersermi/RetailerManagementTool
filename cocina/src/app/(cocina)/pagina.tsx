@@ -339,8 +339,8 @@ function Form({ kitchen, saved, giroNombre }: { kitchen: Kitchen; saved: Page; g
                 {frase}
                 {colores}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.space * 1.5 }}>
-                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA }}>{portada}</View>
-                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA, gap: SIZE.rowGap }}>{suLogo}</View>
+                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA + SIZE.space * 3 }}>{portada}</View>
+                  <View style={{ flexGrow: 1, flexBasis: MEDIA_HOJA + SIZE.space * 3, gap: SIZE.rowGap }}>{suLogo}</View>
                 </View>
                 {enlace}
               </View>
