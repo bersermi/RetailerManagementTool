@@ -132,6 +132,10 @@ import {
   type CountTillArgs,
   type MoveTillArgs,
   type OpenTillArgs,
+  type SalesArgs,
+  type Ventas,
+  KITCHEN_SALES,
+  ventasFrom,
 } from '@/api/caja';
 import { KITCHEN_HISTORY, paginaFrom, type HistoryArgs, type Pagina } from '@/api/historial';
 import {
@@ -714,6 +718,15 @@ export async function kitchenHistory(args: HistoryArgs): Promise<Pagina> {
   const pagina = paginaFrom(data);
   if (pagina === undefined) throw new TypeError(`${KITCHEN_HISTORY}: an answer this build cannot read`);
   return pagina;
+}
+
+/** Card E3-11: what was charged between two days and the tills closed in them (`0125`). ⚠️ Whoever runs the kitchen alone. */
+export async function kitchenSales(args: SalesArgs): Promise<Ventas> {
+  const { data, error } = await supabase.rpc(KITCHEN_SALES, args);
+  if (error) throw error;
+  const ventas = ventasFrom(data);
+  if (ventas === undefined) throw new TypeError(`${KITCHEN_SALES}: an answer this build cannot read`);
+  return ventas;
 }
 
 /** Card 156: today's tills and those still open (`0122`), any member. ⚠️ What should be in them only to who may see it. */

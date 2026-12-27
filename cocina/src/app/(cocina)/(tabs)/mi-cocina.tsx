@@ -319,7 +319,10 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
               onPress={() => router.push('/ajustes-apartados')}
             />
             {tieneHistorial(rol, servicios.data) && (
-              <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+              <>
+                <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
+                <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+              </>
             )}
           </Grupo>
         </Llega>
@@ -405,7 +408,10 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
             <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
             <SusAvisos />
             {tieneHistorial(rol, servicios.data) && (
-              <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+              <>
+                <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
+                <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+              </>
             )}
           </Grupo>
         </Llega>

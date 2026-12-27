@@ -9,6 +9,7 @@ import { useCajas, useElegirServicios, useKitchen, useMoverCaja, usePlace, useSe
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { abiertas, cerradasHoy, cierreDe, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, rechazoTexto, sucesosDe, usaCaja, type Suceso } from '@/lib/caja';
+import { tieneHistorial } from '@/lib/historial';
 import { useCola } from '@/lib/cola';
 import { useNota } from '@/lib/NotaProvider';
 import { deviceStore } from '@/lib/store';
@@ -54,7 +55,8 @@ export default function PantallaCaja() {
   const kitchenId = kitchen?.id ?? null;
   const servicios = useServicios(kitchenId).data;
   const usa = usaCaja(servicios);
-  const duena = esDuena(useSuRol(kitchenId).data);
+  const rol = useSuRol(kitchenId).data;
+  const duena = esDuena(rol);
   const lectura = useCajas(kitchenId, { activa: usa });
   const mover = useMoverCaja(kitchenId);
   const place = usePlace(usa ? kitchenId : null).data;
@@ -181,6 +183,7 @@ export default function PantallaCaja() {
       {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       <View>
         {suyas.length > 0 && cajas?.seOfrece === true && <Enlace texto={ES.caja.abrirOtra} onPress={() => setDonde({ k: 'abrir' })} />}
+        {tieneHistorial(rol, servicios) && <Enlace texto={ES.ventas.cortesAntes} onPress={() => router.push('/ventas')} />}
         {duena && <Enlace apagado texto={quitando ? ES.caja.dejando : ES.caja.dejar} onPress={() => void (quitando ? undefined : dejar())} />}
       </View>
     </>

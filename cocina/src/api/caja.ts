@@ -251,6 +251,62 @@ export const conteoNuevoOf = (v: unknown): ConteoNuevo | null =>
     return { id: texto(c.id), contado: entero(c.contado), cierra: siono(c.cierra), nota: dicho(c.nota) };
   }) ?? null;
 
+// ---- what was charged, and the tills closed (`0125`) ----
+
+/** `0125`'s read: whoever may see what should be in a till. */
+export const KITCHEN_SALES = 'kitchen_sales';
+
+export interface SalesArgs {
+  readonly p_workspace_id: string;
+  readonly p_from: string;
+  readonly p_to: string;
+}
+export const salesArgs = (kitchenId: string, desde: string, hasta: string): SalesArgs => ({ p_workspace_id: kitchenId, p_from: desde, p_to: hasta });
+
+/** What one person charged, of one origin and in one way. Centavos; the tips apart, and what was given back beside it. */
+export interface Venta {
+  readonly quien: string | null;
+  /** An order's channel, or `wera` for an *apartado*; the database's word. */
+  readonly canal: string;
+  readonly metodo: string;
+  readonly cobros: number;
+  readonly cobrado: number;
+  readonly propinas: number;
+  readonly devuelto: number;
+  readonly propinasDevueltas: number;
+}
+
+export interface Ventas {
+  readonly ventas: readonly Venta[];
+  /** Those closed in those days, the latest first. */
+  readonly cajas: readonly Caja[];
+}
+
+export function ventasFrom(v: unknown): Ventas | undefined {
+  return leido(() => {
+    const o = objeto(v);
+    return {
+      ventas: lista(o.sales).map((w) => {
+        const s = objeto(w);
+        return {
+          quien: dicho(s.by),
+          canal: texto(s.channel),
+          metodo: texto(s.method),
+          cobros: entero(s.payments),
+          cobrado: dinero(s.charged),
+          propinas: dinero(s.tips),
+          devuelto: dinero(s.refunded),
+          propinasDevueltas: dinero(s.refunded_tips),
+        };
+      }),
+      cajas: lista(o.tills).map(caja),
+    };
+  });
+}
+
+/** ⚠️ Not under `CAJA_KEY`, which the phone keeps: this names people. */
+export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'ventas', userId, kitchenId, desde, hasta] as const;
+
 export const CAJA_KEY = ['cocina', 'caja'] as const;
 
 export function cajaKey(userId: string | null, kitchenId: string | null): readonly unknown[] {

@@ -39,3 +39,16 @@ when and why. Card 154 of the board, on `0123`.
 - Who let her, whose account it was, and a PIN nobody has checked are said only when there is something to say. A `what` this build does
   not know is left out, and the next page still goes on from it.
 - `docs/checks/154-history-contract.sh` runs `@/api/historial` as it is against the schema: that file imports nothing.
+
+## *Ventas y cortes*
+
+What was charged, how, from where and by whom; and each till closed. Cards E2-12 and E3-11, on `0125`.
+
+- **Its doors** are a row in *Mi cocina* and the foot of *Caja*, for whoever runs the kitchen (`tieneHistorial`): the cash charged says what
+  should be in the till, so a helper has none and the database refuses her.
+- **The screen** (`/ventas`; pure in `@/lib/ventas`, `test/ventas.test.ts`): *Hoy*, *Ayer*, *7 días*, *30 días*. ⚠️ Every way of adding it up
+  comes to the same: what was given back is off all of them, and the tips are said apart. *De dónde vino* and *Quién cobró* are drawn only with more than one.
+- ⚠️ **What a delivery's app charged is a line of its own**, never cash.
+- **A closed till is sent as a picture** (`corteDe`, drawn as the ticket is), and it always adds up: the float, the cash charged with its tips, each
+  movement, what there should have been, what was counted. To who was not told what there should have been there is no sheet.
+- It is never kept on the phone, and `0125` stores no total: it adds up the payments each time.

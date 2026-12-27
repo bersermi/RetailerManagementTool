@@ -105,6 +105,13 @@ largo.body?.code === '22023' ? ok('a reason with a card number is refused, as th
 const ajena = await rpc(C.COUNT_TILL, C.countTillArgs(kitchen, randomUUID(), cierre, new Date()), fonda);
 ajena.body?.code === '42501' && new RegExp(final).test(ajena.body?.message ?? '') ? ok('a till not at her kitchens is refused with the words the queue takes as final') : fail(`a till not hers answered ${JSON.stringify(ajena.body)}, the queue reads 42501 /${final}/`);
 
+const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1)), token);
+const suyas = read(C.KITCHEN_SALES, await ventas(), C.ventasFrom);
+if (suyas) same([suyas.ventas, suyas.cajas.map((c) => [c.id, c.conteos.find((x) => x.cierra)?.diferencia])], [[{ quien: 'fonda', canal: 'mostrador', metodo: 'efectivo', cobros: 3, cobrado: 11500, propinas: 0, devuelto: 0, propinasDevueltas: 0 }], [[nueva.id, 0]]]) ? ok('what was charged those days, by whom, from where and how; and the till closed in them, not the one still open') : fail(`what was charged read ${JSON.stringify(suyas)}`);
+const suya = await ventas(vecina);
+suya.body?.code === '42501' ? ok('a neighbour reads nothing of what was charged') : fail(`a neighbour reads what was charged: ${JSON.stringify(suya.body).slice(0, 120)}`);
+
 for (const [who, token] of [['a neighbour', vecina], ['a signed-out caller', undefined]]) {
   const r = await rpc(C.MY_TILLS, C.myTillsArgs(kitchen), token);
   r.body?.code === '42501' ? ok(`${who} reads none of them`) : fail(`${who} was answered ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`);

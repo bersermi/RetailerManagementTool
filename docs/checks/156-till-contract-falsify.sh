@@ -54,8 +54,10 @@ echo "C7  not written, read as written"
 run C7 red "moved after closing read" "s/hecho: siono(o\\.opened ?? o\\.moved ?? o\\.counted)/hecho: true/"
 echo "C8  the cash charged with no till read under another key"
 run C8 red "none yet read" "s/siLoDice(o\\.outside)/siLoDice(o.without)/"
+echo "C9  ⚠️ what was charged read under another key"
+run C9 red "the app cannot read the answer" "s/cobrado: dinero(s\\.charged)/cobrado: dinero(s.sold)/"
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 9 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 9."; exit 1; }
+(( pass + fail == 10 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 10."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the till's contract check can still fail, and fails for the stated reason."

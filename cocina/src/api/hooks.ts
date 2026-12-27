@@ -70,7 +70,7 @@ import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
-import { cajaKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { cajaKey, salesArgs, ventasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -135,6 +135,7 @@ import {
   deletePictures,
   kitchenDishes,
   kitchenHistory,
+  kitchenSales,
   myTills,
   kitchenOrders,
   kitchenOrdersOwed,
@@ -710,6 +711,18 @@ export function useHistorial(kitchenId: string | null, { activa, desde, hasta, p
     queryFn: ({ pageParam }) => kitchenHistory(historyArgs(kitchenId as string, desde, hasta, persona, pageParam)),
     initialPageParam: null as HastaDonde | null,
     getNextPageParam: (ultima: Pagina) => ultima.sigue,
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
+}
+
+/** Card E3-11: what was charged between two days, and the tills closed. ⚠️ Read each time, never kept on the phone. */
+export function useVentas(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: ventasKey(userId, kitchenId, desde, hasta),
+    queryFn: () => kitchenSales(salesArgs(kitchenId as string, desde, hasta)),
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });

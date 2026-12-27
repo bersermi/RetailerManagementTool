@@ -1,27 +1,12 @@
-import { useState } from 'react';
-
 import type { Pedido } from '@/api/pedidos';
 import { useKitchen } from '@/api/hooks';
-import { compartirImagen } from '@/lib/compartirImagen';
-import { useNota } from '@/lib/NotaProvider';
-import { ticketPng, tieneTicket } from '@/lib/ticket';
+import { ticketDe, tieneTicket } from '@/lib/ticket';
 import { ES } from '@/strings';
-import { Enlace } from '@/ui/Paso';
+import { CompartirImagen } from '@/ui/CompartirImagen';
 
-/** *Compartir ticket*, once something was charged. ⚠️ A computer copies the picture, and the toast says where it goes. */
+/** *Compartir ticket*, once something was charged. */
 export function CompartirTicket({ pedido: p }: { pedido: Pedido }) {
   const cocina = useKitchen()?.displayName ?? '';
-  const { avisar } = useNota();
-  const [haciendo, setHaciendo] = useState(false);
   if (!tieneTicket(p)) return null;
-
-  async function compartir() {
-    if (haciendo) return;
-    setHaciendo(true);
-    const como = await compartirImagen(ticketPng(cocina, p), ES.ticket.archivo(p.folio));
-    setHaciendo(false);
-    if (como !== 'compartida') avisar(ES.ticket[como]);
-  }
-
-  return <Enlace apagado={haciendo} texto={haciendo ? ES.ticket.preparando : ES.ticket.compartir} onPress={() => void compartir()} />;
+  return <CompartirImagen texto={ES.ticket.compartir} hoja={() => ticketDe(cocina, p)} nombre={ES.ticket.archivo(p.folio)} dice={ES.ticket} />;
 }
