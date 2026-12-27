@@ -61,6 +61,9 @@ export function usaPedidos(loQueUsa: LoQueUsa | undefined, hechos: readonly Eleg
   return loQueUsa !== undefined && hechos.includes('pedidos') && enUso(loQueUsa).includes('pedidos');
 }
 
+/** Whether how the kitchen goes is said: *Comandas* on. ⚠️ Unread, yes: nothing is skipped on a guess. */
+export const usaComandas = (loQueUsa: LoQueUsa | undefined): boolean => loQueUsa === undefined || enUso(loQueUsa).includes('comandas');
+
 /** An order moved, as `0114` moves it: a moment already kept stays, going back clears what came after. */
 export function conEstado(p: Pedido, estado: EstadoDePedido, en: Date): Pedido {
   // Cancelled, no step moves it.

@@ -13,7 +13,7 @@ import { useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { conDescuento, pedidoTomado, usaPedidos } from '@/lib/pedidos';
+import { conDescuento, pedidoTomado, usaComandas, usaPedidos } from '@/lib/pedidos';
 import { partesDe, precioTexto } from '@/lib/platillos';
 import { nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
@@ -30,6 +30,7 @@ import {
   losQueVende,
   porqueNoSeVende,
   renglonDe,
+  seEntregaAlCobrar,
   seVendeDeUnToque,
   sumar,
   cuentasDe,
@@ -81,8 +82,9 @@ type Donde =
   | { readonly k: 'cuenta' }
   | { readonly k: 'descuento' }
   /** `pedido`: one already taken, charged in parts; `null`, the account in sight. */
+  /** `seEntrega`: once it is charged whole, it was handed over (`seEntregaAlCobrar`). */
   /** `deLaCuenta`: she came from the account, and goes back to it. `vista`: the account as she saw it when she tapped *Cobrar*, its promotion's hours judged then. */
-  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number; readonly deLaCuenta?: true };
+  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number; readonly deLaCuenta?: true; readonly seEntrega: boolean };
 
 interface Vista {
   readonly cuentas: Cuentas;
@@ -229,8 +231,9 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     if (debe > 0) {
       // ⚠️ In parts, her change of this one is said too: the next one opens at once.
       avisar(cobradoTexto(pago, cambio));
-      return setDonde({ k: 'cobrar', vista: null, pedido: id, debe, cobrado });
+      return setDonde({ k: 'cobrar', vista: null, pedido: id, debe, cobrado, seEntrega: donde.seEntrega });
     }
+    if (donde.seEntrega) mover(id, 'entregado');
     setHecha({ id, cobrado, cambio, debe: 0 });
     setDonde({ k: 'platillos' });
   }
@@ -262,7 +265,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     salir();
   }
 
-  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0, ...(donde.k === 'cuenta' ? { deLaCuenta: true } : null) });
+  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0, seEntrega: sentada === null && seEntregaAlCobrar(como, usaComandas(servicios)), ...(donde.k === 'cuenta' ? { deLaCuenta: true } : null) });
 
   const paso = (marco: Marco) => {
     if (donde.k === 'elegir' && menu !== undefined) {
@@ -342,11 +345,12 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   );
 
   const suPedido = hecha === null ? undefined : pedidos.data?.pedidos.find((p) => p.id === hecha.id);
+  const entregada = hecha !== null && hecha.debe === 0 && suPedido?.estado === 'entregado';
   const laHecha = hecha !== null && (
     <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: hecha.debe > 0 ? PALETTE.marcaSuave : PALETTE.accionSuave }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
-          {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : hecha.cobrado === 0 ? ES.vender.quedoAnotado : ES.vender.quedoCobrado(formatMXN(hecha.cobrado))].join(' · ')}
+          {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : hecha.cobrado === 0 ? ES.vender.quedoAnotado : ES.vender.quedoCobrado(formatMXN(hecha.cobrado)), ...(entregada ? [ES.vender.quedoEntregado] : [])].join(' · ')}
         </Text>
         {hecha.cambio > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
@@ -367,6 +371,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
             }}
           />
         )}
+        {entregada && <Enlace texto={ES.vender.aunNoLoEntrego} onPress={() => mover(hecha.id, 'tomado')} />}
         {suPedido !== undefined && <CompartirTicket pedido={suPedido} />}
         {suPedido !== undefined && <Enlace texto={ES.vender.verPedido} onPress={() => router.push({ pathname: '/pedido', params: { id: hecha.id } })} />}
       </View>

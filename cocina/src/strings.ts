@@ -3741,6 +3741,9 @@ export const ES = {
     quedoPorCobrar: (monto: string) => `Anotado. Falta cobrar ${monto}`,
     verPedido: 'Ver el pedido',
     yaLoEntregue: 'Ya lo entregué',
+    /** Charged there and then: it was handed over by itself, and this takes that back. */
+    quedoEntregado: 'Entregado',
+    aunNoLoEntrego: 'Todavía no lo entrego',
     vaciar: 'Vaciar la cuenta',
     /** Card 136: more dishes for an order already taken. */
     masPara: (folio: string) => `Agregar al ${unPedido(folio).toLocaleLowerCase('es')}`,

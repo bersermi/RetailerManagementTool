@@ -49,6 +49,9 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
+- **Handed over as it is charged** (`seEntregaAlCobrar`): with no *Comandas*, what *Vender* charges whole to take away or eat there is *Entregado* by
+  itself, and *Todavía no lo entrego* puts it back until the next dish. ⚠️ Not by telephone, by an app, for a table, to charge later, nor with a name
+  written: whoever charges first and cooks after needs *Por entregar*.
 - **By a delivery's app** (card E2-12): *App de reparto* asks which one and has one button, *Anotar el pedido*: the order goes in with the app's
   channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Her promotions do not go on it, and the account says so when one would (`sinPromo`). Only such an order offers *App de reparto* to charge
   or to give back (`metodosDe`). What the app keeps for itself is estimated in *Ventas y cortes* (`caja.md`).

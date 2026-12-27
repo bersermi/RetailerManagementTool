@@ -11,7 +11,7 @@ import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { losPorCobrar, metodosDe, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
-  COMO_VA, aLas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, noSeCobra, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe,
+  COMO_VA, aLas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, noSeCobra, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe, seEntregaAlCobrar,
   renglonDe, renglonSuelto, seVendeDeUnToque, sumar, totalDe,
 } from '@/lib/vender';
 
@@ -262,5 +262,13 @@ describe('⚠️ what cannot be charged', () => {
     const sin = { ...bien, sinCaja: true };
     expect(noSeCobra(5500, c, sin)).toBe('Elige en cuál caja entra el efectivo.');
     expect([noSeCobra(5500, { ...c, metodo: 'tarjeta' }, sin), noSeCobra(5500, { ...c, metodo: 'transferencia' }, sin)]).toEqual([null, null]);
+  });
+});
+
+describe('handed over as it is charged', () => {
+  const ya = (parte: Partial<typeof COMO_VA>, comandas = false) => seEntregaAlCobrar({ ...COMO_VA, ...parte }, comandas);
+  it('⚠️ there and then, with no Comandas; never what is cooked after it is charged', () => {
+    expect([ya({}), ya({ tipo: 'aqui' }), ya({ nombre: '  ' })]).toEqual([true, true, true]);
+    expect([ya({ tipo: 'telefono' }), ya({ tipo: 'app' }), ya({ nombre: 'Ana' }), ya({}, true)]).toEqual([false, false, false, false]);
   });
 });
