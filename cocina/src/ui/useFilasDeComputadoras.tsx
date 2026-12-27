@@ -35,7 +35,7 @@ export function useFilasDeComputadoras(
       <Fila
         key={una.id}
         icono="cash-register"
-        titulo={ES.mostrador.nombre}
+        titulo={ES.computadoras.nombre}
         detalle={detalleDeComputadora(una, new Date())}
         onPress={() => setPorCerrar(una)}
       />

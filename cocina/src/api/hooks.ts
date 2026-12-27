@@ -63,7 +63,7 @@ import {
   type EstadoMostrador,
 } from '@/api/computadoras';
 import { CALIFICACIONES_FRESCAS_MS, calificacionesKey } from '@/api/calificaciones';
-import { historialKey, historyArgs, type HastaDonde, type Pagina } from '@/api/historial';
+import { HISTORIAL_KEY, historialKey, historyArgs, type HastaDonde, type Pagina } from '@/api/historial';
 import {
   EQUIPO_KEY,
   ROL_KEY,
@@ -113,8 +113,8 @@ import {
   type Promos,
 } from '@/api/promos';
 import { RECETAS_KEY, YA_NO_ESTA_EN_EL_MENU, recetasKey, saveRecipesArgs, type RecetaNueva, type Recetas } from '@/api/recetas';
-import { INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
-import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { ANOTADO_KEY, INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
+import { CAJA_KEY, cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, sinLoQueDebe, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -237,6 +237,7 @@ import {
   askCounterNumber,
   closeCounter,
   countersOf,
+  devicesOffered,
   myCounter,
   openCounter,
 } from '@/api/calls';
@@ -292,6 +293,7 @@ import { pedidoDe, cuentasDe, type Carro, type ComoVa } from '@/lib/vender';
 import { colaAhora, encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
+import { useTurno } from '@/lib/turno';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { escaneoId, momentoDeLaLlamada, tarjetaErrorMessage, type Escaneo } from '@/lib/tarjeta';
 import { usaPlatillos } from '@/lib/platillos';
@@ -1919,6 +1921,12 @@ export function usePuertaDeComputadora() {
   return { abrir, cerrar, busy: abre.isPending || cierra.isPending };
 }
 
+/** Whether a device may be opened at all: asked signed out, on the way in. ⚠️ Not read, or off, its door is not drawn. */
+export function useSeAbrenAparatos(): boolean {
+  const { data } = useQuery({ queryKey: ['cocina', 'se-abren-aparatos'], queryFn: devicesOffered, staleTime: Infinity });
+  return data === true;
+}
+
 /**
  * How this computer stands, asked every few seconds while its number waits and every minute while
  * it is open. ⚠️ OPENED OR CLOSED, HER KITCHENS ARE READ AGAIN: the guard moves it by what they
@@ -2143,17 +2151,38 @@ export function useLleva(kitchenId: string | null): Lleva | undefined {
  * Card 153: what the post of who signs may do; `undefined` while unread. ⚠️ Kept on the phone: a till works
  * with no signal. The owner on her own phone may do everything, and asks nothing.
  */
-export function usePoderes(kitchenId: string | null, turno: string | null = null): Poderes | undefined {
+export function usePoderes(kitchenId: string | null): Poderes | undefined {
   const { session, ready } = useAuth();
+  const queries = useQueryClient();
+  // Card 151: on the kitchen's own device, of whoever is inside.
+  const turno = useTurno(kitchenId)?.id ?? null;
   const userId = session?.user.id ?? null;
   const rol = useSuRol(kitchenId).data;
   const duena = rol === 'owner' && turno === null;
   const { data } = useQuery<Poderes>({
     queryKey: poderesKey(userId, kitchenId, turno),
-    queryFn: () => myPowers(kitchenId as string, turno),
+    queryFn: () => myPowers(kitchenId as string),
+    // With no signal a turn just opened has none read yet: what the device does by itself.
+    placeholderData: () => (turno === null ? undefined : queries.getQueryData<Poderes>(poderesKey(userId, kitchenId, null))),
     enabled: ready && userId !== null && kitchenId !== null && rol !== undefined && rol !== null && !duena,
   });
   return duena ? TODO_SI : data;
+}
+
+/** What only whoever runs the kitchen reads, and is read each time. */
+const SOLO_SUYO: readonly (readonly string[])[] = [['cocina', 'ventas'], ['cocina', 'detalle-de-ventas'], ['cocina', 'hoja-de-caja'], HISTORIAL_KEY, COMISIONES_KEY, RECETAS_KEY, ANOTADO_KEY];
+
+/** Card 151: another person at the kitchen's own device, or nobody: ⚠️ what the last one could see is not the next one's to find. */
+export function useRelevo(cocina: string | null, turno: string | null): void {
+  const queries = useQueryClient();
+  const antes = useRef(turno);
+  useEffect(() => {
+    if (cocina === null || antes.current === turno) return;
+    antes.current = turno;
+    queries.setQueriesData<Cajas>({ queryKey: CAJA_KEY }, (cajas) => (cajas === undefined ? undefined : sinLoQueDebe(cajas)));
+    for (const queryKey of SOLO_SUYO) void queries.resetQueries({ queryKey });
+    for (const queryKey of [CAJA_KEY, INSUMOS_KEY]) void queries.invalidateQueries({ queryKey });
+  }, [queries, cocina, turno]);
 }
 
 /** Card 153: one permission with a PIN. Answers what the database said, or the sentence of what failed. */

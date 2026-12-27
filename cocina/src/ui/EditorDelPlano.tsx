@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardarPlano } from '@/api/hooks';
@@ -38,6 +38,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Cuantos } from '@/ui/Cuantos';
 import { DosLados } from '@/ui/DosLados';
+import { Modal } from '@/ui/Encima';
 import { Ficha } from '@/ui/Ficha';
 import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';

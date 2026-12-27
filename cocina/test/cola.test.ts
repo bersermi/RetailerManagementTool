@@ -452,7 +452,7 @@ describe('the wiring — what no node suite can run, held by its text', () => {
   const code = (path: string) => readFileSync(join(SRC, path), 'utf8');
 
   it('a write is on the phone before the screen moves: enqueued synchronously, then the signal told', () => {
-    expect(code('lib/cola.ts')).toMatch(/export function encolarEnvio\(nuevo: Nuevo\): void \{\s*escribir\(encolar\(actual\(\), nuevo\)\);\s*queued\(\);/);
+    expect(code('lib/cola.ts')).toMatch(/export function encolarEnvio\(nuevo: Nuevo\): void \{\s*(?:\/\/.*\s*)?const turno = turnoAhora\(\);\s*escribir\(encolar\(actual\(\), turno === null \|\| turno\.cocina !== nuevo\.cocina \? nuevo : \{ \.\.\.nuevo, turno: turno\.id \}\)\);\s*queued\(\);/);
     expect(code('api/hooks.ts')).toMatch(/encolarEnvio\(\{ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date\(\), \.\.\.\(caja === undefined \? null : \{ caja \}\) \}\)/);
   });
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, View, type TextInput } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardarPlatillos } from '@/api/hooks';
@@ -26,6 +26,7 @@ import { useHojaAncha } from '@/theme/useAncha';
 import { TITULO_HASTA, useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Modal } from '@/ui/Encima';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Grupo as Filas } from '@/ui/Grupo';

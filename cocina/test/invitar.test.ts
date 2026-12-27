@@ -233,7 +233,7 @@ describe('the screens, read', () => {
   it('the sheet asks for a code each time it opens, and shares it with React Native’s own Share', () => {
     const hoja = fuente('ui/HojaInvitar.tsx');
     expect(hoja).toMatch(/useEffect\(\(\) => \{ if \(visible\) pedir\(\); else olvidar\(\); \}, \[visible, pedir, olvidar\]\);/);
-    expect(hoja).toContain("import { ActivityIndicator, Modal, Pressable, Share, View } from 'react-native';");
+    expect(hoja).toContain("import { ActivityIndicator, Pressable, Share, View } from 'react-native';");
   });
 
   it('the fork offers both ways, and its foot keeps the way out', () => {

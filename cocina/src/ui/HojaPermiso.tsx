@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAutorizar, usePersonas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { pidePin, porQueNo, quienAutoriza, type Permiso } from '@/api/poderes';
-import { useTeclas } from '@/lib/teclas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraTitulo } from '@/theme/letra';
@@ -13,7 +12,9 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useHojaAncha } from '@/theme/useAncha';
 import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Modal } from '@/ui/Encima';
 import { Ficha } from '@/ui/Ficha';
+import { Intro, PIN_DESDE, Puntos, usePinEscrito } from '@/ui/PinEscrito';
 import { Teclado } from '@/ui/Teclado';
 import { Text } from '@/ui/Texto';
 
@@ -96,7 +97,7 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
   const equipo = usePersonas(kitchenId);
   const { autorizar, busy } = useAutorizar(kitchenId);
   const [elegida, setElegida] = useState<string | null>(null);
-  const [pin, setPin] = useState('');
+  const pin = usePinEscrito();
   const [problema, setProblema] = useState<string | null>(null);
 
   const quienes = quienAutoriza(equipo.data);
@@ -107,9 +108,10 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
   async function enviar() {
     if (busy) return;
     if (quien === undefined) return setProblema(t.faltaQuien);
-    if (pin.length < 4) return setProblema(t.faltaPin);
-    const r = await autorizar(permiso, quien.id, pin);
-    setPin('');
+    const suyo = pin.leer();
+    if (suyo.length < PIN_DESDE) return setProblema(t.faltaPin);
+    const r = await autorizar(permiso, quien.id, suyo);
+    pin.borrar();
     if (typeof r === 'string') return setProblema(r);
     if (r.si) return onListo(true);
     setProblema(porQueNo(r, quien.nombre));
@@ -118,7 +120,7 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
   function tecla(cual: string) {
     if (busy) return;
     setProblema(null);
-    setPin((antes) => (cual === 'borrar' ? antes.slice(0, -1) : (antes + cual).slice(0, 6)));
+    pin.tecla(cual);
   }
 
   return (
@@ -159,14 +161,14 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
                         disabled={busy}
                         onPress={() => {
                           setElegida(p.id);
-                          setPin('');
+                          pin.borrar();
                           setProblema(null);
                         }}
                       />
                     ))}
                   </View>
                 )}
-                <Puntos cuantos={pin.length} mal={problema !== null} />
+                <Puntos cuantos={pin.cuantos} mal={problema !== null} />
                 {problema !== null && (
                   <Text accessibilityLiveRegion="polite" style={{ ...texto, fontWeight: '600', color: PALETTE.error, textAlign: 'center' }}>
                     {problema}
@@ -194,35 +196,4 @@ function HojaPermiso({ kitchenId, permiso, aviso, mejorNo, onListo }: { kitchenI
       </View>
     </Modal>
   );
-}
-
-/** How many she has typed, and never which. */
-function Puntos({ cuantos, mal }: { cuantos: number; mal: boolean }) {
-  return (
-    <View accessible accessibilityLabel={ES.permiso.puntos(cuantos)} style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: SIZE.space, minHeight: 32 }}>
-      {Array.from({ length: Math.max(4, cuantos) }, (_, i) => (
-        <View
-          key={i}
-          style={{
-            width: 16,
-            height: 16,
-            borderRadius: 8,
-            borderWidth: 2,
-            borderColor: mal ? PALETTE.error : i < cuantos ? PALETTE.accion : PALETTE.tintaApagada,
-            backgroundColor: i < cuantos ? PALETTE.accion : 'transparent',
-          }}
-        />
-      ))}
-    </View>
-  );
-}
-
-/** A computer's own *Enter*. */
-function Intro({ onIntro }: { onIntro: () => void }) {
-  useTeclas((key) => {
-    if (key !== 'Enter') return false;
-    onIntro();
-    return true;
-  });
-  return null;
 }

@@ -167,6 +167,8 @@ interface EnvioBase {
   readonly pidePin?: true;
   /** ⚠️ An order or a charge the database read and will never take as it is (`NUNCA`): kept, never drawn as charged, and said (`@/ui/NoEntro`). */
   readonly noEntra?: true;
+  /** Card 151: on the kitchen's own device, the turn it was done in (`@/api/turno`): whose it is, whoever is there when it goes. */
+  readonly turno?: string;
 }
 
 /** *Ya cobré y lo entregué*, *Ya la serví* or *Sí pasó*. */
@@ -404,7 +406,7 @@ export interface EstadoDeCola {
 export const VACIA: EstadoDeCola = { envios: [], rechazos: [] };
 
 /** What a screen asks to queue. */
-export type Nuevo =
+type LoNuevo =
   | { readonly tipo: 'comanda'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly marca: Marca }
   | { readonly tipo: 'mesa'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly paso: PasoDeMesa }
   | { readonly tipo: 'entrega'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly caja?: string }
@@ -466,6 +468,8 @@ export type Nuevo =
       readonly arriba: boolean;
       readonly etiquetas: readonly string[];
     };
+/** `turno`: who is at the kitchen's own device. */
+export type Nuevo = LoNuevo & { readonly turno?: string };
 
 const mismo = (a: { tipo: string; reserva: string; usuario: string }, b: { tipo: string; reserva: string; usuario: string }) =>
   a.tipo === b.tipo && a.reserva === b.reserva && a.usuario === b.usuario;
@@ -558,6 +562,7 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
       en: nuevo.en.toISOString(),
       version: 1,
       ...(nuevo.caja === undefined ? null : { caja: nuevo.caja }),
+      ...(nuevo.turno === undefined ? null : { turno: nuevo.turno }),
     };
     return { envios: [...envios, entrega], rechazos };
   }
@@ -642,8 +647,16 @@ export type Llamada =
 const RECIEN_MS = 10_000;
 const esReciente = (en: Date, ahora: Date): boolean => ahora.getTime() >= en.getTime() && ahora.getTime() - en.getTime() < RECIEN_MS;
 
-/** `ahora`: when it is sent, which only a supply's mark and a till's opening say. */
-export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
+/** The neighbour's thumb and card carry nobody's name of the kitchen. */
+const SIN_TURNO: readonly Llamada['tipo'][] = ['pulgar', 'sello', 'premio'];
+
+/** `ahora`: when it is sent, which only a supply's mark and a till's opening say. `turno`: whose it is, on the kitchen's own device. */
+export function llamadaDe(envio: Envio, ahora: Date = new Date(), turno: string | null = envio.turno ?? null): Llamada {
+  const llamada = loQueLlama(envio, ahora);
+  return turno === null || SIN_TURNO.includes(llamada.tipo) ? llamada : ({ ...llamada, args: { ...llamada.args, p_turn: turno } } as unknown as Llamada);
+}
+
+function loQueLlama(envio: Envio, ahora: Date): Llamada {
   const at = new Date(envio.en);
   if (envio.tipo === 'mesa') {
     const { paso } = envio;
@@ -681,14 +694,14 @@ export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
 /**
  * The counter's computer is a new login each time it is opened (`0139`): what its earlier openings
  * left unsent AT THIS KITCHEN goes under the one open now, and never under a person's login.
- * `null` when there is nothing to take.
+ * `null` when there is nothing to take. `turnos`: which turn took the place of which (`@/api/turno`'s `mudados`).
  */
-export function adoptar(estado: EstadoDeCola, anteriores: readonly string[], usuario: string, cocina: string): EstadoDeCola | null {
+export function adoptar(estado: EstadoDeCola, anteriores: readonly string[], usuario: string, cocina: string, turnos: ReadonlyMap<string, string> = new Map()): EstadoDeCola | null {
   const suyo = (e: Envio) => e.cocina === cocina && e.usuario !== usuario && anteriores.includes(e.usuario);
   if (!estado.envios.some(suyo)) return null;
   const envios: Envio[] = [];
   for (const e of estado.envios) {
-    const envio = suyo(e) ? { ...e, usuario } : e;
+    const envio = suyo(e) ? { ...e, usuario, ...(e.turno === undefined ? null : { turno: turnos.get(e.turno) ?? e.turno }) } : e;
     if (!envios.some((otro) => mismo(otro, envio))) envios.push(envio);
   }
   return { ...estado, envios };
@@ -1026,8 +1039,8 @@ const momento = (v: unknown): v is string => texto(v) && !Number.isNaN(new Date(
 function envioOf(v: unknown): Envio | null {
   const envio = envioSinMarca(v);
   if (envio === null) return null;
-  const { pidePin, noEntra } = v as { pidePin?: unknown; noEntra?: unknown };
-  return { ...envio, ...(pidePin === true ? { pidePin: true as const } : null), ...(noEntra === true ? { noEntra: true as const } : null) };
+  const { pidePin, noEntra, turno } = v as { pidePin?: unknown; noEntra?: unknown; turno?: unknown };
+  return { ...envio, ...(texto(turno) ? { turno } : null), ...(pidePin === true ? { pidePin: true as const } : null), ...(noEntra === true ? { noEntra: true as const } : null) };
 }
 
 function envioSinMarca(v: unknown): Envio | null {
@@ -1189,6 +1202,8 @@ export interface PuertosDeCola {
    * kitchen, and a plate handed over with no signal would be lost: it stays for the next opening.
    */
   esMostrador?(): boolean;
+  /** Card 151: its turn goes before it. The one to sign with, or `null`; throws as `enviar` does. */
+  turno?(id: string): Promise<string | null>;
   /** The call. Throws the database's error, or the network's. */
   enviar(llamada: Llamada): Promise<unknown>;
   /**
@@ -1247,7 +1262,8 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         intentados.set(clave(envio), envio.version);
         let respuesta: unknown;
         try {
-          respuesta = await puertos.enviar(llamadaDe(envio, puertos.ahora()));
+          const turno = envio.turno === undefined || puertos.turno === undefined ? envio.turno : await puertos.turno(envio.turno);
+          respuesta = await puertos.enviar(llamadaDe(envio, puertos.ahora(), turno));
         } catch (error) {
           if (puertos.esMostrador?.() === true && fallaDe(error) === 'sesion') {
             cortado = true;
