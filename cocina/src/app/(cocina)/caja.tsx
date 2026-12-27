@@ -36,7 +36,7 @@ import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
 // *CAJA*: opened with what is already in it, money put in and taken out and why, and counted at the end. Cards 156 and
-// 157 of the board, on `0122`. ⚠️ Hers only while she uses it (*Lo que usas*) and Wera offers it; it works with no menu and
+// 157 of the board, on `0124`. ⚠️ Hers only while she uses it (*Lo que usas*) and Wera offers it; it works with no menu and
 // no orders. A helper works it too.
 //
 // ⚠️ WHAT SHOULD BE THERE IS NOT SHOWN UNTIL IT IS ASKED FOR, and to who may not see it there is nothing to ask: the

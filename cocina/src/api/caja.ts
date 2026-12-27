@@ -1,5 +1,5 @@
 // ============================================================================
-// HER TILL — A CONTRACT WITH POSTGRES. Cards 156 and 157 of the board, on `0122`: opened with its float, money put in
+// HER TILL — A CONTRACT WITH POSTGRES. Cards 156 and 157 of the board, on `0124`: opened with its float, money put in
 // or taken out and why, what was counted, and what should have been there.
 //
 // ⚠️ WHAT SHOULD BE THERE IS THE DATABASE'S TO SAY, AND TO WHOM: to who may not see it (`aCiegas`) it sends neither the
@@ -10,9 +10,9 @@
 // ⚠️ THIS FILE IMPORTS NOTHING, so `docs/checks/156-till-contract.sh` runs it as it is.
 // ============================================================================
 
-/** `0122`'s read: a day's tills, and today those still open: any member. */
+/** `0124`'s read: a day's tills, and today those still open: any member. */
 export const MY_TILLS = 'my_tills';
-/** `0122`'s three: the same id again answers the same and writes nothing. */
+/** `0124`'s three: the same id again answers the same and writes nothing. */
 export const OPEN_TILL = 'open_till';
 export const MOVE_TILL = 'move_till';
 export const COUNT_TILL = 'count_till';
@@ -251,9 +251,9 @@ export const conteoNuevoOf = (v: unknown): ConteoNuevo | null =>
     return { id: texto(c.id), contado: entero(c.contado), cierra: siono(c.cierra), nota: dicho(c.nota) };
   }) ?? null;
 
-// ---- what was charged, and the tills closed (`0125`) ----
+// ---- what was charged, and the tills closed (`0126`) ----
 
-/** `0125`'s read: whoever may see what should be in a till. */
+/** `0126`'s read: whoever may see what should be in a till. */
 export const KITCHEN_SALES = 'kitchen_sales';
 
 export interface SalesArgs {
@@ -320,7 +320,7 @@ export interface Cobrado {
   readonly devuelto: number;
 }
 
-/** A till's sheet (`0125`'s `till_sheet`), without what `my_tills` already says of it. */
+/** A till's sheet (`0126`'s `till_sheet`), without what `my_tills` already says of it. */
 export interface HojaDeCaja {
   readonly efectivo: Cobrado;
   /** By card, transfer or an app at that place while it was open. ⚠️ Never in the drawer. */

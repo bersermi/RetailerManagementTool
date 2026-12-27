@@ -494,7 +494,7 @@ export async function myReservations(kitchenId: string, desde: string, antes: st
 }
 
 /**
- * Card 133: what each offer asks, and what each reservation chose (`0124`). ⚠️ REFUSED BY THE DATABASE, NOTHING IS
+ * Card 133: what each offer asks, and what each reservation chose (`0123`). ⚠️ REFUSED BY THE DATABASE, NOTHING IS
  * CHOSEN, and her orders are read as they always were — one that does not have the function yet, the first. With no
  * signal the whole read fails, and the phone keeps the one it had.
  */
@@ -731,7 +731,7 @@ export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(
 export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
 export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
 
-/** Card 154: who did what with the money (`0123`). ⚠️ Whoever runs the kitchen alone. */
+/** Card 154: who did what with the money (`0125`). ⚠️ Whoever runs the kitchen alone. */
 export async function kitchenHistory(args: HistoryArgs): Promise<Pagina> {
   const { data, error } = await supabase.rpc(KITCHEN_HISTORY, args);
   if (error) throw error;
@@ -740,7 +740,7 @@ export async function kitchenHistory(args: HistoryArgs): Promise<Pagina> {
   return pagina;
 }
 
-/** Card E3-11: what was charged between two days and the tills closed in them (`0125`). ⚠️ Whoever runs the kitchen alone. */
+/** Card E3-11: what was charged between two days and the tills closed in them (`0126`). ⚠️ Whoever runs the kitchen alone. */
 export async function kitchenSales(args: SalesArgs): Promise<Ventas> {
   const { data, error } = await supabase.rpc(KITCHEN_SALES, args);
   if (error) throw error;
@@ -749,7 +749,7 @@ export async function kitchenSales(args: SalesArgs): Promise<Ventas> {
   return ventas;
 }
 
-/** Card E3-11: one till whole (`0125`), to be sent as a picture. */
+/** Card E3-11: one till whole (`0126`), to be sent as a picture. */
 export async function tillSheet(args: SheetArgs): Promise<HojaDeCaja> {
   const { data, error } = await supabase.rpc(TILL_SHEET, args);
   if (error) throw error;
@@ -758,7 +758,7 @@ export async function tillSheet(args: SheetArgs): Promise<HojaDeCaja> {
   return hoja;
 }
 
-/** Card 156: today's tills and those still open (`0122`), any member. ⚠️ What should be in them only to who may see it. */
+/** Card 156: today's tills and those still open (`0124`), any member. ⚠️ What should be in them only to who may see it. */
 export async function myTills(kitchenId: string): Promise<Cajas> {
   const { data, error } = await supabase.rpc(MY_TILLS, myTillsArgs(kitchenId));
   if (error) throw error;

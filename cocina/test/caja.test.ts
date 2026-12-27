@@ -1,5 +1,5 @@
-// Cards 156 and 157: her till, between the phone and `0122` (`@/api/caja`), what waits of it (`@/api/cola`) and what *Caja*
-// draws (`@/lib/caja`). The database's half is `supabase/tests/0122_…`, and the two together `docs/checks/156-till-contract.sh`.
+// Cards 156 and 157: her till, between the phone and `0124` (`@/api/caja`), what waits of it (`@/api/cola`) and what *Caja*
+// draws (`@/lib/caja`). The database's half is `supabase/tests/0124_…`, and the two together `docs/checks/156-till-contract.sh`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -77,8 +77,8 @@ describe('what is sent', () => {
     expect(countTillArgs('k1', 't', { id: 'c', contado: LO_MAS, cierra: true, nota: null }, las(9)).p_count).toMatchObject({ counted: '99999.99', closes: true, note: null });
   });
 
-  it('every key is one `0122` takes', () => {
-    const sql = readFileSync(join(__dirname, '../../supabase/migrations', '0122_the_till.sql'), 'utf8');
+  it('every key is one `0124` takes', () => {
+    const sql = readFileSync(join(__dirname, '../../supabase/migrations', '0124_the_till.sql'), 'utf8');
     const pares: [string, object][] = [
       ['p_till', openTillArgs('k', { id: 't', lugar: 'l', nombre: 'B', fondo: 0 }, las(9)).p_till],
       ['p_movement', moveTillArgs('k', 't', { id: 'm', que: 'retiro', monto: 1, porque: 'x' }, las(9)).p_movement],

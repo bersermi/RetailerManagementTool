@@ -210,18 +210,24 @@ select set_config('request.jwt.claims',
   '{"sub":"0a0a0a0a-0000-4000-8000-000000000001","role":"authenticated"}', true);
 set local role authenticated;
 
-select public.chk('3.1 a cashier at her own store now SEES the delivery — the ruling, measured',
-  (select count(*) from public.purchase) = 1);
+-- ⚠️⚠️ REVERSED BY `0122` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51), who was
+-- reminded of the ruling above: the database answers an Empleado only what she recorded, and this
+-- delivery is the manager's. What Comprar needs of it she gets as an answer (3.3b).
+select public.chk('3.1 a cashier does NOT see a delivery somebody else recorded (0122)',
+  (select count(*) from public.purchase) = 0);
 
-select public.chk('3.2 and she sees its LINE, which is where unit_price_net_per_base is',
-  (select count(*) from public.purchase_line) = 1);
+select public.chk('3.2 nor its LINE, which is where unit_price_net_per_base is (0122)',
+  (select count(*) from public.purchase_line) = 0);
 
 -- ⚠️⚠️ THIS IS THE ONE COMPRAR ACTUALLY NEEDS, AND IT IS NOT IMPLIED BY 3.1 AND 3.2.
 -- `provider_price_memory` is a `security_invoker` view that JOINS both tables, so it
 -- stayed empty for her while EITHER was gated — a migration that widened only one
 -- would pass 3.1 or 3.2 and leave Comprar exactly as blank as before.
-select public.chk('3.3 ⚠️ provider_price_memory is no longer empty for her — Comprar prefills at last',
-  (select count(*) from public.provider_price_memory) = 1);
+select public.chk('3.3 so the view is empty for her: an older build prefills from her own deliveries',
+  (select count(*) from public.provider_price_memory) = 0);
+
+select public.chk('3.3b ⚠️ and Comprar still prefills, through remembered_costs (0122)',
+  json_array_length(public.remembered_costs(:'ws', :'prov')) = 1);
 
 select public.chk('3.4 she is STILL blind to waste_line — 0040 moved deliveries only',
   (select count(*) from public.waste_line) = 0);

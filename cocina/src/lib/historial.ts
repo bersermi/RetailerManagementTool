@@ -9,7 +9,7 @@ import { ES } from '@/strings';
 
 // ============================================================================
 // *QUIÉN HIZO QUÉ*, PURE: who has a door to it, the days it asks for, and each thing in words. Card 154 of the board, on
-// `0123` (`@/api/historial`). `test/historial.test.ts` pins it.
+// `0125` (`@/api/historial`). `test/historial.test.ts` pins it.
 // ============================================================================
 
 export const PLAZOS = ['hoy', 'ayer', 'semana', 'mes'] as const;

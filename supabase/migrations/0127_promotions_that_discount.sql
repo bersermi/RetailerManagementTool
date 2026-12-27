@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0126 — a promotion that takes money off, and what a delivery's app keeps
+-- 0127 — a promotion that takes money off, and what a delivery's app keeps
 -- ============================================================================
 -- `E3-12` of delivery 3 (team and till) of Wera Cocina, and the commission `E2-12` left for later.
 --
@@ -25,7 +25,7 @@
 -- and her manager if she lets her (`promociones`). The commission is `numeros`.
 --
 -- ⚠️ THE FIELD RULE (ADR-035 §2.2): two tables no client reaches, columns that are empty or
--- defaulted, functions added, and three re-made with their signatures and every key kept.
+-- defaulted, functions added, and four re-made with their signatures and every key kept.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -64,7 +64,7 @@ create table servicio.order_promo (
 comment on table servicio.order_promo is
   'A promotion that takes money off an order: its kind (2x1, 3x2, porciento, pesos), its dishes (null, all '
   'of the menu), its days and hours (null, always) and its last day. Never announced to a neighbour, never '
-  'edited: ended, and another is made. 0126.';
+  'edited: ended, and another is made. 0127.';
 revoke all on servicio.order_promo from public, anon, authenticated;
 
 alter table servicio.kitchen_order add column promo_id uuid;
@@ -73,9 +73,9 @@ alter table servicio.kitchen_order add constraint kitchen_order_promo
 create index kitchen_order_promo on servicio.kitchen_order (workspace_id, promo_id) where promo_id is not null;
 alter table servicio.kitchen_order_line add column in_promo boolean not null default false;
 comment on column servicio.kitchen_order.promo_id is
-  'The one promotion of the order, or none. 0126.';
+  'The one promotion of the order, or none. 0127.';
 comment on column servicio.kitchen_order_line.in_promo is
-  'Whether the line counts for its order''s promotion: settled when it was added, or the promotion put. 0126.';
+  'Whether the line counts for its order''s promotion: settled when it was added, or the promotion put. 0127.';
 
 create function servicio.order_promo_is_kept()
 returns trigger
@@ -97,7 +97,7 @@ begin
 end;
 $$;
 comment on function servicio.order_promo_is_kept() is
-  'Refuses changing a promotion but to end it, and deleting one while its kitchen exists. Granted to nobody. 0126.';
+  'Refuses changing a promotion but to end it, and deleting one while its kitchen exists. Granted to nobody. 0127.';
 revoke all on function servicio.order_promo_is_kept() from public, anon, authenticated;
 create trigger order_promo_kept before update or delete on servicio.order_promo
   for each row execute function servicio.order_promo_is_kept();
@@ -143,9 +143,9 @@ as $$
          end from p where p_order.cancelled_at is null), 0)::numeric(12,2)
 $$;
 comment on function servicio.promo_counts(servicio.order_promo, uuid, timestamptz) is
-  'Whether a dish asked for at a moment counts for a promotion: its dishes, days, hours and last day. Granted to nobody. 0126.';
+  'Whether a dish asked for at a moment counts for a promotion: its dishes, days, hours and last day. Granted to nobody. 0127.';
 comment on function servicio.promo_off(servicio.kitchen_order) is
-  'What an order''s promotion takes off, from its lines that count and are not cancelled; 0 with none. Granted to nobody. 0126.';
+  'What an order''s promotion takes off, from its lines that count and are not cancelled; 0 with none. Granted to nobody. 0127.';
 revoke all on function servicio.promo_counts(servicio.order_promo, uuid, timestamptz) from public, anon, authenticated;
 revoke all on function servicio.promo_off(servicio.kitchen_order)                     from public, anon, authenticated;
 
@@ -165,7 +165,7 @@ begin
 end;
 $$;
 comment on function servicio.line_in_promo() is
-  'Settles whether a line being added counts for its order''s promotion. Granted to nobody. 0126.';
+  'Settles whether a line being added counts for its order''s promotion. Granted to nobody. 0127.';
 revoke all on function servicio.line_in_promo() from public, anon, authenticated;
 create trigger kitchen_order_line_in_promo before insert on servicio.kitchen_order_line
   for each row execute function servicio.line_in_promo();
@@ -183,7 +183,7 @@ as $$
          )::numeric(12,2)
 $$;
 comment on function servicio.order_total(servicio.kitchen_order) is
-  'What an order comes to: its lines less its promotion and its discounts, never under 0. Granted to nobody. 0116, 0117, 0126.';
+  'What an order comes to: its lines less its promotion and its discounts, never under 0. Granted to nobody. 0116, 0117, 0127.';
 
 -- `0120`'s, with its promotion and what it takes off.
 create or replace function servicio.order_answer(p_order servicio.kitchen_order)
@@ -252,6 +252,60 @@ as $$
 $$;
 
 
+-- `0120`'s: an apartado has the same keys, and never a promotion.
+create or replace function servicio.apartado_answer(p_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'source', 'apartado', 'apartado', s.state,
+    'id', r.id, 'location_id', r.location_id, 'day', r.pickup_day, 'folio', r.code::text,
+    'channel', 'wera', 'eat', r.eat, 'label', null, 'note', null,
+    'state', case s.state when 'apartado' then 'tomado' when 'recogido' then 'entregado' else 'cancelado' end,
+    'due_at', r.pickup_at, 'taken_at', r.created_at, 'preparing_at', null, 'ready_at', null,
+    'delivered_at', coalesce(r.handed_over_at, r.picked_up_at), 'taken_by', null, 'taken_how', null,
+    'state_by', servicio.signed(r.workspace_id, r.handed_over_by, h.by_person),
+    'state_how', servicio.signed_how(r.workspace_id, r.handed_over_by, h.by_turn),
+    'cancelled_at', case when s.state = 'liberado' then r.held_until
+                         when s.state <> 'recogido' then r.cancelled_at end,
+    'cancel_reason', r.cancel_reason,
+    'cancelled_by', servicio.order_who(r.workspace_id, r.cancelled_by),
+    'cancelled_how', servicio.signed_how(r.workspace_id, r.cancelled_by, null),
+    'promo', null, 'subtotal', t.total::text, 'total', t.total::text, 'paid', p.paid::text,
+    'due', (case when s.state = 'apartado' or (s.state = 'recogido' and r.handed_over_at is null)
+                 then t.total else 0 end)::numeric(12,2)::text,
+    'discounts', '[]'::jsonb,
+    'payments', (select coalesce(jsonb_agg(jsonb_build_object(
+                          'id', y.id, 'kind', y.kind, 'method', y.method, 'amount', y.amount::text, 'tip', y.tip::text,
+                          'tendered', y.tendered::text, 'change', null, 'refund_of', y.refund_of, 'reason', y.reason,
+                          'day', y.day, 'at', y.taken_at, 'by', servicio.signed(y.workspace_id, y.by_user, y.by_person), 'how', servicio.signed_how(y.workspace_id, y.by_user, y.by_turn))
+                        order by y.taken_at, y.created_at, y.kind desc, y.id), '[]'::jsonb)
+                   from servicio.kitchen_payment y where y.workspace_id = r.workspace_id and y.reservation_id = r.id),
+    'lines', (select coalesce(jsonb_agg(jsonb_build_object(
+                       'id', rl.listing_line_id, 'dish_id', null, 'size_id', null, 'name', ll.name, 'size', null,
+                       'price', rl.unit_price::text, 'container_price', rl.container_price::text,
+                       'quantity', trim_scale(rl.quantity), 'note', null,
+                       'total', (rl.quantity * (rl.unit_price + coalesce(rl.container_price, 0)))::numeric(12,2)::text,
+                       'round', 1, 'in_promo', false, 'added_at', r.created_at, 'added_by', null, 'added_how', null, 'cancelled_at', null,
+                       'cancel_reason', null, 'cancelled_by', null, 'cancelled_how', null, 'replaced_by', null, 'choices', '[]'::jsonb)
+                     order by rl.line_no), '[]'::jsonb)
+                from public.reservation_line rl join public.listing_line ll on ll.id = rl.listing_line_id
+               where rl.reservation_id = r.id))
+    from public.reservation r
+    left join servicio.apartado_handover h on h.workspace_id = r.workspace_id and h.id = r.id
+   cross join lateral (select public.reservation_state(r.cancelled_at, r.handed_over_at, r.picked_up_at,
+                                                       r.held_until, r.pickup_at, r.cancelled_by) as state) s
+   cross join lateral (select case when s.state in ('apartado', 'recogido') then servicio.apartado_total(r.id)
+                                   else 0::numeric(12,2) end as total) t
+   cross join lateral (select coalesce(sum(case when y.kind = 'devolucion' then - y.amount else y.amount end), 0)::numeric(12,2) as paid
+                         from servicio.kitchen_payment y where y.workspace_id = r.workspace_id and y.reservation_id = r.id) p
+   where r.id = p_id
+$$;
+
+
 -- ----------------------------------------------------------------------------
 -- 3. An order takes one, or loses it
 -- ----------------------------------------------------------------------------
@@ -275,7 +329,7 @@ begin
 end;
 $$;
 comment on function servicio.put_promo(uuid, uuid, uuid) is
-  'Writes an order''s promotion, or none, and which of its lines count. Granted to nobody. 0126.';
+  'Writes an order''s promotion, or none, and which of its lines count. Granted to nobody. 0127.';
 revoke all on function servicio.put_promo(uuid, uuid, uuid) from public, anon, authenticated;
 
 -- `0121`'s, with `promo_id`.
@@ -311,8 +365,8 @@ end;
 $$;
 comment on function public.take_order(uuid, jsonb, uuid) is
   'Any member who works at its place takes an order, whole: p_order is {id, location_id, folio, channel, eat, label, note, due_at, '
-  'taken_at, even_if_out, promo_id (one of kitchen_promos, 0126), lines}. p_turn is the turn of the person who does it, or none. '
-  'What it answers and refuses is on servicio.take_order. 0114, 0120, 0126.';
+  'taken_at, even_if_out, promo_id (one of kitchen_promos, 0127), lines}. p_turn is the turn of the person who does it, or none. '
+  'What it answers and refuses is on servicio.take_order. 0114, 0120, 0127.';
 
 -- ⚠️ ONLY TAKING IT OFF ASKS NOBODY: more is owed again. Put on an order already taken it is money off,
 -- so it is asked as a discount is, for what it takes off.
@@ -345,7 +399,7 @@ $$;
 comment on function public.promo_on_order(uuid, uuid, uuid, uuid) is
   'Any member who works at its place takes an order''s promotion off (p_promo_id null), or puts another, which asks what a '
   'discount asks (the permission names the order). Answers the order as take_order does. 42501, 22023, TD036 it is '
-  'cancelled, TD038, TD039, TD040. 0126.';
+  'cancelled, TD038, TD039, TD040. 0127.';
 revoke all on function public.promo_on_order(uuid, uuid, uuid, uuid) from public, anon;
 grant execute on function public.promo_on_order(uuid, uuid, uuid, uuid) to authenticated;
 
@@ -366,7 +420,7 @@ as $$
                        else servicio.runs(p_workspace_id, p_what) end, false)
 $$;
 comment on function servicio.may_run(uuid, uuid, text) is
-  'Whether who signs may do what is the owner''s, and her manager''s if she lets her. Granted to nobody. 0126.';
+  'Whether who signs may do what is the owner''s, and her manager''s if she lets her. Granted to nobody. 0127.';
 revoke all on function servicio.may_run(uuid, uuid, text) from public, anon, authenticated;
 
 create function public.kitchen_promos(p_workspace_id uuid)
@@ -509,13 +563,13 @@ $$;
 comment on function public.kitchen_promos(uuid) is
   'Any member reads the promotions that take money off: {offered, today, promos: [{id, name, kind (2x1, 3x2, porciento, '
   'pesos), value, dish_ids (null, all of the menu), days (1 Monday to 7 Sunday; null, all), from_minute, to_minute, ends_on, '
-  'ended}]}, those running first, then the last ten that ended. 42501. 0126.';
+  'ended}]}, those running first, then the last ten that ended. 42501. 0127.';
 comment on function public.save_promo(uuid, jsonb, uuid) is
   'The owner, or her manager if she lets her, makes a promotion that takes money off: p_promo as kitchen_promos tells one, '
   'its id made on the phone; the same id again is that one. Never edited. Answers kitchen_promos. 42501, TD013, 22023, '
-  'TD024 orders are off, TD029 twenty running. 0126.';
+  'TD024 orders are off, TD029 twenty running. 0127.';
 comment on function public.end_promo(uuid, uuid, uuid) is
-  'The owner, or her manager if she lets her, ends a promotion; the orders that had it keep it. Answers kitchen_promos. 42501. 0126.';
+  'The owner, or her manager if she lets her, ends a promotion; the orders that had it keep it. Answers kitchen_promos. 42501. 0127.';
 revoke all on function public.kitchen_promos(uuid)               from public, anon;
 revoke all on function public.save_promo(uuid, jsonb, uuid)      from public, anon;
 revoke all on function public.end_promo(uuid, uuid, uuid)        from public, anon;
@@ -539,7 +593,7 @@ create table servicio.app_commission (
   constraint app_commission_percent check (percent between 0 and 100)
 );
 comment on table servicio.app_commission is
-  'What a delivery''s app keeps of each order, as the kitchen says it: no row, not said. 0126.';
+  'What a delivery''s app keeps of each order, as the kitchen says it: no row, not said. 0127.';
 revoke all on servicio.app_commission from public, anon, authenticated;
 
 alter table servicio.kitchen_order add column app_percent numeric(4,1);
@@ -547,9 +601,9 @@ alter table servicio.kitchen_order add column app_fee numeric(12,2);
 alter table servicio.kitchen_order add constraint kitchen_order_app_fee
   check ((app_percent is null and app_fee is null) or channel in ('uber_eats', 'rappi', 'didi'));
 comment on column servicio.kitchen_order.app_percent is
-  'What its app kept of each order when this one was taken; null, she had not said. 0126.';
+  'What its app kept of each order when this one was taken; null, she had not said. 0127.';
 comment on column servicio.kitchen_order.app_fee is
-  'What the app kept of this one, when she corrected it. 0126.';
+  'What the app kept of this one, when she corrected it. 0127.';
 
 create function servicio.order_app_percent()
 returns trigger
@@ -563,7 +617,7 @@ begin
 end;
 $$;
 comment on function servicio.order_app_percent() is
-  'Copies to an order what its app keeps now. Granted to nobody. 0126.';
+  'Copies to an order what its app keeps now. Granted to nobody. 0127.';
 revoke all on function servicio.order_app_percent() from public, anon, authenticated;
 create trigger kitchen_order_app_percent before insert on servicio.kitchen_order
   for each row execute function servicio.order_app_percent();
@@ -642,11 +696,11 @@ $$;
 
 comment on function public.app_fees(uuid, date, date, uuid) is
   'Whoever may see the numbers: {percents: {app: what it keeps}, orders: [{id, app, folio, label, day, total, fee (null, not '
-  'said), corrected}]}, an estimate, between two days, a month at most. 42501, 22023. 0126.';
+  'said), corrected}]}, an estimate, between two days, a month at most. 42501, 22023. 0127.';
 comment on function public.set_app_commission(uuid, text, numeric, uuid) is
-  'Whoever may see the numbers says what an app keeps of each order, or null: not said. The orders already taken keep what they had. 42501, 22023. 0126.';
+  'Whoever may see the numbers says what an app keeps of each order, or null: not said. The orders already taken keep what they had. 42501, 22023. 0127.';
 comment on function public.correct_app_fee(uuid, uuid, numeric, uuid) is
-  'Whoever may see the numbers corrects what an app kept of one order; null, the estimate again. 42501, 22023. 0126.';
+  'Whoever may see the numbers corrects what an app kept of one order; null, the estimate again. 42501, 22023. 0127.';
 revoke all on function public.app_fees(uuid, date, date, uuid)                from public, anon;
 revoke all on function public.set_app_commission(uuid, text, numeric, uuid)   from public, anon;
 revoke all on function public.correct_app_fee(uuid, uuid, numeric, uuid)      from public, anon;

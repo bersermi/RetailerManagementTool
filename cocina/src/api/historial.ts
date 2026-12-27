@@ -1,5 +1,5 @@
 // ============================================================================
-// WHO DID WHAT WITH THE MONEY — A CONTRACT WITH POSTGRES. Card 154 of the board, on `0123`: what was cancelled, taken off,
+// WHO DID WHAT WITH THE MONEY — A CONTRACT WITH POSTGRES. Card 154 of the board, on `0125`: what was cancelled, taken off,
 // given back, discounted, moved in or out of a till, counted with a difference, or done against a post.
 //
 // ⚠️ ONLY WHOEVER RUNS THE KITCHEN READS IT (`42501` to anybody else), and nothing here can change it: it is read from
@@ -9,7 +9,7 @@
 // ⚠️ THIS FILE IMPORTS NOTHING, so `docs/checks/154-history-contract.sh` runs it as it is.
 // ============================================================================
 
-/** `0123`'s read: the owner and her manager. */
+/** `0125`'s read: the owner and her manager. */
 export const KITCHEN_HISTORY = 'kitchen_history';
 
 export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'fuera_de_puesto'] as const;

@@ -1,5 +1,5 @@
-// Card 154: who did what with the money, read from `0123` (`@/api/historial`) and said in words (`@/lib/historial`). The
-// database's half is `supabase/tests/0123_…`, and the two together `docs/checks/154-history-contract.sh`.
+// Card 154: who did what with the money, read from `0125` (`@/api/historial`) and said in words (`@/lib/historial`). The
+// database's half is `supabase/tests/0125_…`, and the two together `docs/checks/154-history-contract.sh`.
 import { describe, expect, it } from 'vitest';
 
 import { historialKey, historyArgs, paginaFrom, type Hecho } from '@/api/historial';

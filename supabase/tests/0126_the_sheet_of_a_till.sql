@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0125 — past tills, the sheet of one, and what each person charged.
+-- 0126 — past tills, the sheet of one, and what each person charged.
 --
 -- Section 1 the wall. 2 one till, that squares. 3 more than one, other places. 4 by days.
 --
@@ -73,29 +73,29 @@ returns text language sql as $$
   select public._as(p_who, p_as, format('select public.set_order_state(%L, %L, %L, %L)', p_ws, public._id('o', p_n), p_state, p_at))
 $$;
 
-\set mari    '\'0125aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0125aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0125aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0125aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0125aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0126aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0126aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0126aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0126aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0126aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0125@example.mx', jsonb_build_object('full_name', n || ' 0125')
+select u::uuid, n || '.0126@example.mx', jsonb_build_object('full_name', n || ' 0126')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0125', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0126', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0125', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0126', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0125') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0126') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0125', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0126', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0125'), (:'ws', :otro, 'staff', 'Otro 0125');
+  (:'ws', :cook, 'staff', 'Cook 0126'), (:'ws', :otro, 'staff', 'Otro 0126');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -210,16 +210,16 @@ create function public._una(p_as text, p_c integer) returns jsonb language sql a
   select e from jsonb_array_elements(public._body(p_as) -> 'tills') e where (e ->> 'id')::uuid = public._id('c', p_c)
 $$;
 -- An order `p_n` of 20 pesos, taken by the owner, and what is paid of it.
-create function public._cobra(p_ws uuid, p_n integer, p_more jsonb default '{}', p_at timestamptz default null, p_till integer default null, p_who uuid default '0125aaaa-0000-4000-8000-000000000001')
+create function public._cobra(p_ws uuid, p_n integer, p_more jsonb default '{}', p_at timestamptz default null, p_till integer default null, p_who uuid default '0126aaaa-0000-4000-8000-000000000001')
 returns text language sql as $$
-  select public._take('0125aaaa-0000-4000-8000-000000000001', 'cobra', p_ws, public._order(p_n) || jsonb_strip_nulls(jsonb_build_object('taken_at', p_at,
+  select public._take('0126aaaa-0000-4000-8000-000000000001', 'cobra', p_ws, public._order(p_n) || jsonb_strip_nulls(jsonb_build_object('taken_at', p_at,
             'location_id', (select location_id from public.member_location where workspace_id = p_ws order by created_at limit 1))))
       || public._as(p_who, 'cobra', format('select public.pay_order(%L, %L, %L::jsonb, %L, null, %L)', p_ws, public._id('o', p_n),
             jsonb_build_array(public._cash(p_n, '20') || p_more), p_at, case when p_till is not null then public._id('c', p_till) end))
 $$;
 create function public._devuelve(p_ws uuid, p_pay integer, p_n integer, p_amount text, p_till integer default null, p_at timestamptz default null)
 returns text language sql as $$
-  select public._as('0125aaaa-0000-4000-8000-000000000001', 'x', format('select public.refund_payment(%L, %L, %L::jsonb, null, %L)', p_ws, public._id('y', p_pay),
+  select public._as('0126aaaa-0000-4000-8000-000000000001', 'x', format('select public.refund_payment(%L, %L, %L::jsonb, null, %L)', p_ws, public._id('y', p_pay),
     jsonb_strip_nulls(jsonb_build_object('id', public._id('y', p_n), 'amount', p_amount, 'reason', 'x', 'at', p_at)), case when p_till is not null then public._id('c', p_till) end))
 $$;
 

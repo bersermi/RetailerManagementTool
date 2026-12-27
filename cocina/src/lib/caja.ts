@@ -11,7 +11,7 @@ import { ES } from '@/strings';
 
 // ============================================================================
 // *CAJA*, PURE: which tills are drawn, what waits laid over them, the bills counted, and what this phone keeps of them.
-// Cards 156 and 157 of the board, on `0122` (`@/api/caja`). `test/caja.test.ts` pins it.
+// Cards 156 and 157 of the board, on `0124` (`@/api/caja`). `test/caja.test.ts` pins it.
 //
 // ⚠️ NOTHING HERE ADDS UP WHAT SHOULD BE THERE: that is the database's, and only for who may see it. A count that waits
 // on the phone has no difference yet, and the screen says so.

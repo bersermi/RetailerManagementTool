@@ -59,7 +59,9 @@ const empty = await orders(kitchen, null, fonda);
 if (empty) empty.seOfrecen && empty.pedidos.length === 0 ? ok(`no order yet: ${P.KITCHEN_ORDERS} read by the app, empty and offered`) : fail(`an empty list read ${JSON.stringify(empty)}`);
 
 // Taken by the database's own names: taking one is not this file's.
-const hace = (min) => new Date(Date.now() - min * 60_000);
+// ⚠️ Never before her kitchen's midnight (Mexico City, UTC-6): just after it, ten minutes ago is yesterday's order.
+const deHoy = (Date.now() - 6 * 3_600_000) % 86_400_000;
+const hace = (min) => new Date(Date.now() - Math.min(min * 60_000, (deHoy * min) / 60));
 const [tomado, para] = [hace(10), new Date(Date.now() + 30 * 60_000)];
 const todo = { id: randomUUID(), channel: 'telefono', eat: 'llevar', label: 'Ana ☕', note: 'Toca el timbre', due_at: para.toISOString(), taken_at: tomado.toISOString(),
   lines: [{ id: randomUUID(), name: 'Chilaquiles', size: 'Grande', price: '90.00', quantity: 2, note: 'Sin cebolla',

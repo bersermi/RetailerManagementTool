@@ -1,5 +1,5 @@
 // Card E3-11: what was charged added up one way and another, and a closed till as a sheet (`@/lib/ventas`). What the database
-// answers is `docs/checks/156-till-contract.sh`'s and `supabase/tests/0125_…`'s.
+// answers is `docs/checks/156-till-contract.sh`'s and `supabase/tests/0126_…`'s.
 import { describe, expect, it } from 'vitest';
 
 import { hojaDeCajaFrom, ventasFrom, type Caja, type HojaDeCaja, type Venta } from '@/api/caja';

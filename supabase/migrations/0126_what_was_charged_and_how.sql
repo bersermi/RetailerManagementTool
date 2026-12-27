@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0125 — what was charged between two days, by whom and how; and the tills closed
+-- 0126 — what was charged between two days, by whom and how; and the tills closed
 -- ============================================================================
 -- `E3-11` of delivery 3 (team and till) of Wera Cocina, and what `E2-12` asks to tell apart: what
 -- came by a delivery's app is never cash.
@@ -14,7 +14,7 @@
 --      charged some other way while it was open, and what each person charged.
 --
 -- ⚠️ A SHEET SQUARES BY ITSELF: float + in − out + charged + tips − refunded = expected, which is
--- `0122`'s own `till_expected` at the closing count, and what its people charged in cash adds up to
+-- `0124`'s own `till_expected` at the closing count, and what its people charged in cash adds up to
 -- the same charged, tips and refunded.
 --
 -- ⚠️ ONLY CASH BELONGS TO A TILL. What was charged by card, transfer or an app is what was charged
@@ -76,7 +76,7 @@ $$;
 comment on function public.kitchen_sales(uuid, date, date, uuid) is
   'Whoever may see what should be in a till: {from, to, sales (null to a manager whom the owner does not let see the numbers): [{person_id, by, channel (an order''s, or wera for an '
   'apartado), method, payments, charged, tips, refunded, refunded_tips}], tills: those closed, the latest first, as '
-  'my_tills}, between two days of the kitchen, a month at most. 42501, 22023. 0125.';
+  'my_tills}, between two days of the kitchen, a month at most. 42501, 22023. 0126.';
 revoke all on function public.kitchen_sales(uuid, date, date, uuid) from public, anon;
 grant execute on function public.kitchen_sales(uuid, date, date, uuid) to authenticated;
 
@@ -105,7 +105,7 @@ as $$
 $$;
 comment on function servicio.payments_of(uuid, uuid) is
   'The payments and refunds of a till until it was closed, with what was charged there meanwhile some other way. '
-  'Granted to nobody. 0125.';
+  'Granted to nobody. 0126.';
 
 -- What each one charged, of those: the most first. Who has no person is told by the account.
 create function servicio.charged_by(p_workspace_id uuid, p_till_id uuid)
@@ -134,7 +134,7 @@ as $$
            group by 1, 2) x
 $$;
 comment on function servicio.charged_by(uuid, uuid) is
-  'What each person charged and gave back of servicio.payments_of, at the caller''s places. Granted to nobody. 0125.';
+  'What each person charged and gave back of servicio.payments_of, at the caller''s places. Granted to nobody. 0126.';
 revoke all on function servicio.payments_of(uuid, uuid) from public, anon, authenticated;
 revoke all on function servicio.charged_by(uuid, uuid)  from public, anon, authenticated;
 
@@ -193,6 +193,6 @@ comment on function public.till_sheet(uuid, uuid, uuid) is
   'Whoever may see what should be in a till: {till: as my_tills tells it, cash: {float, in, out, charged, tips, refunded, '
   'expected} until it was closed, others: [{method, charged, tips, refunded}] charged there meanwhile, outside: cash that '
   'went to no till, shared: whether another till was open there meanwhile, people: [{person_id, name, sales, charged, tips, '
-  'refunded, cash, cash_tips, cash_refunded}]}. 42501. 0125.';
+  'refunded, cash, cash_tips, cash_refunded}]}. 42501. 0126.';
 revoke all on function public.till_sheet(uuid, uuid, uuid) from public, anon;
 grant execute on function public.till_sheet(uuid, uuid, uuid) to authenticated;

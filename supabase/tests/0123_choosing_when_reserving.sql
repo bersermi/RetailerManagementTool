@@ -1,4 +1,4 @@
--- 0124 — choosing a guisado when reserving: publishing with choices, reserving one, what is left of
+-- 0123 — choosing a guisado when reserving: publishing with choices, reserving one, what is left of
 -- each, both apps' reads, the old door, and the switch.
 --
 -- ⚠️ NOT HERE: two neighbours at once, which one transaction cannot show
@@ -35,35 +35,35 @@ $$;
 \set mari '''0110aaaa-0000-4000-8000-000000000001'''
 \set ana  '''0110aaaa-0000-4000-8000-000000000002'''
 
-\set mari  '''0124aaaa-0000-4000-8000-000000000001'''
-\set ana   '''0124aaaa-0000-4000-8000-000000000002'''
-\set beto  '''0124aaaa-0000-4000-8000-000000000003'''
-\set caro  '''0124aaaa-0000-4000-8000-000000000004'''
-\set otra  '''0124aaaa-0000-4000-8000-000000000005'''
-\set lm    '''0124bbbb-0000-4000-8000-000000000001'''
-\set lp    '''0124bbbb-0000-4000-8000-000000000002'''
-\set lx    '''0124bbbb-0000-4000-8000-000000000003'''
-\set ra    '''0124cccc-0000-4000-8000-000000000001'''
-\set rb    '''0124cccc-0000-4000-8000-000000000002'''
-\set rc    '''0124cccc-0000-4000-8000-000000000003'''
-\set rd    '''0124cccc-0000-4000-8000-000000000004'''
-\set re    '''0124cccc-0000-4000-8000-000000000005'''
-\set grupo '''0124dddd-0000-4000-8000-000000000001'''
-\set omole '''0124dddd-0000-4000-8000-000000000002'''
-\set orajas '''0124dddd-0000-4000-8000-000000000003'''
-\set plato '''0124dddd-0000-4000-8000-000000000004'''
+\set mari  '''0123aaaa-0000-4000-8000-000000000001'''
+\set ana   '''0123aaaa-0000-4000-8000-000000000002'''
+\set beto  '''0123aaaa-0000-4000-8000-000000000003'''
+\set caro  '''0123aaaa-0000-4000-8000-000000000004'''
+\set otra  '''0123aaaa-0000-4000-8000-000000000005'''
+\set lm    '''0123bbbb-0000-4000-8000-000000000001'''
+\set lp    '''0123bbbb-0000-4000-8000-000000000002'''
+\set lx    '''0123bbbb-0000-4000-8000-000000000003'''
+\set ra    '''0123cccc-0000-4000-8000-000000000001'''
+\set rb    '''0123cccc-0000-4000-8000-000000000002'''
+\set rc    '''0123cccc-0000-4000-8000-000000000003'''
+\set rd    '''0123cccc-0000-4000-8000-000000000004'''
+\set re    '''0123cccc-0000-4000-8000-000000000005'''
+\set grupo '''0123dddd-0000-4000-8000-000000000001'''
+\set omole '''0123dddd-0000-4000-8000-000000000002'''
+\set orajas '''0123dddd-0000-4000-8000-000000000003'''
+\set plato '''0123dddd-0000-4000-8000-000000000004'''
 
 select date_bin('15 minutes', now(), timestamptz '2000-01-01 00:00:00+00') as q0 \gset
 
 insert into auth.users (id, email, raw_user_meta_data) values
-  (:mari, 'mari.0124@example.mx', jsonb_build_object('full_name', 'Mari 0124')),
-  (:ana,  'ana.0124@example.mx',  jsonb_build_object('full_name', 'Ana 0124')),
-  (:beto, 'beto.0124@example.mx', jsonb_build_object('full_name', 'Beto 0124')),
-  (:caro, 'caro.0124@example.mx', jsonb_build_object('full_name', 'Caro 0124')),
-  (:otra, 'otra.0124@example.mx', jsonb_build_object('full_name', 'Otra 0124'));
+  (:mari, 'mari.0123@example.mx', jsonb_build_object('full_name', 'Mari 0123')),
+  (:ana,  'ana.0123@example.mx',  jsonb_build_object('full_name', 'Ana 0123')),
+  (:beto, 'beto.0123@example.mx', jsonb_build_object('full_name', 'Beto 0123')),
+  (:caro, 'caro.0123@example.mx', jsonb_build_object('full_name', 'Caro 0123')),
+  (:otra, 'otra.0123@example.mx', jsonb_build_object('full_name', 'Otra 0123'));
 
-select public._as(:mari, $$select to_jsonb(public.onboard_workspace(p_display_name => 'Fonda 0124', p_kind => 'cocina'))$$) #>> '{}' as ws \gset
-select public._as(:otra, $$select to_jsonb(public.onboard_workspace(p_display_name => 'Otra 0124', p_kind => 'cocina'))$$) #>> '{}' as ws2 \gset
+select public._as(:mari, $$select to_jsonb(public.onboard_workspace(p_display_name => 'Fonda 0123', p_kind => 'cocina'))$$) #>> '{}' as ws \gset
+select public._as(:otra, $$select to_jsonb(public.onboard_workspace(p_display_name => 'Otra 0123', p_kind => 'cocina'))$$) #>> '{}' as ws2 \gset
 select id as loc from public.location where workspace_id = :'ws' \gset
 select public._as(:ana,  'select to_jsonb(public.give_my_yes())') as y1 \gset
 select public._as(:beto, 'select to_jsonb(public.give_my_yes())') as y2 \gset
@@ -218,7 +218,7 @@ select public.chk('5.5 an offer taken down asks nothing', public._as(:caro, form
 -- A kitchen is not deleted with a reservation waiting (`TD014`).
 select public._as(:beto, format('select to_jsonb(public.cancel_my_reservation(%L)::text)', :rb)) as z1 \gset
 select public._as(:ana, format('select to_jsonb(public.cancel_my_reservation(%L)::text)', :re)) as z2 \gset
-select public._as(:mari, format('select to_jsonb(public.delete_my_business(%L, %L)::text)', :'ws', 'Fonda 0124')) as borra \gset
+select public._as(:mari, format('select to_jsonb(public.delete_my_business(%L, %L)::text)', :'ws', 'Fonda 0123')) as borra \gset
 select public.chk('6.1 her kitchen deleted, no choice is left behind',
   not exists (select 1 from public.workspace where id = :'ws')
   and not exists (select 1 from servicio.offer_choice where workspace_id = :'ws')

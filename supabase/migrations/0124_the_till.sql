@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0122 — the till
+-- 0124 — the till
 -- ============================================================================
 -- `E3-8` of delivery 3 (team and till) of Wera Cocina: opened with its float, money in and out
 -- with a reason, counts, and more than one till.
@@ -98,12 +98,12 @@ create index till_count_till on servicio.till_count (workspace_id, till_id);
 create unique index till_count_closes on servicio.till_count (workspace_id, till_id) where closes;
 
 comment on table servicio.till is
-  'One opening of one till, with its float. Closed when a till_count closes it. Never edited nor deleted. 0122.';
+  'One opening of one till, with its float. Closed when a till_count closes it. Never edited nor deleted. 0124.';
 comment on table servicio.till_movement is
-  'Money put in a till or taken out of it, and why. Never edited nor deleted: a mistake is another movement. 0122.';
+  'Money put in a till or taken out of it, and why. Never edited nor deleted: a mistake is another movement. 0124.';
 comment on table servicio.till_count is
   'What somebody counted in a till. What should have been there is counted from the movements each time it is '
-  'asked (servicio.till_expected), and is not here. Never edited nor deleted. 0122.';
+  'asked (servicio.till_expected), and is not here. Never edited nor deleted. 0124.';
 revoke all on servicio.till, servicio.till_movement, servicio.till_count from public, anon, authenticated;
 
 -- Never edited nor deleted; who signed it is completed when her turn arrives (`0120`).
@@ -125,7 +125,7 @@ begin
   raise exception 'what is written of a till stays: a mistake is another movement' using errcode = '42501';
 end;
 $$;
-comment on function servicio.till_is_kept() is 'Nothing of a till is edited nor deleted. Granted to nobody. 0122.';
+comment on function servicio.till_is_kept() is 'Nothing of a till is edited nor deleted. Granted to nobody. 0124.';
 revoke all on function servicio.till_is_kept() from public, anon, authenticated;
 
 create trigger till_kept before update or delete on servicio.till for each row execute function servicio.till_is_kept();
@@ -189,7 +189,7 @@ begin
 end;
 $$;
 comment on function servicio.till_of_payment() is
-  'The till a payment in cash went to: the one said, else the only one open there then, else none. Granted to nobody. 0122.';
+  'The till a payment in cash went to: the one said, else the only one open there then, else none. Granted to nobody. 0124.';
 revoke all on function servicio.till_of_payment() from public, anon, authenticated;
 create trigger kitchen_payment_in_a_till before insert on servicio.kitchen_payment for each row execute function servicio.till_of_payment();
 
@@ -229,7 +229,7 @@ end;
 $$;
 comment on function public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid) is
   'As 0121 left it, and p_till is the till the cash went to or came out of; none, the only one open there then. '
-  'What it answers and refuses is on servicio.pay_order. 0122.';
+  'What it answers and refuses is on servicio.pay_order. 0124.';
 revoke all on function public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid) from public, anon;
 grant execute on function public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid) to authenticated;
 
@@ -252,7 +252,7 @@ end;
 $$;
 comment on function public.refund_payment(uuid, uuid, jsonb, uuid, uuid) is
   'As 0121 left it, and p_till is the till the cash went to or came out of; none, the only one open there then. '
-  'What it answers and refuses is on servicio.refund_payment. 0122.';
+  'What it answers and refuses is on servicio.refund_payment. 0124.';
 revoke all on function public.refund_payment(uuid, uuid, jsonb, uuid, uuid) from public, anon;
 grant execute on function public.refund_payment(uuid, uuid, jsonb, uuid, uuid) to authenticated;
 
@@ -285,7 +285,7 @@ end;
 $$;
 comment on function public.hand_over_reservation(uuid, timestamptz, uuid, uuid) is
   'As 0121 left it, and p_till is the till the cash went to or came out of; none, the only one open there then. '
-  'What it answers and refuses is on servicio.hand_over_reservation. 0122.';
+  'What it answers and refuses is on servicio.hand_over_reservation. 0124.';
 revoke all on function public.hand_over_reservation(uuid, timestamptz, uuid, uuid) from public, anon;
 grant execute on function public.hand_over_reservation(uuid, timestamptz, uuid, uuid) to authenticated;
 
@@ -399,15 +399,15 @@ end;
 $$;
 
 comment on function servicio.till_cash(uuid, uuid) is
-  'Every movement of cash of a till with its sign: fondo, entrada, retiro, cobrado, devuelto. Granted to nobody. 0122.';
+  'Every movement of cash of a till with its sign: fondo, entrada, retiro, cobrado, devuelto. Granted to nobody. 0124.';
 comment on function servicio.till_expected(uuid, uuid, timestamptz) is
-  'What should be in a till, at a moment or now, added up each time. Granted to nobody. 0122.';
+  'What should be in a till, at a moment or now, added up each time. Granted to nobody. 0124.';
 comment on function servicio.till_answer(servicio.till, boolean, boolean) is
-  'What the app is told of a till, by whether she may see what should be there and whether she works it. Granted to nobody. 0122.';
+  'What the app is told of a till, by whether she may see what should be there and whether she works it. Granted to nobody. 0124.';
 comment on function servicio.till_said(servicio.till, uuid) is
-  'servicio.till_answer for who signs. Granted to nobody. 0122.';
+  'servicio.till_answer for who signs. Granted to nobody. 0124.';
 comment on function servicio.till_mine(uuid, uuid) is
-  'A till at one of the caller''s kitchens, held until the end. Granted to nobody. 0122.';
+  'A till at one of the caller''s kitchens, held until the end. Granted to nobody. 0124.';
 revoke all on function servicio.till_cash(uuid, uuid)                            from public, anon, authenticated;
 revoke all on function servicio.till_expected(uuid, uuid, timestamptz)           from public, anon, authenticated;
 revoke all on function servicio.till_answer(servicio.till, boolean, boolean)     from public, anon, authenticated;
@@ -604,17 +604,17 @@ $$;
 comment on function public.open_till(uuid, jsonb, uuid) is
   'Opens a till: p_till is {id, location_id, name (Caja unless said), float (as text, though it be 0), at}. Answers '
   '{opened: true, till} or {opened: false, why: abierta, till} when one of that name is open there. The same id again '
-  'answers the same. 42501, TD013, TD024, TD038, 22023. 0122.';
+  'answers the same. 42501, TD013, TD024, TD038, 22023. 0124.';
 comment on function public.move_till(uuid, uuid, jsonb, uuid) is
   'Money in or out: p_movement is {id, kind: entrada or retiro, amount, reason, at}. Answers {moved: true, till} or '
-  '{moved: false, why: cerrada, till}. 42501, TD038, TD039, 22023. 0122.';
+  '{moved: false, why: cerrada, till}. 42501, TD038, TD039, 22023. 0124.';
 comment on function public.count_till(uuid, uuid, jsonb, uuid) is
   'What somebody counted: p_count is {id, counted, closes: true or false, note, at}. Answers {counted: true, till} or '
-  '{counted: false, why: cerrada, till}; what should have been there only to who may see it. 42501, 22023. 0122.';
+  '{counted: false, why: cerrada, till}; what should have been there only to who may see it. 42501, 22023. 0124.';
 comment on function public.my_tills(uuid, date, uuid) is
   'Any member: {offered, day, blind, tills: [{id, location_id, name, opened_at, closed_at; to who works them float, '
   'opened_by, movements, counts; to who may see it expected, charged, refunded, after_closing and, in each count, '
-  'expected, difference, late}], outside: cash charged that day with no till}. 42501. 0122.';
+  'expected, difference, late}], outside: cash charged that day with no till}. 42501. 0124.';
 revoke all on function public.open_till(uuid, jsonb, uuid)          from public, anon;
 revoke all on function public.move_till(uuid, uuid, jsonb, uuid)    from public, anon;
 revoke all on function public.count_till(uuid, uuid, jsonb, uuid)   from public, anon;
@@ -675,7 +675,7 @@ comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
   'fixed order tarjeta, promociones, numeros, menu, pedidos, caja —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0122.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -761,4 +761,4 @@ comment on function public.set_kitchen_features(uuid, jsonb) is
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0114, 0122.';
+  'switched off. 0081, plan 10.9a-i; 0114, 0124.';

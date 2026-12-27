@@ -56,7 +56,9 @@ const kitchen = (await rpc('onboard_workspace', { p_display_name: 'Fonda Caja', 
 const place = (await fetch(`${api}/rest/v1/location?select=id&workspace_id=eq.${kitchen}`, { headers: { apikey: key, Authorization: `Bearer ${fonda}` } }).then((r) => r.json()))[0]?.id;
 if (typeof kitchen !== 'string' || !place) { fail('her kitchen could not be made'); process.exit(1); }
 
-const hace = (min) => new Date(Date.now() - min * 60_000);
+// ⚠️ Never before her kitchen's midnight (Mexico City, UTC-6): just after it, an hour ago is yesterday's cash.
+const deHoy = (Date.now() - 6 * 3_600_000) % 86_400_000;
+const hace = (min) => new Date(Date.now() - Math.min(min * 60_000, (deHoy * min) / 120));
 const tills = async (token = fonda) => read(C.MY_TILLS, await rpc(C.MY_TILLS, C.myTillsArgs(kitchen), token), C.cajasFrom);
 /** Sent twice, as a lost reply would. */
 const dos = async (name, args) => { await rpc(name, args, fonda); return read(name, await rpc(name, args, fonda), C.cajaGuardadaFrom); };

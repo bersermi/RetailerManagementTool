@@ -19,7 +19,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 
 // ============================================================================
 // *QUIÉN HIZO QUÉ*: what was cancelled, given back, discounted, moved in a till or counted with a difference; who, when and
-// why. Card 154 of the board, on `0123`. Its door is *Mi cocina*, once she uses *Pedidos* or *Caja*.
+// why. Card 154 of the board, on `0125`. Its door is *Mi cocina*, once she uses *Pedidos* or *Caja*.
 //
 // ⚠️ WHOEVER RUNS THE KITCHEN ALONE: a helper has no door to it, one who reaches it is sent to *Hoy*, and the database
 // refuses her. ⚠️ NOTHING HERE ERASES OR HIDES A LINE.

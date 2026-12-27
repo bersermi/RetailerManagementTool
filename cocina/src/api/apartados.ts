@@ -38,6 +38,8 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
+import { esSinSenal } from '@/lib/sinSenal';
+
 // ----------------------------------------------------------------------------
 // The read — her kitchen's reservations
 // ----------------------------------------------------------------------------
@@ -146,7 +148,7 @@ export interface NeighboursArgs {
 export interface HandOverArgs {
   readonly p_id: string;
   readonly p_at: string;
-  /** `0122`: the till the cash went to, said only where more than one is open. */
+  /** `0124`: the till the cash went to, said only where more than one is open. */
   readonly p_till?: string;
 }
 
@@ -614,6 +616,6 @@ export function fallaDe(error: unknown): Falla {
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'sinSenal';
   const message = (error as { message?: unknown }).message;
-  if (typeof message === 'string' && /network request failed|fetch failed|aborted|timed out/i.test(message)) return 'sinSenal';
+  if (esSinSenal(message) || (typeof message === 'string' && /aborted|timed out/i.test(message))) return 'sinSenal';
   return 'otra';
 }

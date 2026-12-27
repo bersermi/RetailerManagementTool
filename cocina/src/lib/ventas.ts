@@ -8,7 +8,7 @@ import { ES } from '@/strings';
 
 // ============================================================================
 // *VENTAS Y CORTES*, PURE: what was charged added up one way and another, and a closed till as a sheet to send. Card
-// wera-mx/pendientes E3-11, on `0125` (`@/api/caja`). `test/ventas.test.ts` pins it.
+// wera-mx/pendientes E3-11, on `0126` (`@/api/caja`). `test/ventas.test.ts` pins it.
 //
 // ⚠️ EVERY WAY OF ADDING IT UP COMES TO THE SAME: what was given back is off all of them, and a tip is in none.
 // ============================================================================

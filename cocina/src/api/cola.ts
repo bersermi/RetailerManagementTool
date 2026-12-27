@@ -702,7 +702,7 @@ export const NO_ES_SU_PEDIDO = /that order is not at one of your kitchens/;
 /** `take_order`'s other one (`0114`): she does not work at that place. */
 export const NO_TRABAJA_AHI = /you do not work at that place/;
 
-/** Cards 156 and 157: `0122`'s own `42501` about a till. */
+/** Cards 156 and 157: `0124`'s own `42501` about a till. */
 export const NO_ES_SU_CAJA = /that till is not at one of your kitchens/;
 
 /** The codes PostgREST answers when the token itself was refused — her sign-in, not the send. */

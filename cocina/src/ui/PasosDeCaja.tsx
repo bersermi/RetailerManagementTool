@@ -18,7 +18,7 @@ import { Enlace, type Marco } from '@/ui/Paso';
 
 // ============================================================================
 // WHAT SHE DOES WITH HER TILL, a step each: opened, money put in or taken out, counted. Cards 156 and 157 of the board,
-// on `0122`.
+// on `0124`.
 // ⚠️ WHILE SHE COUNTS, NOTHING SAYS WHAT SHOULD BE THERE, not even to who may see it: a count that knows the answer is not
 // a count. The difference comes after, on the till (`app/(cocina)/caja`), and only where the database says it.
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); its rules are `@/lib/caja`'s.

@@ -276,7 +276,7 @@ export function discountOrderArgs(kitchenId: string, pedido: string, d: Descuent
   return { p_workspace_id: kitchenId, p_order_id: pedido, p_discount: d.quita ? { id: d.id, cancel: true, at } : { id: d.id, amount: pesos(d.monto), reason: d.porque, at } };
 }
 
-/** `0122`: which till the cash goes in or comes out of. Not said, it is the only one open. */
+/** `0124`: which till the cash goes in or comes out of. Not said, it is the only one open. */
 const aCaja = (caja: string | undefined): { p_till: string } | null => (caja === undefined ? null : { p_till: caja });
 
 /** Money of one payment given back. Centavos. */

@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0125 — what was charged between two days, by whom and how; and the tills closed.
+-- 0126 — what was charged between two days, by whom and how; and the tills closed.
 --
 -- 1 the wall. 2 the amounts. 3 the days, the places and the tills.
 --
@@ -73,29 +73,29 @@ returns text language sql as $$
   select public._as(p_who, p_as, format('select public.set_order_state(%L, %L, %L, %L)', p_ws, public._id('o', p_n), p_state, p_at))
 $$;
 
-\set mari    '\'0125aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0125aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0125aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0125aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0125aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0126aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0126aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0126aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0126aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0126aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0125@example.mx', jsonb_build_object('full_name', n || ' 0125')
+select u::uuid, n || '.0126@example.mx', jsonb_build_object('full_name', n || ' 0126')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0125', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0126', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0125', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0126', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0125') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0126') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0125', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0126', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0125'), (:'ws', :otro, 'staff', 'Otro 0125');
+  (:'ws', :cook, 'staff', 'Cook 0126'), (:'ws', :otro, 'staff', 'Otro 0126');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id

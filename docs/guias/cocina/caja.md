@@ -30,7 +30,7 @@ while Wera's switch `caja` is off.
 ## *Quién hizo qué*
 
 What was cancelled, taken off, given back, discounted, moved in a till, counted with a difference or done by who it was not for; who,
-when and why. Card 154 of the board, on `0123`.
+when and why. Card 154 of the board, on `0125`.
 
 - **Its door is one row in *Mi cocina*** (`tieneHistorial`), the owner's and her manager's, once she uses *Pedidos* or *Caja*. A helper has
   none, and the database refuses her.
@@ -44,7 +44,7 @@ when and why. Card 154 of the board, on `0123`.
 
 ## *Ventas y cortes*
 
-What was charged, how, from where and by whom; and each till closed. Cards E2-12 and E3-11, on `0125`.
+What was charged, how, from where and by whom; and each till closed. Cards E2-12 and E3-11, on `0126`.
 
 - **Its doors** are a row in *Mi cocina* and the foot of *Caja*, for whoever runs the kitchen (`tieneHistorial`): the cash charged says what
   should be in the till, so a helper has none and the database refuses her. ⚠️ To a manager the owner has not let see the numbers, `sales` is
@@ -56,4 +56,4 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
   always adds up: the float, the cash charged with its tips, each movement, what there should have been, what was counted. Under it, what was
   charged some other way at that place while it was open, ⚠️ never in the drawer, and who charged when it was more than one: the two come to the
   same (`restoDelCorte`). To who was not told what there should have been there is no sheet.
-- It is never kept on the phone, and `0125` stores no total: it adds up the payments each time.
+- It is never kept on the phone, and `0126` stores no total: it adds up the payments each time.

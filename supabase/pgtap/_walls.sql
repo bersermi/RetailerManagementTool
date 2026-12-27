@@ -164,14 +164,23 @@ signed_in (proname) as (values
   ('my_powers'), ('set_manager_rules'), ('allow_once'),
   -- the sales that arrived already made by who may not make them: whoever runs the kitchen
   ('done_against_post'),
-  -- the till (`0122`): any member of the kitchen, and each asks what her post may; what should be
+  -- what an Empleado reads of the shop (`0122`, card 51): the two sets her policies ask, both
+  -- keyed on her membership, and two answers in place of the rows she no longer reads — what a
+  -- supplier last charged, and what a product usually arrives as. `daily_sales` is security
+  -- definer since then: its order is the shop's, its pesos her own
+  ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
+  -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
   -- in it is answered only to whoever runs the kitchen
   ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
-  -- who did what with the money (`0123`): whoever runs the kitchen
+  -- who did what with the money (`0125`): whoever runs the kitchen
   ('kitchen_history'),
-  -- what was charged, by whom and how (`0125`): whoever may see what should be in a till
-  ('kitchen_sales'), ('till_sheet'), ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'), ('app_fees'), ('set_app_commission'), ('correct_app_fee'),
-  -- choosing when reserving (`0124`): any member publishes with choices and reads what was chosen at
+  -- what was charged, by whom and how (`0126`): whoever may see what should be in a till
+  ('kitchen_sales'), ('till_sheet'),
+  -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
+  -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
+  ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),
+  ('app_fees'), ('set_app_commission'), ('correct_app_fee'),
+  -- choosing when reserving (`0123`): any member publishes with choices and reads what was chosen at
   -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
   ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
   -- what a policy, a check or a computed column runs as the caller

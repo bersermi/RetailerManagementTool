@@ -25,7 +25,7 @@ import { Enlace } from '@/ui/Paso';
 
 // ============================================================================
 // *VENTAS Y CORTES*: what was charged, how, from where and by whom; and each till closed, to send as a picture. Card
-// wera-mx/pendientes E3-11, on `0125`. Its doors are *Mi cocina* and the foot of *Caja*.
+// wera-mx/pendientes E3-11, on `0126`. Its doors are *Mi cocina* and the foot of *Caja*.
 //
 // ⚠️ WHOEVER RUNS THE KITCHEN ALONE, as *Quién hizo qué*: the cash charged says what should be in the till.
 // ⚠️ A WAY OF ADDING IT UP IS DRAWN ONLY WHEN IT TELLS SOMETHING APART: a kitchen of one person that sells over its counter reads

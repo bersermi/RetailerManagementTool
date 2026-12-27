@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 156-till-contract — does Wera Cocina open, move and count her till by the names the database answers?
 #
-# WHY THIS EXISTS. `cocina/src/api/caja.ts` is the app's claim about `0122`: four functions, their arguments and some
+# WHY THIS EXISTS. `cocina/src/api/caja.ts` is the app's claim about `0124`: four functions, their arguments and some
 # thirty keys. A misspelt argument is a 404 or a 22023, and a key read under another name is a till the app drops whole, or
 # a difference it says is not hers to see. The typecheck and the suite pass over each one.
 #
@@ -14,7 +14,7 @@
 #   5. A reason with a card's number, a till that is not hers, a neighbour and a signed-out caller are refused.
 #   6. ⚠️ A helper counts blind: nothing she is answered says what should be there.
 #
-# ⚠️ WHAT IT DOES NOT ASSERT: posts and PINs, late charges, two phones at once (`supabase/tests/0122_…`).
+# ⚠️ WHAT IT DOES NOT ASSERT: posts and PINs, late charges, two phones at once (`supabase/tests/0124_…`).
 # ⚠️ IT TURNS WERA'S SWITCHES `caja` AND `pedidos` ON, and back to what they were. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/156-till-contract.sh

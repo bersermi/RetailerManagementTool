@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0123 — who cancelled, gave back, took out, discounted or counted short.
+-- 0125 — who cancelled, gave back, took out, discounted or counted short.
 --
 -- Section 1 the wall. 2 each thing. 3 by person, by day, by page. 4 nobody takes anything out.
 --
@@ -73,29 +73,29 @@ returns text language sql as $$
   select public._as(p_who, p_as, format('select public.set_order_state(%L, %L, %L, %L)', p_ws, public._id('o', p_n), p_state, p_at))
 $$;
 
-\set mari    '\'0123aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0123aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0123aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0123aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0123aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0125aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0125aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0125aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0125aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0125aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0123@example.mx', jsonb_build_object('full_name', n || ' 0123')
+select u::uuid, n || '.0125@example.mx', jsonb_build_object('full_name', n || ' 0125')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0123', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0125', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0123', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0125', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0123') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0125') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0123', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0125', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0123'), (:'ws', :otro, 'staff', 'Otro 0123');
+  (:'ws', :cook, 'staff', 'Cook 0125'), (:'ws', :otro, 'staff', 'Otro 0125');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
@@ -210,16 +210,16 @@ create function public._una(p_as text, p_c integer) returns jsonb language sql a
   select e from jsonb_array_elements(public._body(p_as) -> 'tills') e where (e ->> 'id')::uuid = public._id('c', p_c)
 $$;
 -- An order `p_n` of 20 pesos, taken by the owner, and what is paid of it.
-create function public._cobra(p_ws uuid, p_n integer, p_more jsonb default '{}', p_at timestamptz default null, p_till integer default null, p_who uuid default '0123aaaa-0000-4000-8000-000000000001')
+create function public._cobra(p_ws uuid, p_n integer, p_more jsonb default '{}', p_at timestamptz default null, p_till integer default null, p_who uuid default '0125aaaa-0000-4000-8000-000000000001')
 returns text language sql as $$
-  select public._take('0123aaaa-0000-4000-8000-000000000001', 'cobra', p_ws, public._order(p_n) || jsonb_strip_nulls(jsonb_build_object('taken_at', p_at,
+  select public._take('0125aaaa-0000-4000-8000-000000000001', 'cobra', p_ws, public._order(p_n) || jsonb_strip_nulls(jsonb_build_object('taken_at', p_at,
             'location_id', (select location_id from public.member_location where workspace_id = p_ws order by created_at limit 1))))
       || public._as(p_who, 'cobra', format('select public.pay_order(%L, %L, %L::jsonb, %L, null, %L)', p_ws, public._id('o', p_n),
             jsonb_build_array(public._cash(p_n, '20') || p_more), p_at, case when p_till is not null then public._id('c', p_till) end))
 $$;
 create function public._devuelve(p_ws uuid, p_pay integer, p_n integer, p_amount text, p_till integer default null, p_at timestamptz default null)
 returns text language sql as $$
-  select public._as('0123aaaa-0000-4000-8000-000000000001', 'x', format('select public.refund_payment(%L, %L, %L::jsonb, null, %L)', p_ws, public._id('y', p_pay),
+  select public._as('0125aaaa-0000-4000-8000-000000000001', 'x', format('select public.refund_payment(%L, %L, %L::jsonb, null, %L)', p_ws, public._id('y', p_pay),
     jsonb_strip_nulls(jsonb_build_object('id', public._id('y', p_n), 'amount', p_amount, 'reason', 'x', 'at', p_at)), case when p_till is not null then public._id('c', p_till) end))
 $$;
 
@@ -236,8 +236,8 @@ $$;
 
 create function public._historia(p_who uuid, p_as text, p_ws uuid, p_from integer default 0, p_to integer default 0, p_person uuid default null, p_after jsonb default null, p_turn uuid default null)
 returns text language sql as $$
-  select public._as(p_who, p_as, format('select public.kitchen_history(%L, %L, %L, %L, %L::jsonb, %L)', p_ws, (now() at time zone 'America/Mexico_City')::date - p_from,
-    (now() at time zone 'America/Mexico_City')::date - p_to, p_person, p_after, p_turn))
+  select public._as(p_who, p_as, format('select public.kitchen_history(%L, %L, %L, %L, %L::jsonb, %L)', p_ws, (now() at time zone servicio.kitchen_zone(p_ws))::date - p_from,
+    (now() at time zone servicio.kitchen_zone(p_ws))::date - p_to, p_person, p_after, p_turn))
 $$;
 -- The row of `p_what` about `p_id` in an answer.
 create function public._fila(p_as text, p_what text, p_id uuid) returns jsonb language sql as $$
@@ -280,7 +280,7 @@ select public.chk('2.1 ⚠️ each one is there once, and a count that matched i
   and (select string_agg(e ->> 'what', ' ' order by e ->> 'what') from jsonb_array_elements(public._body('todo') -> 'rows') e) = 'cancelado corte descuento devuelto entrada fuera_de_puesto quitado retiro',
   :'t2b' || (select string_agg(concat_ws(':', e ->> 'what', e ->> 'amount'), ' ') from jsonb_array_elements(public._body('todo') -> 'rows') e));
 select public.chk('2.2 who, how it was known, on whose account, why, how much, of which order, and who allowed it, if it was needed',
-  public._fila('todo', 'cancelado', public._id('o', 1)) @> '{"by": "Caja", "how": "pin", "account": "Cook 0123", "reason": "Se fue", "amount": "20.00", "allowed_by": "Jefa", "folio": "1"}'
+  public._fila('todo', 'cancelado', public._id('o', 1)) @> '{"by": "Caja", "how": "pin", "account": "Cook 0125", "reason": "Se fue", "amount": "20.00", "allowed_by": "Jefa", "folio": "1"}'
   and public._fila('todo', 'devuelto', public._id('y', 102)) @> '{"by": "Caja", "reason": "Salió frío", "amount": "5.00", "allowed_by": "Jefa", "detail": "efectivo"}'
   and public._fila('todo', 'quitado', public._id('l', 3)) @> '{"by": "Caja", "reason": "Se cayó", "amount": "20.00", "allowed_by": "Jefa", "detail": "Tamal"}'
   and public._fila('todo', 'descuento', public._id('d', 8)) @> '{"by": "Caja", "reason": "Vecina", "amount": "4.00", "allowed_by": "Jefa", "detail": null}'
@@ -324,7 +324,7 @@ insert into servicio.till (workspace_id, id, location_id, name, float, opened_at
 insert into servicio.till_movement (workspace_id, id, till_id, kind, amount, reason, moved_at, by_user) values (:'ws', public._id('m', 20), public._id('c', 20), 'entrada', 1, 'x', now(), :mari);
 select public._historia(:cook, 'suya', :'ws', 0, 0, null, null, public._id('t', 7)) as t43 \gset
 select public.chk('4.3 only of the places where that account works', :'t43' = 'ok' and public._fila('suya', 'entrada', public._id('m', 20)) is null and public._fila('suya', 'entrada', public._id('m', 2)) is not null, :'t43');
-select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0123')) as t44 \gset
+select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0125')) as t44 \gset
 select public.chk('4.4 with the business deleted, all of it goes', :'t44' = 'ok' and not exists (select 1 from servicio.permit where workspace_id = :'ws') and not exists (select 1 from servicio.against_post where workspace_id = :'ws'), :'t44');
 
 

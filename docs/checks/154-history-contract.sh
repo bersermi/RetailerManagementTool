@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 154-history-contract — does Wera Cocina read who did what with the money by the names the database answers?
 #
-# WHY THIS EXISTS. `cocina/src/api/historial.ts` is the app's claim about `0123`: one function, its arguments and some twenty
+# WHY THIS EXISTS. `cocina/src/api/historial.ts` is the app's claim about `0125`: one function, its arguments and some twenty
 # keys. A key read under another name is a line with nobody in it, or the whole list the app cannot read. The typecheck and
 # the suite pass over each one.
 #
@@ -13,7 +13,7 @@
 #   3. It goes on from a line as the database wrote it; by person; and another day has none of it.
 #   4. ⚠️ A helper, a neighbour and a signed-out caller read none of it.
 #
-# ⚠️ WHAT IT DOES NOT ASSERT: posts, PINs and permissions, and that nothing can be erased (`supabase/tests/0123_…`).
+# ⚠️ WHAT IT DOES NOT ASSERT: posts, PINs and permissions, and that nothing can be erased (`supabase/tests/0125_…`).
 # ⚠️ IT TURNS WERA'S SWITCHES `caja` AND `pedidos` ON, and back to what they were. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/154-history-contract.sh

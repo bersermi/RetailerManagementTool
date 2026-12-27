@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0126 — a promotion that takes money off, and what a delivery's app keeps.
+-- 0127 — a promotion that takes money off, and what a delivery's app keeps.
 --
 -- Section 1 the walls. 2 what each kind takes off. 3 which lines count. 4 an order's life with one.
 -- 5 with the team. 6 the commission.
@@ -69,29 +69,29 @@ returns jsonb language sql immutable as $$
   select jsonb_build_object('id', public._id('o', p_n), 'channel', 'mostrador', 'eat', 'aqui', 'lines',
            jsonb_build_array(jsonb_build_object('id', public._id('l', p_n), 'name', 'Tamal', 'price', '20') || p_line)) || p_more
 $$;
-\set mari    '\'0126aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0126aaaa-0000-4000-8000-000000000002\''
-\set otro    '\'0126aaaa-0000-4000-8000-000000000003\''
-\set tere    '\'0126aaaa-0000-4000-8000-000000000004\''
-\set tendera '\'0126aaaa-0000-4000-8000-000000000005\''
+\set mari    '\'0127aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0127aaaa-0000-4000-8000-000000000002\''
+\set otro    '\'0127aaaa-0000-4000-8000-000000000003\''
+\set tere    '\'0127aaaa-0000-4000-8000-000000000004\''
+\set tendera '\'0127aaaa-0000-4000-8000-000000000005\''
 
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0126@example.mx', jsonb_build_object('full_name', n || ' 0126')
+select u::uuid, n || '.0127@example.mx', jsonb_build_object('full_name', n || ' 0127')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:otro, 'otro'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Restaurante 0126', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Restaurante 0127', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0126', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0127', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0126') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0127') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
 select id as loc from public.location where workspace_id = :'ws' \gset
-insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0126', 'America/Tijuana') returning id as loc2 \gset
+insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0127', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
-  (:'ws', :cook, 'staff', 'Cook 0126'), (:'ws', :otro, 'staff', 'Otro 0126');
+  (:'ws', :cook, 'staff', 'Cook 0127'), (:'ws', :otro, 'staff', 'Otro 0127');
 -- Cook works at the first place; Otro at the second alone.
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid end, m.workspace_id
