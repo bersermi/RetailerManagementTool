@@ -56,7 +56,7 @@ describe('the names, as the migration writes them', () => {
     expect(sql).toContain(`create function public.${KITCHEN_TABLES}(p_workspace_id uuid)`);
     expect(sql).toContain(`create function public.${SAVE_TABLES}(p_workspace_id uuid, p_plan jsonb, p_turn uuid default null)`);
     expect(calls).toContain('supabase.rpc(KITCHEN_TABLES, { p_workspace_id: kitchenId })');
-    expect(calls).toContain('supabase.rpc(SAVE_TABLES, { p_workspace_id: kitchenId, p_plan: planoPayload(plano) })');
+    expect(calls).toContain('supabase.rpc(SAVE_TABLES, await deTurno({ p_workspace_id: kitchenId, p_plan: planoPayload(plano) }))');
     expect(sql).toContain(`> ${ZONAS_HASTA} then`);
     expect(sql).toContain(`cardinality(v_tables) > ${MESAS_HASTA}`);
     expect(sql).toContain(`servicio.menu_words(v_table, 'name', ${NOMBRE_DE_MESA_HASTA}, true)`);

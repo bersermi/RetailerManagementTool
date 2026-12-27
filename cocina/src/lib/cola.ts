@@ -33,6 +33,7 @@ import {
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
 import { readKey, writeKey } from '@/lib/store';
+import { cerrarLosQueAcabaron, mudarTurnos, releerTurnos, turnoAhora, turnoDeEnvio } from '@/lib/turno';
 
 let estado: EstadoDeCola | null = null;
 const lectores = new Set<() => void>();
@@ -51,6 +52,7 @@ function escribir(siguiente: EstadoDeCola): void {
 /** Read from where it is kept again: a computer reads it after the app has started (`@/lib/almacenDeCola.web`). */
 export function releerCola(): void {
   estado = null;
+  releerTurnos();
   for (const lector of lectores) lector();
 }
 
@@ -71,7 +73,9 @@ export function useCola(): EstadoDeCola {
 
 /** Queue a handover or a thumb — written to the phone before this returns — and send it if there is signal. */
 export function encolarEnvio(nuevo: Nuevo): void {
-  escribir(encolar(actual(), nuevo));
+  // Card 151: whoever is at the kitchen's own device did it, whoever is there when it goes.
+  const turno = turnoAhora();
+  escribir(encolar(actual(), turno === null || turno.cocina !== nuevo.cocina ? nuevo : { ...nuevo, turno: turno.id }));
   queued();
 }
 
@@ -104,7 +108,7 @@ function aperturas(): readonly string[] {
 /** This opening of the counter's computer, at `cocina`: what earlier ones left unsent there is sent under it. */
 export function adoptarCola(id: string, cocina: string): void {
   const antes = aperturas();
-  const siguiente = adoptar(actual(), antes, id, cocina);
+  const siguiente = adoptar(actual(), antes, id, cocina, mudarTurnos(actual().envios, id, cocina));
   if (siguiente !== null) escribir(siguiente);
   // An opening is remembered while it has something unsent, and the one open now always.
   const conAlgo = new Set(actual().envios.map((e) => e.usuario));
@@ -148,6 +152,7 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
       escribir,
       usuario: () => (alLlegar === null ? null : usuario),
       esMostrador: () => usuario !== null && aperturas().includes(usuario),
+      turno: turnoDeEnvio,
       enviar: (llamada) => {
         switch (llamada.tipo) {
           case 'entrega':
@@ -205,5 +210,6 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
     });
   }
   const drenado = await drenaje.drenar();
+  if (drenado.stop !== 'busy' && drenado.cortado !== true && usuario !== null) await cerrarLosQueAcabaron(() => actual().envios, usuario);
   return { stop: drenado.stop, landed: drenado.llegaron, refused: drenado.rechazados, cortado: drenado.cortado === true };
 }
