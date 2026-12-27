@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
@@ -30,6 +30,7 @@ import {
   seVendeDeUnToque,
   sumar,
   totalDe,
+  porPagar,
   type Carro,
   type ComoVa,
 } from '@/lib/vender';
@@ -43,6 +44,7 @@ import { columnasDe } from '@/theme/ventanaAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CajaDeBusqueda } from '@/ui/Buscador';
+import { PonerDescuento } from '@/ui/CambiosDePedido';
 import { Cobro } from '@/ui/Cobro';
 import { Cuenta, HojaHora } from '@/ui/Cuenta';
 import { DosLados } from '@/ui/DosLados';
@@ -68,6 +70,7 @@ type Donde =
   | { readonly k: 'elegir'; readonly platillo: Platillo; readonly renglon: RenglonNuevo | null }
   | { readonly k: 'suelto' }
   | { readonly k: 'cuenta' }
+  | { readonly k: 'descuento' }
   /** `pedido`: one already taken, charged in parts; `null`, the account in sight. */
   | { readonly k: 'cobrar'; readonly pedido: string | null; readonly debe: number; readonly cobrado: number };
 
@@ -82,7 +85,13 @@ interface Hecha {
 /** How many dishes are drawn at first: a whole menu at once is slow on a cheap phone. */
 const DE_GOLPE = 60;
 
+/** `?pedido=…&folio=…`: more dishes for an order already taken (card 136); without it, a sale. ⚠️ Keyed, so neither account is ever the other's. */
 export default function Vender() {
+  const { pedido, folio } = useLocalSearchParams<{ pedido?: string; folio?: string }>();
+  return <Mostrador key={pedido ?? ''} para={pedido === undefined || pedido === '' ? null : { id: pedido, folio: folio ?? '' }} />;
+}
+
+function Mostrador({ para }: { para: { readonly id: string; readonly folio: string } | null }) {
   const ancha = useAncha();
   const grande = useLetraGrande();
   const kitchen = useKitchen();
@@ -99,7 +108,7 @@ export default function Vender() {
   const cola = useCola();
   const { avisar } = useNota();
 
-  const cual = `${userId ?? ''}/${kitchenId ?? ''}`;
+  const cual = `${userId ?? ''}/${kitchenId ?? ''}/${para?.id ?? ''}`;
   const [{ carro, como }, setCuenta] = useState(() => enCurso(cual));
   useEffect(() => guardarEnCurso(cual, { carro, como }), [cual, carro, como]);
   const [donde, setDonde] = useState<Donde>({ k: 'platillos' });
@@ -125,7 +134,8 @@ export default function Vender() {
 
   const menu = platillos.data;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
-  const total = totalDe(carro);
+  const total = porPagar(carro, como);
+  const titulo = para === null ? ES.vender.titulo : ES.vender.masPara(para.folio);
   const van = cuantosVan(carro);
 
   function poner(r: RenglonNuevo) {
@@ -171,6 +181,14 @@ export default function Vender() {
     avisar(ES.vender.vaciada, () => setCuenta(antes), { hecho: ES.vender.regreso, fallo: (porque) => porque });
   }
 
+  /** Added to the order they are for, and back to it. */
+  function alPedido() {
+    if (vender === null || para === null || carro.length === 0) return;
+    vender.cambiar(para.id, { agrega: carro, quita: [] });
+    guardarEnCurso(cual, { carro: [], como: COMO_VA });
+    salir();
+  }
+
   const aCobrar = () => setDonde({ k: 'cobrar', pedido: null, debe: total, cobrado: 0 });
 
   const paso = (marco: Marco) => {
@@ -195,6 +213,19 @@ export default function Vender() {
     if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
     if (donde.k === 'cobrar') return <Cobro key={donde.debe} debe={donde.debe} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
     if (carro.length === 0) return null;
+    if (donde.k === 'descuento') {
+      return (
+        <PonerDescuento
+          subtotal={totalDe(carro)}
+          onAtras={() => setDonde({ k: 'cuenta' })}
+          onListo={(descuento) => {
+            ponComo({ ...como, descuento });
+            setDonde({ k: 'cuenta' });
+          }}
+          marco={marco}
+        />
+      );
+    }
     return (
       <Cuenta
         carro={carro}
@@ -215,6 +246,8 @@ export default function Vender() {
         onVaciar={vaciar}
         onCobrar={aCobrar}
         onAnotar={anotar}
+        onDescuento={(quita) => (quita ? ponComo({ ...como, descuento: null }) : setDonde({ k: 'descuento' }))}
+        alPedido={para === null ? null : alPedido}
         onAtras={ancha ? null : alosPlatillos}
         marco={marco}
       />
@@ -238,7 +271,7 @@ export default function Vender() {
     <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: hecha.debe > 0 ? PALETTE.marcaSuave : PALETTE.accionSuave }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
-          {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : ES.vender.quedoCobrado(formatMXN(hecha.cobrado))].join(' · ')}
+          {[ES.pedidos.pedido(suPedido?.folio ?? ''), hecha.debe > 0 ? ES.vender.quedoPorCobrar(formatMXN(hecha.debe)) : hecha.cobrado === 0 ? ES.vender.quedoAnotado : ES.vender.quedoCobrado(formatMXN(hecha.cobrado))].join(' · ')}
         </Text>
         {hecha.cambio > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
@@ -309,7 +342,7 @@ export default function Vender() {
   if (ancha) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        <Banda titulo={ES.vender.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />
+        <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />
         <DosLados conPie izquierda={lista} derecha={paso(EnCaja) ?? (hecha === null && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.vender.eligeUno}</Text>)} />
         {hoja}
       </View>
@@ -341,11 +374,16 @@ export default function Vender() {
   );
   return (
     <PantallaConPie
-      banda={<Banda titulo={ES.vender.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />}
+      banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: salir }} />}
       // ⚠️ With very large letters the foot is one button and stays in sight: two would leave no room for a dish.
       pieFijo
       pie={
-        van === 0 ? null : porTelefono || grande ? (
+        van === 0 ? null : para !== null ? (
+          <>
+            <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(formatMXN(total))} onPress={alPedido} />
+            {!grande && <BotonLleno label={ES.vender.verNuevo(van)} onPress={() => setDonde({ k: 'cuenta' })} />}
+          </>
+        ) : porTelefono || total === 0 || grande ? (
           verla(true)
         ) : (
           <>

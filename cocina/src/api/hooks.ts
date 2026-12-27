@@ -68,7 +68,7 @@ import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
-import { POR_COBRAR, pedidosKey, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
+import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -204,7 +204,7 @@ import { menuConCola } from '@/lib/agotados';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
 import { folioSinSenal } from '@/lib/folio';
-import { pedidoDe, type Carro, type ComoVa } from '@/lib/vender';
+import { pedidoDe, porPagar, totalDe, type Carro, type ComoVa } from '@/lib/vender';
 import { encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
@@ -623,16 +623,28 @@ export function useVender(kitchenId: string | null) {
   return useMemo(() => {
     if (userId === null || kitchenId === null) return null;
     const base = { usuario: userId, cocina: kitchenId };
+    const descontar = (pedido: string, descuento: DescuentoNuevo): void => {
+      encolarEnvio({ ...base, tipo: 'descuenta', reserva: `${pedido}:descuenta:${descuento.id}${descuento.quita ? ':quita' : ''}`, en: new Date(), pedido, descuento });
+    };
     return {
       tomar(carro: Carro, como: ComoVa): string {
         const en = new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
         encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en }) });
+        const monto = totalDe(carro) - porPagar(carro, como);
+        if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
         return id;
       },
       cobrar(pedido: string, pago: PagoNuevo): void {
         encolarEnvio({ ...base, tipo: 'cobro', reserva: pago.id, en: new Date(), pedido, pagos: [pago] });
+      },
+      cambiar(pedido: string, cambio: CambioDePedido): void {
+        encolarEnvio({ ...base, tipo: 'cambia', reserva: `${pedido}:cambia:${newId()}`, en: new Date(), pedido, cambio });
+      },
+      descontar,
+      devolver(pedido: string, devolucion: DevolucionNueva): void {
+        encolarEnvio({ ...base, tipo: 'devuelve', reserva: `${pedido}:devuelve:${devolucion.id}`, en: new Date(), pedido, devolucion });
       },
       cancelar(pedido: string, porque: string): void {
         encolarEnvio({ ...base, tipo: 'cancela', reserva: `${pedido}:cancela`, en: new Date(), pedido, porque });

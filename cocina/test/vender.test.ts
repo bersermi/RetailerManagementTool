@@ -11,7 +11,7 @@ import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { losPorCobrar, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
-  COMO_VA, aLas, agregar, billetesPara, cambiar, cobroDe, conOpcion, cuantosDe, cuantosVan, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, porqueNoSeVende, propinaDe,
+  COMO_VA, aLas, agregar, billetesPara, cambiar, cobroDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, porPagar, porqueNoSeVende, propinaDe,
   renglonDe, renglonSuelto, seVendeDeUnToque, sumar, totalDe,
 } from '@/lib/vender';
 
@@ -100,7 +100,7 @@ describe('the account', () => {
   it('⚠️ how it goes is said in words the database takes, and an hour goes only with a call', () => {
     const base = sql('0114_a_kitchens_orders.sql');
     const con = { id: 'p1', folio: null, en: las(13) };
-    const de = (tipo: 'llevar' | 'aqui' | 'telefono') => pedidoDe([lineaDe(agua, 'a')], { tipo, nombre: ' Ana ', paraLas: las(14) }, con);
+    const de = (tipo: 'llevar' | 'aqui' | 'telefono') => pedidoDe([lineaDe(agua, 'a')], { tipo, nombre: ' Ana ', paraLas: las(14), descuento: null }, con);
     expect((['llevar', 'aqui', 'telefono'] as const).map((t) => [de(t).canal, de(t).comer, de(t).paraLas])).toEqual([
       ['mostrador', 'llevar', null], ['mostrador', 'aqui', null], ['telefono', 'llevar', las(14).toISOString()],
     ]);
@@ -192,10 +192,10 @@ describe('what is still to charge', () => {
   const uno = (id: string, parte: object = {}) => pedidoFrom({ ...FILA, id, ...parte }) as Pedido;
   const lista = (...pedidos: Pedido[]): Pedidos => ({ seOfrecen: true, hoy: HOY, pedidos });
 
-  it('is every order that owes, of any day, once, as today’s list has it', () => {
+  it('is every order that owes or is owed, of any day, once, as today’s list has it', () => {
     const viejo = uno('v', { taken_at: las(9, 0, 20).toISOString(), due: '10.50' });
     const deben = losPorCobrar(lista(uno('a'), uno('b', { due: '0.00' }), uno('c', { due: '-5.00' })), lista(viejo, uno('b'), uno('a')));
-    expect(deben.map((p) => [p.id, p.debe])).toEqual([['v', 1050], ['a', 5000]]);
+    expect(deben.map((p) => [p.id, p.debe])).toEqual([['v', 1050], ['a', 5000], ['c', -500]]);
     expect(losPorCobrar(lista(uno('a')), undefined).map((p) => p.id)).toEqual(['a']);
   });
 
@@ -203,5 +203,18 @@ describe('what is still to charge', () => {
     const { due: _1, payments: _2, ...antes } = FILA;
     const p = pedidoFrom(antes) as Pedido;
     expect([p.debe, p.pagos, losPorCobrar(lista(p), undefined)]).toEqual([null, [], []]);
+  });
+});
+
+describe('a discount on the account (card 142)', () => {
+  it('⚠️ is in whole pesos, all of it when it is a courtesy, and never more than there is', () => {
+    expect([10, 20, 100].map((porciento) => descuentoDe(20450, { cuanto: { porciento } }))).toEqual([2000, 4100, 20450]);
+    expect(descuentoDe(5000, { cuanto: { centavos: 9000 } })).toBe(5000);
+  });
+
+  it('follows the account as it changes', () => {
+    const como = { descuento: { cuanto: { porciento: 10 }, porque: 'Promoción' } };
+    const uno = [renglonSuelto('a', 'Pan', 10000, 1)];
+    expect([porPagar(uno, como), porPagar(sumar(uno, 'a', 1), como), porPagar(uno, { descuento: null })]).toEqual([9000, 18000, 10000]);
   });
 });

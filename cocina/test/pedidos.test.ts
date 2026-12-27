@@ -13,6 +13,7 @@ import type { LoQueUsa } from '@/api/servicios';
 import type { Orden } from '@/lib/apartados';
 import {
   ayerDe, canalTexto, canalesDe, conDias, conEstado, cuandoTexto, delCanal, historiaDe, hoyDePedidos, losDeHoy, partesDePedidos, pedidosConCola, pedidosEnVivo, pideTexto, resumenDePedido, sigueDe, tituloDe, usaPedidos,
+  conCambio, conCancelado, conDescuento, conDevolucion, devolucionesDe, losPorCobrar, porDevolver, quitarDe,
   apartadosDelDia, deApartado, filaDePedido, quitadoTexto,
 } from '@/lib/pedidos';
 
@@ -38,8 +39,8 @@ describe('the answer read', () => {
   it('one order whole, its money in centavos', () => {
     const p = pedidosFrom(RESPUESTA)?.pedidos[0];
     expect(p).toMatchObject({ folio: '38', nombre: 'Ana', estado: 'tomado', total: 20400, tomadoPor: 'Mari', paraLas: las(14, 30), entregadoEn: null });
-    expect(p?.renglones[0]).toEqual({ id: 'l1', nombre: 'Chilaquiles', tamano: 'Grande', cantidad: 2, nota: 'Sin cebolla', total: 20400, cancelado: false, cambiado: false, porque: null,
-      elecciones: [{ grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { grupo: 'Extras', nombre: 'Huevo', extra: 1200 }] });
+    expect(p?.renglones[0]).toEqual({ id: 'l1', platillo: 'd1', tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20400, cancelado: false, cambiado: false, porque: null,
+      elecciones: [{ opcion: 'o1', grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1200 }] });
   });
 
   it('⚠️ a state, a channel or a key it does not know never loses the list', () => {
@@ -177,7 +178,7 @@ describe('what was cancelled (card 136)', () => {
   it('says when, who and why, of the order and of a line', () => {
     const p = pedido('1', pedidoFrom({ ...FILA, state: 'cancelado', cancelled_at: las(13, 50).toISOString(), cancelled_by: 'Mari', cancel_reason: 'Se fue', lines: [{ ...LINEA, cancelled_at: FILA.taken_at, cancel_reason: 'Era de pollo', replaced_by: 'l2' }, { ...LINEA, id: 'l3', cancelled_at: FILA.taken_at }, LINEA] }));
     expect(historiaDe(p)).toEqual(['Lo tomó Mari', 'Cancelado a las 13:50 por Mari · Se fue']);
-    expect(p.renglones.map(quitadoTexto)).toEqual(['Cambiado por otro · Era de pollo', 'Cancelado', null]);
+    expect(p.renglones.map(quitadoTexto)).toEqual(['Cambiado · Era de pollo', 'Cancelado', null]);
   });
 });
 
@@ -207,5 +208,59 @@ describe('who sees it', () => {
     expect([usaPedidos(usa('on')), usaPedidos(usa('off')), usaPedidos(usa('on', false)), usaPedidos(undefined), usaPedidos(usa('on'), ['tarjeta'])]).toEqual([true, false, false, false, false]);
     const hoy = readFileSync(join(__dirname, '../src/app/(cocina)/(tabs)/index.tsx'), 'utf8');
     expect(hoy).toContain('usePedidos(kitchen.id, { activa: usaPedidos(servicios.data) })');
+  });
+});
+
+describe('put right (cards 136 and 142), as the phone draws it before the database answers', () => {
+  const ids = () => {
+    let n = 0;
+    return () => `n${(n += 1)}`;
+  };
+  const PAGO = { id: 'y1', devuelve: null, metodo: 'tarjeta', monto: 20400, propina: 2000, recibido: null };
+  const cobrado = () => pedido('1', { debe: 0, pagos: [PAGO] });
+
+  it('⚠️ some of a line taken off: what is left takes its place, and nothing is made again', () => {
+    const p = { ...cobrado(), estado: 'entregado' as const, entregadoEn: las(14) };
+    const cambio = quitarDe(p.renglones[0]!, 1, 'Ya no había', 'l9');
+    expect(cambio.quita).toEqual([{ id: 'l1', porque: 'Ya no había', por: 'l9' }]);
+    const q = conCambio(p, cambio);
+    expect([q.estado, q.total, q.debe]).toEqual(['entregado', 10200, -10200]);
+    expect(q.renglones.map((r) => [r.id, r.cantidad, r.total, quitadoTexto(r)])).toEqual([['l1', 2, 20400, 'Cambiado · Ya no había'], ['l9', 1, 10200, null]]);
+    expect(conCambio(q, cambio)).toEqual(q);
+  });
+
+  it('all of it taken off; something added is made again', () => {
+    const p = pedido('1', { estado: 'listo', listoEn: las(14), debe: 20400 });
+    const todo = quitarDe(p.renglones[0]!, 2, 'x', 'l9');
+    expect(todo).toEqual({ agrega: [], quita: [{ id: 'l1', porque: 'x', por: null }] });
+    const mas = conCambio(p, { agrega: [{ id: 'l2', platillo: null, tamanoId: null, nombre: 'Pan', tamano: null, precio: 1500, cantidad: 2, nota: null, elecciones: [] }], quita: [] });
+    expect([mas.estado, mas.listoEn, mas.total, mas.debe]).toEqual(['preparando', null, 23400, 23400]);
+  });
+
+  it('a discount never goes under nothing, and taken back it counts for nothing', () => {
+    const d = { id: 'd1', monto: 99900, porque: 'Cortesía', quita: false };
+    const p = conDescuento(cobrado(), d);
+    expect([p.total, p.debe]).toEqual([0, -20400]);
+    expect(conDescuento(p, d)).toEqual(p);
+    const q = conDescuento(p, { ...d, quita: true });
+    expect([q.total, q.debe, q.descuentos[0]?.quitado]).toEqual([20400, 0, true]);
+  });
+
+  it('⚠️ money is given back from the latest payment, never more than is left of each, and the tip only of one cancelled', () => {
+    const p = pedido('1', { debe: 0, pagos: [{ ...PAGO, monto: 15000 }, { ...PAGO, id: 'y2', metodo: 'efectivo', monto: 5400, propina: 0 }] });
+    const rebajado = conDescuento(p, { id: 'd1', monto: 6000, porque: 'Se tardó', quita: false });
+    expect(porDevolver(rebajado)).toEqual({ monto: 6000, propina: 0, metodo: 'efectivo' });
+    const suyas = devolucionesDe(rebajado, 'efectivo', true, ids());
+    expect(suyas.map((d) => [d.pago, d.monto, d.propina, d.porque])).toEqual([['y2', 5400, 0, 'Se tardó'], ['y1', 600, 0, 'Se tardó']]);
+    const listo = suyas.reduce(conDevolucion, rebajado);
+    expect([listo.debe, porDevolver(listo).monto, devolucionesDe(listo, 'efectivo', true, ids())]).toEqual([0, 0, []]);
+    const cancelado = conCancelado(listo, 'Se fue', las(15));
+    expect(porDevolver(cancelado)).toEqual({ monto: 14400, propina: 2000, metodo: 'tarjeta' });
+    expect(devolucionesDe(cancelado, 'tarjeta', true, ids()).map((d) => [d.pago, d.monto, d.propina, d.porque])).toEqual([['y1', 14400, 2000, 'Se fue']]);
+    expect(devolucionesDe(cancelado, 'tarjeta', false, ids())[0]?.propina).toBe(0);
+  });
+
+  it('one to give back is in what is not squared', () => {
+    expect(losPorCobrar(leidos(pedido('1', { debe: -100 }), pedido('2', { debe: 0 })), undefined).map((p) => p.id)).toEqual(['1']);
   });
 });

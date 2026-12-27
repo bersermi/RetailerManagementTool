@@ -78,17 +78,29 @@ import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from
 import { setDishOutArgs, type QueNoHay, type SetDishOutArgs } from '@/api/platillos';
 import {
   ESTADOS_DE_PEDIDO,
+  cambioDePedidoOf,
   cancelOrderArgs,
+  changeOrderArgs,
+  descuentoNuevoOf,
+  devolucionNuevaOf,
+  discountOrderArgs,
   pagosNuevosOf,
   payOrderArgs,
   pedidoNuevoOf,
+  refundPaymentArgs,
   setOrderStateArgs,
   takeOrderArgs,
+  type CambioDePedido,
   type CancelOrderArgs,
+  type ChangeOrderArgs,
+  type DescuentoNuevo,
+  type DevolucionNueva,
+  type DiscountOrderArgs,
   type EstadoDePedido,
   type PagoNuevo,
   type PayOrderArgs,
   type PedidoNuevo,
+  type RefundPaymentArgs,
   type SetOrderStateArgs,
   type TakeOrderArgs,
 } from '@/api/pedidos';
@@ -188,13 +200,29 @@ export interface CancelaEnCola extends EnvioBase {
   readonly pedido: string;
   readonly porque: string;
 }
-export type DeUnPedido = PedidoEnCola | TomaEnCola | CobroEnCola | CancelaEnCola;
+export interface CambiaEnCola extends EnvioBase {
+  readonly tipo: 'cambia';
+  readonly pedido: string;
+  readonly cambio: CambioDePedido;
+}
+export interface DescuentaEnCola extends EnvioBase {
+  readonly tipo: 'descuenta';
+  readonly pedido: string;
+  readonly descuento: DescuentoNuevo;
+}
+export interface DevuelveEnCola extends EnvioBase {
+  readonly tipo: 'devuelve';
+  readonly pedido: string;
+  readonly devolucion: DevolucionNueva;
+}
+/** ⚠️ Their `reserva` starts with the order's id and `:`, so a refusal is drawn on the order (`rechazoDePedido`). */
+export type DeUnPedido = PedidoEnCola | TomaEnCola | CobroEnCola | CancelaEnCola | CambiaEnCola | DescuentaEnCola | DevuelveEnCola;
 
 export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | DeUnPedido;
 
 /** The order a send is about, or `null` when it is about none. */
 export function deQuePedido(e: Envio): string | null {
-  return e.tipo === 'toma' ? e.nuevo.id : e.tipo === 'pedido' || e.tipo === 'cobro' || e.tipo === 'cancela' ? e.pedido : null;
+  return e.tipo === 'toma' ? e.nuevo.id : 'pedido' in e ? e.pedido : null;
 }
 /** What a send waits behind: its order, or its reservation. */
 const tema = (e: Envio): string => deQuePedido(e) ?? e.reserva;
@@ -245,6 +273,9 @@ export type Nuevo =
   | { readonly tipo: 'toma'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly nuevo: PedidoNuevo }
   | { readonly tipo: 'cobro'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly pagos: readonly PagoNuevo[] }
   | { readonly tipo: 'cancela'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly porque: string }
+  | { readonly tipo: 'cambia'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly cambio: CambioDePedido }
+  | { readonly tipo: 'descuenta'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly descuento: DescuentoNuevo }
+  | { readonly tipo: 'devuelve'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly devolucion: DevolucionNueva }
   | {
       readonly tipo: 'pedido';
       readonly usuario: string;
@@ -311,10 +342,13 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
         : { tipo: 'premio', ...base, codigo: nuevo.codigo, llave: nuevo.llave, premio: nuevo.premio };
     return { envios: [...estado.envios, envio], rechazos };
   }
-  if (nuevo.tipo === 'toma' || nuevo.tipo === 'cobro' || nuevo.tipo === 'cancela') {
-    // An order, a charge and a cancel are made once: the same one again is the one that waits.
-    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos };
-    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos };
+  if (nuevo.tipo === 'toma' || nuevo.tipo === 'cobro' || nuevo.tipo === 'cancela' || nuevo.tipo === 'cambia' || nuevo.tipo === 'descuenta' || nuevo.tipo === 'devuelve') {
+    // Each of these is made once: the same one again is the one that waits.
+    // ⚠️ What was refused on the same order is no longer drawn: she saw it, and is acting on it again.
+    const pedido = nuevo.tipo === 'toma' ? nuevo.nuevo.id : nuevo.pedido;
+    const suyos = rechazos.filter((r) => !r.reserva.startsWith(`${pedido}:`));
+    if (estado.envios.some((e) => mismo(e, nuevo))) return { envios: estado.envios, rechazos: suyos };
+    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: suyos };
   }
   if (nuevo.tipo === 'agotado' || nuevo.tipo === 'pedido') {
     const antes = estado.envios.find((e) => mismo(e, nuevo));
@@ -366,13 +400,19 @@ export type Llamada =
   | { readonly tipo: 'pedido'; readonly args: SetOrderStateArgs }
   | { readonly tipo: 'toma'; readonly args: TakeOrderArgs }
   | { readonly tipo: 'cobro'; readonly args: PayOrderArgs }
-  | { readonly tipo: 'cancela'; readonly args: CancelOrderArgs };
+  | { readonly tipo: 'cancela'; readonly args: CancelOrderArgs }
+  | { readonly tipo: 'cambia'; readonly args: ChangeOrderArgs }
+  | { readonly tipo: 'descuenta'; readonly args: DiscountOrderArgs }
+  | { readonly tipo: 'devuelve'; readonly args: RefundPaymentArgs };
 
 export function llamadaDe(envio: Envio): Llamada {
   const at = new Date(envio.en);
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
   if (envio.tipo === 'toma') return { tipo: 'toma', args: takeOrderArgs(envio.cocina, envio.nuevo) };
   if (envio.tipo === 'cobro') return { tipo: 'cobro', args: payOrderArgs(envio.cocina, envio.pedido, envio.pagos, at) };
+  if (envio.tipo === 'cambia') return { tipo: 'cambia', args: changeOrderArgs(envio.cocina, envio.pedido, envio.cambio, at) };
+  if (envio.tipo === 'descuenta') return { tipo: 'descuenta', args: discountOrderArgs(envio.cocina, envio.pedido, envio.descuento, at) };
+  if (envio.tipo === 'devuelve') return { tipo: 'devuelve', args: refundPaymentArgs(envio.cocina, envio.devolucion, at) };
   if (envio.tipo === 'cancela') return { tipo: 'cancela', args: cancelOrderArgs(envio.cocina, envio.pedido, envio.porque, at) };
   if (envio.tipo === 'pedido') return { tipo: 'pedido', args: setOrderStateArgs(envio.cocina, envio.pedido, envio.estado, at) };
   if (envio.tipo === 'sello') {
@@ -471,6 +511,11 @@ export function rechazoDe(estado: EstadoDeCola, usuario: string | null, reserva:
   return vivos.length === 0 ? null : vivos[vivos.length - 1];
 }
 
+/** Card 142: whether something she did to an order was refused in the last day, because another phone got there first. */
+export function rechazoDePedido(estado: EstadoDeCola, usuario: string | null, pedido: string, now: Date): boolean {
+  return estado.rechazos.some((r) => r.usuario === usuario && r.reserva.startsWith(`${pedido}:`) && now.getTime() - new Date(r.en).getTime() < RECHAZO_MS);
+}
+
 /** ⚠️ `10.9e-ii`: her scans still on the phone — *Sellar* draws each, the oldest first. */
 export function escaneosEnCola(envios: readonly Envio[]): readonly (SelloEnCola | PremioEnCola)[] {
   return envios.filter((e): e is SelloEnCola | PremioEnCola => e.tipo === 'sello' || e.tipo === 'premio');
@@ -544,6 +589,10 @@ export const FINALES: Readonly<Record<string, Falla>> = {
   TD024: 'otra',
   TD013: 'otra',
   TD027: 'otra',
+  // Cards 136 and 142: another phone changed that line, cancelled the order or gave that money back first.
+  TD034: 'cambio',
+  TD036: 'cambio',
+  TD037: 'cambio',
 };
 
 /**
@@ -623,6 +672,18 @@ function envioOf(v: unknown): Envio | null {
     const pagos = pagosNuevosOf(e.pagos);
     return pagos === null ? null : { tipo: 'cobro', ...base, pedido: e.pedido, pagos };
   }
+  if (e.tipo === 'cambia' && texto(e.pedido)) {
+    const cambio = cambioDePedidoOf(e.cambio);
+    return cambio === null ? null : { tipo: 'cambia', ...base, pedido: e.pedido, cambio };
+  }
+  if (e.tipo === 'descuenta' && texto(e.pedido)) {
+    const descuento = descuentoNuevoOf(e.descuento);
+    return descuento === null ? null : { tipo: 'descuenta', ...base, pedido: e.pedido, descuento };
+  }
+  if (e.tipo === 'devuelve' && texto(e.pedido)) {
+    const devolucion = devolucionNuevaOf(e.devolucion);
+    return devolucion === null ? null : { tipo: 'devuelve', ...base, pedido: e.pedido, devolucion };
+  }
   if (e.tipo === 'cancela' && texto(e.pedido) && texto(e.porque)) return { tipo: 'cancela', ...base, pedido: e.pedido, porque: e.porque };
   if (e.tipo === 'pulgar' && typeof e.arriba === 'boolean' && Array.isArray(e.etiquetas)) {
     return { tipo: 'pulgar', ...base, arriba: e.arriba, etiquetas: etiquetasDe(e.arriba, e.etiquetas.filter(texto)) };
@@ -630,7 +691,7 @@ function envioOf(v: unknown): Envio | null {
   return null;
 }
 
-const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela'];
+const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve'];
 const FALLAS: readonly Falla[] = ['sesion', 'cambio', 'yaNoSeCalifica', 'sinSenal', 'otra'];
 
 /** A refusal's SQLSTATE and message, as strings, when it has them. */

@@ -1,5 +1,20 @@
 import { deQuePedido, type DeUnPedido } from '@/api/cola';
-import { totalDeRenglon, type EstadoDePedido, type PagoDePedido, type PagoNuevo, type Pedido, type PedidoNuevo, type Pedidos, type RenglonDePedido } from '@/api/pedidos';
+import {
+  METODOS,
+  totalDeRenglon,
+  type CambioDePedido,
+  type DescuentoNuevo,
+  type DevolucionNueva,
+  type EstadoDePedido,
+  type Metodo,
+  type PagoDePedido,
+  type PagoNuevo,
+  type Pedido,
+  type PedidoNuevo,
+  type Pedidos,
+  type RenglonDePedido,
+  type RenglonNuevo,
+} from '@/api/pedidos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
 import { POR_ENTREGAR, coloresDe, horaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
@@ -71,6 +86,9 @@ function conEnvio(p: Pedido, e: DeUnPedido): Pedido {
   if (e.tipo === 'pedido') return conEstado(p, e.estado, en);
   if (e.tipo === 'cobro') return conPagos(p, e.pagos);
   if (e.tipo === 'cancela') return conCancelado(p, e.porque, en);
+  if (e.tipo === 'cambia') return conCambio(p, e.cambio);
+  if (e.tipo === 'descuenta') return conDescuento(p, e.descuento);
+  if (e.tipo === 'devuelve') return conDevolucion(p, e.devolucion);
   return p;
 }
 
@@ -97,19 +115,100 @@ export function pedidoTomado(n: PedidoNuevo): Pedido {
     total,
     debe: total,
     pagos: [],
-    renglones: n.renglones.map((r) => ({
-      id: r.id,
-      nombre: r.nombre,
-      tamano: r.tamano,
-      cantidad: r.cantidad,
-      nota: r.nota,
-      total: totalDeRenglon(r),
-      cancelado: false,
-      cambiado: false,
-      porque: null,
-      elecciones: r.elecciones.map(({ grupo, nombre, extra }) => ({ grupo, nombre, extra })),
-    })),
+    descuentos: [],
+    renglones: n.renglones.map(renglonTomado),
   };
+}
+
+const renglonTomado = (r: RenglonNuevo): RenglonDePedido => ({ ...r, total: totalDeRenglon(r), cancelado: false, cambiado: false, porque: null });
+
+const suma = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
+
+/** What it comes to now, as `order_total` counts it, and what is owed moved by as much. */
+function recontado(p: Pedido): Pedido {
+  if (p.estado === 'cancelado') return p;
+  const total = Math.max(0, subtotalDe(p) - suma(p.descuentos.filter((d) => !d.quitado).map((d) => d.monto)));
+  return { ...p, total, debe: p.debe === null ? null : p.debe + total - p.total };
+}
+
+/** Its lines alone, before any discount. */
+export const subtotalDe = (p: Pedido): number => suma(p.renglones.filter((r) => !r.cancelado).map((r) => r.total));
+
+/** Lines added and taken off, as `change_order` does. ⚠️ What is added and takes no other's place was not cooked: one ready or handed over is being made again. */
+export function conCambio(p: Pedido, c: CambioDePedido): Pedido {
+  if (p.estado === 'cancelado') return p;
+  const nuevos = c.agrega.filter((r) => !p.renglones.some((x) => x.id === r.id));
+  const otraVez = (p.estado === 'listo' || p.estado === 'entregado') && nuevos.some((r) => !c.quita.some((q) => q.por === r.id));
+  return recontado({
+    ...p,
+    ...(otraVez ? { estado: 'preparando', listoEn: null, entregadoEn: null } : null),
+    renglones: [
+      ...p.renglones.map((r) => {
+        const q = c.quita.find((x) => x.id === r.id);
+        return q === undefined || r.cancelado ? r : { ...r, cancelado: true, cambiado: q.por !== null, porque: q.porque };
+      }),
+      ...nuevos.map(renglonTomado),
+    ],
+  });
+}
+
+/** Some of a line, or all of it, taken off: what is left of it is a line in its place. */
+export function quitarDe(r: RenglonDePedido, cuantos: number, porque: string, id: string): CambioDePedido {
+  if (cuantos >= r.cantidad) return { agrega: [], quita: [{ id: r.id, porque, por: null }] };
+  const { platillo, tamanoId, nombre, tamano, precio, nota, elecciones } = r;
+  return { agrega: [{ id, platillo, tamanoId, nombre, tamano, precio, cantidad: r.cantidad - cuantos, nota, elecciones }], quita: [{ id: r.id, porque, por: id }] };
+}
+
+/** An amount off, or that one taken back, as `discount_order` does. */
+export function conDescuento(p: Pedido, d: DescuentoNuevo): Pedido {
+  if (d.quita) return recontado({ ...p, descuentos: p.descuentos.map((x) => (x.id === d.id ? { ...x, quitado: true } : x)) });
+  if (p.estado === 'cancelado' || p.descuentos.some((x) => x.id === d.id)) return p;
+  return recontado({ ...p, descuentos: [...p.descuentos, { id: d.id, monto: d.monto, porque: d.porque, quitado: false }] });
+}
+
+/** Money given back, as `refund_payment` does. */
+export function conDevolucion(p: Pedido, d: DevolucionNueva): Pedido {
+  if (p.pagos.some((x) => x.id === d.id)) return p;
+  return { ...p, debe: p.debe === null ? null : p.debe + d.monto, pagos: [...p.pagos, { id: d.id, devuelve: d.pago, metodo: d.metodo, monto: d.monto, propina: d.propina, recibido: null }] };
+}
+
+/** What is left of each payment, the latest first. */
+function quedaDe(p: Pedido): readonly { readonly id: string; readonly metodo: string; readonly monto: number; readonly propina: number }[] {
+  return p.pagos
+    .filter((y) => y.devuelve === null)
+    .map((y) => {
+      const suyas = p.pagos.filter((x) => x.devuelve === y.id);
+      return { id: y.id, metodo: y.metodo, monto: y.monto - suma(suyas.map((x) => x.monto)), propina: y.propina - suma(suyas.map((x) => x.propina)) };
+    })
+    .filter((y) => y.monto > 0 || y.propina > 0)
+    .reverse();
+}
+
+/** What there is to give back: what was charged over what it comes to; the tips too, only of one cancelled. */
+export function porDevolver(p: Pedido): { readonly monto: number; readonly propina: number; readonly metodo: Metodo } {
+  const queda = quedaDe(p);
+  return {
+    monto: Math.max(0, -(p.debe ?? 0)),
+    propina: p.estado === 'cancelado' ? suma(queda.map((y) => y.propina)) : 0,
+    metodo: METODOS.find((m) => m === queda[0]?.metodo) ?? 'efectivo',
+  };
+}
+
+/** The refunds that give it back, from the latest payment to the first. ⚠️ Never for more than is left of each: that is refused. */
+export function devolucionesDe(p: Pedido, metodo: Metodo, conPropina: boolean, nuevoId: () => string): readonly DevolucionNueva[] {
+  let falta = porDevolver(p).monto;
+  const porque = porqueSeDevuelve(p);
+  return quedaDe(p).flatMap((y) => {
+    const monto = Math.min(falta, y.monto);
+    const propina = conPropina && p.estado === 'cancelado' ? y.propina : 0;
+    falta -= monto;
+    return monto + propina === 0 ? [] : [{ id: nuevoId(), pago: y.id, metodo, monto, propina, porque }];
+  });
+}
+
+/** She said it when she cancelled, took off or discounted: she is not asked twice. */
+function porqueSeDevuelve(p: Pedido): string {
+  return p.porque ?? p.descuentos.filter((d) => !d.quitado).at(-1)?.porque ?? p.renglones.filter((r) => r.cancelado && r.porque !== null).at(-1)?.porque ?? ES.pedidos.deMas;
 }
 
 /** Charged, as `pay_order` does: a payment it already has is counted once. */
@@ -118,7 +217,7 @@ export function conPagos(p: Pedido, pagos: readonly PagoNuevo[]): Pedido {
   return {
     ...p,
     debe: p.debe === null ? null : p.debe - nuevos.reduce((suma, y) => suma + y.monto, 0),
-    pagos: [...p.pagos, ...nuevos.map((y) => ({ ...y, devuelto: false }))],
+    pagos: [...p.pagos, ...nuevos.map((y) => ({ ...y, devuelve: null }))],
   };
 }
 
@@ -134,11 +233,11 @@ export function conPedido(leidos: Pedidos, pedido: Pedido, anadir = false): Pedi
   return { ...leidos, pedidos: leidos.pedidos.map((p) => (p.id === pedido.id ? pedido : p)) };
 }
 
-/** Everything still to charge: the days before's (`owed`, or nothing while it is not read) and today's, each once, the oldest first. */
+/** Everything still to charge, or to give back: the days before's (`owed`, or nothing while it is not read) and today's, each once, the oldest first. */
 export function losPorCobrar(deHoy: Pedidos, deAntes: Pedidos | undefined): readonly Pedido[] {
   const suyos = new Set(deHoy.pedidos.map((p) => p.id));
   return [...(deAntes?.pedidos ?? []).filter((p) => !suyos.has(p.id)), ...deHoy.pedidos]
-    .filter((p) => (p.debe ?? 0) > 0)
+    .filter((p) => (p.debe ?? 0) !== 0)
     .sort((a, b) => a.tomadoEn.getTime() - b.tomadoEn.getTime());
 }
 
@@ -291,7 +390,7 @@ export function deApartado(o: Orden, ahora: Date) {
 export function pagoTexto(p: PagoDePedido): string {
   const metodo = (ES.cobrar.metodo as Readonly<Record<string, string>>)[p.metodo] ?? ES.cobrar.otroMetodo;
   const monto = `${metodo} ${formatMXN(p.monto)}${p.propina === 0 ? '' : ` · ${ES.cobrar.conPropina(formatMXN(p.propina))}`}`;
-  return p.devuelto ? ES.cobrar.devuelto(monto) : monto;
+  return p.devuelve !== null ? ES.cobrar.devuelto(monto) : monto;
 }
 
 /** What a line taken off says under its name. */

@@ -4,7 +4,7 @@ import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
 import { useMoverPedido } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
 import { useNota } from '@/lib/NotaProvider';
-import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe } from '@/lib/pedidos';
+import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe, subtotalDe } from '@/lib/pedidos';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -87,6 +87,22 @@ export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: strin
           </View>
         );
       })}
+      {p.descuentos.length > 0 && (
+        <View style={{ gap: 6, paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
+          {p.estado !== 'cancelado' && (
+            <View accessible style={{ ...fila, justifyContent: 'space-between' }}>
+              <Text style={quieto}>{ES.pedidos.subtotal}</Text>
+              <Text style={quieto}>{formatMXN(subtotalDe(p))}</Text>
+            </View>
+          )}
+          {p.descuentos.map((d) => (
+            <View key={d.id} accessible style={{ ...fila, justifyContent: 'space-between' }}>
+              <Text style={[quieto, { flex: grande ? undefined : 1, color: PALETTE.tinta }, d.quitado && tachado]}>{ES.pedidos.descuentoLinea(d.porque)}</Text>
+              <Text style={[quieto, { color: PALETTE.tinta }, d.quitado && tachado]}>{`−${formatMXN(d.monto)}`}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       <View
         accessible
         style={{ ...fila, alignItems: grande ? 'flex-start' : 'baseline', justifyContent: 'space-between', paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}
@@ -101,7 +117,7 @@ export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: strin
       ))}
       {p.debe !== null && (p.debe !== 0 || p.pagos.length > 0) && (
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: p.debe === 0 ? PALETTE.accion : PALETTE.marca }}>
-          {p.debe === 0 ? ES.pedidos.cobrado : p.debe > 0 ? ES.pedidos.faltaCobrar(formatMXN(p.debe)) : ES.pedidos.porDevolver(formatMXN(-p.debe))}
+          {p.debe === 0 ? (p.estado === 'cancelado' ? ES.pedidos.todoDevuelto : ES.pedidos.cobrado) : p.debe > 0 ? ES.pedidos.faltaCobrar(formatMXN(p.debe)) : ES.pedidos.porDevolver(formatMXN(-p.debe))}
         </Text>
       )}
     </View>

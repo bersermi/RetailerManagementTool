@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { totalDeRenglon } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { pideTexto } from '@/lib/pedidos';
-import { TIPOS_DE_VENTA, aLas, totalDe, type Carro, type ComoVa } from '@/lib/vender';
+import { TIPOS_DE_VENTA, aLas, porPagar, totalDe, type Carro, type ComoVa } from '@/lib/vender';
 import { CUARTOS, HORAS, clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -43,6 +43,8 @@ export function Cuenta({
   onVaciar,
   onCobrar,
   onAnotar,
+  onDescuento,
+  alPedido,
   onAtras,
   marco,
 }: {
@@ -56,12 +58,31 @@ export function Cuenta({
   onVaciar: () => void;
   onCobrar: () => void;
   onAnotar: () => void;
+  /** To put one, or `null`: to take off the one there is. */
+  onDescuento: (quita: boolean) => void;
+  /** These go to an order already taken: how it goes was said then, and there is one way out. */
+  alPedido: (() => void) | null;
   onAtras: (() => void) | null;
   marco: Marco;
 }) {
   const grande = useLetraGrande();
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
-  const total = formatMXN(totalDe(carro));
+  const pagar = porPagar(carro, como);
+  const total = formatMXN(pagar);
+  const comoVa = (
+    <>
+      <View style={{ gap: SIZE.rowGap }}>
+        <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.como}</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.como} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+          {TIPOS_DE_VENTA.map((t) => (
+            <Ficha key={t} texto={ES.vender.tipo[t]} on={como.tipo === t} disabled={false} onPress={() => onComo({ ...como, tipo: t })} />
+          ))}
+        </View>
+      </View>
+      {como.tipo === 'telefono' && <FilaDeRueda titulo={ES.vender.paraCuando} valor={horaDe(como.paraLas, ahora)} onPress={onHora} />}
+      <Campo label={ES.vender.nombre} placeholder={ES.vender.nombreEjemplo} value={como.nombre} maxLength={60} autoCapitalize="words" onChangeText={(nombre) => onComo({ ...como, nombre })} />
+    </>
+  );
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
       <View style={{ paddingHorizontal: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -87,11 +108,14 @@ export function Cuenta({
             </View>
           );
         })}
+        {como.descuento !== null && (
+          <Text style={{ ...quieto, paddingTop: SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>{`${ES.pedidos.descuentoLinea(como.descuento.porque)} · −${formatMXN(totalDe(carro) - pagar)}`}</Text>
+        )}
         <View
           accessible
           style={{
             paddingVertical: SIZE.space,
-            borderTopWidth: 1,
+            borderTopWidth: como.descuento === null ? 1 : 0,
             borderTopColor: PALETTE.linea,
             ...(grande ? null : { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }),
           }}
@@ -100,21 +124,20 @@ export function Cuenta({
           <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{total}</Text>
         </View>
       </View>
-      <View style={{ gap: SIZE.rowGap }}>
-        <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.como}</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel={ES.vender.como} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-          {TIPOS_DE_VENTA.map((t) => (
-            <Ficha key={t} texto={ES.vender.tipo[t]} on={como.tipo === t} disabled={false} onPress={() => onComo({ ...como, tipo: t })} />
-          ))}
-        </View>
+      {alPedido === null && comoVa}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
+        {alPedido === null && <Enlace texto={como.descuento === null ? ES.pedidos.descuento : ES.pedidos.quitarDescuento} onPress={() => onDescuento(como.descuento !== null)} />}
+        <Enlace apagado texto={ES.vender.vaciar} onPress={onVaciar} />
       </View>
-      {como.tipo === 'telefono' && <FilaDeRueda titulo={ES.vender.paraCuando} valor={horaDe(como.paraLas, ahora)} onPress={onHora} />}
-      <Campo label={ES.vender.nombre} placeholder={ES.vender.nombreEjemplo} value={como.nombre} maxLength={60} autoCapitalize="words" onChangeText={(nombre) => onComo({ ...como, nombre })} />
-      <Enlace apagado texto={ES.vender.vaciar} onPress={onVaciar} />
     </View>
   );
   const cobrar = <BotonLleno key="cobrar" variante={como.tipo === 'telefono' ? 'suave' : 'principal'} label={como.tipo === 'telefono' ? ES.vender.cobrarAhora : ES.vender.cobrar(total)} onPress={onCobrar} />;
   const anotar = <BotonLleno key="anotar" variante={como.tipo === 'telefono' ? 'principal' : 'suave'} label={como.tipo === 'telefono' ? ES.vender.anotar : ES.vender.dejarPorCobrar} onPress={onAnotar} />;
+  if (alPedido !== null) {
+    return marco({ titulo: ES.vender.loNuevo, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.agregarAlPedido(total)} onPress={alPedido} />, atras: onAtras });
+  }
+  // A courtesy leaves nothing to charge.
+  if (pagar === 0) return marco({ titulo: ES.vender.cuenta, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.anotar} onPress={onAnotar} />, atras: onAtras });
   return marco({ titulo: ES.vender.cuenta, cuerpo, pie: como.tipo === 'telefono' ? [anotar, cobrar] : [cobrar, anotar], atras: onAtras });
 }
 

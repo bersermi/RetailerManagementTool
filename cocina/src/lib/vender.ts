@@ -134,13 +134,35 @@ export const cuantosDe = (carro: Carro, platillo: string): number => cuantosVan(
 export const TIPOS_DE_VENTA = ['llevar', 'aqui', 'telefono'] as const;
 export type TipoDeVenta = (typeof TIPOS_DE_VENTA)[number];
 
+/** An amount off: a part of what it comes to, or centavos of her own. */
+export interface Descuento {
+  readonly cuanto: { readonly porciento: number } | { readonly centavos: number };
+  readonly porque: string;
+}
+
+/** The parts she is offered, in hundredths; all of it is *Cortesía*. */
+export const DESCUENTOS = [10, 20, 50] as const;
+
+/** ⚠️ In whole pesos, as a tip; never more than there is. */
+export function descuentoDe(subtotal: number, d: Pick<Descuento, 'cuanto'>): number {
+  const suyo = 'centavos' in d.cuanto ? d.cuanto.centavos : d.cuanto.porciento === 100 ? subtotal : propinaDe(subtotal, d.cuanto.porciento);
+  return Math.min(subtotal, suyo);
+}
+
 export interface ComoVa {
   readonly tipo: TipoDeVenta;
   readonly nombre: string;
   /** When it is for, by telephone; `null`, as soon as it is ready. */
   readonly paraLas: Date | null;
+  readonly descuento: Descuento | null;
 }
-export const COMO_VA: ComoVa = { tipo: 'llevar', nombre: '', paraLas: null };
+export const COMO_VA: ComoVa = { tipo: 'llevar', nombre: '', paraLas: null, descuento: null };
+
+/** What the account comes to, its discount taken. */
+export function porPagar(carro: Carro, como: Pick<ComoVa, 'descuento'>): number {
+  const total = totalDe(carro);
+  return como.descuento === null ? total : total - descuentoDe(total, como.descuento);
+}
 
 export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date }): PedidoNuevo {
   const nombre = como.nombre.trim();

@@ -1,32 +1,54 @@
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { rechazoDePedido } from '@/api/cola';
 import { useVender } from '@/api/hooks';
 import type { EstadoDePedido, Pedido } from '@/api/pedidos';
+import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
+import { useCola } from '@/lib/cola';
+import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
+import { devolucionesDe, porDevolver, quitarDe } from '@/lib/pedidos';
+import { descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
+import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { Campo } from '@/ui/Campo';
+import { Cancelar, Devolver, PonerDescuento, Quitar } from '@/ui/CambiosDePedido';
 import { Cobro } from '@/ui/Cobro';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
-import { Ficha } from '@/ui/Ficha';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 
 // ============================================================================
-// ONE ORDER AND WHAT IS DONE WITH IT: its next step, its charge and its cancel. Cards 137, 141 and 143 of the board. A
-// phone gives each the screen (`/pedido`), a wide window the box beside the list.
-// ⚠️ ONE ALREADY PAID, whole or in part, HAS NO *Cancelar* HERE: the money is given back first, and that is card 142.
+// ONE ORDER AND WHAT IS DONE WITH IT: its next step, its charge, and what is put right on it (`@/ui/CambiosDePedido`).
+// ⚠️ What a step changed is drawn on the order it goes back to, so no note is laid over its buttons.
+// Cards 136, 137 and 141 to 143 of the board. A phone gives each the screen (`/pedido`), a wide window the box beside the list.
 // ============================================================================
 
+type Donde = 'pedido' | 'cobrar' | 'cancelar' | 'quitar' | 'descuento' | 'devolver';
+
 export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: { kitchenId: string; pedido: Pedido; hoy: string; onEstado?: (estado: EstadoDePedido) => void; marco: Marco }) {
-  const [donde, setDonde] = useState<'pedido' | 'cobrar' | 'cancelar'>('pedido');
+  const [donde, setDonde] = useState<Donde>('pedido');
   const vender = useVender(kitchenId);
+  const cola = useCola();
+  const userId = useAuth().session?.user.id ?? null;
   const { avisar } = useNota();
   const alPedido = useCallback(() => setDonde('pedido'), []);
   useAtras(donde === 'pedido' ? null : alPedido);
   const debe = p.debe ?? 0;
+  const vivo = p.estado !== 'cancelado' && p.estado !== 'otro';
+  // ⚠️ An answer older than `0117` says nothing of the money, and then nothing here moves it.
+  const seCambia = vivo && p.debe !== null;
+
+  function cancelar(porque: string) {
+    vender?.cancelar(p.id, porque);
+    // Paid, the next thing is the money: the step opens on its own.
+    if (p.total > debe) return setDonde('devolver');
+    setDonde('pedido');
+    avisar(ES.pedidos.canceladoYa(p.folio));
+  }
 
   if (donde === 'cobrar' && debe > 0) {
     return (
@@ -44,69 +66,87 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
       />
     );
   }
-  if (donde === 'cancelar') {
+  if (donde === 'cancelar' && seCambia) return <Cancelar pedido={p} onAtras={alPedido} onCancelar={cancelar} marco={marco} />;
+  if (donde === 'quitar' && seCambia) {
     return (
-      <PorQueSeCancela
+      <Quitar
+        pedido={p}
         onAtras={alPedido}
-        onCancelar={(porque) => {
-          vender?.cancelar(p.id, porque);
+        onQuitar={(r, cuantos, porque) => {
+          // With nothing left in it, it is not an order.
+          if (cuantos >= r.cantidad && p.renglones.filter((x) => !x.cancelado).length === 1) return cancelar(porque);
+          vender?.cambiar(p.id, quitarDe(r, cuantos, porque, newId()));
           setDonde('pedido');
-          avisar(ES.pedidos.canceladoYa(p.folio));
         }}
         marco={marco}
       />
     );
   }
-  const vivo = p.estado !== 'cancelado' && p.estado !== 'otro';
+  if (donde === 'descuento' && seCambia && p.total > 0) {
+    return (
+      <PonerDescuento
+        subtotal={p.total}
+        onAtras={alPedido}
+        onListo={(d) => {
+          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(p.total, d), porque: d.porque, quita: false });
+          setDonde('pedido');
+        }}
+        marco={marco}
+      />
+    );
+  }
+  if (donde === 'devolver' && porDevolver(p).monto > 0) {
+    return (
+      <Devolver
+        pedido={p}
+        onAtras={alPedido}
+        onDevolver={(metodo, conPropina) => {
+          for (const d of devolucionesDe(p, metodo, conPropina, newId)) vender?.devolver(p.id, d);
+          setDonde('pedido');
+        }}
+        marco={marco}
+      />
+    );
+  }
+
+  const descuentos = p.descuentos.filter((d) => !d.quitado);
   return marco({
     titulo: ES.pedidos.pedido(p.folio),
     cuerpo: (
       <>
+        {rechazoDePedido(cola, userId, p.id, new Date()) && (
+          <Text accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave, fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
+            {ES.pedidos.noSePudo}
+          </Text>
+        )}
         <DetalleDePedido pedido={p} hoy={hoy} />
-        {vivo && p.pagos.length === 0 && p.debe !== null && <Enlace apagado texto={ES.pedidos.cancelar} onPress={() => setDonde('cancelar')} />}
+        {seCambia && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
+            <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />
+            <Enlace texto={ES.pedidos.quitar} onPress={() => setDonde('quitar')} />
+            {descuentos.length > 0 ? (
+              <Enlace
+                texto={ES.pedidos.quitarDescuento}
+                onPress={() => {
+                  for (const d of descuentos) vender?.descontar(p.id, { ...d, quita: true });
+                }}
+              />
+            ) : (
+              p.total > 0 && <Enlace texto={ES.pedidos.descuento} onPress={() => setDonde('descuento')} />
+            )}
+            <Enlace apagado texto={ES.pedidos.cancelar} onPress={() => setDonde('cancelar')} />
+          </View>
+        )}
       </>
     ),
     pie:
-      vivo && (debe > 0 || p.estado !== 'entregado') ? (
+      debe !== 0 || (vivo && p.estado !== 'entregado') ? (
         <>
           <PasoDePedido kitchenId={kitchenId} pedido={p} onListo={onEstado} />
           {debe > 0 && <BotonLleno variante={p.estado === 'entregado' ? 'principal' : 'suave'} label={ES.vender.cobrar(formatMXN(debe))} onPress={() => setDonde('cobrar')} />}
+          {debe < 0 && <BotonLleno variante={vivo && p.estado !== 'entregado' ? 'suave' : 'principal'} label={ES.pedidos.devolverTitulo} onPress={() => setDonde('devolver')} />}
         </>
       ) : null,
     atras: null,
   });
-}
-
-function PorQueSeCancela({ onCancelar, onAtras, marco }: { onCancelar: (porque: string) => void; onAtras: () => void; marco: Marco }) {
-  const [porque, setPorque] = useState<string | null>(null);
-  const [otro, setOtro] = useState<string | null>(null);
-  const [falta, setFalta] = useState(false);
-  const dicho = (otro ?? porque ?? '').trim();
-  const cuerpo = (
-    <View style={{ gap: SIZE.space }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={ES.pedidos.cancelarTitulo} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-        {ES.pedidos.motivos.map((m) => (
-          <Ficha
-            key={m}
-            texto={m}
-            on={otro === null && porque === m}
-            disabled={false}
-            onPress={() => {
-              setOtro(null);
-              setPorque(m);
-            }}
-          />
-        ))}
-        <Ficha texto={ES.pedidos.otroMotivo} on={otro !== null} disabled={false} onPress={() => setOtro('')} />
-      </View>
-      {otro !== null && <Campo label={ES.pedidos.otroMotivo} autoFocus maxLength={200} value={otro} onChangeText={setOtro} />}
-    </View>
-  );
-  const pie = (
-    <>
-      {falta && dicho === '' && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{ES.pedidos.faltaMotivo}</Text>}
-      <BotonLleno variante="principal" label={ES.pedidos.cancelarSi} onPress={() => (dicho === '' ? setFalta(true) : onCancelar(dicho))} />
-    </>
-  );
-  return marco({ titulo: ES.pedidos.cancelarTitulo, cuerpo, pie, atras: onAtras });
 }

@@ -99,7 +99,10 @@ import {
   KITCHEN_ORDERS,
   KITCHEN_ORDERS_OWED,
   CANCEL_ORDER,
+  CHANGE_ORDER,
+  DISCOUNT_ORDER,
   PAY_ORDER,
+  REFUND_PAYMENT,
   SET_ORDER_STATE,
   TAKE_ORDER,
   kitchenOrdersArgs,
@@ -109,7 +112,10 @@ import {
   type Pedido,
   type Pedidos,
   type CancelOrderArgs,
+  type ChangeOrderArgs,
+  type DiscountOrderArgs,
   type PayOrderArgs,
+  type RefundPaymentArgs,
   type SetOrderStateArgs,
   type TakeOrderArgs,
 } from '@/api/pedidos';
@@ -661,6 +667,10 @@ export const setOrderState = (args: SetOrderStateArgs): Promise<Pedido> => pedid
 export const takeOrder = (args: TakeOrderArgs): Promise<Pedido> => pedidoDe(TAKE_ORDER, args);
 export const payOrder = (args: PayOrderArgs): Promise<Pedido> => pedidoDe(PAY_ORDER, args);
 export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(CANCEL_ORDER, args);
+/** Cards 136 and 142: its lines changed, an amount off, money given back. */
+export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
+export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
+export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
 
 /**
  * ⚠️ `10.5-ii`: EVERY FILE OF EVERY PICTURE TAKEN, into `cocina`, before what

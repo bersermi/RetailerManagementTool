@@ -26,6 +26,7 @@ import {
   leerCola,
   llamadaDe,
   rechazoDe,
+  rechazoDePedido,
   reservasConCola,
   vecinosConCola,
   type Envio,
@@ -302,7 +303,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_code' in l.args ? l.args.p_code : l.args.p_order.id}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : l.args.p_order.id}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -615,5 +616,33 @@ describe('card 137: how far along an order is, tapped with or without signal', (
     const frase = /raise exception '(set_order_state: that order[^']*)' using errcode = '42501'/.exec(sql)?.[1];
     expect(desenlaceDe({ code: '42501', message: frase })).toEqual({ tipo: 'final', falla: 'sesion' });
     expect(desenlaceDe({ code: '42501', message: 'permission denied for function set_order_state' })).toEqual({ tipo: 'sesion' });
+  });
+});
+
+describe('an order put right on the phone (cards 136 and 142)', () => {
+  const de = { usuario: 'u1', cocina: 'k1', en: T0, pedido: 'p1' };
+  const NUEVOS: readonly Nuevo[] = [
+    { ...de, tipo: 'cambia', reserva: 'p1:cambia:1', cambio: { agrega: [], quita: [{ id: 'l1', porque: 'Ya no había', por: null }] } },
+    { ...de, tipo: 'descuenta', reserva: 'p1:descuenta:d1', descuento: { id: 'd1', monto: 500, porque: 'Promoción', quita: false } },
+    { ...de, tipo: 'devuelve', reserva: 'p1:devuelve:y9', devolucion: { id: 'y9', pago: 'y1', metodo: 'efectivo', monto: 500, propina: 0, porque: 'Promoción' } },
+  ];
+  const estado = NUEVOS.reduce(encolar, VACIA);
+
+  it('comes back whole from the phone, in order, each once', () => {
+    const { store } = banco(() => null);
+    escribirCola(store, NUEVOS.reduce(encolar, estado), T0);
+    expect(leerCola(store).envios).toEqual(estado.envios);
+    expect(estado.envios.map((e) => llamadaDe(e).tipo)).toEqual(['cambia', 'descuenta', 'devuelve']);
+  });
+
+  it('⚠️ refused because another phone got there first: dropped, said on the order, and no longer said once she acts again', () => {
+    for (const code of ['TD034', 'TD036', 'TD037']) expect(desenlaceDe({ code }, 'devuelve')).toMatchObject({ tipo: 'final', falla: 'cambio' });
+    const conRechazo: EstadoDeCola = { envios: [], rechazos: [{ tipo: 'devuelve', usuario: 'u1', cocina: 'k1', reserva: 'p1:devuelve:y9', en: T0.toISOString(), falla: 'cambio' }] };
+    expect([rechazoDePedido(conRechazo, 'u1', 'p1', T0), rechazoDePedido(conRechazo, 'u1', 'p2', T0), rechazoDePedido(conRechazo, 'u2', 'p1', T0)]).toEqual([true, false, false]);
+    expect(rechazoDePedido(encolar(conRechazo, NUEVOS[1]!), 'u1', 'p1', T0)).toBe(false);
+  });
+
+  it('⚠️ waits, and is not dropped, for a word this build does not know: her PIN, her turn', () => {
+    for (const code of ['TD038', 'TD039', 'TD040']) expect(desenlaceDe({ code }, 'descuenta')).toMatchObject({ tipo: 'esperar' });
   });
 });

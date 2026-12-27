@@ -35,7 +35,17 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.
-- ⚠️ **An order with a payment has no *Cancelar*** until money can be given back (card 142). The steps of a sale are never a `Modal`: a
-  phone gives each the screen, a wide window the box beside the list (`@/ui/Paso`).
-- **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado por otro*
-  when another took its place.
+- **An order put right** (cards 136 and 142, `@/ui/CambiosDePedido`; pure in `@/lib/pedidos`): dishes added (`/vender?pedido=…`, an
+  account of its own that never mixes with a sale's), some or all of a line taken off, an amount off, the whole order cancelled. Each of
+  the last three asks why. ⚠️ **Money is given back in one place**: those steps only move what is owed, and when more was charged than
+  the order comes to, it says *Falta devolver* and has *Devolver dinero*; why was already said and is not asked again. One cancelled opens
+  that step by itself, with the tip to choose. A refund goes on the latest payment first, never for more than is left of it
+  (`devolucionesDe`). Wera moves no money: she gives it back and marks it.
+- ⚠️ **What is left of a line is a new line in its place** (`quitarDe`): it was already cooked, so the order's step stays. A dish ADDED
+  puts one ready or handed over back in *Preparando*, as `change_order` does. The last line taken off cancels the order. A discount can
+  also be put on the account before it is taken, and follows it as it changes.
+- ⚠️ **These go through the queue too** (`cambia`, `descuenta`, `devuelve`). Refused because another phone got there first (`TD034`,
+  `TD036`, `TD037`) they are dropped and the order says so (`rechazoDePedido`); refused for a word this build does not know, they wait.
+- The steps of a sale are never a `Modal`: a phone gives each the screen, a wide window the box beside the list (`@/ui/Paso`).
+- **Cancelled** (card 136): the order says when, who and why; a line taken off stays struck through with its reason, *Cambiado* when
+  another took its place.

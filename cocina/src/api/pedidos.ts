@@ -26,6 +26,12 @@ export const PAY_ORDER = 'pay_order';
 /** `0116`'s cancel, with its reason — any member; cancelled again, the first stands. */
 export const CANCEL_ORDER = 'cancel_order';
 
+/** `0116`'s change: lines added, lines taken off — any member. */
+export const CHANGE_ORDER = 'change_order';
+/** `0117`'s: money given back, and an amount off an order — any member. */
+export const REFUND_PAYMENT = 'refund_payment';
+export const DISCOUNT_ORDER = 'discount_order';
+
 /** How it was paid. ⚠️ Never an account, a card's number nor a proof of transfer. */
 export const METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
 export type Metodo = (typeof METODOS)[number];
@@ -53,6 +59,8 @@ export interface SetOrderStateArgs {
 // ---- an order as this app holds it ----
 
 export interface EleccionDeRenglon {
+  /** Hers, or `null` once her menu no longer has it. */
+  readonly opcion: string | null;
   readonly grupo: string;
   readonly nombre: string;
   /** Centavos it added. */
@@ -61,8 +69,13 @@ export interface EleccionDeRenglon {
 
 export interface RenglonDePedido {
   readonly id: string;
+  /** The dish and its size, or `null`: it was never on her menu, or is no longer. */
+  readonly platillo: string | null;
+  readonly tamanoId: string | null;
   readonly nombre: string;
   readonly tamano: string | null;
+  /** Centavos of one, its choices apart. */
+  readonly precio: number;
   readonly cantidad: number;
   readonly nota: string | null;
   /** Centavos, its choices counted. */
@@ -104,18 +117,29 @@ export interface Pedido {
   /** Centavos still owed; below 0, to give back. `null` when the database does not say. */
   readonly debe: number | null;
   readonly pagos: readonly PagoDePedido[];
+  readonly descuentos: readonly DescuentoDePedido[];
   readonly renglones: readonly RenglonDePedido[];
 }
 
 /** One payment of it, or one given back. Centavos. */
 export interface PagoDePedido {
   readonly id: string;
-  readonly devuelto: boolean;
+  /** The payment this one gives back, or `null`: it is a payment. */
+  readonly devuelve: string | null;
   /** The database's word: one of `METODOS`, `plataforma`, or a newer one. */
   readonly metodo: string;
   readonly monto: number;
   readonly propina: number;
   readonly recibido: number | null;
+}
+
+/** An amount off it. Centavos. */
+export interface DescuentoDePedido {
+  readonly id: string;
+  readonly monto: number;
+  readonly porque: string;
+  /** Taken back: it counts for nothing. */
+  readonly quitado: boolean;
 }
 
 export interface Pedidos {
@@ -187,18 +211,88 @@ export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs 
       due_at: n.paraLas,
       taken_at: n.en,
       even_if_out: true,
-      lines: n.renglones.map((r) => ({
-        id: r.id,
-        dish_id: r.platillo,
-        size_id: r.tamanoId,
-        name: r.nombre,
-        size: r.tamano,
-        price: pesos(r.precio),
-        quantity: r.cantidad,
-        note: r.nota,
-        choices: r.elecciones.map((e) => ({ option_id: e.opcion, group: e.grupo, name: e.nombre, extra_price: pesos(e.extra) })),
-      })),
+      lines: n.renglones.map(lineaDe),
     },
+  };
+}
+
+function lineaDe(r: RenglonNuevo) {
+  return {
+    id: r.id,
+    dish_id: r.platillo,
+    size_id: r.tamanoId,
+    name: r.nombre,
+    size: r.tamano,
+    price: pesos(r.precio),
+    quantity: r.cantidad,
+    note: r.nota,
+    choices: r.elecciones.map((e) => ({ option_id: e.opcion, group: e.grupo, name: e.nombre, extra_price: pesos(e.extra) })),
+  };
+}
+
+/** What an order already taken gains and loses. */
+export interface CambioDePedido {
+  readonly agrega: readonly RenglonNuevo[];
+  /** `por`: the line added in its place, or `null`. */
+  readonly quita: readonly { readonly id: string; readonly porque: string; readonly por: string | null }[];
+}
+
+export interface ChangeOrderArgs {
+  readonly p_workspace_id: string;
+  readonly p_order_id: string;
+  readonly p_change: Readonly<Record<string, unknown>>;
+}
+
+/** ⚠️ `even_if_out` ALWAYS, as a sale's. */
+export function changeOrderArgs(kitchenId: string, pedido: string, c: CambioDePedido, cuando: Date): ChangeOrderArgs {
+  return {
+    p_workspace_id: kitchenId,
+    p_order_id: pedido,
+    p_change: { add: c.agrega.map(lineaDe), cancel: c.quita.map((q) => ({ id: q.id, reason: q.porque, replaced_by: q.por })), at: cuando.toISOString(), even_if_out: true },
+  };
+}
+
+/** Centavos off an order; `quita`, that one taken back. */
+export interface DescuentoNuevo {
+  readonly id: string;
+  readonly monto: number;
+  readonly porque: string;
+  readonly quita: boolean;
+}
+
+export interface DiscountOrderArgs {
+  readonly p_workspace_id: string;
+  readonly p_order_id: string;
+  readonly p_discount: Readonly<Record<string, unknown>>;
+}
+
+export function discountOrderArgs(kitchenId: string, pedido: string, d: DescuentoNuevo, cuando: Date): DiscountOrderArgs {
+  const at = cuando.toISOString();
+  return { p_workspace_id: kitchenId, p_order_id: pedido, p_discount: d.quita ? { id: d.id, cancel: true, at } : { id: d.id, amount: pesos(d.monto), reason: d.porque, at } };
+}
+
+/** Money of one payment given back. Centavos. */
+export interface DevolucionNueva {
+  readonly id: string;
+  /** The payment it gives back. */
+  readonly pago: string;
+  readonly metodo: Metodo;
+  readonly monto: number;
+  readonly propina: number;
+  readonly porque: string;
+}
+
+export interface RefundPaymentArgs {
+  readonly p_workspace_id: string;
+  readonly p_payment_id: string;
+  readonly p_refund: Readonly<Record<string, unknown>>;
+}
+
+export function refundPaymentArgs(kitchenId: string, d: DevolucionNueva, cuando: Date): RefundPaymentArgs {
+  return {
+    p_workspace_id: kitchenId,
+    p_payment_id: d.pago,
+    p_refund: { id: d.id, amount: pesos(d.monto), tip: pesos(d.propina), method: d.metodo, reason: d.porque, at: cuando.toISOString() },
   };
 }
 
@@ -239,19 +333,57 @@ export function cancelOrderArgs(kitchenId: string, pedido: string, porque: strin
   return { p_workspace_id: kitchenId, p_order_id: pedido, p_reason: porque, p_at: cuando.toISOString() };
 }
 
+/** A figure kept on the phone, in centavos or in pieces. */
+function entero(x: unknown): number {
+  exige(typeof x === 'number' && Number.isInteger(x) && x >= 0);
+  return x;
+}
+
+function metodoDe(x: unknown): Metodo {
+  const metodo = METODOS.find((m) => m === x);
+  exige(metodo !== undefined);
+  return metodo;
+}
+
+/** What waits on the phone about an order, read back; anything that is not whole is `null`. */
+export function descuentoNuevoOf(v: unknown): DescuentoNuevo | null {
+  return (
+    leido(() => {
+      const d = objeto(v);
+      return { id: texto(d.id), monto: entero(d.monto), porque: texto(d.porque), quita: d.quita === true };
+    }) ?? null
+  );
+}
+
+export function devolucionNuevaOf(v: unknown): DevolucionNueva | null {
+  return (
+    leido(() => {
+      const d = objeto(v);
+      return { id: texto(d.id), pago: texto(d.pago), metodo: metodoDe(d.metodo), monto: entero(d.monto), propina: entero(d.propina), porque: texto(d.porque) };
+    }) ?? null
+  );
+}
+
+export function cambioDePedidoOf(v: unknown): CambioDePedido | null {
+  return (
+    leido(() => {
+      const c = objeto(v);
+      const quita = lista(c.quita).map((x) => {
+        const q = objeto(x);
+        return { id: texto(q.id), porque: texto(q.porque), por: suelto(q.por) };
+      });
+      return { agrega: lista(c.agrega).map(renglonNuevo), quita };
+    }) ?? null
+  );
+}
+
 /** Payments still on the phone, read back; anything that is not whole is `null`. */
 export function pagosNuevosOf(v: unknown): readonly PagoNuevo[] | null {
-  const entero = (x: unknown): number => {
-    exige(typeof x === 'number' && Number.isInteger(x) && x >= 0);
-    return x;
-  };
   return (
     leido(() => {
       const pagos = lista(v).map((x): PagoNuevo => {
         const p = objeto(x);
-        const metodo = METODOS.find((m) => m === p.metodo);
-        exige(metodo !== undefined);
-        return { id: texto(p.id), metodo, monto: entero(p.monto), propina: entero(p.propina), recibido: oNada(p.recibido, entero) };
+        return { id: texto(p.id), metodo: metodoDe(p.metodo), monto: entero(p.monto), propina: entero(p.propina), recibido: oNada(p.recibido, entero) };
       });
       exige(pagos.length > 0);
       return pagos;
@@ -264,38 +396,37 @@ export function totalDeRenglon(r: Pick<RenglonNuevo, 'precio' | 'cantidad' | 'el
   return r.cantidad * r.elecciones.reduce((suma, e) => suma + e.extra, r.precio);
 }
 
-/** What is still on the phone, read back; anything that is not whole is `null`. */
+function suelto(x: unknown): string | null {
+  exige(x === null || typeof x === 'string');
+  return x;
+}
+
+function renglonNuevo(x: unknown): RenglonNuevo {
+  const r = objeto(x);
+  return {
+    id: texto(r.id),
+    platillo: suelto(r.platillo),
+    tamanoId: suelto(r.tamanoId),
+    nombre: texto(r.nombre),
+    tamano: suelto(r.tamano),
+    precio: entero(r.precio),
+    cantidad: entero(r.cantidad),
+    nota: suelto(r.nota),
+    elecciones: lista(r.elecciones).map((y) => {
+      const e = objeto(y);
+      return { opcion: suelto(e.opcion), grupo: texto(e.grupo), nombre: texto(e.nombre), extra: entero(e.extra) };
+    }),
+  };
+}
+
+/** An order still on the phone, read back; anything that is not whole is `null`. */
 export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
-  const suelto = (x: unknown): string | null => {
-    exige(x === null || typeof x === 'string');
-    return x;
-  };
-  const entero = (x: unknown): number => {
-    exige(typeof x === 'number' && Number.isInteger(x) && x >= 0);
-    return x;
-  };
   return (
     leido((): PedidoNuevo => {
       const n = objeto(v);
       momento(n.en);
       if (n.paraLas !== null) momento(n.paraLas);
-      const renglones = lista(n.renglones).map((x) => {
-        const r = objeto(x);
-        return {
-          id: texto(r.id),
-          platillo: suelto(r.platillo),
-          tamanoId: suelto(r.tamanoId),
-          nombre: texto(r.nombre),
-          tamano: suelto(r.tamano),
-          precio: entero(r.precio),
-          cantidad: entero(r.cantidad),
-          nota: suelto(r.nota),
-          elecciones: lista(r.elecciones).map((y) => {
-            const e = objeto(y);
-            return { opcion: suelto(e.opcion), grupo: texto(e.grupo), nombre: texto(e.nombre), extra: entero(e.extra) };
-          }),
-        };
-      });
+      const renglones = lista(n.renglones).map(renglonNuevo);
       exige(renglones.length > 0);
       return {
         id: texto(n.id),
@@ -374,8 +505,11 @@ function renglon(v: unknown): RenglonDePedido {
   exige(typeof l.quantity === 'number');
   return {
     id: texto(l.id),
+    platillo: oNada(l.dish_id, texto),
+    tamanoId: oNada(l.size_id, texto),
     nombre: texto(l.name),
     tamano: oNada(l.size, texto),
+    precio: dinero(l.price),
     cantidad: l.quantity,
     nota: oNada(l.note, texto),
     total: dinero(l.total),
@@ -385,7 +519,7 @@ function renglon(v: unknown): RenglonDePedido {
     porque: dicho(l.cancel_reason),
     elecciones: lista(l.choices).map((w) => {
       const c = objeto(w);
-      return { grupo: texto(c.group), nombre: texto(c.name), extra: dinero(c.extra_price) };
+      return { opcion: oNada(c.option_id, texto), grupo: texto(c.group), nombre: texto(c.name), extra: dinero(c.extra_price) };
     }),
   };
 }
@@ -414,7 +548,11 @@ function pedido(v: unknown): Pedido {
     debe: o.due === undefined ? null : saldo(o.due),
     pagos: (o.payments === undefined ? [] : lista(o.payments)).map((w) => {
       const y = objeto(w);
-      return { id: texto(y.id), devuelto: y.kind === 'devolucion', metodo: texto(y.method), monto: dinero(y.amount), propina: dinero(y.tip), recibido: oNada(y.tendered, dinero) };
+      return { id: texto(y.id), devuelve: y.kind === 'devolucion' ? texto(y.refund_of) : null, metodo: texto(y.method), monto: dinero(y.amount), propina: dinero(y.tip), recibido: oNada(y.tendered, dinero) };
+    }),
+    descuentos: (o.discounts === undefined ? [] : lista(o.discounts)).map((w) => {
+      const d = objeto(w);
+      return { id: texto(d.id), monto: dinero(d.amount), porque: texto(d.reason), quitado: typeof d.cancelled_at === 'string' };
     }),
     renglones: lista(o.lines).map(renglon),
   };

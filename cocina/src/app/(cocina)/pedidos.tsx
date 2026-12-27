@@ -164,7 +164,7 @@ export default function Pedidos() {
       {canales.length > 0 && (
         <View accessibilityRole="radiogroup" accessibilityLabel={ES.pedidos.deDonde} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
           {canales.map((c) => (
-            <Ficha key={c} texto={c === 'porCobrar' ? ES.pedidos.porCobrarFiltro(formatMXN(deben.reduce((suma, p) => suma + (p.debe ?? 0), 0))) : canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
+            <Ficha key={c} texto={c === 'porCobrar' ? ES.pedidos.porCobrarFiltro(formatMXN(deben.reduce((suma, p) => suma + Math.max(0, p.debe ?? 0), 0))) : canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
           ))}
         </View>
       )}
@@ -217,18 +217,10 @@ export default function Pedidos() {
             <>
               {vender}
               {enLaCaja !== undefined && kitchenId !== null && hoy !== null ? (
-              <>
-                <PedidoPorPasos
-                  key={enLaCaja.id}
-                  kitchenId={kitchenId}
-                  pedido={enLaCaja}
-                  hoy={hoy}
-                  marco={EnCaja}
-                />
-              </>
-            ) : (
-              delDia !== null && delDia.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.eligeUno}</Text>
-            )}
+                <PedidoPorPasos key={enLaCaja.id} kitchenId={kitchenId} pedido={enLaCaja} hoy={hoy} marco={EnCaja} />
+              ) : (
+                delDia !== null && delDia.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.eligeUno}</Text>
+              )}
             </>
           }
         />
@@ -242,14 +234,16 @@ export default function Pedidos() {
   );
 }
 
-const debeAun = (p: Pedido): boolean => (p.debe ?? 0) > 0;
+/** What its money still asks for: to charge it, or to give some back. */
+const saldoTexto = (p: Pedido): string | null => ((p.debe ?? 0) > 0 ? ES.pedidos.porCobrar : (p.debe ?? 0) < 0 ? ES.pedidos.porDevolverMarca : null);
 
 /** How far along it is, and whether it is still to charge. */
 function Marcas({ pedido }: { pedido: Pedido }) {
+  const saldo = saldoTexto(pedido);
   return (
     <>
       <MarcaDePedido estado={pedido.estado} />
-      {debeAun(pedido) && <Marca texto={ES.pedidos.porCobrar} fondo={PALETTE.marcaSuave} tinta={PALETTE.marca} />}
+      {saldo !== null && <Marca texto={saldo} fondo={PALETTE.marcaSuave} tinta={PALETTE.marca} />}
     </>
   );
 }
@@ -268,7 +262,7 @@ function decirFila({ de }: Fila, hoy: string, ahora: Date) {
     que: resumenDePedido(p),
     // A cancelled one comes to nothing: no amount, never *$0*.
     total: p.estado === 'cancelado' ? null : formatMXN(p.total),
-    marca: [p.estado === 'otro' ? null : ES.pedidos.estado[p.estado], debeAun(p) ? ES.pedidos.porCobrar : null].filter((x) => x !== null).join('. '),
+    marca: [p.estado === 'otro' ? null : ES.pedidos.estado[p.estado], saldoTexto(p)].filter((x) => x !== null).join('. '),
   };
 }
 

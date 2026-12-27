@@ -57,7 +57,7 @@ export function Enlace({ texto, onPress, apagado = false }: { texto: string; onP
       accessibilityRole="button"
       accessibilityLabel={texto}
       onPress={onPress}
-      style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: SIZE.tapTarget, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ alignSelf: 'flex-start', maxWidth: '100%', minHeight: SIZE.tapTarget, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
     >
       <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: apagado ? PALETTE.tintaApagada : PALETTE.accion }}>{texto}</Text>
     </Pressable>

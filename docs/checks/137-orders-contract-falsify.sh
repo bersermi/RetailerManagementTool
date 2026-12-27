@@ -57,9 +57,15 @@ echo "C8  the cash handed over never sent"
 run C8 red "a payment was read" "s/, tendered: p\\.recibido === null ? null : pesos(p\\.recibido) }/ }/"
 echo "C9  a phone's own number sent under another name"
 run C9 red "take_order answered 400" "s/{ folio: n\\.folio }/{ number: n.folio }/"
+echo "C10 the line in its place under another name"
+run C10 red "change_order answered 400" "s/replaced_by: q\\.por/replacement: q.por/"
+echo "C11 a discount taken back read as standing"
+run C11 red "a discount taken back read" "s/quitado: typeof d\\.cancelled_at === 'string'/quitado: false/"
+echo "C12 the payment a refund came from read from another key — the answer unread"
+run C12 red "refund_payment: the app cannot read the answer" "s/texto(y\\.refund_of)/texto(y.refund_id)/"
 
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 10 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 10."; exit 1; }
+(( pass + fail == 13 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 13."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the orders' contract check can still fail, and fails for the stated reason."
