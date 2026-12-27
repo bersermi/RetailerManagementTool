@@ -165,8 +165,9 @@ describe('the screens, read as text', () => {
   });
 
   it('the list has the room of a counter, and its columns are counted', () => {
-    expect(columnaDe('/platillos')).toBeGreaterThan(columnaDe('/'));
-    expect(columnaDe('/platillo')).toBe(columnaDe('/publicar'));
+    expect(columnaDe('/platillos')).toBe(columnaDe('/'));
+    expect([columnaDe('/platillos'), columnaDe('/platillo')]).toEqual([1240, 680]);
+    expect(columnaDe('/platillo')).toBe(columnaDe('/menu'));
     expect([columnasDe(200, 250, 10, 4), columnasDe(510, 250, 10, 4), columnasDe(5000, 250, 10, 4)]).toEqual([1, 2, 4]);
     expect(CAJA_ANCHO).toBeGreaterThan(300);
   });
