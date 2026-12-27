@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { MENU_DESDE, PARA_CLIENTES, cabeLaTabla, cabenTres, columnaDe, esAncha } from '@/theme/ventanaAncha';
+import { MENU_DESDE, PARA_CLIENTES, cabeLaTabla, cabenTres, columnaDe, esAncha, tabletaAncha } from '@/theme/ventanaAncha';
 
 // The one rule for a window's width (`@/theme/ventanaAncha`), Wera Tienda's.
 describe('a wide window', () => {
   it('starts where the menu fits', () => {
     expect(esAncha(MENU_DESDE)).toBe(true);
     expect(esAncha(MENU_DESDE - 1)).toBe(false);
+  });
+
+  it('is a tablet lying down, and neither one standing up nor a phone lying down', () => {
+    expect(tabletaAncha(1280, 800)).toBe(true);
+    expect(tabletaAncha(800, 1280)).toBe(false);
+    expect(tabletaAncha(915, 412)).toBe(false);
   });
 
   it('draws what stands in columns wider than one list or one form', () => {

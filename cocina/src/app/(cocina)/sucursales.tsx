@@ -13,7 +13,7 @@ import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
@@ -98,20 +98,18 @@ export default function Sucursales() {
       <Una key={una.id} kitchenId={kitchenId} sucursal={una} aqui={una.id === aqui} varias={varias} onElegir={() => elegir(una.id)} onAtras={alaLista} marco={ancha ? EnCaja : enPantalla} />
     ) : null;
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados izquierda={lista} derecha={abierta ?? abrir} />
-      </View>
-    );
-  }
   return (
-    abierta ?? (
-      <PantallaConPie banda={banda} pie={abrir} gap={SIZE.space * 1.5}>
-        {lista}
-      </PantallaConPie>
-    )
+    <Cuarto
+      banda={banda}
+      lista={lista}
+      paso={abierta}
+      sinPaso={abrir}
+      angosto={
+        <PantallaConPie banda={banda} pie={abrir} gap={SIZE.space * 1.5}>
+          {lista}
+        </PantallaConPie>
+      }
+    />
   );
 }
 

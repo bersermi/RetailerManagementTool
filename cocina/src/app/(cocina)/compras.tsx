@@ -21,7 +21,7 @@ import { useAncha } from '@/theme/useAncha';
 import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -181,24 +181,6 @@ function Compras({ cual }: { cual: string }) {
     );
   const sinEscribir = insumos === undefined || lugar === null ? <Leyendo texto={ES.insumos.leyendo} /> : <Text style={texto}>{seOfrece ? ES.compras.noEsLoTuyo : ES.compras.noSeOfrece}</Text>;
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          conPie
-          izquierda={
-            <>
-              {encima}
-              {seOfrece && lista}
-              {susProveedores}
-            </>
-          }
-          derecha={paso(EnCaja) ?? nueva(EnCaja, null) ?? sinEscribir}
-        />
-      </View>
-    );
-  }
   const enPantalla =
     (propia: boolean): Marco =>
     ({ titulo, cuerpo, pie, atras: volver }) => (
@@ -207,24 +189,35 @@ function Compras({ cual }: { cual: string }) {
         {cuerpo}
       </PantallaConPie>
     );
-  const suPaso = paso(enPantalla(false));
-  if (suPaso !== null) return suPaso;
-  if (donde.k === 'raiz') {
-    const escribe = nueva(enPantalla(true), <Enlace texto={ES.compras.verAntes} onPress={() => setDonde({ k: 'antes' })} />);
-    if (escribe !== null) return escribe;
-  }
-  return enPantalla(donde.k === 'raiz')({
-    titulo: ES.compras.antes,
-    cuerpo: (
-      <>
-        {donde.k === 'raiz' && sinEscribir}
-        {seOfrece && lista}
-        {susProveedores}
-      </>
-    ),
-    pie: null,
-    atras: donde.k === 'raiz' ? null : atras,
-  });
+  const suPaso =
+    paso(ancha ? EnCaja : enPantalla(false)) ??
+    (ancha ? nueva(EnCaja, null) : donde.k === 'raiz' ? nueva(enPantalla(true), <Enlace texto={ES.compras.verAntes} onPress={() => setDonde({ k: 'antes' })} />) : null);
+  return (
+    <Cuarto
+      banda={banda}
+      lista={
+        <>
+          {encima}
+          {seOfrece && lista}
+          {susProveedores}
+        </>
+      }
+      paso={suPaso}
+      sinPaso={sinEscribir}
+      angosto={enPantalla(donde.k === 'raiz')({
+        titulo: ES.compras.antes,
+        cuerpo: (
+          <>
+            {donde.k === 'raiz' && sinEscribir}
+            {seOfrece && lista}
+            {susProveedores}
+          </>
+        ),
+        pie: null,
+        atras: donde.k === 'raiz' ? null : atras,
+      })}
+    />
+  );
 }
 
 function Leyendo({ texto }: { texto: string }) {

@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { Formulario } from '@/ui/Formulario';
 import { Text } from '@/ui/Texto';
 
 // ============================================================================
@@ -27,13 +28,13 @@ export type Marco = (paso: UnPaso) => ReactNode;
 export function EnCaja({ titulo, cuerpo, pie, atras }: UnPaso) {
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: SIZE.space * 1.25, paddingBottom: SIZE.space }}>
+      <Formulario style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: SIZE.space * 1.25, paddingBottom: SIZE.space }}>
         {atras !== null && <Enlace texto={ES.vender.volver} onPress={atras} />}
         <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
           {titulo}
         </Text>
         {cuerpo}
-      </ScrollView>
+      </Formulario>
       {pie !== null && <View style={{ gap: SIZE.rowGap, paddingTop: SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>{pie}</View>}
     </View>
   );
