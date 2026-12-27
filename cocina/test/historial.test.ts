@@ -57,6 +57,13 @@ describe('in words', () => {
     expect(dice({ ...deCaja, what: 'entrada', detail: 'Caja' })).toBe('Metió dinero a la caja');
     expect(dice({ ...deCaja, what: 'retiro', detail: 'Barra' })).toBe('Sacó dinero de la caja Barra');
     expect(dice({ ...deCaja, what: 'corte', detail: 'Caja' })).toBe('Contó la caja');
+    const deOferta = { order_id: null, folio: null, day: null, amount: null, reason: null };
+    expect(dice({ ...deOferta, what: 'publico', detail: 'Mole, Pozole' })).toBe('Publicó una oferta: Mole, Pozole');
+    expect(dice({ ...deOferta, what: 'bajo_oferta', detail: 'Mole' })).toBe('Retiró una oferta: Mole');
+    // The menu is of no place, and one written as text names no dish.
+    expect(dice({ ...deOferta, what: 'menu', detail: 'Mole, Pozole, Flan +4', location_id: null })).toBe('Cambió el menú: Mole, Pozole, Flan +4');
+    expect(dice({ ...deOferta, what: 'menu', location_id: null })).toBe('Cambió el menú');
+    expect(montoTexto(lee({ ...deOferta, what: 'menu', location_id: null }))).toBeNull();
     expect(dice({ ...deCaja, what: 'caja_junta', detail: 'Caja' })).toBe('Juntó dos cajas en una: la caja');
     expect(dice({ ...deCaja, what: 'caja_separa', detail: 'Barra' })).toBe('Volvió a separar dos cajas: la caja Barra');
     expect(dice({ what: 'fuera_de_puesto', detail: 'pedido', amount: null })).toBe('Tomó el pedido 12, y no le toca');

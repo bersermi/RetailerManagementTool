@@ -96,7 +96,7 @@ select public.chk('1.1 the table sits in servicio, and no client role holds any 
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.2 the three functions execute for the signed-in alone, and the answer they share for nobody',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.kitchen_menu(uuid)', 'public.set_kitchen_menu(uuid, text)', 'public.menu_of(uuid)']::regprocedure[]) f)
+     from unnest(array['public.kitchen_menu(uuid)', 'public.set_kitchen_menu(uuid, text, uuid)', 'public.menu_of(uuid)']::regprocedure[]) f)
   and not has_function_privilege('authenticated', 'servicio.menu_answer(uuid)', 'execute')
   and not has_function_privilege('anon', 'servicio.menu_answer(uuid)', 'execute'));
 select public._try(format('insert into servicio.kitchen_menu (workspace_id, body) values (%L, %L)', :'ws', E' \n ')) as t_blank \gset

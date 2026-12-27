@@ -63,6 +63,12 @@ export function queTexto(h: Hecho): string {
       return ES.historial.junto(caja);
     case 'caja_separa':
       return ES.historial.separo(caja);
+    case 'publico':
+      return ES.historial.publico(h.detalle);
+    case 'bajo_oferta':
+      return ES.historial.bajo(h.detalle);
+    case 'menu':
+      return ES.historial.cambioMenu(h.detalle);
     case 'fuera_de_puesto':
       return h.detalle === 'pedido' ? ES.historial.tomoSinPuesto(de) : h.detalle === 'pago' ? ES.historial.cobroSinPuesto(de) : ES.historial.agregoSinPuesto(de);
   }

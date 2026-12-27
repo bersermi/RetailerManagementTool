@@ -127,8 +127,9 @@ select concat_ws(' ', public._publica(:mari, :'loc', 1), public._publica(:mari, 
 update servicio.person set posts = '{reparto}' where workspace_id = :'ws' and user_id = :cook;
 select public._cada(:cook, :'ws', :'loc', 10) as t11 \gset
 select public.chk('1.1 ⚠️ off, a post refuses nothing', :'t0' = 'ok ok ok' and :'t11' = :todo, :'t0' || ' ' || :'t11');
-select public.chk('1.2 who has not signed in runs none of the four, and each is one: no overload', (select count(*) = 4 and not bool_or(has_function_privilege('anon', p.oid, 'execute')) and bool_and(has_function_privilege('authenticated', p.oid, 'execute'))
-  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('publish_listing', 'publish_listing_choosing', 'withdraw_listing', 'set_listing_quantity')));
+select public.chk('1.2 who has not signed in runs none of the six, and each is one: no overload', (select count(*) = 6 and not bool_or(has_function_privilege('anon', p.oid, 'execute')) and bool_and(has_function_privilege('authenticated', p.oid, 'execute'))
+  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('publish_listing', 'publish_listing_choosing', 'withdraw_listing', 'set_listing_quantity', 'save_dishes', 'set_kitchen_menu')));
+select public.chk('1.3 ⚠️ off, nobody is written down', not exists (select 1 from servicio.shown_change));
 update servicio.feature_switch set is_on = true where name = 'equipo';
 
 -- ---- 2. each post ------------------------------------------------------------------------------
@@ -176,6 +177,46 @@ select public._as(:cook, 'x', format('select to_jsonb(public.publish_listing(%L,
   date_bin('15 minutes', now(), timestamptz '2000-01-01 00:00:00+00'), date_bin('15 minutes', now(), timestamptz '2000-01-01 00:00:00+00'), '[{"name": "Taco", "unit_price": "30.00", "quantity": 9}]')) as t52 \gset
 select public.chk('5.2 a build that sends no turn publishes as it did', :'t52' = 'ok', :'t52');
 
+-- ---- 6. who changed what the neighbours read ----------------------------------------------------
+-- As p_who, by the person of p_turn: a dish saved, the menu as text, and the dish taken off.
+create function public._menu(p_who uuid, p_ws uuid, p_n integer, p_turn uuid default null) returns text language sql as $$
+  select concat_ws(' ', public._as(p_who, 'x', format('select public.save_dishes(%L, %L::jsonb, %L)', p_ws, jsonb_build_object('dishes', (select jsonb_agg(jsonb_build_object('id', public._id('d', p_n + g), 'name', 'Platillo ' || g, 'price', '50.00', 'position', g)) from generate_series(1, 5) g)), p_turn)),
+    public._as(p_who, 'x', format('select public.set_kitchen_menu(%L, %L, %L)', p_ws, 'Menú ' || p_n, p_turn)),
+    public._as(p_who, 'x', format('select public.set_kitchen_menu(%L, %L, %L)', p_ws, 'Menú ' || p_n, p_turn)),
+    public._as(p_who, 'x', format('select public.save_dishes(%L, %L::jsonb, %L)', p_ws, jsonb_build_object('remove', jsonb_build_object('dishes', jsonb_build_array(public._id('d', p_n + 1)))), p_turn))) $$;
+-- What is written down since a moment, the oldest first: what, whose, the place, the dishes.
+create function public._dice(p_ws uuid, p_since timestamptz) returns text language sql as $$
+  select string_agg(concat_ws(':', s.what, coalesce(p.name, 'cuenta'), s.location_id is not null, s.detail), ' | ' order by s.at)
+    from servicio.shown_change s left join servicio.person p on p.workspace_id = s.workspace_id and p.id = s.by_person where s.workspace_id = p_ws and s.at > p_since $$;
+update servicio.feature_switch set is_on = true where name = 'menu';
+insert into servicio.person (workspace_id, id, name, level, posts) values (:'ws', public._id('p', 4), 'Encargada', 'manager', '{}'), (:'ws', public._id('p', 5), 'Mesera', 'staff', '{mesas}');
+insert into servicio.person_pin (workspace_id, person_id, hash, set_by)
+select :'ws', public._id('p', n), extensions.crypt(servicio.person_pin_mixed('100' || n), extensions.gen_salt('bf', 4)), :mari from generate_series(4, 5) n;
+-- On the owner's own phone, which she lends.
+select string_agg(public._as(:mari, 'x', format('select public.open_turn(%L, %L::jsonb)', :'ws', jsonb_build_object('id', public._id('t', n), 'person_id', public._id('p', n), 'pin', '100' || n))), ' ') as t6 from generate_series(4, 5) n \gset
+select clock_timestamp() as m1 \gset
+select public._menu(:mari, :'ws', 100, public._id('t', 5)) as t61, public._publica(:mari, :'loc', 301, public._id('t', 5)) as t61b \gset
+select public.chk('6.1 ⚠️ who waits tables changes no menu and publishes nothing on the owner''s phone, and nothing is written down', :'t6' = 'ok ok' and :'t61' = 'TD040 TD040 TD040 TD040' and :'t61b' = 'TD040' and public._dice(:'ws', :'m1') is null, concat_ws(' / ', :'t6', :'t61', :'t61b', public._dice(:'ws', :'m1')));
+select public._menu(:mari, :'ws', 200, public._id('t', 4)) as t62 \gset
+select public.chk('6.2 ⚠️ the menu is signed by whose PIN it is, with its first dishes; the same text again is no change; a dish taken off keeps its name', :'t62' = 'ok ok ok ok'
+  and public._dice(:'ws', :'m1') = 'menu:Encargada:f:Platillo 1, Platillo 2, Platillo 3 +2 | menu:Encargada:f | menu:Encargada:f:Platillo 1', :'t62' || ' / ' || public._dice(:'ws', :'m1'));
+select clock_timestamp() as m2 \gset
+select concat_ws(' ', public._publica(:cook, :'loc', 302, public._id('t', 3)), public._publica(:cook, :'loc', 302, public._id('t', 3)), public._publica(:cook, :'loc', 303, public._id('t', 3), true),
+  public._quedan(:cook, 302, public._id('t', 3)), public._quita(:cook, 302, public._id('t', 3)), public._quita(:cook, 302, public._id('t', 3))) as t63 \gset
+select public.chk('6.3 an offer: published and taken down, each once though sent twice; how many are left is not there', :'t63' = 'ok ok ok ok ok ok'
+  and public._dice(:'ws', :'m2') = 'publico:Ofertas:t:Taco | publico:Ofertas:t:Taco | bajo_oferta:Ofertas:t:Taco', :'t63' || ' / ' || public._dice(:'ws', :'m2'));
+select public._as(p.who, p.a, format('select public.kitchen_history(p_workspace_id => %L, p_from => current_date - 1, p_to => current_date + 1, p_location_id => %L)', :'ws', p.lugar))
+  from (values (:mari::uuid, 'todas', null), (:mari, 'una', :'loc'), (:mari, 'otra', :'loc2')) p (who, a, lugar);
+create function public._veces(p_who text, p_what text) returns bigint language sql as $$ select count(*) from jsonb_array_elements(public._body(p_who) -> 'rows') e where e ->> 'what' = p_what $$;
+select public.chk('6.4 the owner reads them, the menu asking for every place alone; at another place, none of the first''s', public._veces('todas', 'menu') = 3 and public._veces('una', 'menu') = 0 and public._veces('una', 'publico') >= 2 and public._veces('otra', 'bajo_oferta') = 0
+  and exists (select 1 from jsonb_array_elements(public._body('todas') -> 'rows') e where e ->> 'what' = 'bajo_oferta' and e ->> 'by' = 'Ofertas' and e ->> 'detail' = 'Taco'),
+  concat_ws(' ', public._veces('todas', 'menu'), public._veces('una', 'menu'), public._veces('una', 'publico'), public._veces('otra', 'bajo_oferta')));
+select public._as(:cook, 'x', format('select public.kitchen_history(%L, current_date, current_date)', :'ws')) as t65 \gset
+do $$ begin delete from servicio.shown_change; raise exception 'deleted'; exception when insufficient_privilege then null; end; $$;
+select public.chk('6.5 nobody else reads it; no client reaches the table; it is not deleted', :'t65' = '42501' and not has_table_privilege('authenticated', 'servicio.shown_change', 'select') and exists (select 1 from servicio.shown_change), :'t65');
+select public._as(:mari, 'x', format('select public.save_dishes(p_workspace_id => %L, p_changes => %L::jsonb)', :'ws', jsonb_build_object('dishes', '[]'::jsonb))) as t66 \gset
+select public.chk('6.6 a build that sends no turn saves the menu as it did', :'t66' = 'ok', :'t66');
+
 select n, case when passed then 'ok' else 'FAIL' end as r, label, case when passed is not true then detail end as detail from public._verify order by n;
 
 do $$
@@ -185,8 +226,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 13 then
-    raise exception 'expected 13 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
+  if (select count(*) from public._verify) <> 20 then
+    raise exception 'expected 20 checks, % recorded — one was lost, not passed', (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
 end;
