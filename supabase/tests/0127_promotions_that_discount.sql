@@ -220,6 +220,14 @@ select public.chk('4.6 taken off, more is owed; another put, only that one count
 select public.chk('4.7 a discount by hand adds to it, and never under nothing', (select concat_ws(' ', public._as(:cook, 'd', format('select public.discount_order(%L, %L, %L::jsonb)', :'ws', public._id('o', 11),
   jsonb_build_object('id', public._id('z', 1), 'amount', '50', 'reason', 'Cliente'))), public._body('d') ->> 'total')) = 'ok 0.00');
 
+-- Three of the day before yesterday's weekday alone, sold then; one taken off today, and one more asked for today.
+select public._promo(:mari, 'x', :'ws', 9, jsonb_build_object('kind', '3x2', 'days', jsonb_build_array(extract(isodow from (now() - interval '2 days') at time zone 'America/Tijuana')::integer))) as nueve \gset
+select public._vende(:cook, :'ws', 14, 9, jsonb_build_array(public._line(70, '{"quantity":4}')), jsonb_build_object('taken_at', now() - interval '2 days')) as t48a \gset
+select public._change(:cook, 'menos', :'ws', 14, jsonb_build_object('add', jsonb_build_array(public._line(71, '{"quantity":3}')), 'cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', 70), 'reason', 'Ya no', 'replaced_by', public._id('l', 71))))) as m1 \gset
+select public._change(:cook, 'mas', :'ws', 14, jsonb_build_object('add', jsonb_build_array(public._line(72, '{"quantity":3}')))) as m2 \gset
+select public.chk('4.8 ⚠️ what is left of a line counts by when it was asked for; what is asked for today does not', concat_ws(' | ', :'t48a', public._tpd('menos'), public._tpd('mas')) = '80.00 20.00 60.00 | 40.00 0.00 40.00 | 100.00 0.00 100.00',
+  concat_ws(' | ', :'t48a', public._tpd('menos'), public._tpd('mas')));
+
 -- ---- 5. with the team ------------------------------------------------------------------
 update servicio.feature_switch set is_on = true where name = 'equipo';
 update servicio.person set posts = array['caja'] where workspace_id = :'ws' and user_id = :cook;
@@ -267,8 +275,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 26 then
-    raise exception 'expected 26 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 27 then
+    raise exception 'expected 27 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

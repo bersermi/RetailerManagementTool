@@ -21,6 +21,7 @@ import { enUso, type LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
 import { POR_ENTREGAR, coloresDe, horaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
 import { construidos, type Elegible, type EnVivo } from '@/lib/loQueUsas';
+import { quitaDe } from '@/lib/promos';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 
@@ -97,7 +98,7 @@ function conEnvio(p: Pedido, e: DeUnPedido): Pedido {
 /** An order as the database will answer it, until it does; its folio is empty while it has none. */
 export function pedidoTomado(n: PedidoNuevo): Pedido {
   const total = n.renglones.reduce((suma, r) => suma + totalDeRenglon(r), 0);
-  return {
+  return recontado({
     id: n.id,
     dia: fecha(new Date(n.en)),
     folio: n.folio ?? '',
@@ -118,8 +119,9 @@ export function pedidoTomado(n: PedidoNuevo): Pedido {
     debe: total,
     pagos: [],
     descuentos: [],
+    promo: n.promo === undefined ? null : { ...n.promo, quita: 0 },
     renglones: n.renglones.map(renglonTomado),
-  };
+  });
 }
 
 const renglonTomado = (r: RenglonNuevo): RenglonDePedido => ({ ...r, total: totalDeRenglon(r), cancelado: false, cambiado: false, porque: null });
@@ -129,8 +131,9 @@ const suma = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 /** What it comes to now, as `order_total` counts it, and what is owed moved by as much. */
 function recontado(p: Pedido): Pedido {
   if (p.estado === 'cancelado') return p;
-  const total = Math.max(0, subtotalDe(p) - suma(p.descuentos.filter((d) => !d.quitado).map((d) => d.monto)));
-  return { ...p, total, debe: p.debe === null ? null : p.debe + total - p.total };
+  const promo = p.promo?.regla ? { ...p.promo, quita: quitaDe(p.promo.regla, p.renglones.filter((r) => r.enPromo === true && !r.cancelado)) } : (p.promo ?? null);
+  const total = Math.max(0, subtotalDe(p) - (promo?.quita ?? 0) - suma(p.descuentos.filter((d) => !d.quitado).map((d) => d.monto)));
+  return { ...p, promo, total, debe: p.debe === null ? null : p.debe + total - p.total };
 }
 
 /** Its lines alone, before any discount. */
@@ -158,11 +161,14 @@ export function conCambio(p: Pedido, c: CambioDePedido): Pedido {
 export function quitarDe(r: RenglonDePedido, cuantos: number, porque: string, id: string): CambioDePedido {
   if (cuantos >= r.cantidad) return { agrega: [], quita: [{ id: r.id, porque, por: null }] };
   const { platillo, tamanoId, nombre, tamano, precio, nota, elecciones } = r;
-  return { agrega: [{ id, platillo, tamanoId, nombre, tamano, precio, cantidad: r.cantidad - cuantos, nota, elecciones }], quita: [{ id: r.id, porque, por: id }] };
+  // What is left counts for the promotion as the whole did.
+  const enPromo = r.enPromo === true ? { enPromo: true } : null;
+  return { agrega: [{ id, platillo, tamanoId, nombre, tamano, precio, cantidad: r.cantidad - cuantos, nota, elecciones, ...enPromo }], quita: [{ id: r.id, porque, por: id }] };
 }
 
 /** An amount off, or that one taken back, as `discount_order` does. */
 export function conDescuento(p: Pedido, d: DescuentoNuevo): Pedido {
+  if (d.promo === true) return p.promo?.id === d.id ? recontado({ ...p, promo: null }) : p;
   if (d.quita) return recontado({ ...p, descuentos: p.descuentos.map((x) => (x.id === d.id ? { ...x, quitado: true } : x)) });
   if (p.estado === 'cancelado' || p.descuentos.some((x) => x.id === d.id)) return p;
   return recontado({ ...p, descuentos: [...p.descuentos, { id: d.id, monto: d.monto, porque: d.porque, quitado: false }] });

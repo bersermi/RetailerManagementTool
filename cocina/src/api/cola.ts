@@ -83,6 +83,7 @@ import {
   type SobreElVecino,
 } from '@/api/apartados';
 import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
+import { sinPromoArgs, type PromoOnOrderArgs } from '@/api/promos';
 import { setDishOutArgs, type QueNoHay, type SetDishOutArgs } from '@/api/platillos';
 import {
   ESTADOS_DE_PEDIDO,
@@ -515,6 +516,7 @@ export type Llamada =
   | { readonly tipo: 'cancela'; readonly args: CancelOrderArgs }
   | { readonly tipo: 'cambia'; readonly args: ChangeOrderArgs }
   | { readonly tipo: 'descuenta'; readonly args: DiscountOrderArgs }
+  | { readonly tipo: 'sinPromo'; readonly args: PromoOnOrderArgs }
   | { readonly tipo: 'devuelve'; readonly args: RefundPaymentArgs }
   | { readonly tipo: 'abre'; readonly args: OpenTillArgs }
   | { readonly tipo: 'mueve'; readonly args: MoveTillArgs }
@@ -526,6 +528,7 @@ export function llamadaDe(envio: Envio): Llamada {
   if (envio.tipo === 'toma') return { tipo: 'toma', args: takeOrderArgs(envio.cocina, envio.nuevo) };
   if (envio.tipo === 'cobro') return { tipo: 'cobro', args: payOrderArgs(envio.cocina, envio.pedido, envio.pagos, at, envio.caja) };
   if (envio.tipo === 'cambia') return { tipo: 'cambia', args: changeOrderArgs(envio.cocina, envio.pedido, envio.cambio, at) };
+  if (envio.tipo === 'descuenta' && envio.descuento.promo === true) return { tipo: 'sinPromo', args: sinPromoArgs(envio.cocina, envio.pedido) };
   if (envio.tipo === 'descuenta') return { tipo: 'descuenta', args: discountOrderArgs(envio.cocina, envio.pedido, envio.descuento, at) };
   if (envio.tipo === 'devuelve') return { tipo: 'devuelve', args: refundPaymentArgs(envio.cocina, envio.devolucion, at, envio.caja) };
   if (envio.tipo === 'abre') return { tipo: 'abre', args: openTillArgs(envio.cocina, envio.nueva, at) };

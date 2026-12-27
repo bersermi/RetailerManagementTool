@@ -42,7 +42,7 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
 - **By a delivery's app** (card E2-12): *App de reparto* asks which one and has one button, *Anotar el pedido*: the order goes in with the app's
   channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Only such an order offers *App de reparto* to charge
-  or to give back (`metodosDe`). ⚠️ What the app keeps for itself is not asked yet: no column holds it.
+  or to give back (`metodosDe`). What the app keeps for itself is estimated in *Ventas y cortes* (`caja.md`).
 - **Charging** (card 143, `@/ui/Cobro`): cash with its change, card, transfer, a tip apart, or in parts, each part sent as it is taken.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.
@@ -55,6 +55,15 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - ⚠️ **What is left of a line is a new line in its place** (`quitarDe`): it was already cooked, so the order's step stays. A dish ADDED
   puts one ready or handed over back in *Preparando*, as `change_order` does. The last line taken off cancels the order. A discount can
   also be put on the account before it is taken, and follows it as it changes.
+- ⚠️ **What comes off by itself** (card 159, `/descuentos`, *2×1 y descuentos* in *Mi cocina*; `@/api/promos`, pure in `@/lib/promos`,
+  `test/promos.test.ts`): 2×1, 3×2, so much per cent or so many pesos, on all her menu or some dishes, always or some days and hours. They
+  are NOT *Promociones*, which are announced to the neighbours and take nothing off. ⚠️ **One per order**, so two never add up: the account
+  puts the one that takes the most off, she may choose another or none, and a discount by hand is counted over what is left. None on an app's
+  order. `quitaDe` and `cuenta` are the twins of `servicio.promo_off` and `servicio.promo_counts`: change both or neither. The dearest is paid
+  and so is what was added to a dish. Which lines count is settled when each was asked for (`enPromo`), so one part of a line taken off after
+  happy hour keeps it, and the sale goes with the moment its price was seen. ⚠️ One is never edited: it is ended and another made. The order
+  and the ticket say its name and its amount; *Quitar promoción* takes it off (`descuenta` with `promo`, sent as `promo_on_order`). They are
+  kept on the phone, so a sale with no signal takes them off too.
 - ⚠️ **These go through the queue too** (`cambia`, `descuenta`, `devuelve`). Refused because another phone got there first (`TD034`,
   `TD036`, `TD037`) they are dropped and the order says so (`rechazoDePedido`); refused for a word this build does not know, they wait.
 - **The ticket** (card E2-10, `@/ui/CompartirTicket`; what it says in `@/lib/ticket`, `test/ticket.test.ts`): *Compartir ticket* once

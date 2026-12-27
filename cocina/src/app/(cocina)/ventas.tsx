@@ -18,6 +18,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { CompartirImagen } from '@/ui/CompartirImagen';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -41,7 +42,8 @@ export default function VentasYCortes() {
   const suya = tieneHistorial(rol, servicios);
   const ahora = useAhora(60_000);
   const [plazo, setPlazo] = useState<Plazo>('hoy');
-  const lectura = useVentas(kitchenId, { activa: suya, ...diasDe(plazo, ahora) });
+  const dias = diasDe(plazo, ahora);
+  const lectura = useVentas(kitchenId, { activa: suya, ...dias });
   if (rol !== undefined && servicios !== undefined && !suya) return <Redirect href="/" />;
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
@@ -89,6 +91,7 @@ export default function VentasYCortes() {
           ) : (
             leidas?.ventas !== null && usaPedidos(servicios) && <Text style={texto}>{ES.ventas.nada}</Text>
           )}
+          {kitchenId !== null && leidas.ventas !== null && usaPedidos(servicios) && <ComisionDeApps kitchenId={kitchenId} {...dias} />}
           {(usaCaja(servicios) || leidas.cajas.length > 0) && (
             <View style={{ gap: SIZE.rowGap }}>
               <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>

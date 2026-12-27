@@ -57,6 +57,7 @@ export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string
 }
 
 export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: string }) {
+  const promo = p.promo != null && p.promo.quita > 0 ? p.promo : null;
   const grande = useLetraGrande();
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
   const fila = grande ? { gap: 2 } : ({ flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space } as const);
@@ -88,12 +89,18 @@ export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: strin
           </View>
         );
       })}
-      {p.descuentos.length > 0 && (
+      {(p.descuentos.length > 0 || promo !== null) && (
         <View style={{ gap: 6, paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
           {p.estado !== 'cancelado' && (
             <View accessible style={{ ...fila, justifyContent: 'space-between' }}>
               <Text style={quieto}>{ES.pedidos.subtotal}</Text>
               <Text style={quieto}>{formatMXN(subtotalDe(p))}</Text>
+            </View>
+          )}
+          {promo !== null && (
+            <View accessible style={{ ...fila, justifyContent: 'space-between' }}>
+              <Text style={[quieto, { flex: grande ? undefined : 1, color: PALETTE.tinta }]}>{promo.nombre}</Text>
+              <Text style={[quieto, { color: PALETTE.tinta }]}>{`−${formatMXN(promo.quita)}`}</Text>
             </View>
           )}
           {p.descuentos.map((d) => (

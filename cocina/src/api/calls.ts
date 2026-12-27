@@ -96,6 +96,26 @@ import {
 } from '@/api/servicios';
 import { KITCHEN_MENU, SET_KITCHEN_MENU, menuArgs, menuFrom, setMenuArgs, type Menu } from '@/api/menu';
 import {
+  APP_FEES,
+  CORRECT_APP_FEE,
+  END_PROMO,
+  KITCHEN_PROMOS,
+  PROMO_ON_ORDER,
+  SAVE_PROMO,
+  SET_APP_COMMISSION,
+  comisionesFrom,
+  promosFrom,
+  type AppFeesArgs,
+  type Comisiones,
+  type CorrectAppFeeArgs,
+  type EndPromoArgs,
+  type KitchenPromosArgs,
+  type PromoOnOrderArgs,
+  type Promos,
+  type SavePromoArgs,
+  type SetAppCommissionArgs,
+} from '@/api/promos';
+import {
   KITCHEN_ORDERS,
   KITCHEN_ORDERS_OWED,
   CANCEL_ORDER,
@@ -730,6 +750,38 @@ export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(
 export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
 export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
 export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
+
+/** Card E3-12: an order's promotion taken off it (`0127`). */
+export const promoOnOrder = (args: PromoOnOrderArgs): Promise<Pedido> => pedidoDe(PROMO_ON_ORDER, args);
+
+/** Card E3-12: what takes money off by itself; made and ended by whoever runs the kitchen. */
+async function promosDe(que: string, args: KitchenPromosArgs | SavePromoArgs | EndPromoArgs): Promise<Promos> {
+  const { data, error } = await supabase.rpc(que, args);
+  if (error) throw error;
+  const promos = promosFrom(data);
+  if (promos === undefined) throw new TypeError(`${que}: an answer this build cannot read`);
+  return promos;
+}
+export const kitchenPromos = (args: KitchenPromosArgs): Promise<Promos> => promosDe(KITCHEN_PROMOS, args);
+export const savePromo = (args: SavePromoArgs): Promise<Promos> => promosDe(SAVE_PROMO, args);
+export const endPromo = (args: EndPromoArgs): Promise<Promos> => promosDe(END_PROMO, args);
+
+/** Card E2-12: what each delivery's app keeps, and of which orders. ⚠️ Whoever may see the numbers. */
+export async function appFees(args: AppFeesArgs): Promise<Comisiones> {
+  const { data, error } = await supabase.rpc(APP_FEES, args);
+  if (error) throw error;
+  const comisiones = comisionesFrom(data);
+  if (comisiones === undefined) throw new TypeError(`${APP_FEES}: an answer this build cannot read`);
+  return comisiones;
+}
+export async function setAppCommission(args: SetAppCommissionArgs): Promise<void> {
+  const { error } = await supabase.rpc(SET_APP_COMMISSION, args);
+  if (error) throw error;
+}
+export async function correctAppFee(args: CorrectAppFeeArgs): Promise<void> {
+  const { error } = await supabase.rpc(CORRECT_APP_FEE, args);
+  if (error) throw error;
+}
 
 /** Card 154: who did what with the money (`0125`). ⚠️ Whoever runs the kitchen alone. */
 export async function kitchenHistory(args: HistoryArgs): Promise<Pagina> {

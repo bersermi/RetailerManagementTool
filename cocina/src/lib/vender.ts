@@ -1,6 +1,8 @@
 import { totalDeRenglon, type AppDeReparto, type Metodo, type PedidoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
+import { cuenta, lasQueQuedan, type PromoPuesta } from '@/lib/promos';
 
 // ============================================================================
 // *VENDER*, PURE: what can be sold now, the order being made, and what is charged for it. Cards 140, 141 and 143
@@ -157,16 +159,41 @@ export interface ComoVa {
   /** When it is for, by telephone; `null`, as soon as it is ready. */
   readonly paraLas: Date | null;
   readonly descuento: Descuento | null;
+  /** The promotion she chose, `null` none; not said, the one that takes the most off. */
+  readonly promo?: string | null;
 }
 export const COMO_VA: ComoVa = { tipo: 'llevar', app: null, nombre: '', paraLas: null, descuento: null };
 
-/** What the account comes to, its discount taken. */
-export function porPagar(carro: Carro, como: Pick<ComoVa, 'descuento'>): number {
-  const total = totalDe(carro);
-  return como.descuento === null ? total : total - descuentoDe(total, como.descuento);
+/** What it comes to, and what is taken off on the way. Centavos. */
+export interface Cuentas {
+  readonly subtotal: number;
+  /** Those that take something off now, the most first, to choose among. */
+  readonly promos: readonly PromoPuesta[];
+  readonly promo: PromoPuesta | null;
+  /** Hers by hand, counted over what the promotion leaves. */
+  readonly descuento: number;
+  readonly total: number;
 }
 
-export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date }): PedidoNuevo {
+/**
+ * ⚠️ ONE PROMOTION AT MOST, and none on an app's order: the app gives its own. One she chose and no longer takes
+ * anything off gives way to the best there is.
+ */
+export function cuentasDe(carro: Carro, como: Pick<ComoVa, 'descuento' | 'promo' | 'tipo'>, suyas: readonly Promo[], en: Date): Cuentas {
+  const subtotal = totalDe(carro);
+  const promos = como.tipo === 'app' ? [] : lasQueQuedan(suyas, carro.map((r) => ({ ...r, total: totalDeRenglon(r) })), en);
+  const promo = como.promo === null ? null : (promos.find((x) => x.promo.id === como.promo) ?? promos[0] ?? null);
+  const queda = subtotal - (promo?.quita ?? 0);
+  const descuento = como.descuento === null ? 0 : descuentoDe(queda, como.descuento);
+  return { subtotal, promos, promo, descuento, total: queda - descuento };
+}
+
+/** The lines, those that count for a promotion marked. */
+export function enPromo(carro: Carro, promo: Promo, en: Date): Carro {
+  return carro.map((r) => (cuenta(promo, r.platillo, en) ? { ...r, enPromo: true } : r));
+}
+
+export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null }): PedidoNuevo {
   const nombre = como.nombre.trim();
   return {
     id: con.id,
@@ -177,7 +204,9 @@ export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string;
     nota: null,
     paraLas: como.tipo === 'telefono' && como.paraLas !== null ? como.paraLas.toISOString() : null,
     en: con.en.toISOString(),
-    renglones: carro,
+    ...(con.promo
+      ? { renglones: enPromo(carro, con.promo, con.en), promo: { id: con.promo.id, nombre: con.promo.nombre, regla: { tipo: con.promo.tipo, valor: con.promo.valor } } }
+      : { renglones: carro }),
   };
 }
 

@@ -56,4 +56,7 @@ What was charged, how, from where and by whom; and each till closed. Cards E2-12
   always adds up: the float, the cash charged with its tips, each movement, what there should have been, what was counted. Under it, what was
   charged some other way at that place while it was open, ⚠️ never in the drawer, and who charged when it was more than one: the two come to the
   same (`restoDelCorte`). To who was not told what there should have been there is no sheet.
+- **What each delivery's app keeps** (card 159, `@/ui/ComisionDeApps`, `@/lib/comisiones`, on `0127`), only with an app's order in those days: a
+  percentage she types once per app, copied on each order when it is taken, so it counts from the next one; and what it really was, on any
+  order. ⚠️ It is an estimate and says *aprox.* until she corrects it, it is never taken off what was charged, and an order it is not known of says so.
 - It is never kept on the phone, and `0126` stores no total: it adds up the payments each time.

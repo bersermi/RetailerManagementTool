@@ -11,7 +11,7 @@ import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { losPorCobrar, metodosDe, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
-  COMO_VA, aLas, agregar, billetesPara, cambiar, cobroDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, porPagar, porqueNoSeVende, propinaDe,
+  COMO_VA, aLas, agregar, billetesPara, cambiar, cobroDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe,
   renglonDe, renglonSuelto, seVendeDeUnToque, sumar, totalDe,
 } from '@/lib/vender';
 
@@ -225,6 +225,7 @@ describe('a discount on the account (card 142)', () => {
   it('follows the account as it changes', () => {
     const como = { descuento: { cuanto: { porciento: 10 }, porque: 'Promoción' } };
     const uno = [renglonSuelto('a', 'Pan', 10000, 1)];
-    expect([porPagar(uno, como), porPagar(sumar(uno, 'a', 1), como), porPagar(uno, { descuento: null })]).toEqual([9000, 18000, 10000]);
+    const total = (carro: Parameters<typeof cuentasDe>[0], c: Pick<typeof COMO_VA, 'descuento'>) => cuentasDe(carro, { ...COMO_VA, ...c }, [], at(0)).total;
+    expect([total(uno, como), total(sumar(uno, 'a', 1), como), total(uno, { descuento: null })]).toEqual([9000, 18000, 10000]);
   });
 });

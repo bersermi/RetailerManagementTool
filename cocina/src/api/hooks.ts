@@ -83,6 +83,20 @@ import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
+import {
+  COMISIONES_KEY,
+  PROMOS_KEY,
+  appFeesArgs,
+  comisionesKey,
+  correctAppFeeArgs,
+  endPromoArgs,
+  kitchenPromosArgs,
+  promosKey,
+  savePromoArgs,
+  setAppCommissionArgs,
+  type Promo,
+  type Promos,
+} from '@/api/promos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
@@ -158,6 +172,12 @@ import {
   kitchenHistory,
   kitchenSales,
   tillSheet,
+  appFees,
+  correctAppFee,
+  endPromo,
+  kitchenPromos,
+  savePromo,
+  setAppCommission,
   myTills,
   kitchenOrders,
   kitchenOrdersOwed,
@@ -235,7 +255,7 @@ import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
 import { folioSinSenal } from '@/lib/folio';
-import { pedidoDe, porPagar, totalDe, type Carro, type ComoVa } from '@/lib/vender';
+import { pedidoDe, cuentasDe, type Carro, type ComoVa } from '@/lib/vender';
 import { colaAhora, encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
@@ -244,6 +264,7 @@ import { escaneoId, momentoDeLaLlamada, tarjetaErrorMessage, type Escaneo } from
 import { usaPlatillos } from '@/lib/platillos';
 import { deviceStore } from '@/lib/store';
 import { servicioErrorMessage } from '@/lib/loQueUsas';
+import { promoErrorMessage } from '@/lib/promos';
 import { noSeUne, promocionErrorMessage } from '@/lib/promociones';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
@@ -680,12 +701,13 @@ export function useVender(kitchenId: string | null) {
       encolarEnvio({ ...base, tipo: 'descuenta', reserva: `${pedido}:descuenta:${descuento.id}${descuento.quita ? ':quita' : ''}`, en: new Date(), pedido, descuento });
     };
     return {
-      tomar(carro: Carro, como: ComoVa): string {
-        const en = new Date();
+      /** `puesta`: the account she saw, with a promotion on it. ⚠️ Taken at the moment she saw it, or its hours could be over by now. */
+      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null): string {
+        const en = puesta?.en ?? new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
-        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en }) });
-        const monto = totalDe(carro) - porPagar(carro, como);
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null }) });
+        const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
         if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
         return id;
       },
@@ -706,6 +728,76 @@ export function useVender(kitchenId: string | null) {
       },
     };
   }, [userId, kitchenId, cajaDeAqui]);
+}
+
+/** Card E3-12: what takes money off by itself, kept on the phone: a sale with no signal takes it off too. */
+export function usePromos(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Promos>({
+    queryKey: promosKey(userId, kitchenId),
+    queryFn: () => kitchenPromos(kitchenPromosArgs(kitchenId as string)),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 60_000,
+  });
+}
+
+/** One made, or one ended. Each answers why not, in words, or `null`. */
+export function useCambiarPromos(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const userId = useAuth().session?.user.id ?? null;
+  const mutation = useMutation({
+    mutationFn: (que: { readonly guarda: Omit<Promo, 'terminada'> } | { readonly termina: string }) =>
+      'guarda' in que ? savePromo(savePromoArgs(kitchenId as string, que.guarda)) : endPromo(endPromoArgs(kitchenId as string, que.termina)),
+    onSuccess: (promos) => queries.setQueryData<Promos>(promosKey(userId, kitchenId), promos),
+    onError: () => void queries.invalidateQueries({ queryKey: PROMOS_KEY }),
+  });
+  async function hacer(que: Parameters<typeof mutation.mutateAsync>[0]): Promise<string | null> {
+    try {
+      await mutation.mutateAsync(que);
+      return null;
+    } catch (thrown) {
+      return promoErrorMessage(thrown);
+    }
+  }
+  return {
+    guardar: (guarda: Omit<Promo, 'terminada'>) => hacer({ guarda }),
+    terminar: (termina: string) => hacer({ termina }),
+    busy: mutation.isPending,
+  };
+}
+
+/** Card E2-12: what each app keeps, between two days. ⚠️ Read each time, never kept on the phone. */
+export function useComisiones(kitchenId: string | null, { activa, desde, hasta }: { activa: boolean; desde: string; hasta: string }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: comisionesKey(userId, kitchenId, desde, hasta),
+    queryFn: () => appFees(appFeesArgs(kitchenId as string, desde, hasta)),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
+}
+
+/** What an app keeps of each order, and what it kept of one. Each answers why not, in words, or `null`. */
+export function useCambiarComision(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (que: { readonly app: string; readonly porciento: number | null } | { readonly pedido: string; readonly centavos: number | null }) =>
+      'app' in que
+        ? setAppCommission(setAppCommissionArgs(kitchenId as string, que.app, que.porciento))
+        : correctAppFee(correctAppFeeArgs(kitchenId as string, que.pedido, que.centavos)),
+    onSuccess: () => queries.invalidateQueries({ queryKey: COMISIONES_KEY }),
+  });
+  async function hacer(que: Parameters<typeof mutation.mutateAsync>[0]): Promise<string | null> {
+    try {
+      await mutation.mutateAsync(que);
+      return null;
+    } catch (thrown) {
+      return apiErrorMessage(thrown);
+    }
+  }
+  return { hacer, busy: mutation.isPending };
 }
 
 /** Card 156: her tills of today and those still open (`my_tills`), with what waits on this phone laid over them. */

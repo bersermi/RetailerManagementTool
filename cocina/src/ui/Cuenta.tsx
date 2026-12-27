@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { APPS_DE_REPARTO, totalDeRenglon } from '@/api/pedidos';
 import { formatMXN } from '@/format/mxn';
 import { pideTexto } from '@/lib/pedidos';
-import { TIPOS_DE_VENTA, aLas, porPagar, totalDe, type Carro, type ComoVa } from '@/lib/vender';
+import { TIPOS_DE_VENTA, aLas, type Carro, type ComoVa, type Cuentas } from '@/lib/vender';
 import { CUARTOS, HORAS, clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -36,6 +36,7 @@ export function horaDe(paraLas: Date | null, ahora: Date): string {
 export function Cuenta({
   carro,
   como,
+  cuentas,
   ahora,
   onSumar,
   onCambiar,
@@ -51,6 +52,8 @@ export function Cuenta({
 }: {
   carro: Carro;
   como: ComoVa;
+  /** What it comes to, its promotion and its discount taken. */
+  cuentas: Cuentas;
   ahora: Date;
   onSumar: (id: string, cuantos: number) => void;
   onCambiar: (id: string) => void;
@@ -69,7 +72,8 @@ export function Cuenta({
   const grande = useLetraGrande();
   const [faltaApp, setFaltaApp] = useState(false);
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
-  const pagar = porPagar(carro, como);
+  const { promo, descuento, total: pagar } = cuentas;
+  const rebaja = promo !== null || como.descuento !== null;
   const total = formatMXN(pagar);
   const comoVa = (
     <>
@@ -120,14 +124,17 @@ export function Cuenta({
             </View>
           );
         })}
-        {como.descuento !== null && (
-          <Text style={{ ...quieto, paddingTop: SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>{`${ES.pedidos.descuentoLinea(como.descuento.porque)} · −${formatMXN(totalDe(carro) - pagar)}`}</Text>
+        {rebaja && (
+          <View style={{ gap: 4, paddingTop: SIZE.space, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
+            {promo !== null && <Menos que={promo.promo.nombre} cuanto={promo.quita} />}
+            {como.descuento !== null && <Menos que={ES.pedidos.descuentoLinea(como.descuento.porque)} cuanto={descuento} />}
+          </View>
         )}
         <View
           accessible
           style={{
             paddingVertical: SIZE.space,
-            borderTopWidth: como.descuento === null ? 1 : 0,
+            borderTopWidth: rebaja ? 0 : 1,
             borderTopColor: PALETTE.linea,
             ...(grande ? null : { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }),
           }}
@@ -136,6 +143,17 @@ export function Cuenta({
           <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{total}</Text>
         </View>
       </View>
+      {alPedido === null && cuentas.promos.length > 0 && (
+        <View style={{ gap: SIZE.rowGap }}>
+          <Text style={{ ...quieto, fontWeight: '600' }}>{ES.promos.cual}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={ES.promos.cual} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+            {cuentas.promos.map((x) => (
+              <Ficha key={x.promo.id} texto={ES.promos.conMonto(x.promo.nombre, formatMXN(x.quita))} on={promo?.promo.id === x.promo.id} disabled={false} onPress={() => onComo({ ...como, promo: x.promo.id })} />
+            ))}
+            <Ficha texto={ES.promos.ninguno} on={promo === null} disabled={false} onPress={() => onComo({ ...como, promo: null })} />
+          </View>
+        </View>
+      )}
       {alPedido === null && comoVa}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
         {alPedido === null && <Enlace texto={como.descuento === null ? ES.pedidos.descuento : ES.pedidos.quitarDescuento} onPress={() => onDescuento(como.descuento !== null)} />}
@@ -164,6 +182,16 @@ export function Cuenta({
   // A courtesy leaves nothing to charge.
   if (pagar === 0) return marco({ titulo: ES.vender.cuenta, cuerpo, pie: <BotonLleno variante="principal" label={ES.vender.anotar} onPress={onAnotar} />, atras: onAtras });
   return marco({ titulo: ES.vender.cuenta, cuerpo, pie: como.tipo === 'telefono' ? [anotar, cobrar] : [cobrar, anotar], atras: onAtras });
+}
+
+function Menos({ que, cuanto }: { que: string; cuanto: number }) {
+  const letra = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tinta } as const;
+  return (
+    <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: SIZE.space }}>
+      <Text style={{ ...letra, flexShrink: 1 }}>{que}</Text>
+      <Text style={{ ...letra, fontVariant: ['tabular-nums'] }}>{`−${formatMXN(cuanto)}`}</Text>
+    </View>
+  );
 }
 
 /** The hour somebody will come for it: any of the day, today's or, once past, tomorrow's. */

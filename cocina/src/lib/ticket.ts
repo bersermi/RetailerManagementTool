@@ -11,7 +11,7 @@ import { PALETTE } from '@/theme/palette';
 // wera-mx/pendientes E2-10. `@/lib/dibujo` draws it; `compartirImagen` sends it. `test/ticket.test.ts` pins it.
 //
 // ⚠️ IT GOES TO SOMEBODY ELSE'S PHONE: no name of who ordered, no note, no name of who charged, and a discount
-// says nothing of why. What was taken off is not in it.
+// says nothing of why; a promotion says its name. What was taken off is not in it.
 // ============================================================================
 
 export type Renglon =
@@ -31,6 +31,7 @@ export function ticketDe(cocina: string, p: Pedido): readonly Renglon[] {
   const pagos = p.pagos.filter((y) => y.devuelve === null);
   const devueltos = p.pagos.filter((y) => y.devuelve !== null);
   const propina = [...pagos.map((y) => y.propina), ...devueltos.map((y) => -y.propina)].reduce((a, b) => a + b, 0);
+  const promo = p.promo != null && p.promo.quita > 0 ? p.promo : null;
   const descuento = p.descuentos.filter((d) => !d.quitado).reduce((suma, d) => suma + d.monto, 0);
   const cuando = p.tomadoEn;
   return [
@@ -45,11 +46,12 @@ export function ticketDe(cocina: string, p: Pedido): readonly Renglon[] {
         return [{ k: 'fila', texto: `${r.cantidad} × ${r.nombre}`, monto: formatMXN(r.total) }, ...(pide === null ? [] : [{ k: 'debajo' as const, texto: pide }])];
       }),
     { k: 'raya' },
-    ...(descuento === 0
+    ...(descuento === 0 && promo === null
       ? []
       : [
           { k: 'chica' as const, texto: ES.pedidos.subtotal, monto: formatMXN(subtotalDe(p)) },
-          { k: 'chica' as const, texto: t.descuento, monto: `−${formatMXN(descuento)}` },
+          ...(promo === null ? [] : [{ k: 'chica' as const, texto: promo.nombre, monto: `−${formatMXN(promo.quita)}` }]),
+          ...(descuento === 0 ? [] : [{ k: 'chica' as const, texto: t.descuento, monto: `−${formatMXN(descuento)}` }]),
         ]),
     { k: 'total', texto: ES.pedidos.total, monto: formatMXN(p.total) },
     ...(propina > 0 ? [{ k: 'chica' as const, texto: t.propina, monto: formatMXN(propina) }] : []),

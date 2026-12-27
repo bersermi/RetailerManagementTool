@@ -135,6 +135,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             {sePuede(poderes, 'pedir') && <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />}
             {seQuita && <Enlace texto={ES.pedidos.quitar} onPress={() => setDonde('quitar')} />}
+            {p.promo != null && p.promo.quita > 0 && <Enlace texto={ES.pedidos.quitarPromo} onPress={() => p.promo != null && vender?.descontar(p.id, { promo: true, id: p.promo.id, monto: p.promo.quita, porque: p.promo.nombre, quita: true })} />}
             {descuentos.length > 0 ? (
               <Enlace
                 texto={ES.pedidos.quitarDescuento}

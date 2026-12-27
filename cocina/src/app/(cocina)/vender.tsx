@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
-import { useKitchen, useMoverPedido, usePedidos, usePlatillos, useServicios, useVender } from '@/api/hooks';
+import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
@@ -29,10 +29,11 @@ import {
   renglonDe,
   seVendeDeUnToque,
   sumar,
-  totalDe,
-  porPagar,
+  cuentasDe,
+  enPromo,
   type Carro,
   type ComoVa,
+  type Cuentas,
 } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -75,7 +76,13 @@ type Donde =
   | { readonly k: 'cuenta' }
   | { readonly k: 'descuento' }
   /** `pedido`: one already taken, charged in parts; `null`, the account in sight. */
-  | { readonly k: 'cobrar'; readonly pedido: string | null; readonly debe: number; readonly cobrado: number };
+  /** `vista`: the account as she saw it when she tapped *Cobrar*, its promotion's hours judged then. */
+  | { readonly k: 'cobrar'; readonly vista: Vista | null; readonly pedido: string | null; readonly debe: number; readonly cobrado: number };
+
+interface Vista {
+  readonly cuentas: Cuentas;
+  readonly en: Date;
+}
 
 /** The sale just made: its change stays in sight until the next dish. */
 interface Hecha {
@@ -104,6 +111,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
   const usa = usaPedidos(servicios);
   const platillos = usePlatillos(kitchenId);
   const pedidos = usePedidos(kitchenId, { activa: usa });
+  const promos = usePromos(kitchenId, { activa: usa });
   const vender = useVender(kitchenId);
   const mover = useMoverPedido(kitchenId);
   const ahora = useAhora(30_000);
@@ -137,7 +145,9 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
 
   const menu = platillos.data;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
-  const total = porPagar(carro, como);
+  // More for an order already taken: what comes off it is that order's.
+  const cuentas = cuentasDe(carro, como, para === null ? (promos.data?.promos ?? []) : [], ahora);
+  const { total } = cuentas;
   const titulo = para === null ? ES.vender.titulo : ES.vender.masPara(para.folio);
   const van = cuantosVan(carro);
 
@@ -157,9 +167,13 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
     setBusca('');
   }
 
+  function tomar(v: NonNullable<typeof vender>, { cuentas: c, en }: Vista): string {
+    return v.tomar(carro, como, c.promo === null ? null : { promo: c.promo.promo, en, descuento: c.descuento });
+  }
+
   function anotar() {
     if (vender === null || carro.length === 0) return;
-    const id = vender.tomar(carro, como);
+    const id = tomar(vender, { cuentas, en: ahora });
     // ⚠️ By an app it is paid already, and it is written down as the app's: it never counts as cash.
     const porApp = como.tipo === 'app';
     if (porApp && total > 0) vender.cobrar(id, { id: newId(), metodo: PLATAFORMA, monto: total, propina: 0, recibido: null });
@@ -170,12 +184,12 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
 
   function cobrar(pago: PagoNuevo, cambio: number) {
     if (vender === null || donde.k !== 'cobrar') return;
-    const id = donde.pedido ?? vender.tomar(carro, como);
+    const id = donde.pedido ?? tomar(vender, donde.vista ?? { cuentas, en: ahora });
     vender.cobrar(id, pago);
     if (donde.pedido === null) limpiar();
     const debe = donde.debe - pago.monto;
     const cobrado = donde.cobrado + pago.monto + pago.propina;
-    if (debe > 0) return setDonde({ k: 'cobrar', pedido: id, debe, cobrado });
+    if (debe > 0) return setDonde({ k: 'cobrar', vista: null, pedido: id, debe, cobrado });
     setHecha({ id, cobrado, cambio, debe: 0 });
     setDonde({ k: 'platillos' });
   }
@@ -190,12 +204,13 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
   /** Added to the order they are for, and back to it. */
   function alPedido() {
     if (vender === null || para === null || carro.length === 0) return;
-    vender.cambiar(para.id, { agrega: carro, quita: [] });
+    const suya = promos.data?.promos.find((p) => p.id === pedidos.data?.pedidos.find((x) => x.id === para.id)?.promo?.id);
+    vender.cambiar(para.id, { agrega: suya === undefined ? carro : enPromo(carro, suya, new Date()), quita: [] });
     guardarEnCurso(cual, { carro: [], como: COMO_VA });
     salir();
   }
 
-  const aCobrar = () => setDonde({ k: 'cobrar', pedido: null, debe: total, cobrado: 0 });
+  const aCobrar = () => setDonde({ k: 'cobrar', vista: { cuentas, en: ahora }, pedido: null, debe: total, cobrado: 0 });
 
   const paso = (marco: Marco) => {
     if (donde.k === 'elegir' && menu !== undefined) {
@@ -222,7 +237,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
     if (donde.k === 'descuento') {
       return (
         <PonerDescuento
-          subtotal={totalDe(carro)}
+          subtotal={cuentas.total + cuentas.descuento}
           onAtras={() => setDonde({ k: 'cuenta' })}
           onListo={(descuento) => {
             ponComo({ ...como, descuento });
@@ -236,6 +251,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
       <Cuenta
         carro={carro}
         como={como}
+        cuentas={cuentas}
         ahora={ahora}
         onSumar={(id, n) => {
           const queda = sumar(carro, id, n);

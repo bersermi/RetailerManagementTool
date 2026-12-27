@@ -167,6 +167,31 @@ $$;
 comment on function servicio.line_in_promo() is
   'Settles whether a line being added counts for its order''s promotion. Granted to nobody. 0127.';
 revoke all on function servicio.line_in_promo() from public, anon, authenticated;
+
+-- ⚠️ SOME OF A LINE TAKEN OFF leaves another in its place, added now: it counts as the first did, by
+-- when that one was asked for, or happy hour would be lost by taking one beer back.
+create function servicio.line_in_its_place()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update servicio.kitchen_order_line n
+     set in_promo = coalesce((select servicio.promo_counts(p, n.dish_id, new.added_at)
+                                from servicio.kitchen_order o
+                                join servicio.order_promo p on p.workspace_id = o.workspace_id and p.id = o.promo_id
+                               where o.workspace_id = new.workspace_id and o.id = new.order_id), false)
+   where n.workspace_id = new.workspace_id and n.id = new.replaced_by and n.order_id = new.order_id;
+  return null;
+end;
+$$;
+comment on function servicio.line_in_its_place() is
+  'What takes a line''s place counts for the promotion by when that line was asked for. Granted to nobody. 0127.';
+revoke all on function servicio.line_in_its_place() from public, anon, authenticated;
+create trigger kitchen_order_line_in_its_place after update of replaced_by on servicio.kitchen_order_line
+  for each row when (new.replaced_by is not null and old.replaced_by is null) execute function servicio.line_in_its_place();
+
 create trigger kitchen_order_line_in_promo before insert on servicio.kitchen_order_line
   for each row execute function servicio.line_in_promo();
 

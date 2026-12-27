@@ -92,6 +92,23 @@ export interface RenglonDePedido {
   /** Why it was taken off, in her words. */
   readonly porque: string | null;
   readonly elecciones: readonly EleccionDeRenglon[];
+  /** It counts for the order's promotion: settled when it was asked for (`0127`). */
+  readonly enPromo?: boolean;
+}
+
+/** The one promotion of an order, and what it takes off now (`@/api/promos`). Centavos. */
+export interface PromoDePedido {
+  readonly id: string;
+  readonly nombre: string;
+  /** `null`: a kind newer than this build. What it takes off is the database's then. */
+  readonly regla: Regla | null;
+  readonly quita: number;
+}
+
+/** What it takes off by itself: `@/api/promos`' rule, written here too because this file imports nothing. */
+export interface Regla {
+  readonly tipo: '2x1' | '3x2' | 'porciento' | 'pesos';
+  readonly valor: number | null;
 }
 
 export interface Pedido {
@@ -123,6 +140,7 @@ export interface Pedido {
   readonly debe: number | null;
   readonly pagos: readonly PagoDePedido[];
   readonly descuentos: readonly DescuentoDePedido[];
+  readonly promo?: PromoDePedido | null;
   readonly renglones: readonly RenglonDePedido[];
 }
 
@@ -176,6 +194,8 @@ export interface RenglonNuevo {
   readonly cantidad: number;
   readonly nota: string | null;
   readonly elecciones: readonly (EleccionDeRenglon & { readonly opcion: string | null })[];
+  /** ⚠️ Drawn by it alone: the database settles its own. */
+  readonly enPromo?: boolean;
 }
 
 /** ⚠️ Plain values alone, its moments as text: it is written to the phone as it is, and sent from there. */
@@ -190,6 +210,8 @@ export interface PedidoNuevo {
   readonly paraLas: string | null;
   readonly en: string;
   readonly renglones: readonly RenglonNuevo[];
+  /** The promotion on it, as it read when it was charged. */
+  readonly promo?: { readonly id: string; readonly nombre: string; readonly regla: Regla };
 }
 
 export interface TakeOrderArgs {
@@ -216,6 +238,7 @@ export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs 
       due_at: n.paraLas,
       taken_at: n.en,
       even_if_out: true,
+      ...(n.promo === undefined ? null : { promo_id: n.promo.id }),
       lines: n.renglones.map(lineaDe),
     },
   };
@@ -234,6 +257,8 @@ function lineaDe(r: RenglonNuevo) {
     choices: r.elecciones.map((e) => ({ option_id: e.opcion, group: e.grupo, name: e.nombre, extra_price: pesos(e.extra) })),
   };
 }
+
+const TIPOS_DE_REGLA = ['2x1', '3x2', 'porciento', 'pesos'] as const;
 
 /** What an order already taken gains and loses. */
 export interface CambioDePedido {
@@ -257,8 +282,9 @@ export function changeOrderArgs(kitchenId: string, pedido: string, c: CambioDePe
   };
 }
 
-/** Centavos off an order; `quita`, that one taken back. */
+/** Centavos off an order; `quita`, that one taken back. ⚠️ `promo`: its promotion, only ever taken off (`promo_on_order`). */
 export interface DescuentoNuevo {
+  readonly promo?: true;
   readonly id: string;
   readonly monto: number;
   readonly porque: string;
@@ -362,7 +388,7 @@ export function descuentoNuevoOf(v: unknown): DescuentoNuevo | null {
   return (
     leido(() => {
       const d = objeto(v);
-      return { id: texto(d.id), monto: entero(d.monto), porque: texto(d.porque), quita: d.quita === true };
+      return { ...(d.promo === true ? { promo: true as const } : null), id: texto(d.id), monto: entero(d.monto), porque: texto(d.porque), quita: d.quita === true };
     }) ?? null
   );
 }
@@ -428,7 +454,16 @@ function renglonNuevo(x: unknown): RenglonNuevo {
       const e = objeto(y);
       return { opcion: suelto(e.opcion), grupo: texto(e.grupo), nombre: texto(e.nombre), extra: entero(e.extra) };
     }),
+    ...(r.enPromo === true ? { enPromo: true } : null),
   };
+}
+
+function promoNueva(x: unknown): NonNullable<PedidoNuevo['promo']> {
+  const p = objeto(x);
+  const r = objeto(p.regla);
+  const tipo = TIPOS_DE_REGLA.find((t) => t === r.tipo);
+  exige(tipo !== undefined);
+  return { id: texto(p.id), nombre: texto(p.nombre), regla: { tipo, valor: oNada(r.valor, entero) } };
 }
 
 /** An order still on the phone, read back; anything that is not whole is `null`. */
@@ -450,6 +485,7 @@ export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
         paraLas: suelto(n.paraLas),
         en: texto(n.en),
         renglones,
+        ...(n.promo === undefined ? null : { promo: promoNueva(n.promo) }),
       };
     }) ?? null
   );
@@ -533,7 +569,17 @@ function renglon(v: unknown): RenglonDePedido {
       const c = objeto(w);
       return { opcion: oNada(c.option_id, texto), grupo: texto(c.group), nombre: texto(c.name), extra: dinero(c.extra_price) };
     }),
+    ...(l.in_promo === true ? { enPromo: true } : null),
   };
+}
+
+/** ⚠️ `0127`'s: absent from an answer older than it. */
+function promoDe(v: unknown): PromoDePedido | null {
+  if (v === undefined || v === null) return null;
+  const p = objeto(v);
+  const tipo = TIPOS_DE_REGLA.find((t) => t === p.kind);
+  const valor = oNada(p.value, dinero);
+  return { id: texto(p.id), nombre: texto(p.name), quita: dinero(p.off), regla: tipo === undefined ? null : { tipo, valor: valor === null || tipo === 'pesos' ? valor : Math.round(valor / 100) } };
 }
 
 function pedido(v: unknown): Pedido {
@@ -566,6 +612,7 @@ function pedido(v: unknown): Pedido {
       const d = objeto(w);
       return { id: texto(d.id), monto: dinero(d.amount), porque: texto(d.reason), quitado: typeof d.cancelled_at === 'string' };
     }),
+    promo: promoDe(o.promo),
     renglones: lista(o.lines).map(renglon),
   };
 }

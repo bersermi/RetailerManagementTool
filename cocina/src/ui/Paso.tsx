@@ -51,11 +51,12 @@ export function useAtras(atras: (() => void) | null): void {
 }
 
 /** A quiet way to something she seldom needs. */
-export function Enlace({ texto, onPress, apagado = false }: { texto: string; onPress: () => void; apagado?: boolean }) {
+/** `ayuda`: what a screen reader says, where its words alone do not say of what. */
+export function Enlace({ texto, onPress, apagado = false, ayuda }: { texto: string; onPress: () => void; apagado?: boolean; ayuda?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={texto}
+      accessibilityLabel={ayuda ?? texto}
       onPress={onPress}
       style={({ pressed }) => ({ alignSelf: 'flex-start', maxWidth: '100%', minHeight: SIZE.tapTarget, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
     >
