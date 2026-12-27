@@ -24,3 +24,18 @@ while Wera's switch `caja` is off.
   each phone that none is open (`@/ui/AvisoDeCaja`), and goes on.
 - ⚠️ A reason or a note with what looks like a card's or an account's number is refused (`pareceCuenta`, and by the database).
 - `docs/checks/156-till-contract.sh` runs `@/api/caja` as it is against the schema: that file imports nothing.
+
+## *Quién hizo qué*
+
+What was cancelled, taken off, given back, discounted, moved in a till, counted with a difference or done by who it was not for; who,
+when and why. Card 154 of the board, on `0123`.
+
+- **Its door is one row in *Mi cocina*** (`tieneHistorial`), the owner's and her manager's, once she uses *Pedidos* or *Caja*. A helper has
+  none, and the database refuses her.
+- **The screen** (`/quien-hizo-que`; pure in `@/lib/historial`, `test/historial.test.ts`): *Hoy*, *Ayer*, *7 días*, *30 días*, and whose,
+  once there is more than one person. The latest first, a hundred at a time. An order's line opens the order. ⚠️ It says what happened
+  and judges nobody, and nothing in it erases or hides a line.
+- ⚠️ **It is never kept on the phone**: it names people. With no signal it says so.
+- Who let her, whose account it was, and a PIN nobody has checked are said only when there is something to say. A `what` this build does
+  not know is left out, and the next page still goes on from it.
+- `docs/checks/154-history-contract.sh` runs `@/api/historial` as it is against the schema: that file imports nothing.

@@ -31,6 +31,8 @@ function siPasan(dias: number): { readonly pasa: string; readonly cuanto: string
 
 /** *Pedido 38*, or *Pedido* while the database has not numbered it. */
 const unPedido = (folio: string): string => `Pedido ${folio}`.trim();
+/** *de el pedido* is *del pedido*. */
+const conDe = (que: string): string => `de ${que}`.replace(/^de el /, 'del ');
 
 export const ES = {
   nombre: 'Wera Cocina',
@@ -2421,6 +2423,42 @@ export const ES = {
     noVolvieron: (porque: string) => `No pudimos regresarlo. ${porque}`,
   },
   /** Cards 156 and 157: her till. */
+  /** Card 154: who did what with the money. ⚠️ It says what happened and judges nobody. */
+  historial: {
+    titulo: 'Quién hizo qué',
+    detalle: 'Cancelaciones, devoluciones, descuentos y caja',
+    volver: 'Volver',
+    leyendo: 'Leyendo…',
+    sinLeer: 'No pudimos leerlo. Revisa tu conexión a internet.',
+    cuando: '¿De cuándo?',
+    plazos: { hoy: 'Hoy', ayer: 'Ayer', semana: '7 días', mes: '30 días' },
+    deQuien: '¿De quién?',
+    todos: 'Todos',
+    nada: 'Nada en estos días.',
+    nadaDetalle: 'Aquí aparece cuando alguien cancela, devuelve, descuenta, mete o saca dinero, o cuenta una caja que no cuadra. Nadie lo puede borrar.',
+    masAntes: 'Ver más',
+    verPedido: 'Ver el pedido',
+    elPedido: (folio: string) => (folio === '' ? 'un pedido' : `el pedido ${folio}`),
+    unApartado: 'un apartado',
+    algo: 'algo',
+    laCaja: 'la caja',
+    laCajaDe: (nombre: string) => `la caja ${nombre}`,
+    cancelo: (de: string) => `Canceló ${de}`,
+    quito: (que: string, de: string) => `Quitó ${que} ${conDe(de)}`,
+    devolvio: (de: string) => `Devolvió dinero ${conDe(de)}`,
+    desconto: (de: string) => `Descontó en ${de}`,
+    metio: (caja: string) => `Metió dinero a ${caja}`,
+    saco: (caja: string) => `Sacó dinero de ${caja}`,
+    conto: (caja: string) => `Contó ${caja}`,
+    tomoSinPuesto: (de: string) => `Tomó ${de}, y no le toca`,
+    agregoSinPuesto: (de: string) => `Agregó algo ${conDe(de).replace(/^de/, 'a')}, y no le toca`,
+    cobroSinPuesto: (de: string) => `Cobró ${de}, y no le toca`,
+    sinNombre: 'Alguien sin nombre',
+    seQuito: 'Después se quitó el descuento',
+    permitio: (quien: string) => `Con permiso de ${quien}`,
+    conLaCuenta: (quien: string) => `Con la cuenta de ${quien}`,
+    sinRevisar: 'Su PIN no se ha revisado',
+  },
   caja: {
     titulo: 'Caja',
     volver: 'Volver',

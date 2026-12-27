@@ -24,7 +24,7 @@
 // that landed would look stuck for as long as that read takes (Wera, `8g`).
 // ============================================================================
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AJUSTES_KEY, ajustesCon, ajustesKey, type Ajustes, type AjustesPatch } from '@/api/ajustes';
@@ -52,6 +52,7 @@ import {
   type SobreElVecino,
 } from '@/api/apartados';
 import { CALIFICACIONES_FRESCAS_MS, calificacionesKey } from '@/api/calificaciones';
+import { historialKey, historyArgs, type HastaDonde, type Pagina } from '@/api/historial';
 import {
   EQUIPO_KEY,
   ROL_KEY,
@@ -132,6 +133,7 @@ import {
   uploadPictures,
   deletePictures,
   kitchenDishes,
+  kitchenHistory,
   myTills,
   kitchenOrders,
   kitchenOrdersOwed,
@@ -673,6 +675,20 @@ export function useCajas(kitchenId: string | null, { activa }: { activa: boolean
   const { data } = lectura;
   const conCola = useMemo(() => (data === undefined ? undefined : cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
   return { ...lectura, data: conCola };
+}
+
+/** Card 154: who did what with the money between two days, a page at a time. ⚠️ Read each time, never kept on the phone. */
+export function useHistorial(kitchenId: string | null, { activa, desde, hasta, persona }: { activa: boolean; desde: string; hasta: string; persona: string | null }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useInfiniteQuery({
+    queryKey: historialKey(userId, kitchenId, desde, hasta, persona),
+    queryFn: ({ pageParam }) => kitchenHistory(historyArgs(kitchenId as string, desde, hasta, persona, pageParam)),
+    initialPageParam: null as HastaDonde | null,
+    getNextPageParam: (ultima: Pagina) => ultima.sigue,
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    staleTime: 0,
+  });
 }
 
 /** The till this phone charges to, asked when she taps: one only while more than one is open and she chose it (`paraCobrar`). */

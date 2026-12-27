@@ -73,7 +73,7 @@ export function sucesosDe(caja: Caja): readonly Suceso[] {
 export const cierreDe = (caja: Caja): Conteo | null => caja.conteos.find((c) => c.cierra) ?? null;
 
 /** *Cuadra*, *Faltan $20*, *Sobran $20*, or `null` where the difference is not hers to see or not known yet. */
-export function diferenciaTexto(conteo: Conteo): string | null {
+export function diferenciaTexto(conteo: Pick<Conteo, 'diferencia'>): string | null {
   if (conteo.diferencia === null) return null;
   if (conteo.diferencia === 0) return ES.caja.cuadra;
   return conteo.diferencia < 0 ? ES.caja.faltan(formatMXN(-conteo.diferencia)) : ES.caja.sobran(formatMXN(conteo.diferencia));

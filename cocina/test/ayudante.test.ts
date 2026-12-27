@@ -68,7 +68,7 @@ describe('her Mi cocina', () => {
   it('the owner’s, a helper’s, or a wheel with her way out — by her role at this kitchen', () => {
     const mi = code('app/(cocina)/(tabs)/mi-cocina.tsx');
     expect(mi).toContain("case 'duena': return <MiCocinaDe kitchen={kitchen} rol={rol.data} />;");
-    expect(mi).toContain("case 'ayudante': return <MiCocinaDeAyudante key={kitchen.id} kitchen={kitchen} />;");
+    expect(mi).toContain("case 'ayudante': return <MiCocinaDeAyudante key={kitchen.id} kitchen={kitchen} rol={rol.data} />;");
     // Quién trabaja aquí is the owner's screen's alone.
     expect(mi.match(/<QuienTrabajaAqui /g)).toHaveLength(1);
     // The helper's screen is the file's last function.

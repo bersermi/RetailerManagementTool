@@ -27,6 +27,7 @@ import { cuentaDe } from '@/auth/quien';
 import { calificacionesFila, cobroTexto, comerTexto, desechableFila, quienTexto } from '@/lib/ajustes';
 import { ayudasAqui } from '@/lib/ayudante';
 import { ayudaUrl } from '@/auth/support';
+import { tieneHistorial } from '@/lib/historial';
 import { estadoDe, faltanDe } from '@/lib/hoy';
 import { useRecordatorio } from '@/lib/RecordatorioProvider';
 import { cuandoTexto } from '@/lib/recordatorio';
@@ -116,7 +117,7 @@ export default function MiCocina() {
     case 'duena':
       return <MiCocinaDe kitchen={kitchen} rol={rol.data} />;
     case 'ayudante':
-      return <MiCocinaDeAyudante key={kitchen.id} kitchen={kitchen} />;
+      return <MiCocinaDeAyudante key={kitchen.id} kitchen={kitchen} rol={rol.data} />;
     default:
       return <LeyendoSuRol kitchen={kitchen} fallo={rol.isError} leyendo={rol.isFetching} otraVez={() => void rol.refetch()} />;
   }
@@ -128,6 +129,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
   const apilados = UNO_SOBRE_OTRO < useWindowDimensions().fontScale;
   const { session } = useAuth();
   const giros = useKitchenGiros();
+  const servicios = useServicios(kitchen.id);
   const place = usePlace(kitchen.id);
   const page = usePage(kitchen.id);
   const listings = useListings(kitchen.id);
@@ -316,6 +318,9 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
               detalle={deAjustes(quienTexto)}
               onPress={() => router.push('/ajustes-apartados')}
             />
+            {tieneHistorial(rol, servicios.data) && (
+              <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+            )}
           </Grupo>
         </Llega>
 
@@ -378,7 +383,7 @@ function LeyendoSuRol({ kitchen, fallo, leyendo, otraVez }: { kitchen: Kitchen; 
 }
 
 /** A helper's *Mi cocina* — the family-shell page's *Ayudante*. */
-function MiCocinaDeAyudante({ kitchen }: { kitchen: Kitchen }) {
+function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | undefined }) {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const servicios = useServicios(kitchen.id);
@@ -399,6 +404,9 @@ function MiCocinaDeAyudante({ kitchen }: { kitchen: Kitchen }) {
             {cuenta !== null && <Fila icono="account-outline" titulo={cuenta.titulo} detalle={cuenta.detalle} />}
             <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
             <SusAvisos />
+            {tieneHistorial(rol, servicios.data) && (
+              <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+            )}
           </Grupo>
         </Llega>
 

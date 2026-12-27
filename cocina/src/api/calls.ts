@@ -133,6 +133,7 @@ import {
   type MoveTillArgs,
   type OpenTillArgs,
 } from '@/api/caja';
+import { KITCHEN_HISTORY, paginaFrom, type HistoryArgs, type Pagina } from '@/api/historial';
 import {
   KITCHEN_DISHES,
   SAVE_DISHES,
@@ -685,6 +686,15 @@ export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(
 export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
 export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
 export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
+
+/** Card 154: who did what with the money (`0123`). ⚠️ Whoever runs the kitchen alone. */
+export async function kitchenHistory(args: HistoryArgs): Promise<Pagina> {
+  const { data, error } = await supabase.rpc(KITCHEN_HISTORY, args);
+  if (error) throw error;
+  const pagina = paginaFrom(data);
+  if (pagina === undefined) throw new TypeError(`${KITCHEN_HISTORY}: an answer this build cannot read`);
+  return pagina;
+}
 
 /** Card 156: today's tills and those still open (`0122`), any member. ⚠️ What should be in them only to who may see it. */
 export async function myTills(kitchenId: string): Promise<Cajas> {

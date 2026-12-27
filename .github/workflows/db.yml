@@ -162,6 +162,10 @@ on:
       - "docs/checks/156-till-contract.sh"
       - "docs/checks/156-till-contract-falsify.sh"
       - "docs/checks/lib/156-till-contract.mjs"
+      # Card 154, WHO DID WHAT WITH THE MONEY: `historial.ts` names `0123`'s one. In `kitchen-till`'s job.
+      - "docs/checks/154-history-contract.sh"
+      - "docs/checks/154-history-contract-falsify.sh"
+      - "docs/checks/lib/154-history-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -2771,7 +2775,7 @@ jobs:
   # HER DISHES (card 127, `0113`): Wera Cocina's own `platillos.ts` run against a real PostgREST — a
   # category, a group and a dish with every field sent and read back, an edit, another phone's older
   # version refused, *Hoy ya no hay* of each kind, a neighbour's read, and Wera's switch off. Its own job
-  # for `kitchen-menu`'s reason: the falsifier runs the check nine times, two sign-ups each.
+  # for `kitchen-menu`'s reason: the falsifier runs the check nine times, two sign-ups each. Card 154's, on `0123`, runs after it.
   # ===========================================================================
   kitchen-dishes:
     name: a kitchen's dishes, against Wera Cocina's own file
@@ -2852,9 +2856,9 @@ jobs:
   # falsifier runs the check nine times, two sign-ups each.
   # ===========================================================================
   kitchen-till:
-    name: a kitchen's till, against Wera Cocina's own file
+    name: a kitchen's till and who did what with it, against Wera Cocina's own files
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v4
@@ -2879,6 +2883,12 @@ jobs:
 
       - name: Contract — can the till check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/156-till-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/historial.ts read who did what by the names 0123 answers (card 154)
+        run: bash docs/checks/154-history-contract.sh
+
+      - name: Contract — can the history check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/154-history-contract-falsify.sh
 
       - name: Stop
         if: always()

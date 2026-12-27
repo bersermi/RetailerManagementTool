@@ -23,7 +23,7 @@ function volver() {
 }
 
 export default function UnPedido() {
-  const { id, dia } = useLocalSearchParams<{ id: string; dia?: string }>();
+  const { id, dia, desde } = useLocalSearchParams<{ id: string; dia?: string; desde?: string }>();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
   const pedidos = usePedidos(kitchenId, { activa: true, dia: dia ?? null });
@@ -35,7 +35,7 @@ export default function UnPedido() {
 
   const marco: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
     <PantallaConPie
-      banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: atras === null ? ES.pedidos.titulo : ES.vender.volver, onPress: atras ?? volver }} />}
+      banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: atras === null && desde === undefined ? ES.pedidos.titulo : ES.vender.volver, onPress: atras ?? volver }} />}
       pie={pie}
       gap={SIZE.space * 1.5}
     >
