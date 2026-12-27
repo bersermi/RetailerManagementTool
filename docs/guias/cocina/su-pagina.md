@@ -66,6 +66,20 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   works after a restart with no signal. Why a dish is out — marked, no size left, or a list they must choose from with nothing left — is
   `porqueNoHay` (`@/lib/agotados`, `test/agotados.test.ts`), the twin of the database's `servicio.dish_out`: change both or neither. A dish
   out for the last two draws its switch off and fixed, and says why. *Hoy*'s tile says how many are out, and nothing of it when none is.
+- **Her menu in a table** (`@/ui/TablaDeMenu`, a tab of *Menú* in a wide window alone, whoever may change it): prices typed one under another
+  (Enter and the arrows walk them), and one change to all in view or to those she ticked — prices by percentage or pesos, their part, *Se vende*.
+  The rules are `@/lib/cambiosDeMenu`'s, pure (`test/cambiosDeMenu.test.ts`); the save and its *Deshacer*, `@/api/useCambiarMenu`. ⚠️ **A change is
+  one field of one dish, with what it was**, laid over the menu read the moment before: a field somebody else changed is never written over, saving or
+  taking back. Saving is all or nothing and asks; *Deshacer* takes back the rest and names what stayed. ⚠️ `save_dishes` refuses the whole save
+  if a dish moved after the read, so nothing fits between the two. *Deshacer* is the last save's, half a day, on that computer, until she signs out;
+  what she has not saved is the tab's. What another device changes is drawn at once (`useEnVivo`), under what she typed and never over it. In a small
+  window (a browser made larger) the part goes under the name and what is over the rows goes up with them. ⚠️ **No *Quitar* for many**: a dish erased leaves its sales with no dish in her numbers.
+- **Her menu in Excel** (*Bajar en Excel*, *Traer mi Excel*, in that table; `@/lib/menuEnExcel` on `@/lib/libroDeExcel`, which has no library): the file
+  carries each row's *Clave* and, in *Así estaba*, the menu as it left with its kitchen and `FORMATO`. ⚠️ Only a cell she changed is a change; changed in
+  both places, or a price that may be two (*1,250* as a word), she is asked. Another kitchen's file stops before anything is compared; a row erased erases
+  nothing; what is wrong is said and the rest is saved. `@/ui/RevisarExcel` shows it all before *Guardar*, which is the table's own save, with its *Deshacer*.
+  ⚠️ The headings are a format, since people keep these files: renaming one raises `FORMATO` and the old name is still read. The file is read on the
+  computer and never uploaded. Photos, days and lists of options do not travel in it.
 - ***Traer mi menú escrito*** (card 128, `/traer-menu`; opened from *Menú*, by the owner or a manager, only while
   `platillos` is offered): the text she already sends, read into dishes she corrects and saves. The rules are `@/lib/traerMenu`'s, pure
   (`test/traerMenu.test.ts`); the pieces, `@/ui/PorRevisar`; the save and its *Deshacer*, `@/api/useImportar`. ⚠️ **Nothing in doubt is saved,

@@ -199,9 +199,9 @@ const letras = (texto: string) => [...texto.trim()].length;
 const centavos = (precio: string) => parsePesos(precio) ?? 0;
 const cobrable = (precio: string) => centavos(precio) > 0 && centavos(precio) <= LIMITES.precioCentavos;
 
-/** Two names she would call the same: capitals, accents and spaces apart. */
+/** Two names she would call the same: capitals, accents and spaces apart. ⚠️ An ñ is a letter and not an accent: *caña* and *cana* are two. */
 export function mismoNombre(texto: string): string {
-  return texto.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-MX');
+  return texto.normalize('NFD').replace(/(n\u0303)|\p{M}/giu, (_m, enie: string | undefined) => enie ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-MX');
 }
 
 function faltaDe(uno: Omit<PlatilloListo, 'falta'>): Falta | null {
