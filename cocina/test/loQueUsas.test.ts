@@ -298,6 +298,7 @@ describe('`10.9a-iii`: *Hoy*’s tiles — one per feature she uses that this bu
       tarjeta: ['Prepara tu tarjeta', 'Tu premio y cuántos sellos'],
       promociones: ['Crea tu primera promoción', 'Algo nuevo, de temporada o tu día'],
       numeros: ['Empiezan con tu primera entrega', 'Se llenan solos'],
+      menu: ['Tus platillos, con sus precios', 'Con el nombre y el precio basta'],
     });
     const tile = code('ui/Mosaicos.tsx');
     expect(tile).toMatch(/onPress=\{\(\) => router\.push\(mosaico\.abre\)\}/);

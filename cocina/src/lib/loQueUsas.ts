@@ -150,8 +150,8 @@ export interface EnVivo {
 }
 
 /** One tile on *Hoy*: its feature, the one screen it opens, and its live words — `null` while not set up. */
-export interface Mosaico {
-  readonly servicio: Elegible;
+export interface Mosaico<S extends Servicio = Elegible> {
+  readonly servicio: S;
   readonly abre: Href;
   readonly vivo: EnVivo | null;
 }
