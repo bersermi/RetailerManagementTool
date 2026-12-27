@@ -32,3 +32,8 @@ export function useColumnas(mode: DensityMode): number {
 export function useAnchoDeColumna(): number {
   return useWindowDimensions().width;
 }
+
+/** Is a delivery copied in a table? */
+export function useNotaEnTabla(_mode: DensityMode): boolean {
+  return false;
+}

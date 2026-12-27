@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -30,7 +30,9 @@ import {
 import { magnitudeNote, outsized, type Typical, type Typicals } from '@/api/magnitude';
 import { TECLAS, baseDe, fichasDe, teclear, tecladoDe, textoDe, type Tecla } from '@/cart/bascula';
 import { reviewOf, stepOf, type Basket, type Quotes, type Review, type ReviewRow } from '@/cart/cart';
-import { qtyShown, shownUnitOf } from '@/cart/quantity';
+import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
+import { leerCaptura, primeroElQueEmpieza } from '@/cart/captura';
+import { useAtajos } from '@/lib/atajos';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { sellGate } from '@/cart/gate';
 import { porOrden } from '@/cart/orden';
@@ -70,7 +72,7 @@ import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
-import { useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
+import { useAncha, useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
 
@@ -285,7 +287,11 @@ export default function Vender() {
   // ⚠️ The aisle stays where she left it during a sale, and goes back to *Todo*
   // after one (call 8) — see `commit`.
   const [aisle, setAisle] = useState<string | null>(null);
-  const shown = vitrinaDe(ordered, typed, aisle);
+  const ancha = useAncha();
+  // On a computer *2*cilantro* says how many, and Enter takes the first tile (card wera-mx/pendientes#66).
+  const { cuanto, busca } = ancha ? leerCaptura(typed) : { cuanto: null, busca: typed };
+  const found = vitrinaDe(ordered, busca, aisle);
+  const shown = ancha ? primeroElQueEmpieza(found, busca) : found;
   const columns = useColumnas(mode);
   // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
   const lugar = useLugarDelCarrito();
@@ -294,16 +300,20 @@ export default function Vender() {
   // ⚠️ CALL 13: SEARCHING AND BROWSING NEVER MIX. A letter typed puts the aisles
   // on *Todo*; an aisle tapped empties the box and puts the keyboard away — she
   // is browsing now, and a box still holding a word would hide the aisle's tiles.
+  // ⚠️ THE CART THAT WAS TOTALLED, and not a yes: one more tile is another cart, and its total is asked again.
+  const [totalado, setTotalado] = useState<unknown>(null);
   const write = useCallback((text: string) => {
+    // She went back to adding: the total is asked again.
+    setTotalado(null);
     setTyped(text);
     setAisle((now) => pasilloAlEscribir(text, now));
   }, []);
   const choose = useCallback((familyId: string | null) => {
     setAisle(familyId);
     setTyped('');
-    box.current?.blur();
+    if (!ancha) box.current?.blur();
     grid.current?.scrollToOffset({ offset: 0, animated: false });
-  }, []);
+  }, [ancha]);
 
 
   const cart = useCart('sell');
@@ -496,6 +506,9 @@ export default function Vender() {
     setEmptied(true);
   }, [clear]);
 
+  const canSell = basketful !== null && canCommit(basketful);
+  const cobrando = canSell && totalado === cart;
+
   const commit = useCallback(() => {
     if (basketful === null) return;
     pilot.committed();
@@ -516,7 +529,8 @@ export default function Vender() {
     // start, and today's order drawn if it was set during the sale.
     setTyped('');
     setAisle(null);
-    box.current?.blur();
+    if (ancha) box.current?.focus();
+    else box.current?.blur();
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
@@ -525,7 +539,42 @@ export default function Vender() {
     // The line is the phone's: a page on a computer does not sell without internet.
     setSoldNote(!EN_NAVEGADOR && firstTime(deviceStore(), FIRST_SALE_KEY) ? ES.offline.firstSale : null);
     alGuardar(done.write.id, () => setSold(true));
-  }, [basketful, clear, pilot, tomar]);
+  }, [ancha, basketful, clear, pilot, tomar]);
+
+  /** Enter in the search box: the first tile, as a tap on it, or as many as she wrote before the star. */
+  function conEnter() {
+    const entry = busca.trim() === '' ? undefined : shown[0];
+    if (entry === undefined) return;
+    const unit = shownUnitOf(entry);
+    const base = cuanto === null ? null : baseFromShown(cuanto, unit, factors);
+    const gate = sellGate(entry.centavos, mayPrice, cart.some((line) => line.variantId === entry.id));
+    if (cuanto !== null && base === null) return;
+    const toque = toqueDe(unit, gate);
+    if (toque === 'precio') openPricing(entry, true);
+    else if (toque === 'nota') setRefused(entry.name);
+    else if (base !== null) setLine('sell', entry.id, base);
+    else if (toque === 'pesar') openPad(entry);
+    else bump('sell', entry.id, stepOf(entry.priceUnit, factors), 1);
+    if (toque === 'pesar' && base === null) box.current?.blur();
+    setTyped('');
+  }
+
+  useAtajos(ancha && pesando === null && pricing === null && !asking && !emptied, box, ({ key, donde, conTab }) => {
+    if (key === 'F12') {
+      if (!canSell) return true;
+      setTotalado(cart);
+      return true;
+    }
+    if (!cobrando) return false;
+    if (key === 'Escape') {
+      setTotalado(null);
+      box.current?.focus();
+      return true;
+    }
+    if (key !== 'Enter' || donde === 'otra' || conTab || (donde === 'buscador' && typed.trim() !== '')) return false;
+    commit();
+    return true;
+  });
 
   return (
     <KeyboardAvoidingView
@@ -549,7 +598,7 @@ export default function Vender() {
           <Corrigiendo line={correctingLine('sale', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
+      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} />
       <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.accion} />
 
       {/* ⚠️ A BOX AROUND THE GRID SO THE CASHIER'S NOTE SITS OVER ITS FOOT,
@@ -580,7 +629,7 @@ export default function Vender() {
           onOpen={openCart}
           onCommit={commit}
           onEmpty={() => setAsking(true)}
-          canSell={basketful !== null && canCommit(basketful)}
+          canSell={canSell}
         />
       )}
 
@@ -621,7 +670,8 @@ export default function Vender() {
         onCommit={commit}
         onEmpty={() => setAsking(true)}
         correcting={correcting}
-        canSell={basketful !== null && canCommit(basketful)}
+        canSell={canSell}
+        cobro={ancha ? { abierto: cobrando, onAbrir: () => setTotalado(cart), onRegresar: () => setTotalado(null) } : null}
         asking={asking}
         emptied={emptied}
         bloom={bloom}
@@ -964,6 +1014,8 @@ function Barra({
   );
 }
 
+type Cobro = NonNullable<ComponentProps<typeof CierreCarrito>['cobro']>;
+
 /**
  * ⚠️⚠️ C3.5's SHEET — the review before the commit, one of §2.8's three
  * *Error prevention* guards. Its frame is `src/ui/HojaCarrito` since round 4 of
@@ -987,6 +1039,7 @@ function Carrito({
   onEmpty,
   correcting,
   canSell,
+  cobro,
   asking,
   emptied,
   bloom,
@@ -1010,6 +1063,8 @@ function Carrito({
   /** `8g`: the document a correction re-keys, or `null` — the *Vaciar* box's words. */
   correcting: string | null;
   canSell: boolean;
+  /** The computer's two steps, drawn in the foot; `null` on a phone. */
+  cobro: Cobro | null;
   asking: boolean;
   emptied: boolean;
   bloom: Animated.Value;
@@ -1023,6 +1078,8 @@ function Carrito({
   hoja: ReactNode;
 }) {
   const rows = review === null ? [] : review.rows;
+  const lista = useRef<FlatList<ReviewRow>>(null);
+  const cuantas = useRef(rows.length);
 
   return (
     <HojaCarrito
@@ -1031,7 +1088,7 @@ function Carrito({
       lines={rows.length}
       foot={
         rows.length === 0 || review === null ? null : (
-          <Pie basket={review.basket} canSell={canSell} onCommit={onCommit} onAsk={onEmpty} />
+          <Pie basket={review.basket} canSell={canSell} cobro={cobro} onCommit={onCommit} onAsk={onEmpty} />
         )
       }
       over={
@@ -1050,6 +1107,12 @@ function Carrito({
       }
     >
       <FlatList
+        ref={lista}
+        // On a computer the cart is always in view, and what was just added is at its end.
+        onContentSizeChange={() => {
+          if (cobro !== null && rows.length > cuantas.current) lista.current?.scrollToEnd({ animated: false });
+          cuantas.current = rows.length;
+        }}
         // ⚠️ `flex: 1` BECAUSE THE CARD IS A FIXED HEIGHT: the list takes the
         // room the header and the foot do not, which pins the controls to the
         // same place on every basket.
@@ -1067,7 +1130,9 @@ function Carrito({
           />
         )}
         ItemSeparatorComponent={Separador}
-        ListEmptyComponent={<Vacio line={ES.counter.emptyCart} />}
+        ListEmptyComponent={
+          <Vacio line={cobro === null ? ES.counter.emptyCart : `${ES.teclado.vacio}\n${ES.teclado.comoVender}`} />
+        }
         keyboardShouldPersistTaps="handled"
       />
     </HojaCarrito>
@@ -1282,11 +1347,13 @@ function Pie({
   onAsk,
   onCommit,
   canSell,
+  cobro,
 }: {
   basket: Basket;
   onAsk: () => void;
   onCommit: () => void;
   canSell: boolean;
+  cobro: Cobro | null;
 }) {
   return (
     <>
@@ -1297,6 +1364,7 @@ function Pie({
         label={ES.sell.slide.labelInCart}
         onCommit={onCommit}
         canCommit={canSell}
+        cobro={cobro}
         compact
       />
     </>

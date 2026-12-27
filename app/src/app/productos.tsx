@@ -4,23 +4,28 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCatalog, useMyRole } from '@/api/hooks';
+import { useCatalog, useMyRole, useUnitFactors, useWorkspace } from '@/api/hooks';
 import { useRefresh } from '@/offline/useRefresh';
 import { Jalar } from '@/ui/Jalar';
 import { catalogLine, type CatalogEntry } from '@/api/catalog';
 import { canWriteCatalog, catalogRows, type CatalogRow } from '@/api/catalogWrite';
 import type { Picture } from '@/api/photos';
+import type { Cambios } from '@/api/priceTable';
 import { aislesOf, inAisle, type Aisle } from '@/api/productPage';
+import { ProductosAncha } from '@/computadora/ProductosAncha';
+import { guardarLoTraido } from '@/lib/guardarPrecios';
 import { deviceStore, readKey, writeKey } from '@/lib/store';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
+import { useAncha } from '@/theme/useAncha';
 import { Buscador } from '@/ui/Buscador';
 import { Destello } from '@/ui/Destello';
 import { Foto } from '@/ui/Foto';
 import { Separador } from '@/ui/Separador';
+import { TraerLista } from '@/ui/TraerLista';
 import { Vacio } from '@/ui/Vacio';
 import { ESQUINA } from '@/theme/density';
 
@@ -115,6 +120,12 @@ type Celda = CatalogRow | { readonly kind: 'hueco' };
 const HUECO: Celda = { kind: 'hueco' };
 
 export default function Productos() {
+  // Held here so that a window made narrow and wide again keeps what she had typed.
+  const [cambios, setCambios] = useState<Cambios>({});
+  return useAncha() ? <ProductosAncha cambios={cambios} onCambios={setCambios} /> : <ProductosTelefono />;
+}
+
+function ProductosTelefono() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
 
@@ -127,6 +138,16 @@ export default function Productos() {
   // *Cargando productos…* for ever (`catalogLine`).
   const online = useOnline();
   const mayCreate = canWriteCatalog(useMyRole());
+  // Card wera-mx/pendientes#61: her own list, pasted.
+  const [trayendo, setTrayendo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const factors = useUnitFactors();
+  const workspace = useWorkspace();
+  useEffect(() => {
+    if (aviso === null) return undefined;
+    const reloj = setTimeout(() => setAviso(null), AVISO_MS);
+    return () => clearTimeout(reloj);
+  }, [aviso]);
 
   // ⚠️⚠️ `8g`, OPTION D — THE AISLES ACROSS THE TOP (the owner's ruling of
   // 2026-10-17). An aisle is a FAMILY, read off the WHOLE catalog rather than
@@ -228,19 +249,13 @@ export default function Productos() {
       {/* `9d`: the starter catalog's second door — the first is onboarding. Drawn for
           whoever may write the catalog, which is who `import_catalog` admits. */}
       {mayCreate && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/catalogo')}
-          style={{
-            minHeight: scale.tapTarget,
-            justifyContent: 'center',
-            paddingHorizontal: scale.space,
-          }}
-        >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
-            {ES.starter.entry}
-          </Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: scale.space, columnGap: scale.space * 1.5 }}>
+          <Liga label={ES.starter.entry} onPress={() => router.push('/catalogo')} />
+          <Liga label={ES.suLista.traer} onPress={() => setTrayendo(true)} />
+        </View>
+      )}
+      {aviso === null ? null : (
+        <Text accessibilityLiveRegion="polite" style={{ paddingHorizontal: scale.space, paddingBottom: scale.rowGap, fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{aviso}</Text>
       )}
 
       <FlatList
@@ -292,7 +307,31 @@ export default function Productos() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       />
+      {trayendo ? (
+        <TraerLista
+          entries={everything}
+          onCerrar={() => setTrayendo(false)}
+          onListo={(nuevos, precios) => {
+            const { dicho } = guardarLoTraido(nuevos, precios, everything, factors, workspace?.id ?? '');
+            setTrayendo(false);
+            setTyped('');
+            setAviso(dicho);
+          }}
+        />
+      ) : null}
     </View>
+  );
+}
+
+/** How long what her list left stays said. */
+const AVISO_MS = 5_000;
+
+function Liga({ label, onPress }: { label: string; onPress: () => void }) {
+  const { scale } = useDensity();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}>
+      <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>{label}</Text>
+    </Pressable>
   );
 }
 
