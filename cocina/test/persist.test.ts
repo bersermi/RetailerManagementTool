@@ -220,7 +220,9 @@ describe('forgotten on Cerrar sesión, and only there', () => {
   it('⚠️ from the sign-out, after the session is gone — never on `session === null`, which a failed renewal with no signal also is', () => {
     const provider = code('auth/AuthProvider.tsx');
     expect(provider).toMatch(/const signOut = useCallback\(async \(\) => \{[\s\S]*?forgetCache\(deviceStore\(\)\);\s*\}, \[\]\);/);
-    expect(provider.match(/forgetCache\(/g)).toHaveLength(1);
+    // And when the counter's computer is opened again (`0139`): that is another login.
+    expect(provider).toMatch(/signInAnonymously\(\);\s*if \(error\) return authErrorMessage\(error\);\s*forgetCache\(deviceStore\(\)\);/);
+    expect(provider.match(/forgetCache\(/g)).toHaveLength(2);
   });
 
   it('hydrated before the first frame, from the synchronous store', () => {

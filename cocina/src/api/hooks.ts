@@ -51,6 +51,15 @@ import {
   type Reserva,
   type SobreElVecino,
 } from '@/api/apartados';
+import {
+  ABIERTA_MS,
+  COMPUTADORAS_KEY,
+  ESPERA_MS,
+  MI_MOSTRADOR_KEY,
+  noAbreMessage,
+  type ComputadoraRow,
+  type EstadoMostrador,
+} from '@/api/computadoras';
 import { CALIFICACIONES_FRESCAS_MS, calificacionesKey } from '@/api/calificaciones';
 import { historialKey, historyArgs, type HastaDonde, type Pagina } from '@/api/historial';
 import {
@@ -223,6 +232,11 @@ import {
   kitchenMenu,
   setKitchenMenu,
   kitchenChoices,
+  askCounterNumber,
+  closeCounter,
+  countersOf,
+  myCounter,
+  openCounter,
 } from '@/api/calls';
 import { agotadosEnCola, cajaEnCola, comandasEnCola, deLaCocina, insumosEnCola, mesasEnCola, pedidosEnCola, rechazoDe, rechazoDeMesas, reservaDePaso, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
@@ -1849,6 +1863,89 @@ export function useQuitar(kitchenId: string | null) {
     deshacer: (userId: string) => cambiar(userId, true),
     busy: mutation.isPending,
   };
+}
+
+// ----------------------------------------------------------------------------
+// The counter's computers (`0139`, card wera-mx/pendientes#52)
+// ----------------------------------------------------------------------------
+
+const NINGUNA_COMPUTADORA: readonly ComputadoraRow[] = [];
+
+/** Her kitchen's open computers, on the OWNER's phone alone. A read that failed is none: the list of people still says them. */
+export function useComputadoras(kitchenId: string | null, rol: Rol | null | undefined): readonly ComputadoraRow[] {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const { data } = useQuery({
+    queryKey: [...COMPUTADORAS_KEY, userId ?? '', kitchenId ?? ''],
+    queryFn: () => countersOf(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && esDuena(rol),
+  });
+  return data ?? NINGUNA_COMPUTADORA;
+}
+
+/** Opens or closes one. Both answer the sentence to show, or `null` when it is done. */
+export function usePuertaDeComputadora() {
+  const queries = useQueryClient();
+  const leer = () => {
+    void queries.invalidateQueries({ queryKey: COMPUTADORAS_KEY });
+    void queries.invalidateQueries({ queryKey: EQUIPO_KEY });
+  };
+  const abre = useMutation({ mutationFn: (una: { lugar: string; escrito: string }) => openCounter(una.lugar, una.escrito) });
+  const cierra = useMutation({ mutationFn: closeCounter });
+
+  async function abrir(lugar: string, escrito: string): Promise<string | null> {
+    try {
+      if (!(await abre.mutateAsync({ lugar, escrito }))) return noAbreMessage(null);
+      leer();
+      return null;
+    } catch (thrown) {
+      return noAbreMessage(thrown);
+    }
+  }
+
+  async function cerrar(id: string): Promise<string | null> {
+    try {
+      await cierra.mutateAsync(id);
+      leer();
+      return null;
+    } catch (thrown) {
+      return apiErrorMessage(thrown);
+    }
+  }
+
+  return { abrir, cerrar, busy: abre.isPending || cierra.isPending };
+}
+
+/**
+ * How this computer stands, asked every few seconds while its number waits and every minute while
+ * it is open. ⚠️ OPENED OR CLOSED, HER KITCHENS ARE READ AGAIN: the guard moves it by what they
+ * answer. `estado` is `null` for a person's own session, and until the first answer.
+ */
+export function useMiMostrador(): { readonly estado: EstadoMostrador | null; readonly falla: string | null } {
+  const { session, ready } = useAuth();
+  const queries = useQueryClient();
+  const id = session?.user.is_anonymous === true ? session.user.id : null;
+  const { data, error } = useQuery({
+    queryKey: [...MI_MOSTRADOR_KEY, id ?? ''],
+    queryFn: async () => {
+      const ahora = await myCounter();
+      return ahora.estado === 'ninguna' ? askCounterNumber() : ahora;
+    },
+    enabled: ready && id !== null,
+    refetchInterval: (query) => (query.state.data?.estado === 'abierta' ? ABIERTA_MS : ESPERA_MS),
+    // ⚠️ The number is waited for on another screen: a window behind another still asks.
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+  const estado = data?.estado ?? null;
+  const antes = useRef(estado);
+  useEffect(() => {
+    if (antes.current !== estado && (estado === 'abierta' || estado === 'cerrada')) {
+      void queries.invalidateQueries({ queryKey: KITCHENS_KEY });
+    }
+    antes.current = estado;
+  }, [estado, queries]);
+  return id === null ? { estado: null, falla: null } : { estado: data ?? null, falla: error === null ? null : apiErrorMessage(error) };
 }
 
 /**

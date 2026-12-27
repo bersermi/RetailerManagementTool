@@ -67,6 +67,12 @@ interface Auth {
    * nothing to ask: no Apple link on this login, or no sheet on this phone.
    */
   readonly askAppleAgain: () => Promise<AppleReturn | null>;
+  /**
+   * The counter's computer signs in with nobody's account (`0139`), so it can be shown a number.
+   * ⚠️ ASKED AGAIN IT IS ANOTHER LOGIN, and what the last one had read here is forgotten; what
+   * it left unsent is not (`@/lib/cola`'s `adoptarCola`).
+   */
+  readonly signInAsCounter: () => Promise<string | null>;
   readonly signOut: () => Promise<void>;
 }
 
@@ -81,6 +87,7 @@ const AuthContext = createContext<Auth>({
   appleAvailable: false,
   signInWithApple: async () => null,
   askAppleAgain: async () => null,
+  signInAsCounter: async () => null,
   signOut: async () => {},
 });
 
@@ -263,6 +270,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session, appleAvailable]);
 
+  const signInAsCounter = useCallback(async () => {
+    const { error } = await supabase.auth.signInAnonymously();
+    if (error) return authErrorMessage(error);
+    forgetCache(deviceStore());
+    return null;
+  }, []);
+
   // ⚠️ THE ONLY THING THAT ENDS A SESSION — no failure path may call it.
   // ⚠️ OFFLINE, WITH A SIGN-IN THAT COULD NOT BE RENEWED, THE LIBRARY REFUSES TO
   // SIGN OUT and removes nothing — and `@/auth/held` keeps that sign-in on
@@ -301,8 +315,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Auth>(
-    () => ({ session, ready, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut }),
-    [session, ready, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signOut],
+    () => ({ session, ready, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signInAsCounter, signOut }),
+    [session, ready, signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple, askAppleAgain, signInAsCounter, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

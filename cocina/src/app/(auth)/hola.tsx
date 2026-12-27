@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { releaseSplash } from '@/lib/splash';
 import { deviceStore, firstTime } from '@/lib/store';
 import { ES } from '@/strings';
@@ -50,6 +51,7 @@ export default function Hola() {
             label={ES.hola.tengo}
             onPress={() => router.push({ pathname: '/entrar', params: { cuenta: 'tengo' } })}
           />
+          {EN_NAVEGADOR ? <BotonLleno variante="discreto" label={ES.mostrador.puerta} onPress={() => router.push('/mostrador')} /> : null}
         </View>
       }
     />

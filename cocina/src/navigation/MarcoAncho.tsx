@@ -33,7 +33,7 @@ import { Text } from '@/ui/Texto';
 
 const VACA = require('@/marca/vaca-crema.png') as number;
 
-export function MarcoAncho({ children, alPie = null }: { children: ReactNode; alPie?: ReactNode }) {
+export function MarcoAncho({ children, alPie = null, pie = null }: { children: ReactNode; alPie?: ReactNode; pie?: ReactNode }) {
   const { session } = useAuth();
   const membership = useMembership();
   const group = groupOf(useSegments());
@@ -42,7 +42,7 @@ export function MarcoAncho({ children, alPie = null }: { children: ReactNode; al
   const adentro = useAncha() && session !== null && membership === 'member' && group === 'cocina';
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: PALETTE.fondo }}>
-      {adentro && kitchen !== null && !sinMenu(ruta) ? <Menu kitchen={kitchen} ruta={ruta} alPie={alPie} /> : null}
+      {adentro && kitchen !== null && !sinMenu(ruta) ? <Menu kitchen={kitchen} ruta={ruta} alPie={alPie} pie={pie} /> : null}
       <View style={{ flex: 1, alignItems: 'center' }}>
         <View style={{ flex: 1, width: '100%', maxWidth: columnaDe(ruta) }}>{children}</View>
       </View>
@@ -50,8 +50,8 @@ export function MarcoAncho({ children, alPie = null }: { children: ReactNode; al
   );
 }
 
-/** `alPie`: what else stands at the foot, above *Mi cocina* — on a computer, installing it. */
-function Menu({ kitchen, ruta, alPie }: { kitchen: Kitchen; ruta: string; alPie: ReactNode }) {
+/** `alPie`: what else stands at the foot, above *Mi cocina* — on a computer, installing it. `pie`: what stands in *Mi cocina*'s place on the counter's computer. */
+function Menu({ kitchen, ruta, alPie, pie }: { kitchen: Kitchen; ruta: string; alPie: ReactNode; pie: ReactNode }) {
   const insets = useSafeAreaInsets();
   const lleva = useLleva(kitchen.id) ?? NADA_LLEVA;
   const poderes = usePoderes(kitchen.id);
@@ -84,7 +84,7 @@ function Menu({ kitchen, ruta, alPie }: { kitchen: Kitchen; ruta: string; alPie:
       </ScrollView>
       <View style={{ borderTopWidth: 1, borderTopColor: PALETTE.linea, paddingVertical: SIZE.rowGap / 2 }}>
         {alPie}
-        <Renglon fila={AL_PIE} ruta={ruta} cuenta={0} />
+        {pie ?? <Renglon fila={AL_PIE} ruta={ruta} cuenta={0} />}
       </View>
     </View>
   );

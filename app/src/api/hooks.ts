@@ -208,6 +208,11 @@ import {
   workspaceLocations,
   voidDocument,
   workspaceMembers,
+  askCounterNumber,
+  closeCounter,
+  countersOf,
+  myCounter,
+  openCounter,
 } from '@/api/calls';
 import {
   prefillOf,
@@ -223,6 +228,7 @@ import {
   type DeleteArgs,
 } from '@/api/account';
 import { releaseStep } from '@/auth/apple';
+import { ES } from '@/strings';
 import { nameErrorMessage } from '@/api/displayName';
 import {
   PENDING_REQUESTS_KEY,
@@ -283,6 +289,16 @@ import {
   type Template,
 } from '@/api/starterCatalog';
 import { TODAY_KEY, rowsOfToday, takingsFrom, type SaleRow, type Takings } from '@/api/today';
+import {
+  ABIERTA_MS,
+  COUNTERS_KEY,
+  ESPERA_MS,
+  MY_COUNTER_KEY,
+  tooManyNumbers,
+  withoutCounters,
+  type CounterRow,
+  type CounterState,
+} from '@/api/counter';
 import { photoBytes, type ProductPhoto, type TakenPhoto } from '@/capture/photo';
 import {
   SHOP_PHOTO_BUCKET,
@@ -767,6 +783,8 @@ export function useRoster(): {
     enabled: ready && session !== null && visible && shopId !== null,
   });
 
+  const counters = useCounters();
+
   return {
     visible,
     // ⚠️ THE MEMBER READ BEING OUT IS THE LOADING STATE, AND THE INVITE READ IS
@@ -775,11 +793,97 @@ export function useRoster(): {
     // never going to issue the second.
     loading: members.data === undefined || (visible && invites.data === undefined),
     entries: rosterFrom({
-      members: members.data,
+      members: withoutCounters(members.data, counters),
       invites: invites.data,
       selfUserId: session?.user.id ?? null,
     }),
   };
+}
+
+// ============================================================================
+// THE COUNTER'S COMPUTERS (`0139`, card wera-mx/pendientes#50). What each answer means is
+// `@/api/counter`'s.
+// ============================================================================
+
+const NO_COUNTERS: readonly CounterRow[] = [];
+
+/** The shop's open computers, for whoever sees its people. A read that failed is none: the list of people still says them. */
+export function useCounters(): readonly CounterRow[] {
+  const { session, ready } = useAuth();
+  const shopId = useShopId();
+  const visible = canSeeRoster(useMyRole());
+  const { data } = useQuery({
+    queryKey: shopKey(COUNTERS_KEY, shopId),
+    queryFn: () => countersOf(shopId as string),
+    enabled: ready && session !== null && visible && shopId !== null,
+  });
+  return data ?? NO_COUNTERS;
+}
+
+/** Opens or closes one. Both answer the sentence to show, or `null` when it is done. */
+export function useCounterDoor() {
+  const queries = useQueryClient();
+  const read = () =>
+    Promise.all([
+      queries.invalidateQueries({ queryKey: COUNTERS_KEY }),
+      queries.invalidateQueries({ queryKey: MEMBERS_KEY }),
+    ]);
+  const opening = useMutation({ mutationFn: (one: { locationId: string; typed: string }) => openCounter(one.locationId, one.typed) });
+  const closing = useMutation({ mutationFn: closeCounter });
+
+  async function open(locationId: string, typed: string): Promise<string | null> {
+    try {
+      if (!(await opening.mutateAsync({ locationId, typed }))) return ES.members.computadoras.noValido;
+      await read();
+      return null;
+    } catch (thrown) {
+      return tooManyNumbers(thrown) ? ES.members.computadoras.esperar : apiErrorMessage(thrown);
+    }
+  }
+
+  async function close(id: string): Promise<string | null> {
+    try {
+      await closing.mutateAsync(id);
+      await read();
+      return null;
+    } catch (thrown) {
+      return apiErrorMessage(thrown);
+    }
+  }
+
+  return { open, close, busy: opening.isPending || closing.isPending };
+}
+
+/**
+ * How this computer stands, asked every few seconds while its number waits and every minute
+ * while it is open. ⚠️ OPENED OR CLOSED, EVERYTHING IS READ AGAIN: the guard moves it by what
+ * the shop's own reads answer. `state` is `null` for a person's own session, and until the first answer.
+ */
+export function useMyCounter(): { readonly state: CounterState | null; readonly failed: string | null } {
+  const { session, ready } = useAuth();
+  const queries = useQueryClient();
+  const id = session?.user.is_anonymous === true ? session.user.id : null;
+  const { data, error } = useQuery({
+    queryKey: [...MY_COUNTER_KEY, id],
+    queryFn: async () => {
+      const now = await myCounter();
+      return now.state === 'ninguna' ? askCounterNumber() : now;
+    },
+    enabled: ready && id !== null,
+    refetchInterval: (query) => (query.state.data?.state === 'abierta' ? ABIERTA_MS : ESPERA_MS),
+    // ⚠️ The number is waited for on another screen: a window behind another still asks.
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+  const state = data?.state ?? null;
+  const before = useRef(state);
+  useEffect(() => {
+    if (before.current !== state && (state === 'abierta' || state === 'cerrada')) {
+      void queries.invalidateQueries({ queryKey: MY_WORKSPACES_KEY });
+    }
+    before.current = state;
+  }, [state, queries]);
+  return id === null ? { state: null, failed: null } : { state: data ?? null, failed: error === null ? null : apiErrorMessage(error) };
 }
 
 // ============================================================================

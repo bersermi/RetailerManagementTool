@@ -191,7 +191,7 @@ function Gate() {
     const hasSession = session !== null;
 
     const group = groupOf(segments);
-    const to = redirectFor({ ready, hasSession, membership, group, role });
+    const to = redirectFor({ ready, hasSession, membership, group, role, counter: session?.user.is_anonymous === true });
     if (to !== null) {
       // ⚠️ `8g`: LEAVING THE LANDING IS ARRIVING. She goes where her first job
       // is, told why once (`@/auth/llegada`), and no screen of an earlier
