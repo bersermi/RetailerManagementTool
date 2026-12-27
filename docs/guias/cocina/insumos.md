@@ -39,3 +39,20 @@ Cards 206 and 207, on `0137`. ⚠️ No switch of its own: it is there while she
   the same switch as the menu's, through the same queue. When there is again, those she turned off are offered back (`loLlevan`).
 - ⚠️ The line of what takes a supply is there whether there is any or not: one that came and went would move the rows under her finger.
 - `docs/checks/206-recipes-contract.sh` runs `@/api/recetas` and what sales took in `@/api/insumos` against the schema.
+
+## What she buys
+
+Card 185, on `0141`. ⚠️ Off while Wera's switch `compras` is off; on, it is there for a kitchen that uses *Insumos*, with nothing else to turn on.
+
+- **Only what was bought is asked for** (`/compras`; pure in `@/lib/compras`, `test/compras.test.ts`; the parts in `@/ui/PasosDeCompra`). How much, for how much,
+  in how many packs, from whom, the ticket's total and its tax are each hers to leave out. ⚠️ What she leaves out is never guessed: a total is not
+  the sum of what has a price, and the tax is only what the ticket says, never worked out.
+- **What comes in is added to what there is** by the database, as *Entró* is; bought with no quantity, what was low or gone reads *Hay*.
+  ⚠️ Taking a purchase back takes off what it added and keeps it on the list as *Quitada*; a *Hay* it caused stays, because nobody knows what there was.
+- ⚠️ **Amounts are told to whoever sees the kitchen's numbers** (`numeros`), and to who wrote a purchase, hers of that day. Anybody else reads
+  it without them (`montos`), and the screen says so. The database leaves them out; the screen hides nothing it was given.
+- ⚠️ **A supplier is a name and nothing else**: no phone, no account, no photo of the ticket. A name that reads as a phone number is refused by the
+  screen and by the database. It lives in the kitchen's own `provider` rows, which a shop's *Proveedores* never shows: they are two businesses.
+- ⚠️ **Purchases are never kept on the phone.** What was not sent is, in the queue (`compra`), and it is never dropped: a refusal waits, says why
+  and is hers to take off. What she was writing is kept half-made until she saves or leaves it.
+- `docs/checks/185-purchases-contract.sh` runs `@/api/compras` as it is against the schema: that file imports nothing but types.

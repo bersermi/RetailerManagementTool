@@ -199,7 +199,7 @@ function UnRenglon({ renglon: r, primero, abierto, onAbrir, onCambio, onQuitar }
       </View>
       {abierto && (
         <View style={{ gap: SIZE.space, paddingRight: SIZE.space }}>
-          <View style={{ ...fila, flexDirection: grande ? 'column' : 'row' }}>
+          <View style={grande ? { gap: SIZE.rowGap } : fila}>
             {r.bultos !== null && (
               <View style={caja}>
                 <Campo label={ES.compras.cuantosPaquetes} accessibilityLabel={`${ES.compras.cuantosPaquetes} ${r.nombre}`} value={r.bultos} keyboardType="number-pad" inputMode="numeric" autoComplete="off" autoFocus onChangeText={(bultos) => onCambio({ bultos })} />
