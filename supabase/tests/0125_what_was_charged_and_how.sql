@@ -207,10 +207,14 @@ select :'ws', public._id('p', n), extensions.crypt(servicio.person_pin_mixed('10
 select string_agg(public._as(:cook, 'x', format('select public.open_turn(%L, %L::jsonb)', :'ws', jsonb_build_object('id', public._id('t', n), 'person_id', public._id('p', n), 'pin', '100' || n))), ' ') as t34 from unnest(array[3, 7]) n \gset
 select concat_ws(' ', public._take(:mari, 'x', :'ws', public._order(4, jsonb_build_object('location_id', :'loc2'))), public._pay(:mari, 'x', :'ws', 4, jsonb_build_array(public._cash(6, '20', '{"method":"transferencia"}'))),
                  public._sales(:mari, 'las dos', :'ws', 0, 0),
+                 public._as(:cook, 'callada', format('select public.kitchen_sales(%L, %L, %L, %L)', :'ws', current_date - 1, current_date + 1, public._id('t', 7))),
+                 public._as(:mari, 'x', format('select public.set_manager_rules(%L, %L::jsonb)', :'ws', '{"numeros": true}')),
                  public._as(:cook, 'suya', format('select public.kitchen_sales(%L, %L, %L, %L)', :'ws', current_date - 1, current_date + 1, public._id('t', 7))),
                  public._as(:cook, 'x', format('select public.kitchen_sales(%L, %L, %L, %L)', :'ws', current_date - 1, current_date + 1, public._id('t', 3)))) as t35 \gset
 select public.chk('3.4 the manager in her turn on an employee''s device, and only the places where that account works; the cook in hers, not',
-  :'t35' = 'ok ok ok ok 42501' and public._rows('las dos') like '%transferencia%' and public._rows('suya') = public._rows('hoy'), :'t34' || ' ' || :'t35' || E'\n' || public._rows('suya'));
+  :'t35' = 'ok ok ok ok ok ok 42501' and public._rows('las dos') like '%transferencia%' and public._rows('suya') = public._rows('hoy'), :'t34' || ' ' || :'t35' || E'\n' || public._rows('suya'));
+select public.chk('3.5 ⚠️ until the owner lets her see the numbers, the manager reads the tills and not what was charged',
+  public._body('callada') -> 'sales' = 'null' and jsonb_array_length(public._body('callada') -> 'tills') = 1, public._body('callada')::text);
 
 
 -- ---- the report ------------------------------------------------------------------------
@@ -224,8 +228,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 8 then
-    raise exception 'expected 8 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 9 then
+    raise exception 'expected 9 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
