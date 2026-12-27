@@ -39,7 +39,7 @@ export function useRepetir(kitchen: Kitchen | null) {
   async function repetir(listing: Listing) {
     if (kitchen === null || busyId !== null) return;
     const now = new Date();
-    const plan = planDeRepetir(listing, place.data?.id ?? null, now, newId, ajustes.data ?? null, elecciones.activa ? elecciones : null);
+    const plan = planDeRepetir(listing, place.data?.id ?? null, now, newId, ajustes.data ?? null, elecciones.activa || elecciones.menu === undefined ? elecciones : null);
     if (plan.kind === 'formulario') {
       router.push({ pathname: '/publicar', params: { repetir: listing.id } });
       return;

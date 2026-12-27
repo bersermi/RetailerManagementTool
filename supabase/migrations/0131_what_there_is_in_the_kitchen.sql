@@ -78,6 +78,8 @@ create table servicio.supply_mark (
   base_code    text references public.unit (code),
   reason       text,
   marked_at    timestamptz not null,
+  -- By the phone's own clock: only to know which of one login's was tapped first.
+  tapped_at    timestamptz,
   created_at   timestamptz not null default clock_timestamp(),
   by_user      uuid not null,
   by_turn      uuid,
@@ -425,9 +427,16 @@ begin
   end if;
   -- ⚠️ The time between the tap and the sending is right though the phone's clock is not. Never later than now, nor older than a month:
   -- a clock put right in between.
-  insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, state, quantity, base_code, reason, marked_at, by_user)
-  values (p_workspace_id, v_k.id, v_k.supply_id, v_k.location_id, v_k.kind, v_k.state, v_k.quantity, v_k.base_code, v_k.reason,
-          now() - least(greatest(coalesce(v_sent - v_at, interval '0'), interval '0'), interval '30 days'), auth.uid());
+  v_k.marked_at := now() - least(greatest(coalesce(v_sent - v_at, interval '0'), interval '0'), interval '30 days');
+  -- ⚠️ THE ROAD IS NOT IN THAT WAIT: a slow send lands dated later than its tap, and the one she tapped after it would be dated
+  -- before it and be lost. The same login's go in the order she tapped them; a minute at most, for two phones of one login.
+  v_k.marked_at := greatest(v_k.marked_at, (
+    select least(now(), max(k.marked_at) + interval '1 microsecond') from servicio.supply_mark k
+     where k.workspace_id = p_workspace_id and k.supply_id = v_k.supply_id and k.location_id = v_k.location_id and k.by_user = auth.uid()
+       and k.tapped_at < v_at and k.marked_at between v_k.marked_at and v_k.marked_at + interval '1 minute'
+    having count(*) > 0));
+  insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, state, quantity, base_code, reason, marked_at, tapped_at, by_user)
+  values (p_workspace_id, v_k.id, v_k.supply_id, v_k.location_id, v_k.kind, v_k.state, v_k.quantity, v_k.base_code, v_k.reason, v_k.marked_at, v_at, auth.uid());
   return servicio.supply_answer(v_i);
 end;
 $$;

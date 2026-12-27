@@ -433,13 +433,16 @@ begin
     raise exception 'open_till: that kitchen is not one of yours' using errcode = '42501';
   end if;
   perform servicio.sign_as(p_turn);
-  perform servicio.menu_keys(p_till, 'a till', array['id', 'location_id', 'name', 'float', 'at']);
+  perform servicio.menu_keys(p_till, 'a till', array['id', 'location_id', 'name', 'float', 'at', 'fresh']);
   v_t.workspace_id := p_workspace_id;
   v_t.id          := servicio.menu_id(p_till -> 'id', 'a till');
   v_t.location_id := servicio.menu_id(p_till -> 'location_id', 'its place');
   v_t.name        := coalesce(servicio.menu_words(p_till, 'name', 30, false), 'Caja');
   v_t.float       := servicio.menu_money(p_till, 'float', 0);
   v_at            := servicio.order_moment(p_till, 'at');
+  if coalesce(p_till -> 'fresh', 'true') <> 'true' then
+    raise exception 'open_till: fresh is true, or not said' using errcode = '22023';
+  end if;
   if v_t.float is null then
     raise exception 'open_till: what it opens with, though it be 0' using errcode = '22023';
   end if;
@@ -466,7 +469,7 @@ begin
   end if;
   -- Asked now, one of that name already open is the one to use. One opened with no signal is
   -- kept: it has its own money in it.
-  if v_at is null then
+  if v_at is null or p_till ? 'fresh' then
     select t.* into v_old from servicio.till t
      where t.workspace_id = p_workspace_id and t.location_id = v_t.location_id and lower(t.name) = lower(v_t.name)
        and not exists (select 1 from servicio.till_count c where c.workspace_id = t.workspace_id and c.till_id = t.id and c.closes)
@@ -602,7 +605,7 @@ end;
 $$;
 
 comment on function public.open_till(uuid, jsonb, uuid) is
-  'Opens a till: p_till is {id, location_id, name (Caja unless said), float (as text, though it be 0), at}. Answers '
+  'Opens a till: p_till is {id, location_id, name (Caja unless said), float (as text, though it be 0), at, fresh: true when it was tapped just now}. Answers '
   '{opened: true, till} or {opened: false, why: abierta, till} when one of that name is open there. The same id again '
   'answers the same. 42501, TD013, TD024, TD038, 22023. 0124.';
 comment on function public.move_till(uuid, uuid, jsonb, uuid) is

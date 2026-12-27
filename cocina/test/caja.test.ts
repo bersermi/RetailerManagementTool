@@ -11,7 +11,7 @@ import { VACIA, cajaEnCola, crearDrenaje, desenlaceDe, encolar, escribirCola, le
 import { dibujarLlegada } from '@/api/llegada';
 import type { LoQueUsa } from '@/api/servicios';
 import {
-  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, paraCobrar, pareceCuenta, rechazoTexto, sucesosDe, sumaDe, usaCaja,
+  BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, sucesosDe, sumaDe, usaCaja,
 } from '@/lib/caja';
 import type { DeviceStore } from '@/lib/store';
 
@@ -153,6 +153,66 @@ describe('through the queue', () => {
     expect(llamadaDe(leerCola(store).envios[0]!).args).toMatchObject({ p_till: 't2' });
   });
 
+  // One database, as `open_till` answers: with `fresh`, one of that name already open is the one to use.
+  const base2 = () => {
+    const cajas: Caja[] = [];
+    const recibido: { caja: string; tipo: string }[] = [];
+    const telefono = (reloj: () => Date, senal: () => boolean) => {
+      const store = almacen();
+      const drenaje = crearDrenaje({
+        leer: () => leerCola(store), escribir: (e) => void escribirCola(store, e, reloj()), usuario: () => 'u1', llego: () => undefined, ahora: reloj,
+        enviar: async (l) => {
+          if (!senal()) throw new TypeError('Network request failed');
+          if (l.tipo === 'abre') {
+            const ya = l.args.p_till.fresh === true ? cajas.find((c) => c.nombre === (l.args.p_till.name ?? 'Caja')) : undefined;
+            if (ya !== undefined) return { hecho: false, caja: ya };
+            cajas.push(una(l.args.p_till.id, { abiertaEn: new Date(l.args.p_till.at), abrio: `T${cajas.length + 1}` }));
+            return { hecho: true, caja: cajas[cajas.length - 1] };
+          }
+          recibido.push({ tipo: l.tipo, caja: String((l.args as { p_till?: string; p_till_id?: string }).p_till ?? (l.args as { p_till_id?: string }).p_till_id) });
+          return { hecho: true, caja: cajas[0] };
+        },
+      });
+      return { store, drenaje, hace: (...n: Nuevo[]) => void escribirCola(store, n.reduce(encolar, leerCola(store)), reloj()) };
+    };
+    return { cajas, recibido, telefono };
+  };
+  const cobra = (caja: string, en: Date): Nuevo => ({ ...base, tipo: 'cobro', reserva: `p:${caja}`, en, pedido: 'p', caja, pagos: [{ id: `y${caja}`, metodo: 'efectivo', monto: 100, propina: 0, recibido: null }] });
+
+  it('⚠️ two phones with signal open at once: one till, and what the second had for its own goes to it', async () => {
+    const { cajas, recibido, telefono } = base2();
+    let ahora = las(9);
+    const [a, b] = [telefono(() => ahora, () => true), telefono(() => ahora, () => true)];
+    a.hace(abre('ta', las(9)));
+    b.hace(abre('tb', las(9)), saca('tb', 'm', 100, las(9)), cobra('tb', las(9)), cuenta('tb', 'c', 5, true, las(9)));
+    ahora = new Date(las(9).getTime() + 2000);
+    await a.drenaje.drenar();
+    expect((await b.drenaje.drenar()).stop).toBe('drained');
+    expect(cajas.map((c) => c.id)).toEqual(['ta']);
+    expect(recibido).toEqual([{ tipo: 'mueve', caja: 'ta' }, { tipo: 'cobro', caja: 'ta' }, { tipo: 'cuenta', caja: 'ta' }]);
+    // She is told that hers was not opened, nor its float written.
+    expect(rechazosDeCaja(leerCola(b.store), 'u1', 'k1', ahora).map(rechazoTexto)).toEqual(['Ya había una caja abierta con ese nombre. Se usa esa, con el fondo que ya tenía.']);
+  });
+
+  it('⚠️ two phones with no signal: both kept, each at its real hour with its own cash, and everybody is told', async () => {
+    const { cajas, recibido, telefono } = base2();
+    let [ahora, senal] = [las(9), false];
+    const [a, b] = [telefono(() => ahora, () => senal), telefono(() => ahora, () => senal)];
+    a.hace(abre('ta', las(9)), cobra('ta', las(9, 5)));
+    b.hace(abre('tb', las(9, 20)), cobra('tb', las(9, 25)));
+    await a.drenaje.drenar();
+    [ahora, senal] = [las(10), true];
+    await a.drenaje.drenar();
+    await b.drenaje.drenar();
+    expect(cajas.map((c) => [c.id, c.abiertaEn])).toEqual([['ta', las(9)], ['tb', las(9, 20)]]);
+    expect(recibido.map((r) => r.caja)).toEqual(['ta', 'tb']);
+    const iguales = repetidas(con(...cajas));
+    expect(cualesTexto(iguales, ahora)).toBe('la de T1, desde las 9:00; la de T2, desde las 9:20');
+    expect(nombreDeCaja(cajas[0]!, iguales, ahora)).toBe('Caja · Desde las 9:00');
+    // Another name, another place or one closed is no doubt at all.
+    expect([repetidas(con(una('x'), una('y', { nombre: 'Barra' }))), repetidas(con(una('x'), una('y', { lugar: 'l2' }))), repetidas(con(una('x'), una('y', { cerradaEn: las(9) })))]).toEqual([[], [], []]);
+  });
+
   it('landed, the till is drawn as the database keeps it, whether it was written or not', async () => {
     const client = new QueryClient();
     client.setQueryData(cajaKey('u1', 'k1'), con(una('t1')));
@@ -217,11 +277,11 @@ describe('the count, and what this phone keeps', () => {
     expect([pareceCuenta('4111 1111 1111 1111'), pareceCuenta('012180001234567897'), pareceCuenta('Gas 55 1234 5678'), pareceCuenta('Compras')]).toEqual([true, true, false, false]);
   });
 
-  it('⚠️ with one open nothing is said of it; with two, only the one this phone chose', () => {
+  it('⚠️ with one open, it is that one; with two, only the one this phone chose', () => {
     expect(paraCobrar(undefined, 't1')).toBeUndefined();
-    expect(paraCobrar(con(una('t1')), 't1')).toBeUndefined();
+    expect([paraCobrar(con(una('t1')), 't1'), paraCobrar(con(una('t1')), null), paraCobrar(con(), 't1')]).toEqual(['t1', 't1', undefined]);
     const dos = con(una('t1'), una('t2'));
-    expect([paraCobrar(dos, 't2'), paraCobrar(dos, null), paraCobrar(dos, 'ya no'), paraCobrar(con(una('t1'), una('t2', { cerradaEn: las(18) })), 't2')]).toEqual(['t2', undefined, undefined, undefined]);
+    expect([paraCobrar(dos, 't2'), paraCobrar(dos, null), paraCobrar(dos, 'ya no'), paraCobrar(con(una('t1'), una('t2', { cerradaEn: las(18) })), 't2')]).toEqual(['t2', undefined, undefined, 't1']);
   });
 
   it('keeps each thing apart, per kitchen, and what it cannot read as nothing', () => {

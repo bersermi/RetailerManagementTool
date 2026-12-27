@@ -290,6 +290,15 @@ export const esDeCaja = (e: { readonly tipo: Envio['tipo'] }): boolean =>
 export function deQuePedido(e: Envio): string | null {
   return e.tipo === 'toma' ? e.nuevo.id : 'pedido' in e ? e.pedido : null;
 }
+/**
+ * A till that was not opened because another was open there: what waits for it goes to that one, or its cash would be
+ * in a till that never was. ⚠️ The `reserva` too: it starts with its till's id.
+ */
+export function enLaCaja(e: Envio, noSeAbrio: AbreEnCola, caja: string): Envio {
+  const suya = noSeAbrio.nueva.id;
+  if (e.usuario !== noSeAbrio.usuario || e.cocina !== noSeAbrio.cocina || !('caja' in e) || e.caja !== suya) return e;
+  return esDeCaja(e) ? { ...e, caja, reserva: `${caja}${e.reserva.slice(suya.length)}` } : { ...e, caja };
+}
 /** What a send waits behind: its order, its till, its supply, or its reservation. */
 export const temaDe = (e: Envio): string => (e.tipo === 'insumo' ? e.marca.insumo : e.tipo === 'abre' ? e.nueva.id : e.tipo === 'mueve' || e.tipo === 'cuenta' ? e.caja : (deQuePedido(e) ?? e.reserva));
 
@@ -544,7 +553,11 @@ export type Llamada =
   | { readonly tipo: 'cuenta'; readonly args: CountTillArgs }
   | { readonly tipo: 'insumo'; readonly args: MarkSupplyArgs };
 
-/** `ahora`: when it is sent, which only a supply's mark says. */
+/** How soon after her tap a till's opening is still *now*, and not one that waited for signal. */
+const RECIEN_MS = 10_000;
+const esReciente = (en: Date, ahora: Date): boolean => ahora.getTime() >= en.getTime() && ahora.getTime() - en.getTime() < RECIEN_MS;
+
+/** `ahora`: when it is sent, which only a supply's mark and a till's opening say. */
 export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   const at = new Date(envio.en);
   if (envio.tipo === 'insumo') return { tipo: 'insumo', args: markSupplyArgs(envio.cocina, envio.marca, at, ahora) };
@@ -555,7 +568,7 @@ export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   if (envio.tipo === 'descuenta' && envio.descuento.promo === true) return { tipo: 'sinPromo', args: sinPromoArgs(envio.cocina, envio.pedido) };
   if (envio.tipo === 'descuenta') return { tipo: 'descuenta', args: discountOrderArgs(envio.cocina, envio.pedido, envio.descuento, at) };
   if (envio.tipo === 'devuelve') return { tipo: 'devuelve', args: refundPaymentArgs(envio.cocina, envio.devolucion, at, envio.caja) };
-  if (envio.tipo === 'abre') return { tipo: 'abre', args: openTillArgs(envio.cocina, envio.nueva, at) };
+  if (envio.tipo === 'abre') return { tipo: 'abre', args: openTillArgs(envio.cocina, envio.nueva, at, esReciente(at, ahora)) };
   if (envio.tipo === 'mueve') return { tipo: 'mueve', args: moveTillArgs(envio.cocina, envio.caja, envio.movimiento, at) };
   if (envio.tipo === 'cuenta') return { tipo: 'cuenta', args: countTillArgs(envio.cocina, envio.caja, envio.conteo, at) };
   if (envio.tipo === 'cancela') return { tipo: 'cancela', args: cancelOrderArgs(envio.cocina, envio.pedido, envio.porque, at) };
@@ -778,6 +791,8 @@ export const DIO: readonly string[] = ['primer', 'sello', 'gano', 'cobrado'];
 
 /** A card's landed answer that gave nothing — her result and name — or `null` when it gave (or is not the card's). */
 export function noDio(envio: Envio, respuesta: unknown): { readonly resultado: string; readonly nombre: string | null; readonly monto?: number } | null {
+  // One of that name was open there already, and it is the one to use.
+  if (envio.tipo === 'abre') return (respuesta as CajaGuardada).hecho ? null : { resultado: 'abierta', nombre: null };
   // Card 156: somebody had closed that till first, so it was not written.
   if (esDeCaja(envio)) return (respuesta as CajaGuardada).hecho ? null : { resultado: 'cerrada', nombre: null, ...(envio.tipo === 'mueve' ? { monto: envio.movimiento.monto } : null) };
   if (!esDeTarjeta(envio)) return null;
@@ -1117,7 +1132,8 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
                   },
                 ];
           if (nada !== null) rechazados += 1;
-          puertos.escribir({ envios: ahora.envios.filter((e) => e !== actual), rechazos });
+          const quedan = ahora.envios.filter((e) => e !== actual);
+          puertos.escribir({ envios: envio.tipo === 'abre' && nada !== null ? quedan.map((e) => enLaCaja(e, envio, (respuesta as CajaGuardada).caja.id)) : quedan, rechazos });
         }
       }
       // ⚠️ What waits for a PIN waits for a person: the signal's ladder does not climb for it.

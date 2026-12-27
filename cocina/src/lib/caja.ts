@@ -57,6 +57,22 @@ export function conCaja(leidas: Cajas, caja: Caja): Cajas {
 
 export const abiertas = (cajas: Cajas): readonly Caja[] => cajas.cajas.filter((c) => c.cerradaEn === null);
 
+/**
+ * Those open at one place under one name, from the second on: two phones opened theirs with no signal. ⚠️ Nothing joins them —
+ * each may be a drawer with its own cash — but nobody goes on without knowing. Empty, as it nearly always is.
+ */
+export function repetidas(cajas: Cajas): readonly Caja[] {
+  const suyas = abiertas(cajas);
+  const cual = (c: Caja) => `${c.lugar}:${c.nombre.trim().toLocaleLowerCase('es')}`;
+  return suyas.filter((c) => suyas.filter((x) => cual(x) === cual(c)).length > 1);
+}
+
+/** *la de Ana, desde las 9:10; la de Luis, desde las 9:20*. */
+export const cualesTexto = (varias: readonly Caja[], ahora: Date): string => varias.map((c) => ES.caja.laDe(c.abrio, desdeTexto(c, ahora))).join('; ');
+
+/** Its name, with since when where another has the same. */
+export const nombreDeCaja = (c: Caja, varias: readonly Caja[], ahora: Date): string => (varias.some((x) => x.id === c.id) ? `${c.nombre} · ${desdeTexto(c, ahora)}` : c.nombre);
+
 /** Those closed today, the latest first. ⚠️ A copy read another day says nothing of today. */
 export function cerradasHoy(cajas: Cajas, ahora: Date): readonly Caja[] {
   const hoy = fecha(ahora);
@@ -96,6 +112,7 @@ export function cajaEnVivo(cajas: Cajas, ahora: Date): EnVivo {
 /** What the database did not keep of what she did, said with its amount when it was money. */
 export function rechazoTexto(r: Rechazo): string {
   if (r.codigo === NO_ES_DE_SU_PUESTO) return r.tipo === 'mueve' && r.monto !== undefined ? ES.caja.loAnotaQuienLleva(formatMXN(r.monto)) : ES.caja.loHaceQuienLleva;
+  if (r.resultado === 'abierta') return ES.caja.yaHabia;
   if (r.resultado !== 'cerrada') return ES.caja.noSeGuardo;
   return r.tipo === 'mueve' ? ES.caja.yaCerradaMovimiento(r.monto === undefined ? '' : formatMXN(r.monto)) : ES.caja.yaCerradaConteo;
 }
@@ -150,10 +167,10 @@ export function guardarDeAqui(store: DeviceStore | undefined, kitchenId: string,
 }
 
 /**
- * The till this phone charges to, said only while more than one is open. ⚠️ Not chosen, nothing is said, and the database
- * writes the sale with no till rather than guess one.
+ * The till this phone charges to: the only one open, or the one it chose. ⚠️ Said always, or a second opened meanwhile on another
+ * phone would leave the sale with none. More than one and none chosen, nothing is said; `@/ui/AvisoDeCaja` asks.
  */
 export function paraCobrar(cajas: Cajas | undefined, elegida: string | null): string | undefined {
   const suyas = cajas === undefined ? [] : abiertas(cajas);
-  return suyas.length > 1 ? suyas.find((c) => c.id === elegida)?.id : undefined;
+  return (suyas.length > 1 ? suyas.find((c) => c.id === elegida) : suyas[0])?.id;
 }

@@ -2860,6 +2860,12 @@ export const ES = {
     aCiegas: 'Quedó guardado. Quien lleva la cocina ve si cuadra.',
     llegoTarde: (monto: string) => `Incluye ${monto} que otro teléfono envió después de contar.`,
     sinCaja: (monto: string) => `Hoy se cobraron ${monto} en efectivo sin una caja abierta.`,
+    /** Two open with one name. */
+    laDe: (quien: string | null, desde: string) => `${quien === null ? 'una' : `la de ${quien}`}, ${desde.charAt(0).toLocaleLowerCase('es')}${desde.slice(1)}`,
+    dosIguales: (cuales: string) => `Hay más de una caja abierta con el mismo nombre: ${cuales}.`,
+    unSoloCajon: 'Si es un solo cajón, el efectivo se está repartiendo entre ellas. Al cerrar, cuenta todo el dinero en una y pon 0 en la otra: lo que falte en una va a estar de más en la otra.',
+    verlas: 'Ver las cajas',
+    yaHabia: 'Ya había una caja abierta con ese nombre. Se usa esa, con el fondo que ya tenía.',
     /** Not kept: somebody closed it from another phone first. */
     laAbreOtro: 'Todavía no hay una caja abierta. La abre quien está en la caja o quien lleva la cocina.',
     loAnotaQuienLleva: (monto: string) => `El movimiento de ${monto} no se anotó. Pide a quien lleva la cocina que lo anote.`,

@@ -85,10 +85,11 @@ export interface CajaNueva {
 }
 export interface OpenTillArgs {
   readonly p_workspace_id: string;
-  readonly p_till: { readonly id: string; readonly location_id: string; readonly name?: string; readonly float: string; readonly at: string };
+  readonly p_till: { readonly id: string; readonly location_id: string; readonly name?: string; readonly float: string; readonly at: string; readonly fresh?: true };
 }
-export function openTillArgs(kitchenId: string, c: CajaNueva, cuando: Date): OpenTillArgs {
-  return { p_workspace_id: kitchenId, p_till: { id: c.id, location_id: c.lugar, ...(c.nombre === null ? null : { name: c.nombre }), float: pesos(c.fondo), at: cuando.toISOString() } };
+/** `recien`: sent as she taps, so one of that name already open there is the one to use (`why: abierta`); one that waited has its own cash. */
+export function openTillArgs(kitchenId: string, c: CajaNueva, cuando: Date, recien = false): OpenTillArgs {
+  return { p_workspace_id: kitchenId, p_till: { id: c.id, location_id: c.lugar, ...(c.nombre === null ? null : { name: c.nombre }), float: pesos(c.fondo), at: cuando.toISOString(), ...(recien ? { fresh: true as const } : null) } };
 }
 
 export interface MovimientoNuevo {

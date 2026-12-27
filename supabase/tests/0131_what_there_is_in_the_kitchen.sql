@@ -183,6 +183,15 @@ select public.chk('5.3 a clock put right between the tap and the sending: never 
 select public._mark(:cook, 'entre', :'ws', :'loc', 29, 5, public._son('3', 'l', 'salida'), '2 hours') as t54 \gset
 select public.chk('5.4 what went out before the last count does not move it, though it arrive after', :'t54' = 'ok' and public._now('entre', 5, :'loc') = 'hay 6 6 false -', public._now('entre', 5, :'loc'));
 
+-- Cook taps hay, which takes four seconds on the road, and no hay a second later, which takes none: by the waits alone, hay is the later.
+select public._save(:mari, 'x', :'ws', jsonb_build_array(public._sup(8, 'Crema', '{"unit": "l", "by_quantity": true}'))) as t55 \gset
+insert into servicio.supply_mark (workspace_id, id, supply_id, location_id, kind, state, marked_at, tapped_at, by_user)
+values (:'ws', public._id('m', 40), public._id('s', 8), :'loc', 'estado', 'hay', now() - interval '100 milliseconds', now() - interval '4 seconds', :cook);
+select public._mark(:cook, 'corrige', :'ws', :'loc', 41, 8, public._hay('no_hay'), '3 seconds') as t56 \gset
+select public.chk('5.5 ⚠️ what she tapped last is what there is, though the send before it was slow', :'t55' = 'ok' and :'t56' = 'ok' and split_part(public._now('corrige', 8, :'loc'), ' ', 1) = 'no_hay', public._now('corrige', 8, :'loc'));
+select public._mark(:mari, 'otra', :'ws', :'loc', 42, 8, public._hay('poco'), '3 seconds') as t57 \gset
+select public.chk('5.6 of two people it is still by when each tapped', :'t57' = 'ok' and split_part(public._now('otra', 8, :'loc'), ' ', 1) = 'no_hay', public._now('otra', 8, :'loc'));
+
 -- ---- 6. kept ---------------------------------------------------------------------------
 select concat_ws(' ', public._as(:mari, 'marcas', format('select public.supply_marks(%L, %L, %L)', :'ws', public._id('s', 5), :'loc')), public._as(:cook, 'x', format('select public.supply_marks(%L, %L, %L)', :'ws', public._id('s', 5), :'loc'))) as t61 \gset
 select public.chk('6.1 whoever runs the kitchen reads what was said, by whom, and what each count should have come to', :'t61' = 'ok 42501' and
@@ -215,8 +224,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 21 then
-    raise exception 'expected 21 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 23 then
+    raise exception 'expected 23 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

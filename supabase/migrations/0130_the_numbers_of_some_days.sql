@@ -26,7 +26,7 @@ as $$
 declare
   v_zone text;
 begin
-  if not servicio.may_read(p_workspace_id, p_turn, 'numeros') then
+  if not servicio.may_run(p_workspace_id, p_turn, 'numeros') then
     raise exception 'kitchen_sales_detail: whoever may see the numbers' using errcode = '42501';
   end if;
   if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 31 then

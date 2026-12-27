@@ -9,7 +9,7 @@ import { useCajas, useElegirServicios, useKitchen, useMoverCaja, usePlace, usePo
 import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
-import { abiertas, cerradasHoy, cierreDe, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, rechazoTexto, sucesosDe, usaCaja, type Suceso } from '@/lib/caja';
+import { abiertas, cerradasHoy, cierreDe, cualesTexto, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, nombreDeCaja, rechazoTexto, repetidas, sucesosDe, usaCaja, type Suceso } from '@/lib/caja';
 import { tieneHistorial } from '@/lib/historial';
 import { useCola } from '@/lib/cola';
 import { useNota } from '@/lib/NotaProvider';
@@ -93,7 +93,9 @@ export default function PantallaCaja() {
   const enCola = cajaEnCola(deLaCocina(cola, userId, kitchenId));
   const suyas = cajas === undefined ? [] : abiertas(cajas);
   const guardada = kitchenId === null ? null : deAqui(deviceStore(), kitchenId).elegida;
-  const laElegida = suyas.find((c) => c.id === (elegida ?? guardada));
+  // Hers may not have been opened, because another was: then the one this phone goes by.
+  const laElegida = suyas.find((c) => c.id === elegida) ?? suyas.find((c) => c.id === guardada);
+  const iguales = cajas === undefined ? [] : repetidas(cajas);
   // With one, it is the one; with more, the one this phone charges to, and none until she says.
   const caja = suyas.length > 1 ? laElegida : suyas[0];
   const cerradas = cajas === undefined ? [] : cerradasHoy(cajas, ahora);
@@ -170,10 +172,16 @@ export default function PantallaCaja() {
 
   const cual = suyas.length > 1 && (
     <View style={{ gap: SIZE.rowGap }}>
+      {iguales.length > 0 && (
+        <View accessibilityLiveRegion="polite" style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+          <Text style={{ ...texto, fontWeight: '600' }}>{ES.caja.dosIguales(cualesTexto(iguales, ahora))}</Text>
+          <Text style={texto}>{ES.caja.unSoloCajon}</Text>
+        </View>
+      )}
       <Text style={{ ...texto, fontWeight: '600' }}>{ES.caja.cual}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel={ES.caja.cual} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
         {suyas.map((c) => (
-          <Ficha key={c.id} texto={c.nombre} on={c.id === caja?.id} disabled={false} onPress={() => elegirCaja(c.id)} />
+          <Ficha key={c.id} texto={nombreDeCaja(c, iguales, ahora)} on={c.id === caja?.id} disabled={false} onPress={() => elegirCaja(c.id)} />
         ))}
       </View>
       {caja === undefined && <Text style={{ ...texto, color: PALETTE.marca }}>{ES.caja.cualFalta}</Text>}

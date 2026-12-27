@@ -26,6 +26,23 @@
 -- the owner allows her manager or not: to who may not, `sales` is null and the tills are answered.
 -- ============================================================================
 
+-- As `0121`'s `may_read`, but with the team off the manager's is still what the owner lets her.
+create function servicio.may_run(p_workspace_id uuid, p_turn uuid, p_what text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(case when (select s.is_on from servicio.feature_switch s where s.name = 'equipo')
+                       then p_workspace_id in (select public.my_workspaces()) and servicio.power(p_workspace_id, p_turn, p_what) = 'si'
+                       else servicio.runs(p_workspace_id, p_what) end, false)
+$$;
+comment on function servicio.may_run(uuid, uuid, text) is
+  'Whether who signs may do what is the owner''s, and her manager''s if she lets her. Granted to nobody. 0126.';
+revoke all on function servicio.may_run(uuid, uuid, text) from public, anon, authenticated;
+
+
 -- ----------------------------------------------------------------------------
 -- 1. Some days
 -- ----------------------------------------------------------------------------
@@ -49,7 +66,7 @@ begin
   return jsonb_build_object(
     'from', to_char(p_from, 'YYYY-MM-DD'), 'to', to_char(p_to, 'YYYY-MM-DD'),
     -- One row for each person, where it came from and how it was paid.
-    'sales', case when servicio.may_read(p_workspace_id, p_turn, 'numeros') then (select coalesce(jsonb_agg(jsonb_build_object(
+    'sales', case when servicio.may_run(p_workspace_id, p_turn, 'numeros') then (select coalesce(jsonb_agg(jsonb_build_object(
                        'person_id', x.by_person, 'by', x.who, 'channel', x.channel, 'method', x.method, 'payments', x.payments,
                        'charged', x.charged::numeric(12,2)::text, 'tips', x.tips::numeric(12,2)::text,
                        'refunded', x.refunded::numeric(12,2)::text, 'refunded_tips', x.refunded_tips::numeric(12,2)::text)

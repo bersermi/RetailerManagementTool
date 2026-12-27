@@ -228,6 +228,23 @@ select public._change(:cook, 'mas', :'ws', 14, jsonb_build_object('add', jsonb_b
 select public.chk('4.8 ⚠️ what is left of a line counts by when it was asked for; what is asked for today does not', concat_ws(' | ', :'t48a', public._tpd('menos'), public._tpd('mas')) = '80.00 20.00 60.00 | 40.00 0.00 40.00 | 100.00 0.00 100.00',
   concat_ws(' | ', :'t48a', public._tpd('menos'), public._tpd('mas')));
 
+select public._promo(:mari, 'x', :'ws', 10, jsonb_build_object('kind', '2x1', 'days', jsonb_build_array(extract(isodow from (now() - interval '2 days') at time zone 'America/Tijuana')::integer))) as diez \gset
+select public._vende(:cook, :'ws', 15, 10, jsonb_build_array(public._line(80, '{"quantity":5}')), jsonb_build_object('taken_at', now() - interval '2 days')) as t49a \gset
+create function public._deja(p_who uuid, p_as text, p_ws uuid, p_n integer, p_was integer, p_is integer, p_left integer)
+returns text language sql as $$
+  select public._change(p_who, p_as, p_ws, p_n, jsonb_build_object('add', jsonb_build_array(public._line(p_is, jsonb_build_object('quantity', p_left))),
+    'cancel', jsonb_build_array(jsonb_build_object('id', public._id('l', p_was), 'reason', 'Ya no', 'replaced_by', public._id('l', p_is))))) $$;
+select concat_ws(' ', public._deja(:cook, 'cuatro', :'ws', 15, 80, 81, 4), public._deja(:cook, 'tres', :'ws', 15, 81, 82, 3), public._pon(:cook, 'quita', :'ws', 15, null), public._pon(:cook, 'vuelve', :'ws', 15, public._id('m', 10))) as t49 \gset
+select public.chk('4.9 ⚠️ taken off twice, and put again later, it still counts by when it was first asked for',
+  concat_ws(' | ', :'t49a', public._tpd('cuatro'), public._tpd('tres'), public._tpd('quita'), public._tpd('vuelve')) = '100.00 40.00 60.00 | 40.00 0.00 40.00 | 40.00 0.00 40.00 | 60.00 0.00 60.00 | 40.00 0.00 40.00',
+  concat_ws(' | ', :'t49', :'t49a', public._tpd('cuatro'), public._tpd('tres'), public._tpd('quita'), public._tpd('vuelve')));
+select concat_ws(' ', public._pay(:cook, 'x', :'ws', 15, jsonb_build_array(public._cash(80, '40'))), public._as(:mari, 'deben', format('select public.kitchen_orders_owed(%L)', :'ws'))) as t410 \gset
+select public.chk('4.10 ⚠️ squared with its promotion, it is not among those owed; and what they owe is what each one says',
+  :'t410' = 'ok ok' and not exists (select 1 from jsonb_array_elements(public._body('deben') -> 'orders') e where e ->> 'id' = public._id('o', 15)::text or (e ->> 'due')::numeric = 0)
+  and (public._body('deben') ->> 'owed')::numeric - (public._body('deben') ->> 'to_return')::numeric = (select sum(servicio.order_total(o) - servicio.order_paid(o)) from servicio.kitchen_order o where o.workspace_id = :'ws'), :'t410' || (public._body('deben') ->> 'owed'));
+select concat_ws(' ', public._as(:otro, 'x', format('select public.app_fees(%L, current_date, current_date)', :'ws')), public._as(:mari, 'x', format('select public.app_fees(%L, current_date, current_date)', :'ws'))) as t411 \gset
+select public.chk('4.11 with the team off nobody let the manager see what an app keeps', :'t411' = '42501 ok', :'t411');
+
 -- ---- 5. with the team ------------------------------------------------------------------
 update servicio.feature_switch set is_on = true where name = 'equipo';
 update servicio.person set posts = array['caja'] where workspace_id = :'ws' and user_id = :cook;
@@ -275,8 +292,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 27 then
-    raise exception 'expected 27 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 30 then
+    raise exception 'expected 30 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

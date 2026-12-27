@@ -200,6 +200,8 @@ select public.chk('3.2 ⚠️ closed, its cash is the cash charged those days, a
   :'t32' || ' ' || (public._body('cerrada') ->> 'tills'));
 select public._sales(:mari, 'ayer', :'ws', -1, -1) as t33 \gset
 select public.chk('3.3 another day has none of it', :'t33' = 'ok' and public._rows('ayer') = '' and public._body('ayer') -> 'tills' = '[]', public._body('ayer')::text);
+select public._sales(:otro, 'sin equipo', :'ws', -1, 0) as t36 \gset
+select public.chk('3.6 ⚠️ with the team off nobody let the manager see the numbers: she reads the tills alone', :'t36' = 'ok' and public._body('sin equipo') -> 'sales' = 'null' and jsonb_typeof(public._body('sin equipo') -> 'tills') = 'array', public._body('sin equipo')::text);
 update servicio.feature_switch set is_on = true where name = 'equipo';
 insert into servicio.person (workspace_id, id, name, level, posts) values (:'ws', public._id('p', 3), 'Cocinero', 'staff', '{cocina}'), (:'ws', public._id('p', 7), 'Jefa', 'manager', '{}');
 insert into servicio.person_pin (workspace_id, person_id, hash, set_by)
@@ -228,8 +230,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 9 then
-    raise exception 'expected 9 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 10 then
+    raise exception 'expected 10 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

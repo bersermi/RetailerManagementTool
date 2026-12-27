@@ -95,6 +95,10 @@ await vende(1500);
 const conDos = await tills();
 if (conDos) same([conDos.cajas.map((c) => [c.nombre, c.debe]).sort(), conDos.sinCaja], [[['Barra', 3000], ['Caja', 65000]], 1500]) ? ok('with two open, a charge goes to the one the phone says, and to none when it does not say') : fail(`with two open: ${JSON.stringify([conDos.cajas.map((c) => [c.nombre, c.debe]), conDos.sinCaja])}`);
 
+// Two phones: one that taps now is given the one open; one that waited for signal opens its own, at its hour.
+const segunda = await dos(C.OPEN_TILL, C.openTillArgs(kitchen, { ...nueva, id: randomUUID(), fondo: 100 }, hace(1), true));
+if (segunda) same([segunda.hecho, segunda.caja.id, segunda.caja.fondo], [false, nueva.id, 50050]) ? ok('opened now where one of that name is open: answered with that one, its float untouched') : fail(`opened twice read ${JSON.stringify(segunda)}`);
+
 const cierre = { id: randomUUID(), contado: 65000, cierra: true, nota: null };
 const cerrada = await dos(C.COUNT_TILL, C.countTillArgs(kitchen, nueva.id, cierre, hace(20)));
 if (cerrada) cerrada.hecho && cerrada.caja.cerradaEn !== null && cerrada.caja.conteos.find((c) => c.cierra)?.diferencia === 0 ? ok('counted and closed, it squares') : fail(`a till closed read ${JSON.stringify(cerrada.caja)}`);

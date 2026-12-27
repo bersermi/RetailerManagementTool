@@ -20,9 +20,13 @@ while Wera's switch `caja` is off.
   here (*What waits for a PIN*, `pedidos.md`). What her post does not do at all (`TD040`) is said at once with its amount. Neither holds
   back the count behind it: what should be there is worked out from each movement's own moment, so one allowed after closing still counts.
   Who does not open tills (`my_powers`' `caja`) has neither its tile nor its row in the menu, and no button here.
+- ⚠️ **Two phones that open at once** (`fresh` in `openTillArgs`): sent within ten seconds of the tap, one of that name already open there is
+  the one to use, what waited for hers goes to it (`enLaCaja`), and she is told. Opened with no signal, each may be a drawer with its own
+  cash: both stay, at their real hours, and *Vender* and *Caja* say on every phone that two share a name, whose and since when (`repetidas`).
 - **More than one** (card 157): the second asks for a name. With two open, the phone says which one it charges into (*¿En cuál caja cobra
   este teléfono?*, kept on that phone); until it is said, what it charges in cash is of no till, and the screen says how much that is.
-- **A sale says its till** (`p_till` on a charge, a refund and a handover). ⚠️ Selling never waits for a till: *Vender* says once a day on
+- **A sale says its till** (`p_till` on a charge, a refund and a handover), with one open too; with more and none chosen, *Vender* asks
+  which. ⚠️ Selling never waits for a till: *Vender* says once a day on
   each phone that none is open (`@/ui/AvisoDeCaja`), and goes on.
 - ⚠️ A reason or a note with what looks like a card's or an account's number is refused (`pareceCuenta`, and by the database).
 - `docs/checks/156-till-contract.sh` runs `@/api/caja` as it is against the schema: that file imports nothing.

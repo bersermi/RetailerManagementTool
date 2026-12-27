@@ -72,6 +72,9 @@ alter table servicio.kitchen_order add constraint kitchen_order_promo
   foreign key (workspace_id, promo_id) references servicio.order_promo (workspace_id, id);
 create index kitchen_order_promo on servicio.kitchen_order (workspace_id, promo_id) where promo_id is not null;
 alter table servicio.kitchen_order_line add column in_promo boolean not null default false;
+alter table servicio.kitchen_order_line add column asked_at timestamptz;
+comment on column servicio.kitchen_order_line.asked_at is
+  'When the first of the lines this one takes the place of was asked for; null, it takes no place. 0127.';
 comment on column servicio.kitchen_order.promo_id is
   'The one promotion of the order, or none. 0127.';
 comment on column servicio.kitchen_order_line.in_promo is
@@ -169,7 +172,7 @@ comment on function servicio.line_in_promo() is
 revoke all on function servicio.line_in_promo() from public, anon, authenticated;
 
 -- ⚠️ SOME OF A LINE TAKEN OFF leaves another in its place, added now: it counts as the first did, by
--- when that one was asked for, or happy hour would be lost by taking one beer back.
+-- when the first of them was asked for, or happy hour would be lost by taking one beer back, or a second.
 create function servicio.line_in_its_place()
 returns trigger
 language plpgsql
@@ -178,10 +181,13 @@ set search_path = ''
 as $$
 begin
   update servicio.kitchen_order_line n
-     set in_promo = coalesce((select servicio.promo_counts(p, n.dish_id, new.added_at)
-                                from servicio.kitchen_order o
-                                join servicio.order_promo p on p.workspace_id = o.workspace_id and p.id = o.promo_id
-                               where o.workspace_id = new.workspace_id and o.id = new.order_id), false)
+     set asked_at = coalesce(new.asked_at, new.added_at),
+         -- The same dish counts as it did, though it has left the menu since.
+         in_promo = case when n.dish_id is not distinct from new.dish_id then new.in_promo
+                         else coalesce((select servicio.promo_counts(p, n.dish_id, coalesce(new.asked_at, new.added_at))
+                                          from servicio.kitchen_order o
+                                          join servicio.order_promo p on p.workspace_id = o.workspace_id and p.id = o.promo_id
+                                         where o.workspace_id = new.workspace_id and o.id = new.order_id), false) end
    where n.workspace_id = new.workspace_id and n.id = new.replaced_by and n.order_id = new.order_id;
   return null;
 end;
@@ -209,6 +215,59 @@ as $$
 $$;
 comment on function servicio.order_total(servicio.kitchen_order) is
   'What an order comes to: its lines less its promotion and its discounts, never under 0. Granted to nobody. 0116, 0117, 0127.';
+
+-- ⚠️ `0118` adds each order up by itself, so it is told of the promotion too.
+create or replace function public.kitchen_orders_owed(p_workspace_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'kitchen_orders_owed requires an authenticated caller' using errcode = '42501';
+  end if;
+  if p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
+    raise exception 'kitchen_orders_owed: that kitchen is not one of yours' using errcode = '42501';
+  end if;
+
+  return (
+    with extra as (
+      select c.line_id, sum(c.extra_price) as each
+        from servicio.kitchen_order_choice c where c.workspace_id = p_workspace_id group by c.line_id
+    ), asked as (
+      select l.order_id, sum(l.quantity * (l.unit_price + coalesce(x.each, 0))) as amount
+        from servicio.kitchen_order_line l left join extra x on x.line_id = l.id
+       where l.workspace_id = p_workspace_id and l.cancelled_at is null group by l.order_id
+    ), off as (
+      select d.order_id, sum(d.amount) as amount from servicio.kitchen_order_discount d
+       where d.workspace_id = p_workspace_id and d.cancelled_at is null group by d.order_id
+    ), paid as (
+      select y.order_id, sum(case when y.kind = 'devolucion' then - y.amount else y.amount end) as amount
+        from servicio.kitchen_payment y where y.workspace_id = p_workspace_id group by y.order_id
+    ), owed as (
+      select o.id, o.taken_at,
+             case when o.cancelled_at is not null then 0
+                  else greatest(0, coalesce(a.amount, 0) - case when o.promo_id is null then 0 else servicio.promo_off(o) end - coalesce(f.amount, 0)) end - coalesce(p.amount, 0) as due
+        from servicio.kitchen_order o
+        left join asked a on a.order_id = o.id
+        left join off   f on f.order_id = o.id
+        left join paid  p on p.order_id = o.id
+       where o.workspace_id = p_workspace_id and o.location_id in (select public.my_locations())
+    ), open as (
+      select w.*, row_number() over (order by w.taken_at desc, w.id) as n from owed w where w.due <> 0
+    )
+    select jsonb_build_object(
+             'count', count(*),
+             'owed',      coalesce(sum(w.due) filter (where w.due > 0), 0)::numeric(14,2)::text,
+             'to_return', coalesce(- sum(w.due) filter (where w.due < 0), 0)::numeric(14,2)::text,
+             'orders', (select coalesce(jsonb_agg(servicio.order_answer(o) order by n.n), '[]'::jsonb)
+                          from open n join servicio.kitchen_order o on o.workspace_id = p_workspace_id and o.id = n.id
+                         where n.n <= 200))
+      from open w);
+end;
+$$;
 
 -- `0120`'s, with its promotion and what it takes off.
 create or replace function servicio.order_answer(p_order servicio.kitchen_order)
@@ -348,7 +407,7 @@ begin
   select p.* into v_p from servicio.order_promo p where p.workspace_id = p_workspace_id and p.id = p_promo_id;
   update servicio.kitchen_order o set promo_id = v_p.id
    where o.workspace_id = p_workspace_id and o.id = p_order_id returning * into v_o;
-  update servicio.kitchen_order_line l set in_promo = v_p.id is not null and servicio.promo_counts(v_p, l.dish_id, l.added_at)
+  update servicio.kitchen_order_line l set in_promo = v_p.id is not null and servicio.promo_counts(v_p, l.dish_id, coalesce(l.asked_at, l.added_at))
    where l.workspace_id = p_workspace_id and l.order_id = p_order_id;
   return servicio.order_answer(v_o);
 end;
@@ -432,22 +491,6 @@ grant execute on function public.promo_on_order(uuid, uuid, uuid, uuid) to authe
 -- ----------------------------------------------------------------------------
 -- 4. Hers to make and end
 -- ----------------------------------------------------------------------------
--- As `0121`'s `may_read`, but with the team off the manager's is still what the owner lets her.
-create function servicio.may_run(p_workspace_id uuid, p_turn uuid, p_what text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select coalesce(case when (select s.is_on from servicio.feature_switch s where s.name = 'equipo')
-                       then p_workspace_id in (select public.my_workspaces()) and servicio.power(p_workspace_id, p_turn, p_what) = 'si'
-                       else servicio.runs(p_workspace_id, p_what) end, false)
-$$;
-comment on function servicio.may_run(uuid, uuid, text) is
-  'Whether who signs may do what is the owner''s, and her manager''s if she lets her. Granted to nobody. 0127.';
-revoke all on function servicio.may_run(uuid, uuid, text) from public, anon, authenticated;
-
 create function public.kitchen_promos(p_workspace_id uuid)
 returns jsonb
 language plpgsql
@@ -655,7 +698,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not servicio.may_read(p_workspace_id, p_turn, 'numeros') then
+  if not servicio.may_run(p_workspace_id, p_turn, 'numeros') then
     raise exception 'app_fees: whoever may see the numbers' using errcode = '42501';
   end if;
   if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 31 then
@@ -682,7 +725,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not servicio.may_read(p_workspace_id, p_turn, 'numeros') then
+  if not servicio.may_run(p_workspace_id, p_turn, 'numeros') then
     raise exception 'set_app_commission: whoever may see the numbers' using errcode = '42501';
   end if;
   if p_app is null or p_app not in ('uber_eats', 'rappi', 'didi') or p_percent < 0 or p_percent > 100 or p_percent <> round(p_percent, 1) then
@@ -704,7 +747,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not servicio.may_read(p_workspace_id, p_turn, 'numeros') then
+  if not servicio.may_run(p_workspace_id, p_turn, 'numeros') then
     raise exception 'correct_app_fee: whoever may see the numbers' using errcode = '42501';
   end if;
   if p_fee < 0 or p_fee > 99999.99 or p_fee <> round(p_fee, 2) then
