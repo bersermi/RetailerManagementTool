@@ -157,9 +157,10 @@ export default function Menu() {
         </View>
       )}
       {rol !== undefined && !puede && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.soloMirar}</Text>}
-      {puede && conTexto && (
+      {puede && (
         <Grupo>
-          <Fila icono="pencil-outline" titulo={ES.platillos.menuEscrito} detalle={ES.platillos.menuEscritoDetalle} onPress={() => router.push('/menu')} />
+          <Fila icono="file-document-outline" titulo={ES.platillos.traer} detalle={ES.platillos.traerDetalle} onPress={() => router.push('/traer-menu')} />
+          {conTexto && <Fila icono="pencil-outline" titulo={ES.platillos.menuEscrito} detalle={ES.platillos.menuEscritoDetalle} onPress={() => router.push('/menu')} />}
         </Grupo>
       )}
     </>
