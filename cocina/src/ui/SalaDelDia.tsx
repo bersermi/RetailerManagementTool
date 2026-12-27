@@ -24,7 +24,7 @@ import {
   type PasoDeMesa,
   type Sentada,
 } from '@/lib/sala';
-import { clockOf, daysFrom, momentOf } from '@/lib/ventana';
+import { clockOf, dayOf, daysFrom } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
@@ -49,6 +49,9 @@ import { Cuadro, LETRA_HASTA, NombreEnCuadro, PlanoDeMesas } from '@/ui/PlanoDeM
 // ⚠️ ON A PHONE a table opens in a sheet; IN A WIDE WINDOW, in the box at the right.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
 // ============================================================================
+
+/** What a phone's square holds of an amount at its size; a longer one is written smaller, never cut. */
+const CABEN = 7;
 
 /** Waiting for her to tap a table. `quien` is whose tap it will be. */
 type Eligiendo = { readonly k: 'mover' | 'juntar' | 'separar'; readonly quien: Sentada };
@@ -209,7 +212,7 @@ export function SalaDelDia({
                   <Icono name="account-group-outline" size={14} color={PALETTE.marca} />
                 ) : (
                   0 < g.debe && (
-                    <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ ...chico, fontWeight: '700', color: PALETTE.marca }}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ ...chico, fontSize: chico.fontSize * Math.min(1, CABEN / formatMXN(g.debe).length), fontWeight: '700', color: PALETTE.marca }}>
                       {formatMXN(g.debe)}
                     </Text>
                   )
@@ -419,7 +422,7 @@ function Ocupada({
         <Text style={texto}>
           {[
             ...(grupo.personas === null ? [] : [t.personas(grupo.personas)]),
-            minutos < 1 ? t.acaban : `${t.hace(tiempoTexto(minutos))}, ${daysFrom(ahora, raiz.desde) === 0 ? t.desde(clockOf(raiz.desde)) : t.desdeOtroDia(momentOf(raiz.desde, ahora))}`,
+            minutos < 1 ? t.acaban : `${t.hace(tiempoTexto(minutos))}, ${daysFrom(ahora, raiz.desde) === 0 ? t.desde(clockOf(raiz.desde)) : t.desdeOtroDia(dayOf(raiz.desde, ahora), clockOf(raiz.desde))}`,
           ].join(' · ')}
         </Text>
         <Text style={texto}>{grupo.pedidos === 0 ? t.sinPedir : t.pedidos(grupo.pedidos, grupo.esperan)}</Text>

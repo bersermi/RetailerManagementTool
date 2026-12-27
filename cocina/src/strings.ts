@@ -1316,7 +1316,7 @@ export const ES = {
     hace: (tiempo: string) => `Hace ${tiempo}`,
     acaban: 'Acaban de sentarse',
     desde: (hora: string) => `desde las ${hora}`,
-    desdeOtroDia: (cuando: string) => `desde ${cuando}`,
+    desdeOtroDia: (dia: string, hora: string) => `desde ${dia.toLocaleLowerCase('es')} a las ${hora}`,
     libre: 'Libre',
     ocupada: 'Ocupada',
     debe: (monto: string) => `Por cobrar: ${monto}`,
