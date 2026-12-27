@@ -22,7 +22,7 @@ import { useAncha } from '@/theme/useAncha';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { Ficha } from '@/ui/Ficha';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
@@ -234,35 +234,6 @@ export default function PantallaInsumos() {
   );
   const porHacer = leidos !== undefined && suyos.length === 0 && puedeCambiar;
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          conPie
-          izquierda={
-            <>
-              {encima}
-              {porHacer && !asi.visible && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.asiFunciona.pasos.insumos[1]}</Text>}
-              {cuerpo}
-              {alFondo}
-            </>
-          }
-          derecha={
-            paso(EnCaja) ??
-            (porHacer ? (
-              <AgregarInsumos insumos={leidos} busy={busy} onGuardar={agregar} onAtras={null} marco={EnCaja} />
-            ) : (
-              <View style={{ gap: SIZE.rowGap }}>
-                {botones}
-                {suyos.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.insumos.eligeUno}</Text>}
-              </View>
-            ))
-          }
-        />
-      </View>
-    );
-  }
   const enPantalla =
     (propia: boolean): Marco =>
     ({ titulo, cuerpo: dentro, pie, atras: volver }) => (
@@ -272,15 +243,34 @@ export default function PantallaInsumos() {
         {propia && alFondo}
       </PantallaConPie>
     );
-  const suPaso = paso(enPantalla(false));
-  if (suPaso !== null) return suPaso;
-  if (porHacer) return <AgregarInsumos insumos={leidos} busy={busy} onGuardar={agregar} onAtras={null} marco={enPantalla(true)} />;
+  const suPaso =
+    paso(ancha ? EnCaja : enPantalla(false)) ?? (porHacer ? <AgregarInsumos key="primera" insumos={leidos} busy={busy} onGuardar={agregar} onAtras={null} marco={ancha ? EnCaja : enPantalla(true)} /> : null);
   return (
-    <PantallaConPie banda={banda} pie={botones === false ? null : botones} gap={SIZE.space * 1.5}>
-      {encima}
-      {cuerpo}
-      {alFondo}
-    </PantallaConPie>
+    <Cuarto
+      banda={banda}
+      lista={
+        <>
+          {encima}
+          {porHacer && !asi.visible && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.asiFunciona.pasos.insumos[1]}</Text>}
+          {cuerpo}
+          {alFondo}
+        </>
+      }
+      paso={suPaso}
+      sinPaso={
+        <View style={{ gap: SIZE.rowGap }}>
+          {botones}
+          {suyos.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.insumos.eligeUno}</Text>}
+        </View>
+      }
+      angosto={
+        <PantallaConPie banda={banda} pie={botones === false ? null : botones} gap={SIZE.space * 1.5}>
+          {encima}
+          {cuerpo}
+          {alFondo}
+        </PantallaConPie>
+      }
+    />
   );
 }
 

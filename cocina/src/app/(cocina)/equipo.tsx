@@ -13,7 +13,7 @@ import { useAncha } from '@/theme/useAncha';
 import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
-import { DosLados } from '@/ui/DosLados';
+import { Cuarto } from '@/ui/Cuarto';
 import { EditorDePersona, SalirDePersona } from '@/ui/EditorDePersona';
 import { Fila } from '@/ui/Fila';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
@@ -22,6 +22,7 @@ import { HojaInvitar } from '@/ui/HojaInvitar';
 import { Icono } from '@/ui/Icono';
 import { LoQueHizo } from '@/ui/LoQueHizo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { useAtras } from '@/ui/Paso';
 import { Text } from '@/ui/Texto';
 
 // ============================================================================
@@ -56,8 +57,11 @@ export default function SuEquipo() {
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const [sucio, setSucio] = useState(false);
   // Where she was going when something was still unsaved; `volver` leaves the room.
-  const [pendiente, setPendiente] = useState<Abierta | 'volver' | null>(null);
+  const [pendiente, setPendiente] = useState<Abierta | 'volver' | 'lista' | null>(null);
   const onCambio = useCallback((algo: boolean) => setSucio(algo), []);
+  // Turned upright with one open, it stays open as the whole screen, and back closes it.
+  const cerrarla = useCallback(() => (sucio ? setPendiente('lista') : setAbierta(null)), [sucio]);
+  useAtras(!ancha && abierta !== null ? cerrarla : null);
 
   const t = ES.personas;
   const equipo = personas.data;
@@ -163,60 +167,51 @@ export default function SuEquipo() {
   const hoja = <HojaInvitar visible={invitando} kitchenId={kitchen.id} cocina={kitchen.displayName} podra={podraTexto(servicios.data)} onCerrar={() => setInvitando(false)} />;
   const agregar = <BotonLleno variante="principal" icon="account-plus-outline" label={t.agregar} onPress={() => abrir(null)} />;
 
-  if (ancha) {
-    return (
-      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          izquierda={
-            <>
-              {lista}
-              {abierta?.miembro != null && tieneHistorial(rol, servicios.data) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
-            </>
-          }
-          derecha={
-            <>
-              {agregar}
-              {abierta === null ? (
-                <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{t.eligeUna}</Text>
-              ) : (
-                <EditorDePersona
-                  key={abierta.vuelta}
-                  enCaja
-                  kitchenId={kitchen.id}
-                  equipo={equipo}
-                  rol={rol}
-                  miembro={abierta.miembro}
-                  onCambio={onCambio}
-                  onListo={() => setAbierta(null)}
-                />
-              )}
-            </>
-          }
-        />
-        {hoja}
-        <SalirDePersona
-          visible={pendiente !== null}
-          onSalir={() => {
-            const destino = pendiente;
-            setPendiente(null);
-            setSucio(false);
-            if (destino === 'volver') salir();
-            else setAbierta(destino);
-          }}
-          onSeguir={() => setPendiente(null)}
-        />
-      </View>
-    );
-  }
-
   return (
-    <>
-      <PantallaConPie banda={banda} pie={agregar} gap={SIZE.space * 1.5}>
-        {lista}
-      </PantallaConPie>
+    <Cuarto
+      banda={banda}
+      lista={
+        <>
+          {lista}
+          {abierta?.miembro != null && tieneHistorial(rol, servicios.data) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
+        </>
+      }
+      sobre={agregar}
+      paso={
+        abierta === null ? null : (
+          <EditorDePersona
+            key={abierta.vuelta}
+            enCaja={ancha}
+            banda={<Banda titulo={abierta.miembro === null ? t.nueva : t.editar} antetitulo={kitchen.displayName} volver={{ label: t.volver, onPress: cerrarla }} />}
+            kitchenId={kitchen.id}
+            equipo={equipo}
+            rol={rol}
+            miembro={abierta.miembro}
+            onCambio={onCambio}
+            onListo={() => setAbierta(null)}
+          />
+        )
+      }
+      sinPaso={<Text style={{ ...texto, color: PALETTE.tintaApagada }}>{t.eligeUna}</Text>}
+      angosto={
+        <PantallaConPie banda={banda} pie={agregar} gap={SIZE.space * 1.5}>
+          {lista}
+        </PantallaConPie>
+      }
+    >
       {hoja}
-    </>
+      <SalirDePersona
+        visible={pendiente !== null}
+        onSalir={() => {
+          const destino = pendiente;
+          setPendiente(null);
+          setSucio(false);
+          if (destino === 'volver') salir();
+          else setAbierta(destino === 'lista' ? null : destino);
+        }}
+        onSeguir={() => setPendiente(null)}
+      />
+    </Cuarto>
   );
 }
 

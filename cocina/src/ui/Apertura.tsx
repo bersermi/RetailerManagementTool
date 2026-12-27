@@ -24,6 +24,7 @@ import {
   settledScale,
 } from '@/theme/apertura';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { HOJA_ANCHO } from '@/theme/ventanaAncha';
 
 /** Wera's cream cow, byte for byte (`app/src/marca/vaca-crema.png`) — drawn green too, by tint. */
 const VACA = require('@/marca/vaca-crema.png') as number;
@@ -207,7 +208,7 @@ export function Apertura({
 
         <Animated.View style={arriba}>{palabras}</Animated.View>
 
-        <Animated.View style={abajo}>{botones}</Animated.View>
+        <Animated.View style={[{ width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' }, abajo]}>{botones}</Animated.View>
       </ScrollView>
     </View>
   );
