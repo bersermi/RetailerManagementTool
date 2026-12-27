@@ -81,7 +81,7 @@ const margen = (parte: Partial<Margen> = {}): Margen => ({ seOfrece: true, vendi
 
 describe('what the past days left', () => {
   it('⚠️ what has no whole cost is not in it, and how much was sold of it is said', () => {
-    expect([seSabeAlgo(margen()), sinSaber(margen()), seSabeAlgo(margen({ platillos: [dejo({ costo: null })] }))]).toEqual([true, 8000, false]);
+    expect([seSabeAlgo(margen()), sinSaber(margen()), seSabeAlgo(margen({ platillos: [dejo({ costo: null })], conocido: { vendido: 0, costo: 0 } }))]).toEqual([true, 8000, false]);
   });
 
   it('each dish: what it left, or what is missing to know it', () => {
@@ -111,6 +111,11 @@ describe('the contract', () => {
   it('reads what was paid and what was left, in centavos', () => {
     expect(preciosFrom({ offered: true, prices: [{ supply_id: 'q', paid: '85.50', quantity: '2.5', unit: 'kg', at: 'x' }] })).toEqual({ seOfrece: true, precios: [{ insumo: 'q', pagado: 8550, cantidad: 2.5, unidad: 'kg' }] });
     expect(margenFrom(margin)).toEqual(margen({ conocido: { vendido: 12000, costo: 4550 }, platillos: [dejo({ costo: 4550, aparte: ['Sal'] })], tirado: { costo: 500, entero: false } }));
+  });
+
+  it('⚠️ with one sale of each with its price missing, what is known of the rest is said', () => {
+    const parte = margen({ platillos: [dejo({ costo: null })] });
+    expect([seSabeAlgo(parte), sinSaber(parte)]).toEqual([true, 8000]);
   });
 
   it('⚠️ a cost left out is not one unknown: the answer is refused; so is a quantity of nothing', () => {

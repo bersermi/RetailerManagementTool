@@ -15,8 +15,9 @@ Wera's switch `insumos` is off.
 - ⚠️ **In kilos and litres *1,250* is 1.250, as a scale writes it; of anything else it is a thousand** (`mideDe`, `cuantoDice`, `@/format/escrita`; as
   Wera Tienda reads it). The box says how it was read, and says it again when she changes the unit.
 - **What there is is the database's** (`servicio.supply_now`): the last count with what came in and went out after it, by when each was tapped.
-  The phone draws what waits over it with the same rules (`insumosConCola`). ⚠️ Below nothing it reads 0 and asks for a count: something that came
-  in was not written, and the next one starts from what it really came to. Said by eye after a count, how much there is is no longer
+  The phone draws what waits over it with the same rules (`insumosConCola`). ⚠️ Below nothing it says no quantity, asks for a count and says how
+  much more went out than was written: something that came in was not. What comes in next is then all there is, never less. The database
+  works it out each time and writes nothing for it, so what lands late or is taken back is right by itself. Said by eye after a count, how much there is is no longer
   known, and the screen says what there was.
 - ⚠️ **Everything said goes through the queue** (`insumo` in `@/api/cola`), with signal or without. Of *Hay*, *Queda poco* and *No hay* tapped in a row
   only the last waits; counts and movements all do. Each carries when it was tapped **and when it is sent**, both by the phone's clock: that is
@@ -51,7 +52,8 @@ Card 185, on `0141`. ⚠️ Off while Wera's switch `compras` is off; on, it is 
   in how many packs, from whom, the ticket's total and its tax are each hers to leave out. ⚠️ What she leaves out is never guessed: a total is not
   the sum of what has a price, and the tax is only what the ticket says, never worked out.
 - **What comes in is added to what there is** by the database, as *Entró* is; bought with no quantity, what was low or gone reads *Hay*.
-  ⚠️ Taking a purchase back takes off what it added and keeps it on the list as *Quitada*; a *Hay* it caused stays, because nobody knows what there was.
+  ⚠️ Taking a purchase back takes off what it added and keeps it on the list as *Quitada*; a *Hay* it caused goes with it (`because_of`), so it
+  reads as before: *No hay*, or nothing said. What somebody said since stands.
   ⚠️ One taken off while it still waits on the phone is told to the database too (`quita`, `@/api/cola`): it may have arrived and its answer been lost.
 - ⚠️ **Amounts are told to whoever sees the kitchen's numbers** (`numeros`), and to who wrote a purchase, hers of that day. Anybody else reads
   it without them (`montos`), and the screen says so. The database leaves them out; the screen hides nothing it was given.

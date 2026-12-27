@@ -102,7 +102,7 @@ export default function PantallaCaja() {
   const suyas = cajas === undefined ? [] : abiertas(cajas);
   const aqui = kitchenId === null ? null : deAqui(deviceStore(), kitchenId);
   const guardada = aqui?.elegida ?? null;
-  const fuera = cajas === undefined ? null : fueraDeCaja(cajas, aqui?.fuera ?? null);
+  const fuera = cajas === undefined ? null : fueraDeCaja(cajas, aqui?.fuera ?? null, lugarLeido);
   // Hers may not have been opened, because another was: then the one this phone goes by.
   const laElegida = suyas.find((c) => elegida !== null && esSuya(c, elegida)) ?? suyas.find((c) => guardada !== null && esSuya(c, guardada));
   const iguales = cajas === undefined ? [] : repetidas(cajas);
@@ -127,7 +127,7 @@ export default function PantallaCaja() {
     if (mover === null || lugar === null) return ES.caja.sinLugar;
     asi.usado();
     // What was charged before is in the money she opens with: it is not said again.
-    if (kitchenId !== null && cajas !== undefined && cajas.sinCaja !== null) guardarDeAqui(deviceStore(), kitchenId, { fuera: { dia: cajas.dia, monto: cajas.sinCaja } });
+    if (kitchenId !== null && cajas !== undefined && cajas.sinCaja !== null) guardarDeAqui(deviceStore(), kitchenId, { fuera: { dia: cajas.dia, monto: cajas.sinCaja, lugar } });
     setElegida(mover.abrir(lugar, nombre, fondo));
     setDonde(AQUI);
     return null;

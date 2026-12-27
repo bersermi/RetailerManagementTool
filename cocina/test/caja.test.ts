@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
-import { LO_MAS, cajaGuardadaFrom, joinTillsArgs, juntadasFrom, separadasFrom, cajaKey, cajasFrom, countTillArgs, moveTillArgs, openTillArgs, type Caja, type Cajas } from '@/api/caja';
+import { LO_MAS, cajaGuardadaFrom, joinTillsArgs, juntadasFrom, separadasFrom, cajaKey, cajasFrom, countTillArgs, moveTillArgs, openTillArgs, sinLoQueDebe, type Caja, type Cajas } from '@/api/caja';
 import { VACIA, cajaEnCola, crearDrenaje, desenlaceDe, encolar, escribirCola, leerCola, llamadaDe, noDio, rechazosDeCaja, type DeUnaCaja, type Nuevo } from '@/api/cola';
 import { dibujarLlegada } from '@/api/llegada';
 import type { LoQueUsa } from '@/api/servicios';
@@ -14,6 +14,7 @@ import {
   BILLETES, abiertas, cajaEnVivo, cajasConCola, cerradasHoy, cierreDe, conCaja, cualesTexto, deAqui, desdeTexto, diferenciaTexto, faltaCual, fueraDeCaja, guardarDeAqui, nombreDeCaja, paraCobrar, pareceCuenta, rechazoTexto, repetidas, conteosTexto, esSuya, esperanPin, parejas, resultadoTexto, seSepara, sucesosDe, sumaDe, usaCaja,
 } from '@/lib/caja';
 import { porPedir } from '@/lib/porAutorizar';
+import { cajasDe } from '@/lib/sucursal';
 import type { DeviceStore } from '@/lib/store';
 
 const las = (h: number, min = 0, dia = 27) => new Date(2026, 11, dia, h, min);
@@ -122,7 +123,7 @@ describe('two tills that were one drawer (card 211)', () => {
 describe('the answer read', () => {
   it('one till whole, its money in centavos', () => {
     const c = cajasFrom(RESPUESTA);
-    expect(c).toMatchObject({ dia: '2026-12-27', seOfrece: true, aCiegas: false, sinCaja: 4500 });
+    expect(c).toMatchObject({ dia: '2026-12-27', seOfrece: true, aCiegas: false, sinCaja: 4500, sinCajaPorLugar: null });
     expect(c?.cajas[0]).toMatchObject({ fondo: 50000, abrio: 'Ana', cerradaEn: null, debe: 125000, movimientos: [{ que: 'retiro', monto: 12050, porque: 'Compras', quien: 'Mari' }], conteos: [{ contado: 90000, debia: 92000, diferencia: -2000, tarde: 0 }] });
   });
 
@@ -135,6 +136,14 @@ describe('the answer read', () => {
     // Neither works it nor may see it: only which it is.
     const nada = cajasFrom({ offered: true, day: '2026-12-27', blind: true, tills: [{ id: 't1', location_id: 'l1', name: 'Caja', opened_at: FILA.opened_at, closed_at: null }] });
     expect(nada?.cajas[0]).toMatchObject({ fondo: null, abrio: null, movimientos: [], conteos: [], debe: null });
+  });
+
+  it('⚠️ the cash in no till is of this place alone: another’s is not said here, and one just opened has none', () => {
+    const c = cajasFrom({ ...RESPUESTA, tills: [FILA, { ...FILA, id: 't2', location_id: 'l2' }], outside: '1745.00', outside_by_place: { l1: '45.00', l2: '1700.00' } })!;
+    expect(['l1', 'l2', 'l3'].map((l) => [cajasDe(c, l).sinCaja, cajasDe(c, l).cajas.length])).toEqual([[4500, 1], [170000, 1], [0, 0]]);
+    expect(cajasDe(c, null)).toBe(c);
+    // Not said by place, or not hers to see: nothing, never every place's.
+    expect([cajasDe(cajasFrom(RESPUESTA)!, 'l1').sinCaja, cajasDe(sinLoQueDebe(c), 'l1').sinCaja]).toEqual([null, null]);
   });
 
   it('a field it needs and cannot read is the whole answer unread', () => {
@@ -389,12 +398,14 @@ describe('the count, and what this phone keeps', () => {
 
   it('the cash that is in no till is said while none is open, and not again once she opened one with it', () => {
     const c = (sinCaja: number | null, ...cajas: Caja[]): Cajas => ({ ...con(...cajas), sinCaja });
-    expect(fueraDeCaja(c(9500), null)).toBe(9500);
-    expect([fueraDeCaja(c(null), null), fueraDeCaja(c(9500, una('t1')), null)]).toEqual([null, null]);
+    expect(fueraDeCaja(c(9500), null, 'l1')).toBe(9500);
+    expect([fueraDeCaja(c(null), null, 'l1'), fueraDeCaja(c(9500, una('t1')), null, 'l1')]).toEqual([null, null]);
     // She opened with it, closed, and sold $40 more.
-    const visto = { dia: '2026-12-27', monto: 9500 };
-    expect([fueraDeCaja(c(9500), visto), fueraDeCaja(c(13500), visto)]).toEqual([null, 4000]);
-    expect(fueraDeCaja(c(9500), { ...visto, dia: '2026-12-26' })).toBe(9500);
+    const visto = { dia: '2026-12-27', monto: 9500, lugar: 'l1' };
+    expect([fueraDeCaja(c(9500), visto, 'l1'), fueraDeCaja(c(13500), visto, 'l1')]).toEqual([null, 4000]);
+    expect(fueraDeCaja(c(9500), { ...visto, dia: '2026-12-26' }, 'l1')).toBe(9500);
+    // ⚠️ What she opened with at one place is not taken off another's.
+    expect(fueraDeCaja(c(9500), visto, 'l2')).toBe(9500);
     const store = almacen();
     guardarDeAqui(store, 'k1', { fuera: visto });
     expect(deAqui(store, 'k1').fuera).toEqual(visto);

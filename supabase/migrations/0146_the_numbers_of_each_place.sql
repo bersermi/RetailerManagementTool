@@ -23,6 +23,34 @@ $$;
 comment on function servicio.places_read(uuid) is 'Where this login works, or that one alone if it is one of them. Granted to nobody. 0146.';
 revoke all on function servicio.places_read(uuid) from public, anon, authenticated;
 
+-- Cash of the day that is in no till, by place too: `my_tills` adds it up for every place she works at, and the till of one read the others'.
+do $$
+declare
+  v_def  text := pg_get_functiondef('public.my_tills(uuid, date, uuid)'::regprocedure);
+  v_said text := replace(v_def, $a$jsonb_build_object('outside', ($a$, $a$jsonb_build_object('outside_by_place', (
+         select coalesce(jsonb_object_agg(x.place, x.amount::numeric(12,2)::text), '{}'::jsonb)
+           from (select coalesce(o.location_id, r.location_id) as place, sum(case y.kind when 'devolucion' then - (y.amount + y.tip) else y.amount + y.tip end) as amount
+                   from servicio.kitchen_payment y
+                   left join servicio.kitchen_order o on o.workspace_id = y.workspace_id and o.id = y.order_id
+                   left join public.reservation r on r.id = y.reservation_id
+                  where y.workspace_id = p_workspace_id and y.day = v_day and y.method = 'efectivo'
+                    and not exists (select 1 from servicio.till t where t.workspace_id = y.workspace_id and t.id = y.till_id)
+                    and coalesce(o.location_id, r.location_id) in (select public.my_locations())
+                  group by 1) x), 'outside', ($a$);
+begin
+  if v_said = v_def then
+    raise exception '0146: my_tills does not say what this changes';
+  end if;
+  execute v_said;
+end;
+$$;
+do $$
+begin
+  execute format('comment on function public.my_tills(uuid, date, uuid) is %L',
+    obj_description('public.my_tills(uuid, date, uuid)'::regprocedure, 'pg_proc') || ' With outside_by_place: {location_id: amount}, the same cash, each place''s. 0146.');
+end;
+$$;
+
 do $$
 declare
   v_one     record;

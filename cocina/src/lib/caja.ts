@@ -241,8 +241,8 @@ interface DeAqui {
   readonly elegida: string | null;
   /** The day *Vender* last said that none is open. */
   readonly avisado: string | null;
-  /** What had been charged with no till, that day, when this phone opened one. */
-  readonly fuera: { readonly dia: string; readonly monto: number } | null;
+  /** What had been charged with no till, that day, when this phone opened one at that place. */
+  readonly fuera: { readonly dia: string; readonly monto: number; readonly lugar: string } | null;
 }
 
 export function deAqui(store: DeviceStore | undefined, kitchenId: string): DeAqui {
@@ -255,7 +255,7 @@ export function deAqui(store: DeviceStore | undefined, kitchenId: string): DeAqu
   }
   const dicho = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null);
   const f = typeof o.fuera === 'object' && o.fuera !== null ? (o.fuera as Record<string, unknown>) : {};
-  const fuera = typeof f.dia === 'string' && typeof f.monto === 'number' ? { dia: f.dia, monto: f.monto } : null;
+  const fuera = typeof f.dia === 'string' && typeof f.monto === 'number' && typeof f.lugar === 'string' ? { dia: f.dia, monto: f.monto, lugar: f.lugar } : null;
   return { lugar: dicho(o.lugar), elegida: dicho(o.elegida), avisado: dicho(o.avisado), fuera };
 }
 
@@ -265,11 +265,11 @@ export function guardarDeAqui(store: DeviceStore | undefined, kitchenId: string,
 
 /**
  * The cash of today that is in no till, to be said while none is open: with one open she counted it in, or it is in *Ventas*. ⚠️ Less what
- * there was when this phone opened one, which is not news after she closes it.
+ * there was when this phone opened one, which is not news after she closes it. ⚠️ Another place's is not taken off this one's.
  */
-export function fueraDeCaja(cajas: Cajas, visto: DeAqui['fuera']): number | null {
+export function fueraDeCaja(cajas: Cajas, visto: DeAqui['fuera'], lugar: string | null): number | null {
   if (cajas.sinCaja === null || abiertas(cajas).length > 0) return null;
-  const queda = cajas.sinCaja - (visto?.dia === cajas.dia ? visto.monto : 0);
+  const queda = cajas.sinCaja - (visto?.dia === cajas.dia && (lugar === null || visto.lugar === lugar) ? visto.monto : 0);
   return queda > 0 ? queda : null;
 }
 

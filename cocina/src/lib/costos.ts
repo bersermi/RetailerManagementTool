@@ -133,7 +133,7 @@ export function costoCorto(c: CostoDePlatillo | null): string | null {
 // ----------------------------------------------------------------------------
 
 /** Whether anything of what was sold has its whole cost. */
-export const seSabeAlgo = (m: Margen): boolean => m.platillos.some((p) => p.costo !== null);
+export const seSabeAlgo = (m: Margen): boolean => 0 < m.conocido.vendido || m.platillos.some((p) => p.costo !== null);
 /** Sold with no cost known: it is not in what is left. */
 export const sinSaber = (m: Margen): number => Math.max(0, m.vendido - m.conocido.vendido);
 

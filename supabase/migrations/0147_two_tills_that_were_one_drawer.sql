@@ -562,6 +562,9 @@ begin
                                  E'from servicio.till t\n               where not servicio.till_is_joined(t.workspace_id, t.id) and t.workspace_id = p_workspace_id'),
       ('public',   'my_tills',   E'and y.method = ''efectivo''\n            and not exists',
                                  E'and y.method = ''efectivo''\n            and y.id not in (select l from servicio.till_join j, servicio.till_loose(j.workspace_id, j.till_id) l where j.workspace_id = p_workspace_id and j.cancelled_at is null)\n            and not exists'),
+      -- And by place (`0146`).
+      ('public',   'my_tills',   E'and y.method = ''efectivo''\n                    and not exists',
+                                 E'and y.method = ''efectivo''\n                    and y.id not in (select l from servicio.till_join j, servicio.till_loose(j.workspace_id, j.till_id) l where j.workspace_id = p_workspace_id and j.cancelled_at is null)\n                    and not exists'),
       -- One read inside another is not open: only the drawer it is in keeps a place from closing.
       ('public',   'save_place', 'from servicio.till t where t.workspace_id = p_workspace_id and t.location_id = v_id',
                                  'from servicio.till t where t.workspace_id = p_workspace_id and t.location_id = v_id and not servicio.till_is_joined(t.workspace_id, t.id)'),

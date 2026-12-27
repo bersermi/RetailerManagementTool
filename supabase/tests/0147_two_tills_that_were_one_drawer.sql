@@ -325,6 +325,7 @@ select concat_ws(' ', public._abre(:tere, 'x', :'casa', 80, jsonb_build_object('
 select public.chk('6.9 ⚠️ cash charged with neither said, while only those two were open, is in the drawer once they are one, and in none again once they are not',
   :'t69' = 'ok ok ok ok ok ok ok ok ok ok ok' and (select till_id is null from servicio.kitchen_payment where id = public._id('y', 80)) and public._body('sueltos') ->> 'outside' = '20.00'
   and public._body('ve') -> 'till' ->> 'expected' = '520.00' and public._una('juntos', 80) ->> 'expected' = '520.00' and public._body('juntos') ->> 'outside' = '0.00'
+  and public._body('juntos') -> 'outside_by_place' = '{}' and (select sum(value::numeric) from jsonb_each_text(public._body('sueltos') -> 'outside_by_place')) = 20
   and public._body('hoja') @> '{"outside": "0.00"}' and public._body('hoja') -> 'cash' ->> 'charged' = '20.00' and public._body('aparte') = public._body('sueltos'), :'t69' || public._body('juntos')::text);
 
 -- ---- 7. who, and what is said of it ------------------------------------------------------------

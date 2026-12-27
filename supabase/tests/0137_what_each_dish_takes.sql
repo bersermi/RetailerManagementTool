@@ -239,6 +239,10 @@ select public.chk('5.1 ⚠️ below nothing it shows 0 and asks for a count, and
 select set_config('wera.announced', '', true) \gset x_
 select public._mark(:mari, 'x', :'ws', :'loc', 52, 4, public._son('1.5', 'l'), '9 minutes') as t54 \gset
 select public.chk('5.4 ⚠️ what is said of a supply is announced to her other devices, by its kind alone', :'t54' = 'ok' and current_setting('wera.announced', true) = ' ' || :'ws' || ':insumos', current_setting('wera.announced', true));
+-- More sold than was counted, then ten bought (`0141`), and sold again.
+select concat_ws(' ', public._pide(:cook, :'ws', :'loc', 13, '8 minutes', '[[3,3,null,null]]'), public._hoy(:mari, :'ws', :'loc', 4), public._mark(:mari, 'x', :'ws', :'loc', 53, 4, public._son('10', 'l', 'entrada'), '7 minutes'), public._hoy(:mari, :'ws', :'loc', 4),
+  public._pide(:cook, :'ws', :'loc', 15, '6 minutes', '[[3,2,null,null]]'), public._hoy(:mari, :'ws', :'loc', 4)) as t55 \gset
+select public.chk('5.5 ⚠️ sold more than was counted, what comes in then is all there', :'t55' = 'ok 0 -1.5 3 0 ok 10 10 3 0 ok 8 8 5 0', :'t55');
 update servicio.feature_switch set is_on = false where name = 'insumos';
 select public.chk('5.2 switched off, nothing is written and selling goes on', concat_ws(' ', public._recetas(:mari, 'x', :'ws', '[]'), public._pide(:cook, :'ws', :'loc', 12, '1 minute', '[[3,1,null,null]]')) = 'TD024 ok');
 -- ---- 6. what she had seen taken off (two at once: `supabase/vitest/test/order-money-race.test.ts`) ----
@@ -265,8 +269,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 19 then
-    raise exception 'expected 19 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 20 then
+    raise exception 'expected 20 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

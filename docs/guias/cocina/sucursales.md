@@ -12,6 +12,8 @@ A kitchen with more than one place. Cards 226, 227 and 228 of the board, on `014
   where it is (`EstasEn`).
 - **Each read is cut to the place on the phone** (`deEstaSucursal` in `@/api/hooks`): the database answers every place where she works.
   ⚠️ What does not say whose it is stays in sight. A new read that carries a place needs the same line.
+  ⚠️ **A total that comes already added up is every place's**: cutting the rows does not cut it. The cash in no till is told by place (`outside_by_place`,
+  `cajasDe`), and where the database does not say it by place, the screen says none.
   ⚠️ **One read by pages is cut by the database** (`p_location_id`: *Compras*, *Lo que se tiró*), or a page of another place's comes out empty.
   ⚠️ **What is opened by its id is not cut** (`/pedido`, `/apartado`), nor a code typed at *Entregar*: it is found, and says of which place it is.
 - **An account left half made is of its place too** (`vender`'s `cual`): it has that one's prices.

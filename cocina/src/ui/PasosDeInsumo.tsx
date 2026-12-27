@@ -157,8 +157,8 @@ export function UnInsumo({
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.25 }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-        {i.porCantidad && (l.cantidad === null ? <Text style={{ ...texto, fontWeight: '700', color: PALETTE.tinta }}>{cuantoTexto(i, l)}</Text> : <Cifra texto={cuantoTexto(i, l)} color={PALETTE.tinta} />)}
-        {i.porCantidad && l.real !== null && l.real < 0 && <Text style={{ ...texto, color: PALETTE.marca }}>{ES.insumos.bajoCero}</Text>}
+        {i.porCantidad && (l.cantidad === null || (l.real !== null && l.real < 0) ? <Text style={{ ...texto, fontWeight: '700', color: PALETTE.tinta }}>{cuantoTexto(i, l)}</Text> : <Cifra texto={cuantoTexto(i, l)} color={PALETTE.tinta} />)}
+        {i.porCantidad && i.unidad !== null && l.real !== null && l.real < 0 && <Text style={{ ...texto, color: PALETTE.marca }}>{ES.insumos.bajoCero(cantidadTexto(-l.real, i.unidad))}</Text>}
         {l.estado !== null && <Text style={{ ...texto, fontWeight: '700', color: COLOR[l.estado].tinta }}>{ES.insumos.estado[l.estado]}</Text>}
         <Text style={quieto}>{dicho ?? ES.insumos.sinDecir}</Text>
         {i.porCantidad && i.unidad !== null && l.minimo !== null && <Text style={quieto}>{ES.insumos.minimo(cantidadTexto(l.minimo, i.unidad))}</Text>}

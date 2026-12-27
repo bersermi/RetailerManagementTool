@@ -91,6 +91,8 @@ export interface Cajas {
   readonly cajas: readonly Caja[];
   /** Cash charged that day with no till open, or `null` where the database did not say. */
   readonly sinCaja: number | null;
+  /** `0146`: the same, of each place; `null` where the database did not say. */
+  readonly sinCajaPorLugar: Readonly<Record<string, number>> | null;
 }
 
 // ---- what is asked ----
@@ -267,7 +269,7 @@ export function cajasFrom(v: unknown): Cajas | undefined {
   return leido(() => {
     const o = objeto(v);
     exige(typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day));
-    return { dia: o.day, seOfrece: siono(o.offered), aCiegas: siono(o.blind), cajas: lista(o.tills).map(caja), sinCaja: siLoDice(o.outside) };
+    return { dia: o.day, seOfrece: siono(o.offered), aCiegas: siono(o.blind), cajas: lista(o.tills).map(caja), sinCaja: siLoDice(o.outside), sinCajaPorLugar: o.outside_by_place === undefined ? null : Object.fromEntries(Object.entries(objeto(o.outside_by_place)).map(([lugar, x]) => [lugar, dinero(x)])) };
   });
 }
 
@@ -503,6 +505,7 @@ export function sinLoQueDebe(cajas: Cajas): Cajas {
   return {
     ...cajas,
     sinCaja: null,
+    sinCajaPorLugar: null,
     cajas: cajas.cajas.map((c) => ({ ...c, debe: null, conteos: c.conteos.map((k) => ({ ...k, debia: null, diferencia: null, tarde: null })) })),
   };
 }

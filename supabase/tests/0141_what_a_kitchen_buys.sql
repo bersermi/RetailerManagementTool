@@ -236,6 +236,30 @@ select public.chk('5.1 what came in with it goes out, once; it stays in the list
 select concat_ws(' ', public._buy(:mari, 'x', :'ws', :'loc', 9, jsonb_build_array(public._ln(13, 4, 'Queso', '{"quantity": "4", "unit": "kg"}')), '{}', '30 minutes'), public._mark(:mari, 'x', :'ws', :'loc', 2, 4, public._son('5'), '10 minutes'), public._undo(:mari, 'x', :'ws', 9), public._read(:mari, 'hay4', :'ws')) as t52 \gset
 select public.chk('5.2 ⚠️ taken back after somebody counted, the count stands', :'t52' = 'ok ok ok ok' and public._now('hay4', 4, :'loc') like 'hay 5 %', :'t52' || public._now('hay4', 4, :'loc'));
 
+-- More went out than was counted: five and a half more. Then ten come in.
+select concat_ws(' ', public._save(:mari, 'x', :'ws', jsonb_build_array(public._sup(6, 'Crema', '{"unit": "kg", "by_quantity": true}'), public._sup(7, 'Popotes'), public._sup(8, 'Hielo'))), public._mark(:mari, 'x', :'ws', :'loc', 10, 6, public._son('2'), '3 hours')) as t53a \gset
+update servicio.supply set quantity_since = now() - interval '20 days' where id = public._id('s', 6);
+select concat_ws(' ', :'t53a', public._mark(:mari, 'x', :'ws', :'loc', 11, 6, public._son('7.5', 'kg', 'salida'), '2 hours'), public._read(:mari, 'bajo', :'ws'), public._buy(:mari, 'x', :'ws', :'loc', 30, jsonb_build_array(public._ln(30, 6, 'Crema', '{"quantity": "10", "unit": "kg"}')), '{}', '1 hour'), public._read(:mari, 'diez', :'ws')) as t53 \gset
+select concat_ws(' ', public._undo(:mari, 'x', :'ws', 30), public._read(:mari, 'sin_diez', :'ws'), public._mark(:mari, 'x', :'ws', :'loc', 12, 6, public._son('3', 'kg', 'entrada'), '30 minutes'), public._read(:mari, 'tres', :'ws')) as t53b \gset
+select public.chk('5.3 ⚠️ more went out than was counted, and ten bought are ten; taken back, it is short as before; what comes in by hand is all there too', :'t53' = 'ok ok ok ok ok ok' and :'t53b' = 'ok ok ok ok' and public._now('bajo', 6, :'loc') like 'no_hay 0 -5.5 true%'
+  and public._now('diez', 6, :'loc') like 'hay 10 10 %' and public._now('sin_diez', 6, :'loc') like '% 0 -5.5 %' and public._now('tres', 6, :'loc') like 'hay 3 3 %'
+  and not exists (select 1 from servicio.supply_mark where supply_id = public._id('s', 6) and reason is not null and reason not in ('Compra', 'Compra cancelada')),
+  concat_ws(' | ', :'t53', :'t53b', public._now('diez', 6, :'loc'), public._now('sin_diez', 6, :'loc'), public._now('tres', 6, :'loc')));
+
+-- ⚠️ With no signal: what had come in before lands after, and an older purchase is taken back.
+select concat_ws(' ', public._mark(:mari, 'x', :'ws', :'loc', 15, 6, public._son('6', 'kg', 'entrada'), '150 minutes'), public._read(:mari, 'tarde', :'ws'), public._mark(:mari, 'x', :'ws', :'loc', 16, 6, public._son('1', 'kg', 'salida'), '20 minutes'),
+  public._buy(:mari, 'x', :'ws', :'loc', 33, jsonb_build_array(public._ln(34, 6, 'Crema', '{"quantity": "4", "unit": "kg"}')), '{}', '170 minutes'), public._read(:mari, 'mas', :'ws'), public._undo(:mari, 'x', :'ws', 33), public._read(:mari, 'menos', :'ws')) as t53c \gset
+select public.chk('5.3b ⚠️ what lands late covers what was short, and is not counted twice', :'t53c' = 'ok ok ok ok ok ok ok' and public._now('tarde', 6, :'loc') like 'hay 3.5 3.5 %' and public._now('mas', 6, :'loc') like 'hay 6.5 6.5 %' and public._now('menos', 6, :'loc') like 'hay 2.5 2.5 %',
+  concat_ws(' | ', :'t53c', public._now('tarde', 6, :'loc'), public._now('mas', 6, :'loc'), public._now('menos', 6, :'loc')));
+
+-- Bought with no amount: one that was gone, and one nobody had spoken of.
+select concat_ws(' ', public._mark(:mari, 'x', :'ws', :'loc', 13, 7, public._hay('no_hay'), '2 hours'), public._buy(:mari, 'x', :'ws', :'loc', 31, jsonb_build_array(public._ln(31, 7, 'Popotes'), public._ln(32, 8, 'Hielo')), '{}', '1 hour'), public._read(:mari, 'con', :'ws'),
+  public._undo(:mari, 'x', :'ws', 31), public._read(:mari, 'sin', :'ws'), public._as(:mari, 'dicho', format('select public.supply_marks(%L, %L, %L)', :'ws', public._id('s', 7), :'loc')),
+  public._buy(:mari, 'x', :'ws', :'loc', 32, jsonb_build_array(public._ln(33, 7, 'Popotes')), '{}', '50 minutes'), public._mark(:mari, 'x', :'ws', :'loc', 14, 7, public._hay('poco'), '10 minutes'), public._undo(:mari, 'x', :'ws', 32), public._read(:mari, 'despues', :'ws')) as t54 \gset
+select public.chk('5.4 ⚠️ taken back, what it said there was goes with it: gone again, or never said; what somebody said since stands. ⚠️ Never counted, what was said of it is read', :'t54' = 'ok ok ok ok ok ok ok ok ok ok'
+  and public._now('con', 7, :'loc') like 'hay %' and public._now('con', 8, :'loc') like 'hay %' and public._now('sin', 7, :'loc') like 'no_hay %' and public._now('sin', 8, :'loc') like '- %' and public._now('despues', 7, :'loc') like 'poco %'
+  and public._body('dicho') #>> '{0,reason}' = 'Compra cancelada', concat_ws(' | ', :'t54', public._now('con', 7, :'loc'), public._now('sin', 7, :'loc'), public._now('sin', 8, :'loc'), public._now('despues', 7, :'loc'), public._body('dicho')::text));
+
 -- ---- 6. the suppliers ------------------------------------------------------------------
 select id as paloma from public.provider where workspace_id = :'ws' and name = 'La Paloma' \gset
 select concat_ws(' ', public._buy(:mari, 'x', :'ws', :'loc', 10, jsonb_build_array(public._ln(14, null, 'Pan')), '{"supplier": " la paloma "}'), public._buy(:mari, 'gen', :'ws', :'loc', 11, jsonb_build_array(public._ln(15, null, 'Pan')), '{"supplier": "Genérico"}'),
@@ -271,8 +295,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 20 then
-    raise exception 'expected 20 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 23 then
+    raise exception 'expected 23 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
