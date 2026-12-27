@@ -147,6 +147,8 @@ signed_in (proname) as (values
   -- a kitchen's orders (`0115`): taken, moved and read by every member at the places she works at;
   -- none is taken while Wera's switch `pedidos` is off
   ('take_order'), ('set_order_state'), ('kitchen_orders'),
+  -- and changed or cancelled by them, never deleted (`0116`)
+  ('change_order'), ('cancel_order'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

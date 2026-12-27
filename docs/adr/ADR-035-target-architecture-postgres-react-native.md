@@ -69,7 +69,9 @@
   total is added up, never stored. ⚠️ **This is the first amount of money kept for a kitchen**, which until now kept only how it is
   paid: it stays off until the privacy notice says so, and an account, a card number or a proof of transfer is never kept. Every
   row has its login (`by_user`) and an empty place for a person with a PIN (`by_person`), since a past order could never learn
-  who took it. Evidence under §9: `supabase/tests/0115_a_kitchens_orders.sql`.
+  who took it. **Nothing of an order is deleted or edited** (`wera-mx/pendientes#136`, `0116`): a line changed is cancelled and
+  names the one in its place, and a trigger refuses a delete from any role while the kitchen exists. Evidence under §9:
+  `supabase/tests/0115_a_kitchens_orders.sql` and `0116_an_order_is_changed_and_cancelled.sql`.
 - **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
   `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
   maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So
