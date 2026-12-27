@@ -103,6 +103,7 @@ create table servicio.permit (
   person_id    uuid not null,
   by_user      uuid not null,
   given_at     timestamptz not null default now(),
+  used_at      timestamptz,
 
   primary key (workspace_id, what, target_id),
   foreign key (workspace_id, person_id) references servicio.person (workspace_id, id) on delete cascade,
@@ -110,7 +111,7 @@ create table servicio.permit (
 );
 comment on table servicio.permit is
   'A permission given with a PIN for one thing: what, which (the id of the refund, the discount, the order or '
-  'the line), up to how much, by whom, and under which login. Never deleted: it says who allowed it. 0121.';
+  'the line), up to how much, by whom, and under which login. Never deleted, and once used never given again: it says who allowed it. 0121.';
 revoke all on servicio.permit from public, anon, authenticated;
 
 
@@ -172,7 +173,9 @@ begin
   else
     select p.* into v_p from servicio.person p where p.workspace_id = p_workspace_id and p.user_id = auth.uid();
     v_level := public.my_role(p_workspace_id)::text;
-    v_posts := case when v_p.posts <> '{}' then v_p.posts else array[''] end;
+    -- A device with nobody entered does the ordinary of any post; what needs a PIN needs it.
+    v_posts := case when servicio.is_device(auth.uid()) then array['caja', 'mesas', 'cocina', 'reparto', 'compras']
+                    when v_p.posts <> '{}' then v_p.posts else array[''] end;
   end if;
 
   if v_level = 'owner' then
@@ -213,8 +216,10 @@ begin
   elsif v_may = 'turno' then
     raise exception 'the turn this was done in has not arrived' using errcode = 'TD039';
   elsif v_may = 'pin' then
-    if exists (select 1 from servicio.permit m where m.workspace_id = p_workspace_id and m.what = p_what
-                  and m.target_id = p_target and m.by_user = auth.uid() and (p_amount is null or m.amount >= p_amount)) then
+    update servicio.permit m set used_at = coalesce(m.used_at, now())
+     where m.workspace_id = p_workspace_id and m.what = p_what
+       and m.target_id = p_target and m.by_user = auth.uid() and (p_amount is null or m.amount >= p_amount);
+    if found then
       return;
     end if;
     raise exception 'it needs the PIN of whoever runs the kitchen' using errcode = 'TD038';
@@ -426,7 +431,8 @@ begin
   insert into servicio.permit as m (workspace_id, what, target_id, amount, person_id, by_user)
   select p_workspace_id, v_what, x, v_amount, v_p.id, auth.uid() from (select distinct unnest(v_targets) x) y
   on conflict (workspace_id, what, target_id) do update
-     set amount = excluded.amount, person_id = excluded.person_id, by_user = excluded.by_user, given_at = now();
+     set amount = excluded.amount, person_id = excluded.person_id, by_user = excluded.by_user, given_at = now()
+   where m.used_at is null;
   return jsonb_build_object('allowed', true, 'by', servicio.person_name(v_p));
 end;
 $$;
