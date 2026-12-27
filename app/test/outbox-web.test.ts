@@ -90,4 +90,26 @@ describe('the queue on a computer', () => {
     expect(cola.noGuarda()).toBe(true);
     expect(cola.porEnviar()).toBe(1);
   });
+
+  it('hands what the counter left unsent to its next opening, at the same shop and to nobody else', async () => {
+    const cola = await abrir();
+    const tienda = venta(1).workspaceId;
+    const ids = () => cola.readQueue(cola.outboxDb()).map((w) => w.id);
+    cola.setPersona('ana');
+    cola.enqueue(cola.outboxDb(), venta(1));
+    cola.setPersona('mostrador-1', true);
+    cola.enqueue(cola.outboxDb(), venta(2));
+    expect(cola.delMostrador()).toBe(1);
+
+    cola.setPersona('ana');
+    cola.adoptar(tienda);
+    expect(ids()).toEqual([venta(1).id]);
+
+    cola.setPersona('mostrador-2', true);
+    cola.adoptar('00000000-0000-4000-8000-0000000000bb');
+    expect(ids()).toEqual([]);
+    cola.adoptar(tienda);
+    expect(ids()).toEqual([venta(2).id]);
+    await vi.waitFor(() => expect(disco.notas.get(venta(2).id)).toMatchObject({ persona: 'mostrador-2', mostrador: true }));
+  });
 });

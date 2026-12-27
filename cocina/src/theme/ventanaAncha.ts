@@ -80,6 +80,7 @@ const MOSTRADOR: readonly string[] = [
   '/sellar',
   '/cartel',
   '/mi-cocina',
+  '/mostrador',
   '/ubicacion',
   '/registro',
   '/ventas',

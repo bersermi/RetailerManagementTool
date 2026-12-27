@@ -2,11 +2,12 @@ import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   useBusinessesThatGo,
+  useCounterDoor,
   useCreateInvite,
   useDeleteMyAccount,
   useLocations,
@@ -46,12 +47,13 @@ import { formatExpiry } from '@/format/date';
 import { canRead } from '@/api/pilot';
 import { PILOT_BUILD } from '@/lib/pilotFlag';
 import { EN_NAVEGADOR } from '@/lib/navegador';
+import { AbrirComputadora, Computadoras } from '@/mostrador/Computadoras';
 import { Lecturas } from '@/pilot/Lecturas';
 import { DIBUJOS } from '@/marca/dibujos';
 import { useBackStaysHere } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
-import { DENSITIES, DENSITY_MODES, ESQUINA } from '@/theme/density';
+import { DENSITIES, DENSITY_MODES, ESQUINA, LETRA_ENORME } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo, TITULO } from '@/theme/letra';
@@ -145,7 +147,15 @@ export default function Ajustes() {
     setUnsaved(false);
     setPage(null);
   };
-  const backFromPage = () => (unsaved ? setLeaving(true) : toMenu());
+  const backFromPage = () => (page === 'computadora' ? setPage('equipo') : unsaved ? setLeaving(true) : toMenu());
+  // The counter's computer whose *Cerrar* was tapped (`0139`): closed only after the question.
+  const [closing, setClosing] = useState<string | null>(null);
+  const [notClosed, setNotClosed] = useState<string | null>(null);
+  const counters = useCounterDoor();
+  async function closeCounter(id: string) {
+    setClosing(null);
+    setNotClosed(await counters.close(id));
+  }
   useBackStaysHere(page !== null, backFromPage);
 
   return (
@@ -219,6 +229,18 @@ export default function Ajustes() {
                 )}
               </Section>
             )}
+            {roster.visible && (
+              <Computadoras
+                onAbrir={() => {
+                  setNotClosed(null);
+                  setPage('computadora');
+                }}
+                onCerrar={setClosing}
+              />
+            )}
+            {notClosed === null ? null : (
+              <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>{notClosed}</Text>
+            )}
             {workspace !== null && (
               <Section title={ES.settings.codeSection}>
                 {/* ⚠️ AT `moneySize`, WHICH IS THE TOKEN FOR "THE NUMBER THIS MODE
@@ -247,6 +269,8 @@ export default function Ajustes() {
           </>
         )}
 
+        {page === 'computadora' && <AbrirComputadora onAbierta={() => setPage('equipo')} />}
+
         {page === 'nombre' && <MiNombre onDirty={setUnsaved} />}
 
         {page === 'letra' && (
@@ -269,12 +293,23 @@ export default function Ajustes() {
         onKeep={() => setLeaving(false)}
         onGo={toMenu}
       />
+      <Pregunta
+        shown={closing !== null}
+        title={ES.members.computadoras.pregunta.titulo}
+        body={ES.members.computadoras.pregunta.texto}
+        keep={ES.members.computadoras.pregunta.no}
+        go={ES.members.computadoras.pregunta.si}
+        onKeep={() => setClosing(null)}
+        onGo={() => {
+          if (closing !== null) void closeCounter(closing);
+        }}
+      />
     </View>
   );
 }
 
 /** The pages the menu opens. ⚠️ Each name is also its key in `ES.settings.menu`. */
-type Apartado = 'tienda' | 'equipo' | 'nombre' | 'letra' | 'cuenta';
+type Apartado = 'tienda' | 'equipo' | 'computadora' | 'nombre' | 'letra' | 'cuenta';
 
 /**
  * The header. ⚠️ THE ONE USE OF `banda` IN THIS APP, and the palette's own note
@@ -294,6 +329,8 @@ function Banda({
 }) {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
+  // Past this, the way out leaves the title one letter: it goes above it, and the title takes the whole line.
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
   return (
     <View
       style={{
@@ -301,16 +338,17 @@ function Banda({
         paddingTop: insets.top + scale.space,
         paddingBottom: scale.space,
         paddingHorizontal: scale.space,
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: letraEnorme ? 'column-reverse' : 'row',
+        alignItems: letraEnorme ? 'stretch' : 'center',
         justifyContent: 'space-between',
         gap: scale.space,
       }}
     >
       <Text
         onLongPress={onBack === null ? onLongPress : undefined}
-        numberOfLines={1}
-        style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
+        numberOfLines={2}
+        adjustsFontSizeToFit={letraEnorme}
+        style={{ flex: letraEnorme ? undefined : 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}
       </Text>
@@ -377,8 +415,10 @@ function Menu({ onOpen }: { onOpen: (page: Apartado) => void }) {
   const myName = useMyDisplayName();
   const queue = usePendingRequests();
   const address = useStoreAddress();
-  const { signOut } = useAuth();
+  const { session, signOut } = useAuth();
   if (workspace === null) return null;
+  // The counter's computer (`0139`) is nobody's: it keeps its letter and the tour. It is closed from a phone.
+  const mostrador = session?.user.is_anonymous === true;
 
   const giro =
     workspace.giroPrincipal === null || workspace.giroPrincipal === undefined
@@ -392,7 +432,7 @@ function Menu({ onOpen }: { onOpen: (page: Apartado) => void }) {
       ? ES.settings.menu.alone
       : ES.settings.menu.people(roster.entries.length);
 
-  const squares: readonly Cuadrado[] = [
+  const all: readonly Cuadrado[] = [
     { key: 'tienda', icon: 'storefront-outline', value: ES.settings.menu.tiendaValue(giro, street) },
     ...(roster.visible
       ? [
@@ -411,6 +451,7 @@ function Menu({ onOpen }: { onOpen: (page: Apartado) => void }) {
     { key: 'recorrido', icon: 'play-circle-outline', value: ES.settings.menu.recorridoValue },
     { key: 'salir', icon: 'logout', value: EN_NAVEGADOR ? ES.computadora.salirValue : ES.settings.menu.salirValue },
   ];
+  const squares = mostrador ? all.filter((one) => one.key === 'letra' || one.key === 'recorrido') : all;
   const rows: (Cuadrado | null)[][] = [];
   for (let i = 0; i < squares.length; i += 2) {
     rows.push([squares[i] ?? null, squares[i + 1] ?? null]);
@@ -418,7 +459,7 @@ function Menu({ onOpen }: { onOpen: (page: Apartado) => void }) {
 
   return (
     <>
-      <Identidad />
+      {mostrador ? null : <Identidad />}
       <View style={{ gap: scale.rowGap }}>
         {rows.map((row) => (
           <View key={row[0]?.key ?? ''} style={{ flexDirection: 'row', gap: scale.rowGap }}>

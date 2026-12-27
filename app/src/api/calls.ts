@@ -79,6 +79,20 @@ import {
   type Deleted,
   type OwnerRow,
 } from '@/api/account';
+import {
+  ASK_COUNTER_NUMBER,
+  CLOSE_COUNTER,
+  COUNTERS_OF,
+  MY_COUNTER,
+  OPEN_COUNTER,
+  closeCounterArgs,
+  counterFrom,
+  countersArgs,
+  openCounterArgs,
+  openedFrom,
+  type CounterRow,
+  type CounterState,
+} from '@/api/counter';
 import { RECORD_FAILED_WRITE } from '@/api/deadletter';
 import { isContractMismatch } from '@/api/errors';
 import { RECORD_RPC } from '@/api/flush';
@@ -623,6 +637,39 @@ export async function redeemInvite(typed: string): Promise<Redeemed> {
   const { data, error } = await supabase.rpc(REDEEM_INVITE, redeemArgs(typed));
   if (error) throw reported(error);
   return redeemedFrom(data);
+}
+
+/** The counter's computer asks how it stands (`0139`; `@/api/counter` says what each answer means). */
+export async function myCounter(): Promise<CounterState> {
+  const { data, error } = await supabase.rpc(MY_COUNTER);
+  if (error) throw reported(error);
+  return counterFrom(data);
+}
+
+/** The number it shows: the live one, or a new one. An open or closed computer is told that instead. */
+export async function askCounterNumber(): Promise<CounterState> {
+  const { data, error } = await supabase.rpc(ASK_COUNTER_NUMBER);
+  if (error) throw reported(error);
+  return counterFrom(data);
+}
+
+/** An Encargado or the Dueño opens the computer that shows this number, at this store. */
+export async function openCounter(locationId: string, typed: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc(OPEN_COUNTER, openCounterArgs(locationId, typed));
+  if (error) throw reported(error);
+  return openedFrom(data);
+}
+
+/** The computers open at a shop. Refused to an Empleado. */
+export async function countersOf(workspaceId: string): Promise<readonly CounterRow[]> {
+  const { data, error } = await supabase.rpc(COUNTERS_OF, countersArgs(workspaceId));
+  if (error) throw reported(error);
+  return (data ?? []) as readonly CounterRow[];
+}
+
+export async function closeCounter(id: string): Promise<void> {
+  const { error } = await supabase.rpc(CLOSE_COUNTER, closeCounterArgs(id));
+  if (error) throw reported(error);
 }
 
 /**
