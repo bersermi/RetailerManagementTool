@@ -3245,6 +3245,51 @@ export const ES = {
     },
   },
 
+  /** Her menu in a table, and one change to many dishes: a wide window alone. */
+  tablaMenu: {
+    vistas: { lista: 'Lista', tabla: 'Tabla' },
+    buscar: 'Buscar platillo',
+    todo: 'Todo',
+    partes: 'Parte del menú',
+    platillo: 'Platillo',
+    parte: 'Parte',
+    precio: 'Precio',
+    sinParte: 'Sin parte',
+    nada: 'Ningún platillo con ese nombre.',
+    elegir: (nombre: string) => `Elegir ${nombre}`,
+    elegirTodos: 'Elegir todos los que ves',
+    elegirNinguno: 'No elegir ninguno',
+    precioDe: (nombre: string) => `Precio de ${nombre}`,
+    seVendeAyuda: (nombre: string) => `Se vende ${nombre}`,
+    era: (precio: string) => `era ${precio}`,
+    otroPrecio: (precio: string) => `Alguien lo cambió hace un momento: ahora está en ${precio}. Si guardas, queda el tuyo.`,
+    loCambiaron: 'Alguien lo cambió hace un momento. Si guardas, queda lo tuyo.',
+    yaNoEsta: 'Alguien lo quitó del menú.',
+    como: 'Escribe los precios como en una hoja de cálculo. Nada cambia hasta que guardes.',
+    malos: (n: number) => (n === 1 ? 'Revisa 1 precio: solo números, como 75 o 75.50.' : `Revisa ${n} precios: solo números, como 75 o 75.50.`),
+    cambiaste: (n: number) => (n === 1 ? '1 platillo por guardar' : `${n} platillos por guardar`),
+    descartar: 'No guardar',
+    guardaste: (n: number, hora: string) => (n === 1 ? `Cambiaste 1 platillo a las ${hora}` : `Cambiaste ${n} platillos a las ${hora}`),
+    chocaron: (n: number) => (n === 1 ? 'No se guardó nada: alguien cambió 1 platillo. Míralo antes de guardar.' : `No se guardó nada: alguien cambió ${n} platillos. Míralos antes de guardar.`),
+    deshecho: 'Listo: quedó como estaba.',
+    quedaron: (nombres: string) => `Listo. Se quedó lo que alguien cambió después: ${nombres}.`,
+    noSeDeshizo: (porque: string) => `No se pudo deshacer. ${porque}`,
+    grupo: {
+      aCuantos: (n: number, elegidos: boolean) =>
+        elegidos ? (n === 1 ? 'Cambiar el platillo elegido' : `Cambiar los ${n} elegidos`) : n === 1 ? 'Cambiar el platillo que ves' : `Cambiar los ${n} que ves`,
+      que: 'Qué cambiar',
+      ques: { precio: 'Precio', parte: 'Parte del menú', vender: 'Si se vende' },
+      sentidos: 'Subir o bajar',
+      sentido: { subir: 'Subir', bajar: 'Bajar' },
+      cuanto: 'Cuánto',
+      medidas: 'Porcentaje o pesos',
+      medida: { porciento: '%', pesos: '$' },
+      ver: 'Ver los precios',
+      dejar: 'Dejar de vender',
+      volver: 'Volver a vender',
+    },
+  },
+
   /** Card 133: which guisado, on her offer and on what was reserved. */
   guisados: {
     /** *Eliges: Mole, Tinga o Rajas* — on *Así la ven*, as the neighbour's page says it. */

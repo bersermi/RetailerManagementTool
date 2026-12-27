@@ -199,6 +199,7 @@ export function guardar(store: DeviceStore | undefined, client: PersistedShape):
  */
 export function forgetCache(store: DeviceStore | undefined): void {
   olvidarAMedias();
+  olvidarAMedias(store);
   forgetMemory?.();
   removeKey(store, CACHE_KEY);
 }

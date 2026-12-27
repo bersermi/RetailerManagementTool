@@ -1,0 +1,353 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+
+import type { Kitchen } from '@/api/kitchen';
+import { parsePesos, pesosText } from '@/api/listing';
+import type { Platillo, Platillos } from '@/api/platillos';
+import { useCambiarMenu } from '@/api/useCambiarMenu';
+import { formatMXN } from '@/format/mxn';
+import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
+import {
+  claveDe,
+  cuantosPlatillos,
+  dejarDeshacer,
+  escribir,
+  escritosDe,
+  filasDe,
+  filtrados,
+  loQueSeDeshace,
+  porGuardar,
+  trasElChoque,
+  type Cambio,
+  type Choque,
+  type Escrito,
+  type Escritos,
+  type FilaDeMenu,
+} from '@/lib/cambiosDeMenu';
+import { clockOf } from '@/lib/ventana';
+import { ES } from '@/strings';
+import { ESQUINA } from '@/theme/density';
+import { PALETTE, SIZE } from '@/theme/palette';
+import { BotonLleno } from '@/ui/BotonLleno';
+import { CajaDeBusqueda } from '@/ui/Buscador';
+import { CambioEnGrupo } from '@/ui/CambioEnGrupo';
+import { Ficha } from '@/ui/Ficha';
+import { DibujoDeInterruptor } from '@/ui/FilaInterruptor';
+import { Icono } from '@/ui/Icono';
+
+// ============================================================================
+// HER MENU IN A TABLE, in a wide window alone: a row a dish, or one of its sizes; prices typed one under another, or many
+// moved at once, seen before they are saved, and taken back with *Deshacer*. The rules are `@/lib/cambiosDeMenu`'s.
+//
+// ⚠️ NOTHING HERE IS SAVED UNTIL *GUARDAR*. What she wrote is kept in this tab (`@/lib/aMedias`): another room, or the browser
+// reloaded, and it is still there.
+// ⚠️ THE FOOT SAYS ONE THING AT A TIME: what is wrong, what waits to be saved, or what may be taken back.
+// Name, words, photo and sizes are changed in the dish itself, which its name opens. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
+// ============================================================================
+
+const T = ES.tablaMenu;
+const COLUMNA = { elegir: 44, parte: 170, precio: 200, seVende: 110 } as const;
+/** A price's box. */
+const CAJA = 92;
+const fila = { flexDirection: 'row', alignItems: 'center', gap: SIZE.space, paddingHorizontal: SIZE.space } as const;
+const cabeza = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
+const TODO = '';
+const SIN_PARTE = 'sin';
+
+export function TablaDeMenu({ kitchen, menu, onAbrir }: { kitchen: Kitchen; menu: Platillos; onAbrir: (platillo: Platillo) => void }) {
+  const aMedias = `tabla.${kitchen.id}`;
+  const [escritos, ponerEscritos] = useState<Escritos>(() => escritosDe(leerAMedias(aMedias, new Date())?.que));
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  const [busca, setBusca] = useState('');
+  const [parte, setParte] = useState(TODO);
+  const [chocaron, setChocaron] = useState<readonly Choque[]>([]);
+  const [dicho, setDicho] = useState<{ readonly texto: string; readonly mal: boolean } | null>(null);
+  const [atras, setAtras] = useState(() => loQueSeDeshace(kitchen.id, new Date()));
+  const { ocupado, guardar, deshacer } = useCambiarMenu(kitchen.id);
+
+  const cambiar = useCallback((next: (antes: Escritos) => Escritos) => {
+    setDicho(null);
+    ponerEscritos(next);
+  }, []);
+  useEffect(() => {
+    guardarAMedias(aMedias, Object.keys(escritos).length === 0 ? null : escritos, new Date());
+  }, [aMedias, escritos]);
+
+  const vistos = useMemo(
+    () => filtrados(menu.platillos, busca).filter((p) => parte === TODO || (p.categoria ?? SIN_PARTE) === parte),
+    [menu.platillos, busca, parte],
+  );
+  const filas = useMemo(() => filasDe(vistos), [vistos]);
+  const { cambios, malos } = useMemo(() => porGuardar(escritos), [escritos]);
+  const cuantos = cuantosPlatillos(Object.values(escritos));
+  const marcados = menu.platillos.filter((p) => elegidos.has(p.id));
+  const aQuienes = marcados.length > 0 ? marcados : vistos;
+
+  const cajas = useRef(new Map<string, TextInput>());
+  const orden = useRef<readonly string[]>([]);
+  orden.current = filas.map((f) => f.clave);
+  const mover = useCallback((clave: string, pasos: 1 | -1) => {
+    const siguiente = orden.current[orden.current.indexOf(clave) + pasos];
+    if (siguiente !== undefined) cajas.current.get(siguiente)?.focus();
+  }, []);
+  const enCaja = useCallback((clave: string, caja: TextInput | null) => {
+    if (caja === null) cajas.current.delete(clave);
+    else cajas.current.set(clave, caja);
+  }, []);
+  const onEscribir = useCallback((uno: Escrito) => cambiar((antes) => escribir(antes, uno)), [cambiar]);
+  const onElegir = useCallback((id: string) => {
+    setElegidos((antes) => {
+      const van = new Set(antes);
+      if (!van.delete(id)) van.add(id);
+      return van;
+    });
+  }, []);
+
+  async function guardarTodo() {
+    if (ocupado || malos.size > 0 || cambios.length === 0) return;
+    setDicho(null);
+    const salio = await guardar(cambios);
+    if (salio.tipo === 'problema') return setDicho({ texto: salio.texto, mal: true });
+    if (salio.tipo === 'chocan') {
+      setChocaron(salio.chocan);
+      ponerEscritos((antes) => trasElChoque(antes, salio.chocan));
+      return setDicho({ texto: T.chocaron(cuantosPlatillos(salio.chocan.map((c) => c.cambio))), mal: true });
+    }
+    setChocaron([]);
+    ponerEscritos({});
+    setElegidos(new Set());
+    recordar(salio.hechos);
+  }
+
+  function recordar(hechos: readonly Cambio[]) {
+    const van = hechos.length === 0 ? null : hechos;
+    dejarDeshacer(kitchen.id, van, new Date());
+    setAtras(van === null ? null : { hechos: van, en: new Date() });
+  }
+
+  async function deshacerlo() {
+    if (ocupado || atras === null) return;
+    setDicho(null);
+    const salio = await deshacer(atras.hechos);
+    if (salio.tipo !== 'hecho') return setDicho({ texto: salio.tipo === 'problema' ? T.noSeDeshizo(salio.texto) : '', mal: true });
+    recordar([]);
+    const quedan = [...new Set(salio.chocan.map((c) => c.nombre).filter((n) => n !== ''))];
+    setDicho({ texto: quedan.length === 0 ? T.deshecho : T.quedaron(quedan.join(', ')), mal: false });
+  }
+
+  const partes = [
+    { id: TODO, nombre: T.todo },
+    ...menu.categorias.map((c) => ({ id: c.id, nombre: c.nombre })),
+    ...(menu.categorias.length > 0 && menu.platillos.some((p) => p.categoria === null) ? [{ id: SIN_PARTE, nombre: ES.platillos.sinParte }] : []),
+  ];
+  const nombreDeParte = useMemo(() => new Map(menu.categorias.map((c) => [c.id, c.nombre])), [menu.categorias]);
+  const todosElegidos = vistos.length > 0 && vistos.every((p) => elegidos.has(p.id));
+
+  return (
+    <View style={{ flex: 1, paddingHorizontal: SIZE.space * 1.5, gap: SIZE.space }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.rowGap }}>
+        <View style={{ width: 280 }}>
+          <CajaDeBusqueda texto={busca} onTexto={setBusca} onFoco={() => {}} onBorrar={() => setBusca('')} onBuscar={() => {}} hint={T.buscar} etiqueta={T.buscar} />
+        </View>
+        {partes.length > 2 && (
+          <View accessibilityRole="radiogroup" accessibilityLabel={T.partes} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap, flexShrink: 1 }}>
+            {partes.map((p) => (
+              <Ficha key={p.id} texto={p.nombre} on={parte === p.id} disabled={false} onPress={() => setParte(p.id)} />
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={{ flex: 1, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+        {aQuienes.length > 0 && <CambioEnGrupo platillos={aQuienes} elegidos={marcados.length} categorias={menu.categorias} onCambiar={cambiar} />}
+        <View style={{ ...fila, minHeight: SIZE.tapTarget, borderBottomWidth: 1, borderBottomColor: PALETTE.linea }}>
+          <Marca
+            on={todosElegidos}
+            label={todosElegidos ? T.elegirNinguno : T.elegirTodos}
+            onPress={() => setElegidos(todosElegidos ? new Set() : new Set(vistos.map((p) => p.id)))}
+          />
+          <Text style={{ ...cabeza, flex: 1 }}>{T.platillo}</Text>
+          <Text style={{ ...cabeza, width: COLUMNA.parte }}>{T.parte}</Text>
+          <View style={{ width: COLUMNA.precio }}>
+            <Text style={{ ...cabeza, width: CAJA, textAlign: 'right' }}>{T.precio}</Text>
+          </View>
+          <Text style={{ ...cabeza, width: COLUMNA.seVende }}>{ES.platillos.seVende}</Text>
+        </View>
+        <FlatList
+          data={filas}
+          keyExtractor={(f) => f.clave}
+          initialNumToRender={24}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<Text style={{ padding: SIZE.space * 1.5, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{T.nada}</Text>}
+          renderItem={({ item: f }) => {
+            const suya = (campo: Escrito['campo'], tamano: string | null = null) => escritos[claveDe(f.platillo.id, tamano, campo)];
+            const clavePrecio = claveDe(f.platillo.id, f.tamano?.id ?? null, 'precio');
+            const parteEscrita = suya('parte');
+            const parteId = parteEscrita === undefined ? f.platillo.categoria : (parteEscrita.a as string | null);
+            return (
+              <Fila
+                fila={f}
+                elegido={elegidos.has(f.platillo.id)}
+                precio={escritos[clavePrecio]?.a as string | undefined}
+                malo={malos.has(clavePrecio)}
+                parte={parteId === null ? T.sinParte : nombreDeParte.get(parteId) ?? T.sinParte}
+                parteCambia={parteEscrita !== undefined}
+                activo={suya('activo')?.a as boolean | undefined}
+                otro={chocaron.find((c) => c.cambio.platillo === f.platillo.id && (c.cambio.campo === 'precio' ? c.cambio.tamano === (f.tamano?.id ?? null) : f.primera))}
+                onElegir={onElegir}
+                onAbrir={onAbrir}
+                onEscribir={onEscribir}
+                onMover={mover}
+                onCaja={enCaja}
+              />
+            );
+          }}
+        />
+      </View>
+
+      <View accessibilityLiveRegion="polite" style={{ minHeight: SIZE.tapTarget + SIZE.space, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SIZE.space, paddingBottom: SIZE.space }}>
+        <Text style={{ flex: 1, fontSize: SIZE.bodySize, fontWeight: '600', color: malos.size > 0 || dicho?.mal === true ? PALETTE.error : PALETTE.tinta }}>
+          {malos.size > 0 ? T.malos(malos.size) : dicho !== null ? dicho.texto : cuantos > 0 ? T.cambiaste(cuantos) : atras !== null ? T.guardaste(cuantosPlatillos(atras.hechos), clockOf(atras.en)) : T.como}
+        </Text>
+        {cuantos > 0 ? (
+          <>
+            <BotonLleno
+              variante="discreto"
+              label={T.descartar}
+              onPress={() => {
+                setChocaron([]);
+                cambiar(() => ({}));
+              }}
+            />
+            <BotonLleno variante="principal" label={ES.platillos.guardar} busy={ocupado} onPress={() => void guardarTodo()} />
+          </>
+        ) : (
+          atras !== null && <BotonLleno variante="discreto" label={ES.nota.deshacer} busy={ocupado} onPress={() => void deshacerlo()} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Marca({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={onPress} style={{ width: COLUMNA.elegir, minHeight: SIZE.tapTarget, justifyContent: 'center' }}>
+      <Icono name={on ? 'checkbox-marked' : 'checkbox-blank-outline'} size={SIZE.iconSize} color={on ? PALETTE.accion : PALETTE.tintaApagada} />
+    </Pressable>
+  );
+}
+
+/** ⚠️ Memoised: a menu holds hundreds, and she types in one. */
+const Fila = memo(function Fila({
+  fila: { clave, platillo: p, tamano, primera, precio: era },
+  elegido,
+  precio,
+  malo,
+  parte,
+  parteCambia,
+  activo,
+  otro,
+  onElegir,
+  onAbrir,
+  onEscribir,
+  onMover,
+  onCaja,
+}: {
+  fila: FilaDeMenu;
+  elegido: boolean;
+  /** What she typed over it, or nothing. */
+  precio: string | undefined;
+  malo: boolean;
+  parte: string;
+  parteCambia: boolean;
+  activo: boolean | undefined;
+  /** What somebody else left there, told once when saving. */
+  otro: Choque | undefined;
+  onElegir: (id: string) => void;
+  onAbrir: (platillo: Platillo) => void;
+  onEscribir: (uno: Escrito) => void;
+  onMover: (clave: string, pasos: 1 | -1) => void;
+  onCaja: (clave: string, caja: TextInput | null) => void;
+}) {
+  const [enfocada, setEnfocada] = useState(false);
+  const vende = activo ?? p.activo;
+  const nombre = tamano === null ? p.nombre : `${p.nombre} ${tamano.nombre}`;
+  const siguiente = (pasos: 1 | -1) => onMover(clave, pasos);
+  const nuevo = precio === undefined ? null : parsePesos(precio);
+  return (
+    <View style={{ borderTopWidth: primera ? 1 : 0, borderTopColor: PALETTE.linea, backgroundColor: elegido ? PALETTE.accionSuave : PALETTE.superficie }}>
+      <View style={{ ...fila, minHeight: SIZE.tapTarget + SIZE.rowGap }}>
+        {primera ? <Marca on={elegido} label={T.elegir(p.nombre)} onPress={() => onElegir(p.id)} /> : <View style={{ width: COLUMNA.elegir }} />}
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
+          {primera && (
+            <Pressable accessibilityRole="button" accessibilityLabel={ES.platillos.editarAyuda(p.nombre)} onPress={() => onAbrir(p)} style={{ flexShrink: 1, minHeight: SIZE.tapTarget, justifyContent: 'center' }}>
+              <Text numberOfLines={1} style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: vende ? PALETTE.tinta : PALETTE.tintaApagada }}>
+                {p.nombre}
+              </Text>
+            </Pressable>
+          )}
+          {tamano !== null && <Text style={{ fontSize: SIZE.bodySize - 1, color: PALETTE.tintaApagada, marginLeft: primera ? 0 : SIZE.space }}>{tamano.nombre}</Text>}
+        </View>
+        <Text numberOfLines={1} style={{ width: COLUMNA.parte, fontSize: SIZE.bodySize - 1, fontWeight: parteCambia ? '700' : '400', color: parteCambia ? PALETTE.accion : PALETTE.tintaApagada }}>
+          {primera ? parte : ''}
+        </Text>
+        <View style={{ width: COLUMNA.precio, flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
+          <TextInput
+            ref={(caja) => onCaja(clave, caja)}
+            accessibilityLabel={T.precioDe(nombre)}
+            aria-invalid={malo}
+            value={precio ?? pesosText(era)}
+            onChangeText={(a) => onEscribir({ platillo: p.id, tamano: tamano?.id ?? null, campo: 'precio', de: era, a })}
+            onFocus={() => setEnfocada(true)}
+            onBlur={() => setEnfocada(false)}
+            onSubmitEditing={() => siguiente(1)}
+            onKeyPress={(e) => {
+              const { key } = e.nativeEvent;
+              if (key !== 'ArrowDown' && key !== 'ArrowUp') return;
+              e.preventDefault();
+              siguiente(key === 'ArrowDown' ? 1 : -1);
+            }}
+            submitBehavior="submit"
+            selectTextOnFocus
+            inputMode="decimal"
+            style={{
+              width: CAJA,
+              minHeight: 38,
+              paddingHorizontal: SIZE.rowGap,
+              textAlign: 'right',
+              fontSize: SIZE.bodySize,
+              fontVariant: ['tabular-nums'],
+              fontWeight: precio === undefined ? '400' : '700',
+              color: PALETTE.tinta,
+              borderWidth: enfocada || precio !== undefined ? 2 : 1,
+              borderRadius: ESQUINA.campo,
+              borderColor: malo ? PALETTE.error : enfocada || precio !== undefined ? PALETTE.accion : PALETTE.linea,
+              backgroundColor: PALETTE.superficie,
+            }}
+          />
+          {nuevo !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.era(formatMXN(era))}</Text>}
+        </View>
+        <View style={{ width: COLUMNA.seVende }}>
+          {primera && (
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityLabel={T.seVendeAyuda(p.nombre)}
+              accessibilityState={{ checked: vende }}
+              aria-checked={vende}
+              onPress={() => onEscribir({ platillo: p.id, tamano: null, campo: 'activo', de: p.activo, a: !vende })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap, minHeight: SIZE.tapTarget }}
+            >
+              <DibujoDeInterruptor encendido={vende} />
+              {activo !== undefined && <Icono name="pencil-outline" size={16} color={PALETTE.accion} />}
+            </Pressable>
+          )}
+        </View>
+      </View>
+      {otro !== undefined && (
+        <Text style={{ paddingLeft: SIZE.space * 2 + COLUMNA.elegir, paddingRight: SIZE.space, paddingBottom: SIZE.rowGap, fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.error }}>
+          {otro.hay === undefined ? T.yaNoEsta : typeof otro.hay === 'number' ? T.otroPrecio(formatMXN(otro.hay)) : T.loCambiaron}
+        </Text>
+      )}
+    </View>
+  );
+});

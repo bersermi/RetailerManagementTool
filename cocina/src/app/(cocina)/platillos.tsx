@@ -34,7 +34,9 @@ import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaDeOpciones } from '@/ui/HojaDeOpciones';
 import { Icono } from '@/ui/Icono';
 import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
+import { TablaDeMenu } from '@/ui/TablaDeMenu';
 
 // ============================================================================
 // *MENÚ*: her dishes, by the parts of her menu. Card 129 of the board, on `0113`; ⚠️ off for
@@ -44,7 +46,8 @@ import { SinSenal } from '@/ui/SinSenal';
 // it is on the phone at once and goes with the queue (`useMarcarAgotado`).
 //
 // ⚠️ ON A PHONE a dish opens a screen of its own (`/platillo`); IN A WIDE WINDOW it opens beside the
-// list, which stays in sight. Another dish tapped with something unsaved asks first.
+// list, which stays in sight. Another dish tapped with something unsaved asks first. There, whoever may change it also has it
+// in a table (`@/ui/TablaDeMenu`): many prices at once.
 // ⚠️ `unknown` IS NOT `none`: a menu not read says so, never *Escribe lo que vendes*.
 // NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
 // ============================================================================
@@ -68,7 +71,8 @@ export default function Menu() {
   const [opciones, setOpciones] = useState<Lista | null>(null);
   const [sucio, setSucio] = useState(false);
   // Where she was going when something was still unsaved; `volver` leaves the room.
-  const [pendiente, setPendiente] = useState<Abierto | 'volver' | null>(null);
+  const [pendiente, setPendiente] = useState<Abierto | 'volver' | 'tabla' | null>(null);
+  const [enTabla, setEnTabla] = useState(false);
   const onCambio = useCallback((algo: boolean) => setSucio(algo), []);
 
   const menu = platillos.data;
@@ -88,6 +92,11 @@ export default function Menu() {
     const destino = { platillo, vuelta: (abierto?.vuelta ?? 0) + 1 };
     if (sucio) setPendiente(destino);
     else setAbierto(destino);
+  }
+
+  function verTabla(si: boolean) {
+    setEnTabla(si);
+    if (si) setAbierto(null);
   }
 
   const banda = (
@@ -180,33 +189,60 @@ export default function Menu() {
   const agregar = puede ? <BotonLleno variante="principal" icon="plus" label={ES.platillos.agregar} onPress={() => abrir(null)} /> : null;
 
   if (ancha) {
+    const conTabla = puede && menu.platillos.length > 0;
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
-        {banda}
-        <DosLados
-          izquierda={lista}
-          derecha={
-            puede && (
-              <>
-                {agregar}
-                {abierto === null ? (
-                  menu.platillos.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.platillos.eligeUno}</Text>
-                ) : (
-                  <EditorDePlatillo
-                    key={abierto.vuelta}
-                    enCaja
-                    kitchen={kitchen}
-                    menu={menu}
-                    platillo={abierto.platillo}
-                    recien={abierto.recien ?? null}
-                    onCambio={onCambio}
-                    onListo={(otro) => setAbierto(otro === null ? null : { platillo: null, vuelta: abierto.vuelta + 1, recien: otro })}
-                  />
-                )}
-              </>
-            )
-          }
-        />
+        <View>
+          {banda}
+          {conTabla && (
+            <View style={{ position: 'absolute', right: SIZE.space * 1.5, bottom: 0, width: 240 }}>
+              <Segmento
+                mitades={[
+                  { valor: 'lista', label: ES.tablaMenu.vistas.lista },
+                  { valor: 'tabla', label: ES.tablaMenu.vistas.tabla },
+                ]}
+                valor={enTabla ? 'tabla' : 'lista'}
+                onCambio={(vista) => (vista === 'tabla' && sucio ? setPendiente('tabla') : verTabla(vista === 'tabla'))}
+              />
+            </View>
+          )}
+        </View>
+        {conTabla && enTabla ? (
+          <TablaDeMenu
+            key={kitchen.id}
+            kitchen={kitchen}
+            menu={menu}
+            onAbrir={(platillo) => {
+              setEnTabla(false);
+              abrir(platillo);
+            }}
+          />
+        ) : (
+          <DosLados
+            izquierda={lista}
+            derecha={
+              puede && (
+                <>
+                  {agregar}
+                  {abierto === null ? (
+                    menu.platillos.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.platillos.eligeUno}</Text>
+                  ) : (
+                    <EditorDePlatillo
+                      key={abierto.vuelta}
+                      enCaja
+                      kitchen={kitchen}
+                      menu={menu}
+                      platillo={abierto.platillo}
+                      recien={abierto.recien ?? null}
+                      onCambio={onCambio}
+                      onListo={(otro) => setAbierto(otro === null ? null : { platillo: null, vuelta: abierto.vuelta + 1, recien: otro })}
+                    />
+                  )}
+                </>
+              )
+            }
+          />
+        )}
         {hoja}
         <HojaConfirmar
           visible={pendiente !== null}
@@ -222,6 +258,7 @@ export default function Menu() {
             setPendiente(null);
             setSucio(false);
             if (destino === 'volver') salir();
+            else if (destino === 'tabla') verTabla(true);
             else setAbierto(destino);
             return null;
           }}
