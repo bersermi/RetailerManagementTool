@@ -1,0 +1,99 @@
+import { Text, View, type TextStyle } from 'react-native';
+
+import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
+import { useMoverPedido } from '@/api/hooks';
+import { formatMXN } from '@/format/mxn';
+import { useNota } from '@/lib/NotaProvider';
+import { canalTexto, cuandoTexto, historiaDe, pideTexto, sigueDe } from '@/lib/pedidos';
+import { ES } from '@/strings';
+import { ESQUINA } from '@/theme/density';
+import { letraNumero } from '@/theme/letra';
+import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
+import { BotonLleno } from '@/ui/BotonLleno';
+import { Marca } from '@/ui/TarjetaOrden';
+
+// ============================================================================
+// ONE ORDER: what was asked for, how much, and its next step in one button. Card 137 of the board.
+// A phone gives it a screen (`/pedido`); a wide window, the box beside the list.
+// ⚠️ A STEP IS NEVER ASKED TWICE: it is on the phone at once, and *Deshacer* takes it back.
+// NO CHECK CAN SEE THIS (ADR-035 §2.11).
+// ============================================================================
+
+const COLORES: Readonly<Record<Exclude<EstadoLeido, 'otro'>, { readonly fondo: string; readonly tinta: string }>> = {
+  tomado: { fondo: PALETTE.marcaSuave, tinta: PALETTE.marca },
+  preparando: { fondo: PALETTE.banda, tinta: PALETTE.tinta },
+  listo: { fondo: PALETTE.accionSuave, tinta: PALETTE.accion },
+  entregado: { fondo: PALETTE.linea, tinta: PALETTE.tintaApagada },
+  cancelado: { fondo: PALETTE.errorSuave, tinta: PALETTE.error },
+};
+
+const tachado = { color: PALETTE.tintaApagada, textDecorationLine: 'line-through' } as const;
+
+/** How far along it is; nothing for a state this build does not know. */
+export function MarcaDePedido({ estado }: { estado: Pedido['estado'] }) {
+  return estado === 'otro' ? null : <Marca texto={ES.pedidos.estado[estado]} {...COLORES[estado]} />;
+}
+
+/** The order's next step. `onListo` is told which one was taken. */
+export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string; pedido: Pedido; onListo?: (estado: EstadoDePedido) => void }) {
+  const mover = useMoverPedido(kitchenId);
+  const { avisar } = useNota();
+  const antes = pedido.estado;
+  const sigue = sigueDe(pedido);
+  if (sigue === null || antes === 'otro' || antes === 'cancelado') return null;
+  return (
+    <BotonLleno
+      variante="principal"
+      label={ES.pedidos.paso[sigue]}
+      onPress={() => {
+        mover(pedido.id, sigue);
+        avisar(ES.pedidos.movido[sigue](pedido.folio), () => mover(pedido.id, antes), { hecho: ES.pedidos.deshecho, fallo: (porque) => porque });
+        onListo?.(sigue);
+      }}
+    />
+  );
+}
+
+export function DetalleDePedido({ pedido: p, hoy }: { pedido: Pedido; hoy: string }) {
+  const grande = useLetraGrande();
+  const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
+  const fila = grande ? { gap: 2 } : ({ flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space } as const);
+  const monto = { fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums' as const], color: PALETTE.tinta } satisfies TextStyle;
+  return (
+    <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+      <View style={{ gap: 6, alignItems: 'flex-start' }}>
+        <MarcaDePedido estado={p.estado} />
+        <Text style={{ fontSize: SIZE.bodySize + 1, fontWeight: '700', color: PALETTE.tinta }}>{p.nombre ?? canalTexto(p.canal)}</Text>
+        <Text style={quieto}>{cuandoTexto(p, hoy)}</Text>
+        {historiaDe(p).map((linea) => (
+          <Text key={linea} style={quieto}>
+            {linea}
+          </Text>
+        ))}
+      </View>
+      {p.nota !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{`«${p.nota}»`}</Text>}
+      {p.renglones.map((r) => {
+        const pide = pideTexto(r);
+        return (
+          <View key={r.id} accessible style={{ ...fila, paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}>
+            <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
+              <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', ...(r.cancelado ? tachado : { color: PALETTE.tinta }) }}>{`${r.cantidad} × ${r.nombre}`}</Text>
+              {r.cancelado && <Text style={quieto}>{ES.pedidos.estado.cancelado}</Text>}
+              {pide !== null && <Text style={quieto}>{pide}</Text>}
+              {r.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${r.nota}»`}</Text>}
+            </View>
+            <Text style={[monto, r.cancelado && tachado]}>{formatMXN(r.total)}</Text>
+          </View>
+        );
+      })}
+      <View
+        accessible
+        style={{ ...fila, alignItems: grande ? 'flex-start' : 'baseline', justifyContent: 'space-between', paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}
+      >
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{ES.pedidos.total}</Text>
+        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(p.total)}</Text>
+      </View>
+    </View>
+  );
+}

@@ -28,6 +28,7 @@ const PALABRA: Readonly<Record<Elegible, string>> = {
   tarjeta: ES.tarjeta.titulo,
   promociones: ES.promociones.titulo,
   numeros: ES.numeros.titulo,
+  pedidos: ES.pedidos.titulo,
 };
 
 function dePestana(ruta: 'index' | 'apartados' | 'mi-cocina'): FilaDeMenu {
@@ -47,10 +48,14 @@ export function menuDe(duena: boolean, loQueUsa: LoQueUsa | undefined, platillos
     { clave: 'ofertas', label: ES.ofertas.titulo, icono: 'bullhorn-outline', ruta: '/ofertas' },
   ];
   if (duena) fijas.push({ clave: 'pagina', label: ES.menu.tuPagina, icono: 'eye-outline', ruta: '/pagina' });
-  return [...fijas, ...serviciosDe(duena, loQueUsa), ...(platillos ? [MENU] : [])];
+  const servicios = serviciosDe(duena, loQueUsa);
+  // Card 137: her orders came after her dishes, so they stand under them, and so does what she turned on since.
+  const pedidos = servicios.findIndex((s) => s.clave === 'pedidos');
+  const corte = pedidos === -1 ? servicios.length : pedidos;
+  return [...fijas, ...servicios.slice(0, corte), ...(platillos ? [MENU] : []), ...servicios.slice(corte)];
 }
 
-/** Card 129: her dishes, once she has one — the newest room, so the last. */
+/** Card 129: her dishes, once she has one. */
 const MENU: FilaDeMenu = { clave: 'platillos', label: ES.platillos.titulo, icono: ICONO_DE.menu, ruta: '/platillos' };
 
 function serviciosDe(duena: boolean, loQueUsa: LoQueUsa | undefined): FilaDeMenu[] {
@@ -74,6 +79,7 @@ const DENTRO: Readonly<Record<string, readonly string[]>> = {
   '/ofertas': ['/publicar', '/asi-la-ven'],
   '/pagina': ['/menu'],
   '/platillos': ['/platillo'],
+  '/pedidos': ['/pedido'],
   '/tarjeta': ['/preparar-tarjeta', '/sellar', '/escanear', '/cartel'],
   '/promociones': ['/nueva-promocion'],
   '/mi-cocina': ['/activar', '/ajustes-apartados', '/calificaciones', '/cobro', '/como-se-come', '/desechable', '/direccion', '/giro', '/ubicacion'],

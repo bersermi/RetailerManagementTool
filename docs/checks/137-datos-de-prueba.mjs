@@ -1,0 +1,61 @@
+// Fills a LOCAL database with one kitchen that uses *Pedidos* and eight orders, to open the list on a phone or an
+// emulator (card 137). A person runs it, no workflow:
+//   supabase start && supabase db reset && node docs/checks/137-datos-de-prueba.mjs
+import { execFileSync } from 'node:child_process';
+import { randomUUID as u } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const raiz = path.resolve(import.meta.dirname, '../..');
+const env = execFileSync('supabase', ['status', '-o', 'env'], { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const valor = (n) => new RegExp(`^${n}="(.*)"$`, 'm').exec(env)?.[1];
+const API = valor('API_URL');
+const LLAVE = valor('PUBLISHABLE_KEY');
+if (!API || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(API)) throw new Error('only a local database: supabase start');
+const CLAVE = 'prueba-local-1';
+
+async function llamar(ruta, cuerpo, ficha, metodo = 'POST') {
+  const r = await fetch(API + ruta, {
+    method: metodo,
+    headers: { apikey: LLAVE, 'content-type': 'application/json', prefer: 'return=representation', ...(ficha ? { authorization: `Bearer ${ficha}` } : {}) },
+    ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+  });
+  const texto = await r.text();
+  if (!r.ok) throw new Error(`${metodo} ${ruta}: ${r.status} ${texto}`);
+  return texto === '' ? null : JSON.parse(texto);
+}
+const cuenta = async (nombre) => {
+  const correo = `${nombre.toLowerCase()}-${Date.now()}@example.com`;
+  const { access_token } = await llamar('/auth/v1/signup', { email: correo, password: CLAVE, data: { full_name: `${nombre} Prueba` } });
+  return { correo, ficha: access_token };
+};
+
+const db = `supabase_db_${/^project_id\s*=\s*"(.*)"/m.exec(readFileSync(path.join(raiz, 'supabase/config.toml'), 'utf8'))[1]}`;
+execFileSync('docker', ['exec', db, 'psql', '-U', 'postgres', '-qc', 'update servicio.feature_switch set is_on = true']);
+
+const cocina = await cuenta('Cocina');
+const negocio = await llamar('/rest/v1/rpc/onboard_workspace', { p_display_name: 'Cocina de prueba', p_prices_include_tax: true, p_location_name: null, p_kind: 'cocina' }, cocina.ficha);
+const lugar = (await llamar(`/rest/v1/location?select=id&workspace_id=eq.${negocio}&limit=1`, undefined, cocina.ficha, 'GET'))[0].id;
+await llamar(`/rest/v1/location?id=eq.${lugar}`, { street: 'Calle Uno', street_number: '1', colonia: 'Centro', city: 'Ciudad de México', postal_code: '06000', pin_lat: 19.43, pin_lng: -99.13 }, cocina.ficha, 'PATCH');
+
+// Card 137: she uses *Pedidos*, with one order of yesterday never handed over and seven of today.
+await llamar('/rest/v1/rpc/set_kitchen_features', { p_workspace_id: negocio, p_choices: { pedidos: 'on' } }, cocina.ficha);
+const plato = (name, price, quantity, mas = {}) => ({ id: u(), name, price, quantity, choices: [], ...mas });
+const guiso = (name, extra_price = '0.00') => ({ group: 'Guisado', name, extra_price });
+const pedidos = [
+  [26 * 60, 'mostrador', 'llevar', 'Doña Lupe', null, [plato('Agua de jamaica', '20.00', 2)], null],
+  [150, 'mostrador', 'aqui', null, 'entregado', [plato('Comida corrida', '90.00', 1, { choices: [guiso('Tinga')] })], null],
+  [95, 'rappi', 'domicilio', null, 'entregado', [plato('Enchiladas verdes', '85.00', 2)], null],
+  [48, 'telefono', 'llevar', 'Ana', 'listo', [plato('Comida corrida', '90.00', 2, { note: 'Una sin cebolla', choices: [guiso('Arrachera', '25.00'), { group: 'Extras', name: 'Aguacate', extra_price: '15.00' }] }), plato('Agua de jamaica', '20.00', 2, { size: 'Litro' })], 15],
+  [30, 'mesa', 'aqui', 'Mesa 4', 'preparando', [plato('Enchiladas verdes', '85.00', 3), plato('Comida corrida', '90.00', 1, { choices: [guiso('Rajas con crema y elote tierno')] }), plato('Agua de jamaica', '20.00', 4)], null],
+  [12, 'uber_eats', 'domicilio', null, null, [plato('Comida corrida', '90.00', 1, { choices: [guiso('Mole')] })], null],
+  [4, 'telefono', 'llevar', 'Familia Hernández Villaseñor de la Torre', null, [plato('Comida corrida', '90.00', 5, { choices: [guiso('Mole')] })], 60],
+  [1, 'mostrador', 'llevar', null, null, [plato('Agua de jamaica', '20.00', 1)], null],
+];
+for (const [hace, channel, eat, label, estado, lines, faltan] of pedidos) {
+  const id = u();
+  await llamar('/rest/v1/rpc/take_order', { p_workspace_id: negocio, p_order: { id, channel, eat, label, taken_at: new Date(Date.now() - hace * 6e4).toISOString(), due_at: faltan === null ? null : new Date(Date.now() + faltan * 6e4).toISOString(), even_if_out: true, lines } }, cocina.ficha);
+  if (estado !== null) await llamar('/rest/v1/rpc/set_order_state', { p_workspace_id: negocio, p_order_id: id, p_state: estado, p_at: new Date(Date.now() - hace * 3e4).toISOString() }, cocina.ficha);
+}
+
+console.log(`Local API: ${API}\nWera Cocina: ${cocina.correo}\nPassword: ${CLAVE}`);

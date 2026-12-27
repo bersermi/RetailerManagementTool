@@ -30,6 +30,8 @@
 //   - ⚠️ `10.9j-ii-b`: her kitchen's sealing secrets (`['cocina', 'sello']`, `kitchen_seal_keys`,
 //     `0088`) — what checks a neighbour's ticket with no signal (*Escanear su código*, J2): the
 //     current one, and a retired one until its day is over. Kept until *Cerrar sesión* (J2's ruling).
+//   - card 131: her menu (`['cocina', 'platillos']`), so *Hoy ya no hay* works with no signal;
+//   - card 137: today's orders (`['cocina', 'pedidos']`): what is still to prepare and to hand over.
 // Nothing else: her page, her place and the trades are read when she opens them, and
 // none is needed at the counter. ⚠️ WHO RESERVED EACH IS KEPT TOO — the neighbour's
 // short name and score, while the order waits or waits for its thumb (`0080`): what the
@@ -56,6 +58,7 @@ import { APARTADOS_KEY } from '@/api/apartados';
 import { ROL_KEY } from '@/api/equipo';
 import { KITCHENS_KEY } from '@/api/kitchen';
 import { LISTINGS_KEY } from '@/api/listing';
+import { PEDIDOS_KEY } from '@/api/pedidos';
 import { PLATILLOS_KEY } from '@/api/platillos';
 import { SELLO_KEY } from '@/api/sello';
 import { SERVICIOS_KEY } from '@/api/servicios';
@@ -83,7 +86,7 @@ export const CACHE_GC_TIME = Infinity;
 export const CACHE_THROTTLE_MS = 3_000;
 
 /** The reads kept, as key prefixes. Everything else is refused. */
-export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY];
+export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY, PEDIDOS_KEY];
 
 /** One of them — a prefix match, one way: a key shorter than a root never matches. */
 export function shouldPersistKey(key: readonly unknown[]): boolean {

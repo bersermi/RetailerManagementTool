@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { Reserva, SobreElVecino } from '@/api/apartados';
+import type { EstadoDePedido } from '@/api/pedidos';
 import {
   COLA_FORMA,
   COLA_KEY,
@@ -301,7 +302,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : l.args.p_code}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : l.args.p_code}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -593,5 +594,26 @@ describe('card 131: *Hoy ya no hay*, tapped with or without signal', () => {
     const { envios } = cola(entrega('r1'), agotado('mole', true), agotado('tinga', true));
     expect(porEnviarTexto(envios)).toBe('1 entrega y 2 cambios del menú por enviar');
     expect(vecinosConCola({}, envios.slice(1), [])).toEqual({});
+  });
+});
+
+describe('card 137: how far along an order is, tapped with or without signal', () => {
+  const paso = (estado: EstadoDePedido, min = 0): Nuevo => ({ tipo: 'pedido', usuario: 'u1', cocina: 'k1', reserva: `p1:${estado}`, en: at(min), pedido: 'p1', estado });
+
+  it('each step is sent with its own moment; the same one again replaces the one that waits', () => {
+    const c = cola(paso('listo'), paso('entregado', 1), paso('listo', 2));
+    expect(c.envios.map((e) => [e.reserva, e.en, e.version])).toEqual([['p1:listo', at(2).toISOString(), 2], ['p1:entregado', at(1).toISOString(), 1]]);
+    expect(llamadaDe(c.envios[1]!)).toEqual({ tipo: 'pedido', args: { p_workspace_id: 'k1', p_order_id: 'p1', p_state: 'entregado', p_at: at(1).toISOString() } });
+    const store = memoria();
+    escribirCola(store, c, at(4));
+    expect(leerCola(store).envios).toEqual(c.envios);
+    expect(porEnviarTexto(c.envios)).toBe('2 cambios en tus pedidos por enviar');
+  });
+
+  it('⚠️ an order that is not at her kitchens any more leaves the queue: it never holds the rest', () => {
+    const sql = readFileSync(join(__dirname, '../../supabase/migrations/0114_a_kitchens_orders.sql'), 'utf8');
+    const frase = /raise exception '(set_order_state: that order[^']*)' using errcode = '42501'/.exec(sql)?.[1];
+    expect(desenlaceDe({ code: '42501', message: frase })).toEqual({ tipo: 'final', falla: 'sesion' });
+    expect(desenlaceDe({ code: '42501', message: 'permission denied for function set_order_state' })).toEqual({ tipo: 'sesion' });
   });
 });

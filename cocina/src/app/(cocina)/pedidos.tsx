@@ -1,0 +1,248 @@
+import { Redirect, router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+
+import { deLaCocina, pedidosEnCola } from '@/api/cola';
+import { esDuena } from '@/api/equipo';
+import { useElegirServicios, useKitchen, usePedidos, useServicios, useSuRol } from '@/api/hooks';
+import type { Pedido } from '@/api/pedidos';
+import { useAuth } from '@/auth/AuthProvider';
+import { formatMXN } from '@/format/mxn';
+import { useCola } from '@/lib/cola';
+import { useNota } from '@/lib/NotaProvider';
+import {
+  ayerDe,
+  canalTexto,
+  canalesDe,
+  conDias,
+  cuandoTexto,
+  delCanal,
+  hoyDePedidos,
+  losDeHoy,
+  partesDePedidos,
+  resumenDePedido,
+  tituloDe,
+  usaPedidos,
+  type Canal,
+} from '@/lib/pedidos';
+import { useAhora } from '@/lib/useAhora';
+import { useSenal } from '@/lib/useSenal';
+import { ES } from '@/strings';
+import { letraEncabezado } from '@/theme/letra';
+import { PALETTE, SIZE } from '@/theme/palette';
+import { useAncha } from '@/theme/useAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
+import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
+import { Banda } from '@/ui/Banda';
+import { BotonLleno } from '@/ui/BotonLleno';
+import { DetalleDePedido, MarcaDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
+import { DosLados } from '@/ui/DosLados';
+import { Ficha } from '@/ui/Ficha';
+import { Grupo } from '@/ui/Grupo';
+import { PantallaConPie } from '@/ui/PantallaConPie';
+import { Segmento } from '@/ui/Segmento';
+import { SinSenal } from '@/ui/SinSenal';
+
+// ============================================================================
+// *PEDIDOS*: what is still to hand over on top, what was handed over under it. Card 137 of the
+// board, on `0114`. ⚠️ Hers only while she uses it (*Lo que usas*) and Wera offers it; turned off, it
+// is gone from everywhere and nothing of it is deleted. A helper sees it too: she takes and hands over.
+// ⚠️ *Apartados* keeps its place and its name: a reservation is never drawn here.
+//
+// ⚠️ ON A PHONE an order opens a screen of its own (`/pedido`); IN A WIDE WINDOW, beside the list.
+// ⚠️ `unknown` IS NOT `none`: a list not read says so, never *Todavía no hay pedidos hoy*.
+// NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11).
+// ============================================================================
+
+export default function Pedidos() {
+  const ancha = useAncha();
+  const kitchen = useKitchen();
+  const kitchenId = kitchen?.id ?? null;
+  const servicios = useServicios(kitchenId).data;
+  const usa = usaPedidos(servicios);
+  const duena = esDuena(useSuRol(kitchenId).data);
+  const [ayer, setAyer] = useState(false);
+  const [canal, setCanal] = useState<Canal>('todos');
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const deHoy = usePedidos(kitchenId, { activa: usa, alDia: true });
+  const ahora = useAhora(60_000);
+  const hoy = deHoy.data === undefined ? null : hoyDePedidos(deHoy.data, ahora);
+  const deAyer = usePedidos(kitchenId, { activa: usa && ayer && hoy !== null, dia: hoy === null ? null : ayerDe(hoy) });
+  const senal = useSenal();
+  const cola = useCola();
+  const userId = useAuth().session?.user.id ?? null;
+  const asi = useAsiFunciona(kitchenId ?? '', 'pedidos');
+  const { elegir, busy: quitando } = useElegirServicios(kitchenId);
+  const { avisar } = useNota();
+  const [problema, setProblema] = useState<string | null>(null);
+
+  // Not one of the things she uses: no such room.
+  if (servicios !== undefined && !usa) return <Redirect href="/" />;
+
+  const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
+  const salir = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const lectura = ayer ? deAyer : deHoy;
+  const leidos = lectura.data;
+  const delDia = leidos === undefined || hoy === null ? null : ayer ? leidos.pedidos : losDeHoy(leidos, hoy);
+  const canales = delDia === null ? [] : canalesDe(delDia);
+  // A channel the day no longer has shows everything, never an empty list with nothing marked.
+  const elegido = canales.includes(canal) ? canal : 'todos';
+  const partes = delDia === null ? null : partesDePedidos(delCanal(delDia, elegido));
+  const enLaCaja = ancha ? leidos?.pedidos.find((p) => p.id === abierto) : undefined;
+
+  function abrir(p: Pedido) {
+    asi.usado();
+    if (ancha) return setAbierto(p.id);
+    router.push({ pathname: '/pedido', params: ayer ? { id: p.id, dia: p.dia } : { id: p.id } });
+  }
+
+  async function dejar() {
+    setProblema(null);
+    const fallo = await elegir({ pedidos: 'off' });
+    if (fallo !== null) return setProblema(fallo);
+    router.dismissTo('/');
+    avisar(ES.pedidos.dejados, () => elegir({ pedidos: 'on' }), { hecho: ES.pedidos.vueltos, fallo: ES.pedidos.noVolvieron });
+  }
+
+  const parte = (titulo: string, suyos: readonly Pedido[]) =>
+    suyos.length > 0 &&
+    hoy !== null && (
+      <View style={{ gap: SIZE.rowGap }}>
+        <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+          {titulo}
+        </Text>
+        <Grupo sinIconos>
+          {suyos.map((p) => (
+            <Renglon key={p.id} pedido={p} hoy={ayer ? p.dia : hoy} elegido={enLaCaja?.id === p.id} onPress={() => abrir(p)} />
+          ))}
+        </Grupo>
+      </View>
+    );
+
+  const banda = <Banda titulo={ES.pedidos.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.pedidos.volver, onPress: salir }} />;
+  const lista = (
+    <>
+      {senal === false && (
+        <SinSenal sinSenal leidoEn={leidos === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
+      )}
+      {asi.visible && kitchenId !== null && <AsiFunciona servicio="pedidos" onCerrar={asi.cerrar} />}
+      {deHoy.data !== undefined && hoy !== null && conDias(losDeHoy(deHoy.data, hoy).length, ayer) && (
+        <Segmento<'hoy' | 'ayer'>
+          mitades={[
+            { valor: 'hoy', label: ES.pedidos.dias.hoy },
+            { valor: 'ayer', label: ES.pedidos.dias.ayer },
+          ]}
+          valor={ayer ? 'ayer' : 'hoy'}
+          onCambio={(dia) => {
+            setAyer(dia === 'ayer');
+            setAbierto(null);
+          }}
+        />
+      )}
+      {canales.length > 0 && (
+        <View accessibilityRole="radiogroup" accessibilityLabel={ES.pedidos.deDonde} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+          {canales.map((c) => (
+            <Ficha key={c} texto={canalTexto(c)} on={c === elegido} disabled={false} onPress={() => setCanal(c)} />
+          ))}
+        </View>
+      )}
+      {partes !== null ? (
+        <>
+          {delDia?.length === 0 && <Text style={texto}>{ayer ? ES.pedidos.vacioAyer : ES.pedidos.vacioHoy}</Text>}
+          {parte(ES.pedidos.pendientes, partes.pendientes)}
+          {parte(ES.pedidos.yaEstan, partes.yaEstan)}
+        </>
+      ) : lectura.isError || lectura.fetchStatus === 'paused' ? (
+        <>
+          <Text style={texto}>{ES.pedidos.sinLeer}</Text>
+          <BotonLleno label={ES.cocina.otraVez} busy={lectura.isFetching} onPress={() => void lectura.refetch()} />
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
+          <ActivityIndicator color={PALETTE.accion} />
+          <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.leyendo}</Text>
+        </View>
+      )}
+      {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
+      {duena && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={ES.pedidos.dejar}
+          accessibilityState={{ disabled: quitando }}
+          disabled={quitando}
+          onPress={() => void dejar()}
+          style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: SIZE.tapTarget, justifyContent: 'center', opacity: pressed || quitando ? 0.6 : 1 })}
+        >
+          <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', color: PALETTE.tintaApagada, textDecorationLine: 'underline' }}>
+            {quitando ? ES.pedidos.dejando : ES.pedidos.dejar}
+          </Text>
+        </Pressable>
+      )}
+    </>
+  );
+
+  if (ancha) {
+    return (
+      <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: SIZE.space * 1.5 }}>
+        {banda}
+        <DosLados
+          izquierda={lista}
+          derecha={
+            enLaCaja !== undefined && kitchenId !== null && hoy !== null ? (
+              <>
+                <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
+                  {ES.pedidos.pedido(enLaCaja.folio)}
+                </Text>
+                <DetalleDePedido pedido={enLaCaja} hoy={hoy} />
+                <PasoDePedido kitchenId={kitchenId} pedido={enLaCaja} />
+              </>
+            ) : (
+              delDia !== null && delDia.length > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.pedidos.eligeUno}</Text>
+            )
+          }
+        />
+      </View>
+    );
+  }
+  return (
+    <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.5}>
+      {lista}
+    </PantallaConPie>
+  );
+}
+
+/** One order: whose, when, what, how much and how far along. It opens it. */
+function Renglon({ pedido: p, hoy, elegido, onPress }: { pedido: Pedido; hoy: string; elegido: boolean; onPress: () => void }) {
+  const grande = useLetraGrande();
+  const detalle = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
+  const cuando = cuandoTexto(p, hoy);
+  const que = resumenDePedido(p);
+  const total = formatMXN(p.total);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[ES.pedidos.abrirAyuda(p.folio), p.nombre ?? canalTexto(p.canal), cuando, que, total, p.estado === 'otro' ? null : ES.pedidos.estado[p.estado]].filter((x) => x !== null).join('. ')}
+      accessibilityState={{ selected: elegido }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: SIZE.tapTarget + SIZE.rowGap,
+        padding: SIZE.space,
+        gap: SIZE.rowGap,
+        backgroundColor: elegido ? PALETTE.accionSuave : pressed ? PALETTE.fondo : PALETTE.superficie,
+        ...(grande ? null : { flexDirection: 'row' }),
+      })}
+    >
+      <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{tituloDe(p)}</Text>
+        <Text style={detalle}>{cuando}</Text>
+        <Text numberOfLines={2} style={{ ...detalle, color: PALETTE.tinta }}>
+          {que}
+        </Text>
+      </View>
+      <View style={{ gap: 6, alignItems: grande ? 'flex-start' : 'flex-end' }}>
+        <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{total}</Text>
+        <MarcaDePedido estado={p.estado} />
+      </View>
+    </Pressable>
+  );
+}

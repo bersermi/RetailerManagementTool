@@ -44,7 +44,7 @@ import { ES } from '@/strings';
  * since `10.9e-ii`; her numbers' since `10.9f`; promotions' since `10.9g-ii`. Never the menu, which
  * is *Próximamente* until its own session.
  */
-export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros' };
+export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos' };
 
 /** A feature's setup, opened by *Activar* before *Listo* — only the card has one (`10.9e-ii`). */
 export const PREPARAR: Pantallas = { tarjeta: '/preparar-tarjeta' };
@@ -59,6 +59,7 @@ export const ICONO_DE: Readonly<Record<Servicio, NombreIcono>> = {
   promociones: 'creation',
   numeros: 'chart-bar',
   menu: 'book-open-variant',
+  pedidos: 'view-list',
 };
 
 /**
@@ -70,6 +71,7 @@ export const PASOS_DE: Readonly<Record<Elegible, readonly [IconoDeServicio, Icon
   tarjeta: ['gift-outline', 'qrcode', 'stamper'],
   promociones: ['creation', 'storefront-outline', 'tag-outline'],
   numeros: ['ticket-outline', 'chart-bar', 'account-group-outline'],
+  pedidos: ['silverware-fork-knife', 'view-list', 'check-circle-outline'],
 };
 
 type IconoDeServicio = NombreIcono;

@@ -54,6 +54,9 @@
 // here, as a handover is — the phone is in one hand and the pan in the other. Its `reserva` holds what it is about
 // (`platillo:<id>`), so ONE WAITS PER THING: another tap on it replaces what waits, moment and all, because the
 // database keeps the LATEST tap. `0113` never refuses one for being late or for naming what is gone.
+//
+// ⚠️ CARD 137, HOW FAR ALONG AN ORDER IS (`set_order_state`): always through here too. Its `reserva` is the order AND
+// the state, so *Ya está listo* and *Ya lo entregué* tapped with no signal are both sent, each with its own moment.
 // ============================================================================
 
 import {
@@ -73,6 +76,7 @@ import {
 } from '@/api/apartados';
 import { cardFrom, rewardArgs, stampArgs, type RewardArgs, type StampArgs } from '@/api/tarjeta';
 import { setDishOutArgs, type QueNoHay, type SetDishOutArgs } from '@/api/platillos';
+import { ESTADOS_DE_PEDIDO, setOrderStateArgs, type EstadoDePedido, type SetOrderStateArgs } from '@/api/pedidos';
 import { readKey, writeKey, type DeviceStore } from '@/lib/store';
 
 /** The one key the queue is written under. ⚠️ Namespaced: the store is shared with the session and the cache. */
@@ -142,7 +146,14 @@ export interface AgotadoEnCola extends EnvioBase {
   readonly noHay: boolean;
 }
 
-export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola;
+/** Card 137: an order taken one step on, or back. */
+export interface PedidoEnCola extends EnvioBase {
+  readonly tipo: 'pedido';
+  readonly pedido: string;
+  readonly estado: EstadoDePedido;
+}
+
+export type Envio = EntregaEnCola | PulgarEnCola | SelloEnCola | PremioEnCola | AgotadoEnCola | PedidoEnCola;
 
 /** Whether a send is the card's — about a scan, not an order. */
 export const esDeTarjeta = (e: { readonly tipo: Envio['tipo'] }): boolean => e.tipo === 'sello' || e.tipo === 'premio';
@@ -186,6 +197,15 @@ export type Nuevo =
       readonly que: QueNoHay;
       readonly cosa: string;
       readonly noHay: boolean;
+    }
+  | {
+      readonly tipo: 'pedido';
+      readonly usuario: string;
+      readonly cocina: string;
+      readonly reserva: string;
+      readonly en: Date;
+      readonly pedido: string;
+      readonly estado: EstadoDePedido;
     }
   | {
       readonly tipo: 'sello';
@@ -244,10 +264,10 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
         : { tipo: 'premio', ...base, codigo: nuevo.codigo, llave: nuevo.llave, premio: nuevo.premio };
     return { envios: [...estado.envios, envio], rechazos };
   }
-  if (nuevo.tipo === 'agotado') {
+  if (nuevo.tipo === 'agotado' || nuevo.tipo === 'pedido') {
     const antes = estado.envios.find((e) => mismo(e, nuevo));
-    const { usuario, cocina, reserva, que, cosa, noHay } = nuevo;
-    const envio: AgotadoEnCola = { tipo: 'agotado', usuario, cocina, reserva, en: nuevo.en.toISOString(), version: (antes?.version ?? 0) + 1, que, cosa, noHay };
+    // The latest tap on the same thing takes the place of the one that waits, moment and all.
+    const envio: Envio = { ...nuevo, en: nuevo.en.toISOString(), version: (antes?.version ?? 0) + 1 };
     return { envios: antes === undefined ? [...estado.envios, envio] : estado.envios.map((e) => (e === antes ? envio : e)), rechazos };
   }
   if (nuevo.tipo === 'entrega') {
@@ -290,11 +310,13 @@ export type Llamada =
   | { readonly tipo: 'pulgar'; readonly args: RateNeighbourArgs }
   | { readonly tipo: 'sello'; readonly args: StampArgs }
   | { readonly tipo: 'premio'; readonly args: RewardArgs }
-  | { readonly tipo: 'agotado'; readonly args: SetDishOutArgs };
+  | { readonly tipo: 'agotado'; readonly args: SetDishOutArgs }
+  | { readonly tipo: 'pedido'; readonly args: SetOrderStateArgs };
 
 export function llamadaDe(envio: Envio): Llamada {
   const at = new Date(envio.en);
   if (envio.tipo === 'agotado') return { tipo: 'agotado', args: setDishOutArgs(envio.cocina, envio.que, envio.cosa, envio.noHay, at) };
+  if (envio.tipo === 'pedido') return { tipo: 'pedido', args: setOrderStateArgs(envio.cocina, envio.pedido, envio.estado, at) };
   if (envio.tipo === 'sello') {
     return { tipo: 'sello', args: stampArgs(envio.cocina, envio.codigo, envio.llave, envio.en, envio.dada) };
   }
@@ -353,7 +375,7 @@ export function vecinosConCola(
 ): Record<string, SobreElVecino> {
   const out: Record<string, SobreElVecino> = { ...vecinos };
   for (const e of envios) {
-    if (e.tipo === 'sello' || e.tipo === 'premio' || e.tipo === 'agotado') continue;
+    if (e.tipo === 'sello' || e.tipo === 'premio' || e.tipo === 'agotado' || e.tipo === 'pedido') continue;
     const sobre = out[e.reserva];
     if (e.tipo === 'entrega') {
       if (sobre === undefined) continue;
@@ -409,6 +431,11 @@ export function agotadosEnCola(envios: readonly Envio[]): readonly AgotadoEnCola
   return envios.filter((e): e is AgotadoEnCola => e.tipo === 'agotado');
 }
 
+/** Card 137: the steps of her orders that have not been sent. */
+export function pedidosEnCola(envios: readonly Envio[]): readonly PedidoEnCola[] {
+  return envios.filter((e): e is PedidoEnCola => e.tipo === 'pedido');
+}
+
 /** Whether her handover of this order is still on the phone. */
 export function entregaEsperando(envios: readonly Envio[], reserva: string): boolean {
   return envios.some((e) => e.tipo === 'entrega' && e.reserva === reserva);
@@ -436,6 +463,9 @@ export const NO_ES_DE_SU_COCINA = /reservation is not at one of your kitchens/;
  * contract check and its falsifier, word for word.
  */
 export const NO_ES_SU_COCINA_DE_TARJETA = /that kitchen is not one of yours/;
+
+/** Card 137: `set_order_state`'s own `42501` (`0114`), final for the same reason. */
+export const NO_ES_SU_PEDIDO = /that order is not at one of your kitchens/;
 
 /** The codes PostgREST answers when the token itself was refused — her sign-in, not the send. */
 export const CODIGOS_DE_SESION: readonly string[] = ['PGRST301', 'PGRST302', 'PGRST303'];
@@ -492,7 +522,7 @@ export function desenlaceDe(error: unknown): Desenlace {
   const message = (error as { message?: unknown }).message;
   if (typeof code === 'string' && CODIGOS_DE_SESION.includes(code)) return { tipo: 'sesion' };
   if (code === '42501') {
-    const suya = typeof message === 'string' && (NO_ES_DE_SU_COCINA.test(message) || NO_ES_SU_COCINA_DE_TARJETA.test(message));
+    const suya = typeof message === 'string' && [NO_ES_DE_SU_COCINA, NO_ES_SU_COCINA_DE_TARJETA, NO_ES_SU_PEDIDO].some((frase) => frase.test(message));
     return suya ? { tipo: 'final', falla: 'sesion' } : { tipo: 'sesion' };
   }
   if (typeof code === 'string' && code in FINALES) return { tipo: 'final', falla: FINALES[code] };
@@ -519,6 +549,8 @@ function envioOf(v: unknown): Envio | null {
   if (e.tipo === 'agotado' && (e.que === 'platillo' || e.que === 'tamano' || e.que === 'opcion') && texto(e.cosa) && typeof e.noHay === 'boolean') {
     return { tipo: 'agotado', ...base, que: e.que, cosa: e.cosa, noHay: e.noHay };
   }
+  const estado = ESTADOS_DE_PEDIDO.find((x) => x === e.estado);
+  if (e.tipo === 'pedido' && texto(e.pedido) && estado !== undefined) return { tipo: 'pedido', ...base, pedido: e.pedido, estado };
   if (e.tipo === 'pulgar' && typeof e.arriba === 'boolean' && Array.isArray(e.etiquetas)) {
     return { tipo: 'pulgar', ...base, arriba: e.arriba, etiquetas: etiquetasDe(e.arriba, e.etiquetas.filter(texto)) };
   }
@@ -538,7 +570,7 @@ function rechazoOf(v: unknown): Rechazo | null {
   if (typeof v !== 'object' || v === null) return null;
   const r = v as Record<string, unknown>;
   if (!texto(r.usuario) || !texto(r.cocina) || !texto(r.reserva) || !momento(r.en)) return null;
-  if (r.tipo !== 'entrega' && r.tipo !== 'pulgar' && r.tipo !== 'sello' && r.tipo !== 'premio' && r.tipo !== 'agotado') return null;
+  if (r.tipo !== 'entrega' && r.tipo !== 'pulgar' && r.tipo !== 'sello' && r.tipo !== 'premio' && r.tipo !== 'agotado' && r.tipo !== 'pedido') return null;
   if (typeof r.falla !== 'string' || !(FALLAS as readonly string[]).includes(r.falla)) return null;
   const base: Rechazo = { usuario: r.usuario, cocina: r.cocina, reserva: r.reserva, tipo: r.tipo, falla: r.falla as Falla, en: r.en };
   return {

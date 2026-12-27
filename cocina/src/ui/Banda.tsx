@@ -52,6 +52,8 @@ export function Banda({
       {antetitulo !== null && (
         <Text
           style={{ ...letraEncabezado(SIZE), color: PALETTE.marca }}
+          // As the title under it: growing past it, the kitchen's name would read as the title.
+          maxFontSizeMultiplier={TITULO_HASTA}
         >
           {antetitulo}
         </Text>

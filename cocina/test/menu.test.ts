@@ -27,6 +27,13 @@ describe('the menu', () => {
     expect(despues.at(-1)).toBe('/tarjeta');
   });
 
+  it('card 137: her orders stand under her dishes, and what she turns on after them, under both', () => {
+    const con = (desde: Partial<Record<Servicio, string>>) => menuDe(true, { ...usa(desde), ofrecidos: ['tarjeta', 'numeros', 'pedidos'] }, true).map((f) => f.ruta).slice(4);
+    expect(con({ numeros: '2026-12-01' })).toEqual(['/numeros', '/platillos']);
+    expect(con({ numeros: '2026-12-01', pedidos: '2026-12-20' })).toEqual(['/numeros', '/platillos', '/pedidos']);
+    expect(con({ numeros: '2026-12-01', pedidos: '2026-12-20', tarjeta: '2026-12-27' })).toEqual(['/numeros', '/platillos', '/pedidos', '/tarjeta']);
+  });
+
   it('shows a helper no page to change and only the card', () => {
     expect(rutas(false, usa({ tarjeta: '2026-12-01', numeros: '2026-12-02' }))).toEqual(['/', '/apartados', '/ofertas', '/tarjeta']);
   });

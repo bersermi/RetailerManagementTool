@@ -96,6 +96,16 @@ import {
 } from '@/api/servicios';
 import { KITCHEN_MENU, SET_KITCHEN_MENU, menuArgs, menuFrom, setMenuArgs, type Menu } from '@/api/menu';
 import {
+  KITCHEN_ORDERS,
+  SET_ORDER_STATE,
+  kitchenOrdersArgs,
+  pedidoFrom,
+  pedidosFrom,
+  type Pedido,
+  type Pedidos,
+  type SetOrderStateArgs,
+} from '@/api/pedidos';
+import {
   KITCHEN_DISHES,
   SAVE_DISHES,
   SET_DISH_OUT,
@@ -610,6 +620,24 @@ export async function setDishOut(args: SetDishOutArgs): Promise<NoHay> {
   const noHay = noHayFrom(data);
   if (noHay === undefined) throw new TypeError(`${SET_DISH_OUT}: an answer this build cannot read`);
   return noHay;
+}
+
+/** Card 137: today's orders and what is still not delivered, or `dia`'s alone (`0114`) — any member. */
+export async function kitchenOrders(kitchenId: string, dia: string | null): Promise<Pedidos> {
+  const { data, error } = await supabase.rpc(KITCHEN_ORDERS, kitchenOrdersArgs(kitchenId, dia));
+  if (error) throw error;
+  const pedidos = pedidosFrom(data);
+  if (pedidos === undefined) throw new TypeError(`${KITCHEN_ORDERS}: an answer this build cannot read`);
+  return pedidos;
+}
+
+/** Card 137: how far along one is (`0114`) — any member; it answers the order as kept. */
+export async function setOrderState(args: SetOrderStateArgs): Promise<Pedido> {
+  const { data, error } = await supabase.rpc(SET_ORDER_STATE, args);
+  if (error) throw error;
+  const pedido = pedidoFrom(data);
+  if (pedido === undefined) throw new TypeError(`${SET_ORDER_STATE}: an answer this build cannot read`);
+  return pedido;
 }
 
 /**

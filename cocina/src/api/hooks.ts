@@ -68,6 +68,7 @@ import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar
 import { SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { menuKey, seOfrece, type Menu } from '@/api/menu';
 import { dishesKey, type MenuDePlatillos } from '@/vecinos/dishes';
+import { pedidosKey, type EstadoDePedido, type Pedidos } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -130,6 +131,7 @@ import {
   uploadPictures,
   deletePictures,
   kitchenDishes,
+  kitchenOrders,
   saveDishes,
   withdrawListing,
   kitchenFollowers,
@@ -156,7 +158,7 @@ import {
   kitchenMenu,
   setKitchenMenu,
 } from '@/api/calls';
-import { agotadosEnCola, deLaCocina, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { agotadosEnCola, deLaCocina, pedidosEnCola, rechazoDe, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
 import { guardarSuDireccion, type Escritura } from '@/api/direccion';
 import { apiErrorMessage } from '@/api/errors';
 import { FILE_OF, isPicturePath, porSubir, type Foto, type FotoNueva, type PhotoSize } from '@/api/fotos';
@@ -198,6 +200,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola } from '@/lib/agotados';
+import { pedidosConCola } from '@/lib/pedidos';
 import { encolarEnvio, useCola } from '@/lib/cola';
 import { husoDelTelefono } from '@/lib/huso';
 import { newId } from '@/lib/ids';
@@ -565,6 +568,42 @@ export function useMarcarAgotado(kitchenId: string | null) {
     (que: QueNoHay, cosa: string, noHay: boolean) => {
       if (userId === null || kitchenId === null) return;
       encolarEnvio({ tipo: 'agotado', usuario: userId, cocina: kitchenId, reserva: `${que}:${cosa}`, en: new Date(), que, cosa, noHay });
+    },
+    [userId, kitchenId],
+  );
+}
+
+/**
+ * Card 137: her orders (`kitchen_orders`, `0114`): today's and what is still not delivered, or one day's. ⚠️ ASKED ONLY WHILE
+ * SHE USES THEM (`activa`): a kitchen that does not makes no call. `alDia`: read again every minute, for the list's own screen.
+ * What she tapped and has not been sent is laid over every read.
+ */
+export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia = false }: { activa: boolean; dia?: string | null; alDia?: boolean }) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lectura = useQuery<Pedidos>({
+    queryKey: pedidosKey(userId, kitchenId, dia),
+    queryFn: () => kitchenOrders(kitchenId as string, dia),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+    refetchInterval: alDia ? APARTADOS_CADA_MS : false,
+  });
+  const cola = useCola();
+  const { data } = lectura;
+  const conCola = useMemo(
+    () => (data === undefined ? undefined : pedidosConCola(data, pedidosEnCola(deLaCocina(cola, userId, kitchenId)))),
+    [data, cola, userId, kitchenId],
+  );
+  return { ...lectura, data: conCola };
+}
+
+/** Card 137: how far along an order is — on the phone before this returns, then sent. */
+export function useMoverPedido(kitchenId: string | null) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useCallback(
+    (pedido: string, estado: EstadoDePedido) => {
+      if (userId === null || kitchenId === null) return;
+      encolarEnvio({ tipo: 'pedido', usuario: userId, cocina: kitchenId, reserva: `${pedido}:${estado}`, en: new Date(), pedido, estado });
     },
     [userId, kitchenId],
   );

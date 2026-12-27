@@ -713,6 +713,7 @@ export const ES = {
       tarjeta: '¿Quieres que regresen? Prueba la tarjeta de lealtad',
       promociones: '¿Algo nuevo que contar? Prueba las promociones',
       numeros: '¿Quieres saber cómo te va? Mira tus números',
+      pedidos: '¿Te piden varias cosas a la vez? Llévalas en Pedidos',
     },
     /** Its ✕. */
     quitar: 'Quitar de Hoy',
@@ -726,6 +727,7 @@ export const ES = {
       promociones: ['Crea tu primera promoción', 'Algo nuevo, de temporada o tu día'],
       numeros: ['Empiezan con tu primera entrega', 'Se llenan solos'],
       menu: ['Tus platillos, con sus precios', 'Con el nombre y el precio basta'],
+      pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
     },
     /** What a screen reader says of the dot. */
     porHacer: 'Por hacer',
@@ -738,6 +740,7 @@ export const ES = {
       tarjeta: ['Eliges tu premio y cuántos sellos', 'Te enseñan su código, o escanean el tuyo', 'Al completarla, le das su premio'],
       promociones: ['Escribes qué ofreces y hasta cuándo', 'Sale en tu página de Wera', 'Tus ofertas de esos días llevan su marca'],
       numeros: ['Cada entrega cuenta', 'Ves tus días y tus horas fuertes', 'Y cuántos vecinos regresan'],
+      pedidos: ['Anotas lo que te piden', 'Ves lo que falta por preparar', 'Lo marcas cuando lo entregas'],
     },
   },
 
@@ -977,13 +980,14 @@ export const ES = {
     /** With no signal and nothing ever read on this phone. */
     sinDatos: 'Sin señal. Tus apartados aparecen aquí en cuanto vuelva.',
     /** *2 entregas y 1 calificación por enviar* — ⚠️ `10.9e-ii`: and *1 sello*, *1 premio* scanned with no signal. */
-    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0) => {
+    porEnviar: (entregas: number, calificaciones: number, sellos = 0, premios = 0, cambios = 0, pedidos = 0) => {
       const partes: string[] = [];
       if (entregas > 0) partes.push(entregas === 1 ? '1 entrega' : `${entregas} entregas`);
       if (calificaciones > 0) partes.push(calificaciones === 1 ? '1 calificación' : `${calificaciones} calificaciones`);
       if (sellos > 0) partes.push(sellos === 1 ? '1 sello' : `${sellos} sellos`);
       if (premios > 0) partes.push(premios === 1 ? '1 premio' : `${premios} premios`);
       if (cambios > 0) partes.push(cambios === 1 ? '1 cambio del menú' : `${cambios} cambios del menú`);
+      if (pedidos > 0) partes.push(pedidos === 1 ? '1 cambio en tus pedidos' : `${pedidos} cambios en tus pedidos`);
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
       return `${lista} por enviar`;
     },
@@ -1485,28 +1489,33 @@ export const ES = {
       promociones: 'Dar a conocer algo nuevo',
       numeros: 'Saber cómo te va',
       menu: 'Tu menú a la mano',
+      pedidos: 'Que no se te pase un pedido',
     },
     nombre: {
       tarjeta: 'Tarjeta de lealtad',
       promociones: 'Promociones',
       numeros: 'Tus números',
       menu: 'Tu menú',
+      pedidos: 'Pedidos',
     },
     frase: {
       tarjeta: 'Tus clientes juntan sellos y, al completarla, obtienen su premio.',
       promociones: 'Un platillo nuevo, de temporada o tu día especial, en tu página de Wera.',
       numeros: '¿Cuándo te visitan? ¿Son clientes nuevos o ya habían venido? Atrae a más gente.',
+      pedidos: 'Lo que te piden en el mostrador, por teléfono o en una app, en una sola lista.',
     },
     pide: {
       tarjeta: 'Elegir el premio, cuántos sellos, y pegar un cartel en tu mostrador.',
       promociones: 'Escribir qué ofreces y hasta cuándo.',
       numeros: 'Nada: se llenan solos con tus entregas.',
+      pedidos: 'Anotar cada pedido y marcarlo cuando lo entregas.',
     },
     /** Under a feature she does not use, in its gender and number. */
     noUsas: {
       tarjeta: 'No la usas',
       promociones: 'No las usas',
       numeros: 'No los usas',
+      pedidos: 'No los usas',
     },
     enTuHoy: 'En tu Hoy',
     loQueTePide: 'Lo que te pide',
@@ -2212,6 +2221,61 @@ export const ES = {
   },
 
   /** Card 129: her menu as dishes (`/platillos`), and one dish as she writes it. */
+  /** Card 137: *Pedidos*, what is still to hand over and what was. An *apartado* is never called one. */
+  pedidos: {
+    titulo: 'Pedidos',
+    volver: 'Volver',
+    leyendo: 'Leyendo tus pedidos…',
+    sinLeer: 'No pudimos leer tus pedidos. Revisa tu conexión a internet.',
+    dias: { hoy: 'Hoy', ayer: 'Ayer' },
+    vacioHoy: 'Todavía no hay pedidos hoy.',
+    vacioAyer: 'Ayer no hubo pedidos.',
+    pendientes: 'Por entregar',
+    yaEstan: 'Terminados',
+    deDonde: 'De dónde vienen',
+    canal: {
+      todos: 'Todos',
+      mostrador: 'Mostrador',
+      telefono: 'Teléfono',
+      mesa: 'Mesa',
+      web: 'Tu página',
+      apps: 'Apps',
+      uber_eats: 'Uber Eats',
+      rappi: 'Rappi',
+      didi: 'DiDi',
+    },
+    otroCanal: 'Otro',
+    comer: { aqui: 'para comer aquí', llevar: 'para llevar', domicilio: 'a domicilio' },
+    paraLas: (hora: string) => `para las ${hora}`,
+    estado: { tomado: 'Nuevo', preparando: 'Preparando', listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado' },
+    /** The step it takes next, on its button. */
+    paso: { tomado: 'Regresar a nuevo', preparando: 'Empezar a preparar', listo: 'Ya está listo', entregado: 'Ya lo entregué' },
+    /** The toast after it, with *Deshacer*. */
+    movido: {
+      tomado: (folio: string) => `Pedido ${folio}: nuevo`,
+      preparando: (folio: string) => `Pedido ${folio}: preparando`,
+      listo: (folio: string) => `Pedido ${folio}: listo`,
+      entregado: (folio: string) => `Pedido ${folio}: entregado`,
+    },
+    deshecho: 'Quedó como estaba',
+    pedido: (folio: string) => `Pedido ${folio}`,
+    abrirAyuda: (folio: string) => `Abrir el pedido ${folio}`,
+    total: 'Total',
+    loTomo: (quien: string) => `Lo tomó ${quien}`,
+    listoA: (hora: string) => `Listo a las ${hora}`,
+    entregadoA: (hora: string) => `Entregado a las ${hora}`,
+    yaNoEsta: 'Este pedido ya no está en la lista.',
+    eligeUno: 'Toca un pedido para verlo.',
+    ningunoEspera: 'Ninguno por entregar',
+    porEntregar: (n: number) => `${n} por entregar`,
+    cuantosHoy: (n: number) => (n === 0 ? 'Todavía no hay pedidos hoy' : n === 1 ? '1 pedido hoy' : `${n} pedidos hoy`),
+    dejar: 'Dejar de usar Pedidos',
+    dejando: 'Quitando…',
+    /** Off hides them and deletes nothing. */
+    dejados: 'Pedidos ya no está en tu Hoy. No se borró nada',
+    vueltos: 'Pedidos volvió a tu Hoy',
+    noVolvieron: (porque: string) => `No pudimos regresarlo. ${porque}`,
+  },
   platillos: {
     titulo: 'Menú',
     volver: 'Volver',
@@ -2313,7 +2377,7 @@ export const ES = {
     nombre: '¿Qué eligen?',
     nombreEjemplo: 'Guisado',
     opcion: (n: number) => `Opción ${n}`,
-    opcionEjemplo: (elegir: boolean, i: number) => (elegir ? ['Mole', 'Tinga', 'Rajas'] : ['Huevo estrellado', 'Aguacate', 'Arroz'])[i] ?? '',
+    opcionEjemplo: (elegir: boolean, i: number) => (elegir ? ['Ej. Mole', 'Ej. Tinga', 'Ej. Rajas'] : ['Ej. Huevo estrellado', 'Ej. Aguacate', 'Ej. Arroz'])[i] ?? '',
     extra: 'Cuesta más',
     extraDe: (n: number) => `Cuánto más cuesta la opción ${n}`,
     sinExtra: 'No',
