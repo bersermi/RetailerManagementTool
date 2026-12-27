@@ -53,7 +53,8 @@ create table servicio.supply_purchase (
   cancelled_by_person uuid,
 
   primary key (workspace_id, id),
-  foreign key (provider_id, workspace_id) references public.provider (id, workspace_id) on delete restrict,
+  -- ⚠️ Not `restrict`: with the kitchen gone both go, and that would refuse it.
+  foreign key (provider_id, workspace_id) references public.provider (id, workspace_id) on delete no action,
   constraint supply_purchase_total check (total >= 0),
   constraint supply_purchase_tax check (tax_shown >= 0),
   constraint supply_purchase_cancelled check ((cancelled_at is null) = (cancelled_by is null))
@@ -85,7 +86,7 @@ create table servicio.supply_purchase_line (
   constraint supply_purchase_line_name check (char_length(name) between 1 and 60 and name ~ '\S'),
   constraint supply_purchase_line_quantity check (quantity > 0),
   constraint supply_purchase_line_unit check ((quantity is null) = (base_code is null) and (quantity is null) = (unit_code is null)),
-  constraint supply_purchase_line_packs check (packs between 1 and 9999 and quantity is not null),
+  constraint supply_purchase_line_packs check (packs is null or (packs between 1 and 9999 and quantity is not null)),
   constraint supply_purchase_line_paid check (paid >= 0)
 );
 create index supply_purchase_line_of on servicio.supply_purchase_line (workspace_id, purchase_id);
@@ -304,7 +305,7 @@ begin
   if v_said is null or v_sent is null or jsonb_array_length(servicio.menu_list(p_purchase, 'lines', 100)) = 0 then
     raise exception 'save_purchase: what was bought, when, and when it was sent' using errcode = '22023';
   end if;
-  if v_name ~ '[0-9]{7}' then
+  if regexp_replace(v_name, '[\s().+-]', '', 'g') ~ '[0-9]{7}' then
     raise exception 'save_purchase: a supplier is a name, never a phone nor an account' using errcode = '22023';
   end if;
   if v_b.location_id not in (select public.my_locations())
@@ -351,7 +352,7 @@ begin
     v_l.base_code := (select u.base_code from public.unit u where u.code = v_l.unit_code);
     v_l.packs     := servicio.menu_number(v_e, 'packs', 1, 9999, null);
     v_l.paid      := servicio.purchase_money(v_e, 'paid');
-    if (v_l.quantity is null) is distinct from (v_l.unit_code is null) or v_l.quantity = 0 or (v_l.packs is not null and v_l.quantity is null) then
+    if (coalesce(jsonb_typeof(v_e -> 'quantity'), 'null') = 'null') is distinct from (v_l.unit_code is null) or v_l.quantity = 0 or (v_l.packs is not null and v_l.quantity is null) then
       raise exception 'save_purchase: how much and in what go together, or neither' using errcode = '22023';
     end if;
     if coalesce(jsonb_typeof(v_e -> 'supply_id'), 'null') <> 'null' then
@@ -452,7 +453,7 @@ begin
   perform servicio.menu_keys(p_supplier, 'a supplier', array['id', 'name', 'away']);
   v_id   := servicio.menu_id(p_supplier -> 'id', 'a supplier');
   v_name := servicio.menu_words(p_supplier, 'name', 60, true);
-  if jsonb_typeof(p_supplier -> 'away') is distinct from 'boolean' or v_name ~ '[0-9]{7}' then
+  if jsonb_typeof(p_supplier -> 'away') is distinct from 'boolean' or regexp_replace(v_name, '[\s().+-]', '', 'g') ~ '[0-9]{7}' then
     raise exception 'save_supplier: a name, never a phone nor an account, and whether it is off the list' using errcode = '22023';
   end if;
   update public.provider v set name = v_name, is_active = not (p_supplier ->> 'away')::boolean
