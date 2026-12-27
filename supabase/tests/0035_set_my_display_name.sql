@@ -606,12 +606,12 @@ select chk('5.5 workspace_member has exactly THREE policies since 0055 — 0035 
 -- name — with a `coalesce`, so it only fills a hole — and ends the membership.
 -- ⚠️ SIX SINCE 0082 (`10.9b-i`): `leave_kitchen` ends a helper's own membership of a
 -- kitchen, and like `delete_my_account` it only fills a missing name.
-select chk('6.1 EXACTLY SIX functions in public UPDATE workspace_member, and they are these six',
+select chk('6.1 EXACTLY SEVEN functions in public UPDATE workspace_member, and they are these seven (0114: close_counter)',
            (select coalesce(array_agg(proname::text order by proname), '{}')
               from pg_proc
              where pronamespace = 'public'::regnamespace
                and prosrc ~ 'update\s+public\.workspace_member')
-           = array['approve_request', 'delete_my_account', 'leave_kitchen', 'redeem_invite', 'request_access',
+           = array['approve_request', 'close_counter', 'delete_my_account', 'leave_kitchen', 'redeem_invite', 'request_access',
                    'set_my_display_name']::text[],
            coalesce((select string_agg(proname, ', ' order by proname)
                        from pg_proc
@@ -634,12 +634,12 @@ select chk('6.3 …and set_my_display_name is the ONE that may REPLACE — no co
 
 -- ⚠️ `0034` 1.9, re-performed. This migration must not have grown a fifth
 -- INSERTer, and a census that only counted updaters would not see one.
-select chk('6.4 the FOUR insert-writers of 0034 are unchanged — 0035 added no fifth',
+select chk('6.4 the insert-writers are the four of 0034 and open_counter (0114) — 0035 added none',
            (select coalesce(array_agg(proname::text order by proname), '{}')
               from pg_proc
              where pronamespace = 'public'::regnamespace
                and prosrc ~ 'insert\s+into\s+public\.workspace_member')
-           = array['approve_request', 'onboard_workspace', 'redeem_invite',
+           = array['approve_request', 'onboard_workspace', 'open_counter', 'redeem_invite',
                    'request_access']::text[],
            coalesce((select string_agg(proname, ', ' order by proname)
                        from pg_proc

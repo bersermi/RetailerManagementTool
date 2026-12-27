@@ -772,6 +772,22 @@ export function llamadaDe(envio: Envio, ahora: Date = new Date()): Llamada {
   };
 }
 
+/**
+ * The counter's computer is a new login each time it is opened (`0139`): what its earlier openings
+ * left unsent AT THIS KITCHEN goes under the one open now, and never under a person's login.
+ * `null` when there is nothing to take.
+ */
+export function adoptar(estado: EstadoDeCola, anteriores: readonly string[], usuario: string, cocina: string): EstadoDeCola | null {
+  const suyo = (e: Envio) => e.cocina === cocina && e.usuario !== usuario && anteriores.includes(e.usuario);
+  if (!estado.envios.some(suyo)) return null;
+  const envios: Envio[] = [];
+  for (const e of estado.envios) {
+    const envio = suyo(e) ? { ...e, usuario } : e;
+    if (!envios.some((otro) => mismo(otro, envio))) envios.push(envio);
+  }
+  return { ...estado, envios };
+}
+
 // ----------------------------------------------------------------------------
 // Drawn over the read — what waits is what she sees
 // ----------------------------------------------------------------------------
@@ -1295,6 +1311,11 @@ export interface PuertosDeCola {
   escribir(estado: EstadoDeCola): void;
   /** The login signed in now, or `null`. */
   usuario(): string | null;
+  /**
+   * Is that login the counter's computer (`0139`)? ⚠️ Closed, the database refuses it as not at that
+   * kitchen, and a plate handed over with no signal would be lost: it stays for the next opening.
+   */
+  esMostrador?(): boolean;
   /** The call. Throws the database's error, or the network's. */
   enviar(llamada: Llamada): Promise<unknown>;
   /**
@@ -1355,6 +1376,10 @@ export function crearDrenaje(puertos: PuertosDeCola): { drenar(): Promise<Drenad
         try {
           respuesta = await puertos.enviar(llamadaDe(envio, puertos.ahora()));
         } catch (error) {
+          if (puertos.esMostrador?.() === true && fallaDe(error) === 'sesion') {
+            cortado = true;
+            break;
+          }
           const desenlace = desenlaceDe(error, envio.tipo);
           if (desenlace.tipo === 'senal' || desenlace.tipo === 'sesion') {
             cortado = true;

@@ -109,7 +109,7 @@ import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME } from '@/theme/density';
 import { NotaAncha } from '@/computadora/NotaAncha';
 import { useColumnas, useHojaAncha, useLugarDelCarrito, useNotaEnTabla } from '@/theme/useAncha';
 
@@ -927,9 +927,6 @@ function Proveedor({
     </View>
   );
 }
-
-/** Past an ordinary phone's largest letters, in its accessibility sizes. */
-const LETRA_ENORME = 1.5;
 
 /**
  * ⚠️⚠️ THE PICKER — A CENTRED WINDOW WITH ITS OWN SCRIM, AND IT WAS A BOTTOM
