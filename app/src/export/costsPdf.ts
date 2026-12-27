@@ -129,8 +129,11 @@ const PAGE = {
   titleSize: 20,
   subtitleSize: 13,
   bodySize: 12,
-  /** The month and the year under a day heading, and the made-on line. */
-  smallSize: 10,
+  /**
+   * The month and the year under a day heading, and the made-on line. ⚠️ At 10 an
+   * iPhone's *septiembre* crossed its column's edge.
+   */
+  smallSize: 9,
   /**
    * The table fills the page. ⚠️ IT IS IN THIS TABLE AND NOT TYPED INTO THE CSS,
    * and the reason is `R6`'s argument rather than its pattern: the gate reads a
@@ -145,7 +148,6 @@ const PAGE = {
   headGap: 18,
   blockGap: 14,
   tableGap: 16,
-  footGap: 24,
   titleGap: 2,
 } as const;
 
@@ -190,7 +192,7 @@ function longDay(day: string): string {
  * in the one document a shopkeeper forwards to somebody who cannot ask.
  *
  * ⚠️ A DAY HEADING IS NARROWER THAN A PRICE AND DOES NOT DRIVE THE NUMBER:
- * *septiembre* at `smallSize` is about 50 pt.
+ * *septiembre* at `smallSize` is about 48 pt.
  *
  * ⚠️ AND IF A LATER SIZE CHANGE MAKES THIS WRONG, IT IS WRONG QUIETLY — there is
  * no instrument in this repository that can measure a rendered page (`R9`). What
@@ -377,7 +379,7 @@ export function costsHtml(costs: Costs, title: string, madeOn: string): string {
   h1 { font-size: ${PAGE.titleSize}pt; margin-top: 0;
        margin-bottom: ${PAGE.titleGap}pt; }
   h2 { font-size: ${PAGE.subtitleSize}pt; font-weight: 600; color: ${PALETTE.tintaApagada};
-       margin-top: 0; margin-bottom: ${PAGE.headGap}pt; }
+       margin-top: 0; margin-bottom: ${PAGE.titleGap}pt; }
   .note { font-size: ${PAGE.bodySize}pt; color: ${PALETTE.tintaApagada};
           margin-top: 0; margin-bottom: ${PAGE.blockGap}pt; }
   /* ⚠️ FIXED LAYOUT AND A FULL-WIDTH TABLE: the columns are decided by the
@@ -413,12 +415,13 @@ export function costsHtml(costs: Costs, title: string, madeOn: string): string {
   tbody tr:nth-child(even) td { background: ${PALETTE.fondo}; }
   tbody tr:nth-child(even) th.who { background: ${PALETTE.fondo}; }
   td.gap { color: ${PALETTE.tintaApagada}; }
+  /* ⚠️ Under the title and not at the foot, where it took a last sheet to itself. */
   .made { font-size: ${PAGE.smallSize}pt; color: ${PALETTE.tintaApagada};
-          margin-top: ${PAGE.footGap}pt; }
+          margin-top: 0; margin-bottom: ${PAGE.headGap}pt; }
 </style></head><body>
 <h1>${safe(title)}</h1>
 <h2>${safe(ES.costs.subtitle)}</h2>
-${note}${tables}
 <p class="made">${safe(ES.costs.fileMadeOn)} ${safe(longDay(madeOn))}</p>
+${note}${tables}
 </body></html>`;
 }
