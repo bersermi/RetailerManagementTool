@@ -1,6 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Ficha } from '@/ui/Ficha';
@@ -35,6 +36,8 @@ import { TarjetaDeComanda } from '@/ui/TarjetaDeComanda';
 const ESPERA_MS = 8_000;
 /** What a card needs to be read from two steps away. */
 const ANCHO_DE_TARJETA = 300;
+/** A finished card leaves and the next takes its place: a second tap of the same finger was not for that one. */
+const DOBLE_MS = 600;
 /** Past this many finished ones nobody is looking for one. */
 const LISTAS_HASTA = 30;
 
@@ -59,6 +62,9 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
   const [ancho, setAncho] = useState(0);
   const [viendo, setViendo] = useState<'porHacer' | 'listas'>('porHacer');
   const [guardada, setGuardada] = useState<string | null>(() => readKey(deviceStore(), estacionKey(kitchenId)));
+
+  const seFue = useRef(0);
+  const grande = useLetraGrande();
 
   const { data } = lectura;
   useEnVivo(data?.seOfrece === true ? kitchenId : null);
@@ -104,10 +110,12 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
   }
 
   function marcar({ comanda }: EnPantalla, lineas: readonly string[], hecho: boolean) {
+    if (Date.now() - seFue.current < DOBLE_MS) return;
     lectura.marcar({ pedido: comanda.id, lineas, hecho });
     const quien = deQuien(comanda);
     // One line of several says it by itself, and a toast for each would cover the board.
     if (hecho && viendo === 'porHacer' && haciendo.find((x) => x.comanda.id === comanda.id)?.lineas.some((l) => l.canceladaEn === null && l.hechaEn === null && !lineas.includes(l.id))) return;
+    seFue.current = Date.now();
     avisar(
       hecho ? t.marcada(quien) : t.regresada(quien),
       () => {
@@ -127,7 +135,7 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
           {(senal === false || espera) && <SinSenal sinSenal={senal === false} leidoEn={new Date(lectura.dataUpdatedAt)} porEnviar={lectura.porEnviar} ahora={ahora} />}
           <Segmento
             mitades={[
-              { valor: 'porHacer', label: t.porHacer, cuenta: haciendo.length, cuentaAyuda: t.cuantas(haciendo.length) },
+              { valor: 'porHacer', label: t.porHacer, cuenta: grande ? 0 : haciendo.length, cuentaAyuda: t.cuantas(haciendo.length) },
               { valor: 'listas', label: t.listas },
             ]}
             valor={viendo}
