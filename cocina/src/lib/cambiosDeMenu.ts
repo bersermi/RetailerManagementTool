@@ -175,11 +175,8 @@ export interface Escrito {
 }
 export type Escritos = Readonly<Record<string, Escrito>>;
 
-/**
- * What she typed in this table, in centavos. ⚠️ Its last comma with one or two figures after it is the centavos' (*75,50*), as in her Excel and
- * in Wera Tienda's table: `parsePesos` takes a comma for thousands, and would make it $7,550.
- */
-export const pesosDe = (typed: string): number | null => parsePesos(/^[^.]*,\d{1,2}\s*$/.test(typed) ? typed.replace(/,(?=\d{1,2}\s*$)/, '.') : typed);
+/** What she typed in this table, in centavos: read as in every box (`sinComas`), so *75,50* is $75.50. */
+export const pesosDe = parsePesos;
 
 /** ⚠️ A price stays as she types it, though on the way it reads as the one there was (*45.5* of *45.55*): `enLimpio`, once she leaves the box. */
 export function escribir(escritos: Escritos, uno: Escrito): Escritos {

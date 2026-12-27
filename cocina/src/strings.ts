@@ -629,6 +629,8 @@ export const ES = {
     vale: 'Lo que vale normalmente',
     /** The drawing's two hints — muted ink in the boxes, and the card's figures until she types hers. */
     precioEjemplo: '60',
+    /** How a figure with a comma was read, on its box's label. */
+    seLee: (de: string, leido: string) => `${de}${de.endsWith('?') ? '' : ':'} ${leido}`,
     valeEjemplo: '120',
     etiquetas: 'Avisa si pica o si lleva (opcional)',
     etiqueta: {

@@ -4,6 +4,7 @@ import type { Platillos, QueNoHay } from '@/api/platillos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
 import { porqueNoHay } from '@/lib/agotados';
 import { construidos, type Elegible, type EnVivo } from '@/lib/loQueUsas';
+import { sinComas } from '@/format/escrita';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 
@@ -253,7 +254,7 @@ export function paraAgregar(insumos: Insumos, nombresNuevos: readonly string[], 
 
 /** *1.5* or *1,5*, or `null`: not a quantity the database takes. */
 export function cuantoDice(escrito: string): number | null {
-  const partes = /^\s*(\d{1,6})(?:[.,](\d{1,3}))?\s*$/.exec(escrito);
+  const partes = /^(\d{1,6})(?:\.(\d{1,3}))?$/.exec((/\d\s+\d|\$/.test(escrito) ? null : sinComas(escrito, 3)) ?? '');
   return partes === null ? null : Number(`${partes[1]}.${partes[2] ?? '0'}`);
 }
 

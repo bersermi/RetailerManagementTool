@@ -5,6 +5,7 @@ import type { Kitchen } from '@/api/kitchen';
 import { pesosText } from '@/api/listing';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useCambiarMenu } from '@/api/useCambiarMenu';
+import { seLeyo } from '@/format/escrita';
 import { formatMXN } from '@/format/mxn';
 import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
 import { bajarArchivo, elegirArchivo } from '@/lib/archivos';
@@ -426,7 +427,12 @@ const Fila = memo(function Fila({
               backgroundColor: PALETTE.superficie,
             }}
           />
-          {nuevo !== null && nuevo !== era && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.era(formatMXN(era))}</Text>}
+          {nuevo !== null && nuevo !== era && (
+            <Text style={{ flexShrink: 1, fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>
+              {/* With a comma in it, how it was read: *1,250* could be either. */}
+              {[seLeyo(precio ?? '', 'pesos'), T.era(formatMXN(era))].filter((x) => x !== null).join('\n')}
+            </Text>
+          )}
         </View>
         <View style={{ width: COLUMNA.seVende }}>
           {primera && (
