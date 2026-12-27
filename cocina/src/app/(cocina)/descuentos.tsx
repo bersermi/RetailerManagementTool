@@ -225,6 +225,7 @@ function Nueva({
   return (
     <View style={{ flex: 1 }}>
       <PantallaConPie
+        bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
         banda={<Banda titulo={T.nuevo} antetitulo={antetitulo} volver={{ label: T.volver, onPress: onAtras }} />}
         pie={
           <>

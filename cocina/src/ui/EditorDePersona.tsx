@@ -274,7 +274,7 @@ export function EditorDePersona({
   }
   return (
     <>
-      <PantallaConPie banda={banda} pie={pie} gap={SIZE.space * 1.25}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={pie} gap={SIZE.space * 1.25}>
         {campos}
       </PantallaConPie>
       {hoja}

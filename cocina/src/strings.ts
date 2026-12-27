@@ -1336,7 +1336,9 @@ export const ES = {
     faltaPin: 'El PIN lleva de 4 a 6 números.',
     pinMal: 'Ese PIN no es. Intenta de nuevo.',
     quedan: (n: number) => (n <= 1 ? 'Ese PIN no es. Queda 1 intento.' : `Ese PIN no es. Quedan ${n} intentos.`),
-    noSePudo: 'No se pudo autorizar. Cancela e intenta de nuevo.',
+    /** Closed, what she asked for keeps waiting, with its card. */
+    despues: 'Pedirlo después',
+    noSePudo: 'No se pudo autorizar. Intenta de nuevo.',
     noPuede: (nombre: string) => `${nombre} ya no puede autorizar esto.`,
     sinPin: (nombre: string) => `${nombre} no tiene PIN. Se le pone en Mi cocina › Equipo.`,
     cerrado: (nombre: string) => `El PIN de ${nombre} está detenido por varios intentos. Prueba en unos minutos.`,
@@ -1350,8 +1352,13 @@ export const ES = {
     paraQuitar: (delPedido: string) => `quitar algo ${delPedido}`,
     paraDevolver: (monto: string, delPedido: string) => `devolver ${monto} ${delPedido}`,
     paraDescontar: (monto: string, delPedido: string) => `descontar ${monto} ${delPedido}`,
-    paraMeter: (monto: string) => `meter ${monto} a la caja`,
-    paraSacar: (monto: string) => `sacar ${monto} de la caja`,
+    /** Another phone gave one meanwhile: whoever puts the PIN is told before. */
+    yaTiene: (monto: string) => `Este pedido ya tiene ${monto} de descuento. Este se suma.`,
+    enLugar: 'Este descuento queda en lugar del que esperaba el PIN.',
+    /** On the sheet, for a movement of a till: two of the same amount are told apart. */
+    esPara: (que: string) => `Es para ${que}.`,
+    paraMeter: (monto: string, porque: string) => `meter ${monto} a la caja (${porque})`,
+    paraSacar: (monto: string, porque: string) => `sacar ${monto} de la caja (${porque})`,
     ponerlo: 'Poner el PIN',
     mejorNo: 'Mejor no',
     noEsTuyo: 'Eso no lo hace tu puesto. Pídeselo a quien lleva la cocina.',
@@ -2800,8 +2807,8 @@ export const ES = {
     yaLoDevolvi: (monto: string) => `Ya devolví ${monto}`,
     deMas: 'Se cobró de más',
     porDevolverMarca: 'Por devolver',
-    /** Another phone got there first, and the order is drawn as it stands. */
-    noSePudo: 'Lo último que hiciste no se guardó: alguien lo cambió antes desde otro teléfono. Así quedó el pedido.',
+    /** The order had changed already, and is drawn as it stands. ⚠️ Not by whom: the database does not say. */
+    noSePudo: 'Lo último que hiciste no se guardó, porque el pedido ya había cambiado. Así quedó.',
     canceladoYa: (folio: string) => `${unPedido(folio)}: cancelado`,
     eligeUno: 'Toca un pedido para verlo.',
     ningunoEspera: 'Ninguno por entregar',

@@ -368,6 +368,7 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
         />
       ) : (
         <Formulario
+          bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
           contentContainerStyle={{
             paddingHorizontal: SIZE.space * 2,
             paddingTop: SIZE.space,

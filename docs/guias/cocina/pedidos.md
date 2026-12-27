@@ -37,6 +37,12 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   *Poner el PIN* and *Mejor no*. ⚠️ The permission names the ids and the amount the send itself carries (`permisoDe`: change both or
   neither), and one PIN is asked for what goes together on one order: as soon as the first is refused, with those still on their way.
   ⚠️ One sheet in the whole app (`laQuePide`): the screen under this one is alive, and would ask again for what is being allowed here. When the app opens, what waits is asked of the database once more.
+  ⚠️⚠️ **What waits is not offered again** (`loYaPedido`, `@/lib/pedidos`): the same money was asked for twice, $188 of $94, because the order is
+  drawn as if nothing had been asked. *Devolver dinero* asks only for what no refund waiting covers, and is read from the queue at the tap too;
+  a discount, a line taken off and a cancelling that wait hide their button, and a second discount takes the place of the first (`encolar`).
+  The card says how it goes back. The sheet closes with *Pedirlo después* (it keeps waiting) or *Mejor no* (it is taken back). A discount
+  another phone gave meanwhile is said on the card and the sheet (`otroDescuentoTexto`), read again as it opens. Two movements of a till may both
+  be real: each has its own card, with its reason, and its own PIN.
   A button is hidden only when her post may never do it (`sePuede`); not read yet, it is drawn, and the database decides.
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
