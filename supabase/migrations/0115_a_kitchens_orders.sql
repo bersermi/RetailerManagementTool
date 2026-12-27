@@ -11,6 +11,7 @@
 --   2. `take_order` — any member who works there takes one, whole.
 --   3. `set_order_state` — tomado, preparando, listo, entregado, and back.
 --   4. `kitchen_orders` — a day's orders, with those still open from before.
+--   5. `pedidos` among what a kitchen chooses to use (`0081`), offered while the switch is on.
 --
 -- NOT HERE, each its own card: adding to an order, changing or cancelling it; payment,
 -- tip and change; a person with a PIN; the phone and address of who asked.
@@ -46,7 +47,8 @@
 -- nothing.
 --
 -- ⚠️ EVERY BUILD IN THE FIELD KEEPS WORKING (ADR-035 §2.2): tables in a schema no client
--- reaches and functions added; nothing that exists changes.
+-- reaches, functions added, and `0081`'s two re-made with their signatures and every key they
+-- answered before.
 -- ============================================================================
 
 
@@ -262,6 +264,127 @@ $$;
 comment on function servicio.order_moment(jsonb, text) is
   'take_order reads a moment. Granted to nobody. 0115.';
 
+-- The ids of the lines sent, each once and each line with keys it knows.
+create function servicio.order_line_ids(p_lines jsonb)
+returns uuid[]
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  v_line jsonb;
+  v_ids  uuid[] := '{}';
+  v_id   uuid;
+begin
+  if jsonb_array_length(p_lines) = 0 then
+    raise exception 'take_order: an order has at least one line' using errcode = '22023';
+  end if;
+  for v_line in select e from jsonb_array_elements(p_lines) e loop
+    perform servicio.menu_keys(v_line, 'a line', array['id', 'dish_id', 'size_id', 'name', 'size', 'price',
+      'quantity', 'note', 'choices']);
+    v_id := servicio.menu_id(v_line -> 'id', 'a line');
+    if v_id = any (v_ids) then
+      raise exception 'take_order: a line is there twice' using errcode = '22023';
+    end if;
+    v_ids := v_ids || v_id;
+  end loop;
+  return v_ids;
+end;
+$$;
+
+-- ⚠️ THE ONE WRITER OF A LINE. `p_check` asks whether each thing can be sold now.
+create function servicio.order_add_lines(p_order servicio.kitchen_order, p_lines jsonb, p_check boolean, p_at timestamptz)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_line    jsonb;
+  v_choices jsonb;
+  v_choice  jsonb;
+  v_id      uuid;
+  v_dish    uuid;
+  v_size    uuid;
+  v_option  uuid;
+  v_n       integer;
+  v_m       integer;
+  v_price   numeric;
+begin
+  if exists (select 1 from servicio.kitchen_order_line l
+              where l.workspace_id = p_order.workspace_id and l.id = any (servicio.order_line_ids(p_lines))) then
+    raise exception 'take_order: a line belongs to another order' using errcode = '22023';
+  end if;
+  select coalesce(max(l.position), 0) into v_n from servicio.kitchen_order_line l
+   where l.workspace_id = p_order.workspace_id and l.order_id = p_order.id;
+
+  for v_line in select e from jsonb_array_elements(p_lines) e loop
+    v_n    := v_n + 1;
+    v_id   := servicio.menu_id(v_line -> 'id', 'a line');
+    v_dish := null;
+    v_size := null;
+    if coalesce(jsonb_typeof(v_line -> 'dish_id'), 'null') <> 'null' then
+      v_dish := servicio.menu_id(v_line -> 'dish_id', 'a line''s dish');
+      if p_check and not servicio.dish_sellable(p_order.workspace_id, v_dish, now()) then
+        raise exception 'take_order: that dish cannot be sold now' using errcode = 'TD035', detail = v_id::text;
+      end if;
+    end if;
+    if coalesce(jsonb_typeof(v_line -> 'size_id'), 'null') <> 'null' then
+      v_size := servicio.menu_id(v_line -> 'size_id', 'a line''s size');
+      if p_check and not exists (select 1 from servicio.menu_item_size s
+                                  where s.workspace_id = p_order.workspace_id and s.id = v_size and s.item_id = v_dish
+                                    and s.out_on is distinct from
+                                        (now() at time zone servicio.kitchen_zone(p_order.workspace_id))::date) then
+        raise exception 'take_order: that size cannot be sold now' using errcode = 'TD035', detail = v_id::text;
+      end if;
+    end if;
+    v_price := servicio.menu_money(v_line, 'price', 0);
+    if v_price is null then
+      raise exception 'take_order: a line needs its price' using errcode = '22023';
+    end if;
+
+    -- A link to what is no longer on the menu, or was never this kitchen's, is left empty.
+    insert into servicio.kitchen_order_line (workspace_id, id, order_id, position, dish_id, size_id, name, size_name,
+                                             unit_price, quantity, note, added_at, by_user)
+    values (p_order.workspace_id, v_id, p_order.id, v_n,
+            (select i.id from servicio.menu_item i where i.workspace_id = p_order.workspace_id and i.id = v_dish),
+            (select s.id from servicio.menu_item_size s
+              where s.workspace_id = p_order.workspace_id and s.id = v_size and s.item_id = v_dish),
+            servicio.menu_words(v_line, 'name', 80, true), servicio.menu_words(v_line, 'size', 40, false),
+            v_price, servicio.menu_number(v_line, 'quantity', 1, 999, 1), servicio.menu_words(v_line, 'note', 200, false),
+            p_at, auth.uid());
+
+    v_m       := 0;
+    v_choices := servicio.menu_list(v_line, 'choices', 60);
+    for v_choice in select e from jsonb_array_elements(v_choices) e loop
+      perform servicio.menu_keys(v_choice, 'a choice', array['option_id', 'group', 'name', 'extra_price']);
+      v_m      := v_m + 1;
+      v_option := null;
+      if coalesce(jsonb_typeof(v_choice -> 'option_id'), 'null') <> 'null' then
+        v_option := servicio.menu_id(v_choice -> 'option_id', 'a choice''s option');
+        if p_check and not exists (select 1 from servicio.menu_option p
+                                    where p.workspace_id = p_order.workspace_id and p.id = v_option
+                                      and p.out_on is distinct from
+                                          (now() at time zone servicio.kitchen_zone(p_order.workspace_id))::date) then
+          raise exception 'take_order: that option cannot be sold now' using errcode = 'TD035', detail = v_id::text;
+        end if;
+      end if;
+      insert into servicio.kitchen_order_choice (workspace_id, line_id, position, option_id, group_name, name, extra_price)
+      values (p_order.workspace_id, v_id, v_m,
+              (select p.id from servicio.menu_option p where p.workspace_id = p_order.workspace_id and p.id = v_option),
+              servicio.menu_words(v_choice, 'group', 60, true), servicio.menu_words(v_choice, 'name', 80, true),
+              coalesce(servicio.menu_money(v_choice, 'extra_price', 0), 0));
+    end loop;
+  end loop;
+end;
+$$;
+
+comment on function servicio.order_line_ids(jsonb) is
+  'The ids of an order''s lines as sent, refusing none, one twice, or a key it does not know. Granted to nobody. 0115.';
+comment on function servicio.order_add_lines(servicio.kitchen_order, jsonb, boolean, timestamptz) is
+  'Writes lines after an order''s last, copying names and prices as sent and signing with the caller''s '
+  'login; asked to, refuses what cannot be sold now (TD035). Granted to nobody. 0115.';
+
 create function public.take_order(p_workspace_id uuid, p_order jsonb)
 returns jsonb
 language plpgsql
@@ -269,23 +392,13 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_user     uuid := auth.uid();
-  v_kind     text;
-  v_o        servicio.kitchen_order%rowtype;
-  v_lines    jsonb;
-  v_line     jsonb;
-  v_choices  jsonb;
-  v_choice   jsonb;
-  v_ids      uuid[] := '{}';
-  v_id       uuid;
-  v_dish     uuid;
-  v_size     uuid;
-  v_option   uuid;
-  v_check    boolean;
-  v_sent     text;
-  v_n        integer := 0;
-  v_m        integer;
-  v_price    numeric;
+  v_user  uuid := auth.uid();
+  v_kind  text;
+  v_o     servicio.kitchen_order%rowtype;
+  v_lines jsonb;
+  v_ids   uuid[];
+  v_check boolean;
+  v_sent  text;
 begin
   if v_user is null then
     raise exception 'take_order requires an authenticated caller' using errcode = '42501';
@@ -317,18 +430,7 @@ begin
   end if;
 
   v_lines := servicio.menu_list(p_order, 'lines', 100);
-  if jsonb_array_length(v_lines) = 0 then
-    raise exception 'take_order: an order has at least one line' using errcode = '22023';
-  end if;
-  for v_line in select e from jsonb_array_elements(v_lines) e loop
-    perform servicio.menu_keys(v_line, 'a line', array['id', 'dish_id', 'size_id', 'name', 'size', 'price',
-      'quantity', 'note', 'choices']);
-    v_id := servicio.menu_id(v_line -> 'id', 'a line');
-    if v_id = any (v_ids) then
-      raise exception 'take_order: a line is there twice' using errcode = '22023';
-    end if;
-    v_ids := v_ids || v_id;
-  end loop;
+  v_ids   := servicio.order_line_ids(v_lines);
 
   -- One order at a time per kitchen: the folio is counted, and a send can be repeated.
   perform pg_advisory_xact_lock(hashtextextended('orders:' || p_workspace_id::text, 0));
@@ -351,9 +453,6 @@ begin
 
   if not coalesce((select s.is_on from servicio.feature_switch s where s.name = 'pedidos'), false) then
     raise exception 'take_order: orders are not offered now' using errcode = 'TD024';
-  end if;
-  if exists (select 1 from servicio.kitchen_order_line l where l.workspace_id = p_workspace_id and l.id = any (v_ids)) then
-    raise exception 'take_order: a line belongs to another order' using errcode = '22023';
   end if;
 
   v_o.channel := servicio.menu_words(p_order, 'channel', 20, true);
@@ -404,64 +503,7 @@ begin
           v_o.due_at, v_o.taken_at, v_user)
   returning * into v_o;
 
-  for v_line in select e from jsonb_array_elements(v_lines) e loop
-    v_n    := v_n + 1;
-    v_id   := servicio.menu_id(v_line -> 'id', 'a line');
-    v_dish := null;
-    v_size := null;
-    if coalesce(jsonb_typeof(v_line -> 'dish_id'), 'null') <> 'null' then
-      v_dish := servicio.menu_id(v_line -> 'dish_id', 'a line''s dish');
-      if v_check and not servicio.dish_sellable(p_workspace_id, v_dish, now()) then
-        raise exception 'take_order: that dish cannot be sold now' using errcode = 'TD035', detail = v_id::text;
-      end if;
-    end if;
-    if coalesce(jsonb_typeof(v_line -> 'size_id'), 'null') <> 'null' then
-      v_size := servicio.menu_id(v_line -> 'size_id', 'a line''s size');
-      if v_check and not exists (select 1 from servicio.menu_item_size s
-                                  where s.workspace_id = p_workspace_id and s.id = v_size and s.item_id = v_dish
-                                    and s.out_on is distinct from
-                                        (now() at time zone servicio.kitchen_zone(p_workspace_id))::date) then
-        raise exception 'take_order: that size cannot be sold now' using errcode = 'TD035', detail = v_id::text;
-      end if;
-    end if;
-    v_price := servicio.menu_money(v_line, 'price', 0);
-    if v_price is null then
-      raise exception 'take_order: a line needs its price' using errcode = '22023';
-    end if;
-
-    -- A link to what is no longer on the menu, or was never this kitchen's, is left empty.
-    insert into servicio.kitchen_order_line (workspace_id, id, order_id, position, dish_id, size_id, name, size_name,
-                                             unit_price, quantity, note, added_at, by_user)
-    values (p_workspace_id, v_id, v_o.id, v_n,
-            (select i.id from servicio.menu_item i where i.workspace_id = p_workspace_id and i.id = v_dish),
-            (select s.id from servicio.menu_item_size s
-              where s.workspace_id = p_workspace_id and s.id = v_size and s.item_id = v_dish),
-            servicio.menu_words(v_line, 'name', 80, true), servicio.menu_words(v_line, 'size', 40, false),
-            v_price, servicio.menu_number(v_line, 'quantity', 1, 999, 1), servicio.menu_words(v_line, 'note', 200, false),
-            v_o.taken_at, v_user);
-
-    v_m       := 0;
-    v_choices := servicio.menu_list(v_line, 'choices', 60);
-    for v_choice in select e from jsonb_array_elements(v_choices) e loop
-      perform servicio.menu_keys(v_choice, 'a choice', array['option_id', 'group', 'name', 'extra_price']);
-      v_m      := v_m + 1;
-      v_option := null;
-      if coalesce(jsonb_typeof(v_choice -> 'option_id'), 'null') <> 'null' then
-        v_option := servicio.menu_id(v_choice -> 'option_id', 'a choice''s option');
-        if v_check and not exists (select 1 from servicio.menu_option p
-                                    where p.workspace_id = p_workspace_id and p.id = v_option
-                                      and p.out_on is distinct from
-                                          (now() at time zone servicio.kitchen_zone(p_workspace_id))::date) then
-          raise exception 'take_order: that option cannot be sold now' using errcode = 'TD035', detail = v_id::text;
-        end if;
-      end if;
-      insert into servicio.kitchen_order_choice (workspace_id, line_id, position, option_id, group_name, name, extra_price)
-      values (p_workspace_id, v_id, v_m,
-              (select p.id from servicio.menu_option p where p.workspace_id = p_workspace_id and p.id = v_option),
-              servicio.menu_words(v_choice, 'group', 60, true), servicio.menu_words(v_choice, 'name', 80, true),
-              coalesce(servicio.menu_money(v_choice, 'extra_price', 0), 0));
-    end loop;
-  end loop;
+  perform servicio.order_add_lines(v_o, v_lines, v_check, v_o.taken_at);
 
   return servicio.order_answer(v_o);
 end;
@@ -574,12 +616,152 @@ comment on function public.kitchen_orders(uuid, date) is
 
 
 -- ----------------------------------------------------------------------------
--- 6. Who may call what
+-- 6. Each kitchen's own choice: `0081`'s two functions, with one name more
+-- ----------------------------------------------------------------------------
+-- ⚠️ HER CHOICE HIDES, IT DELETES NOTHING, and no function above asks it: turned off, the
+-- orders she took are still there to be read. Only Wera's switch stops one being taken.
+-- A build in the field leaves out a name it does not know.
+alter table servicio.kitchen_feature drop constraint kitchen_feature_known;
+alter table servicio.kitchen_feature add constraint kitchen_feature_known
+  check (feature in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos'));
+
+create or replace function public.my_kitchen_features(p_workspace_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'my_kitchen_features requires an authenticated caller' using errcode = '42501';
+  end if;
+  if p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
+    raise exception 'my_kitchen_features: that kitchen is not one of yours' using errcode = '42501';
+  end if;
+
+  return jsonb_build_object(
+    -- Her choices, in the family-shell page's fixed order; a feature she never
+    -- chose is not listed.
+    'features', (select coalesce(jsonb_agg(jsonb_build_object(
+                                    'feature', f.feature, 'state', f.state, 'since', f.changed_at)
+                                  order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos'], f.feature)),
+                                 '[]'::jsonb)
+                   from servicio.kitchen_feature f
+                  where f.workspace_id = p_workspace_id),
+    -- What Wera offers now, in the same order.
+    'available', (select coalesce(jsonb_agg(s.name
+                                   order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos'], s.name)),
+                                  '[]'::jsonb)
+                    from servicio.feature_switch s
+                   where s.is_on and s.name in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos')),
+    'proximamente', coalesce((select s.is_on from servicio.feature_switch s where s.name = 'proximamente'), false),
+    'menu_requests', (select count(*)::integer from servicio.menu_request m where m.workspace_id = p_workspace_id)
+  );
+end;
+$$;
+
+comment on function public.my_kitchen_features(uuid) is
+  'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
+  'fixed order tarjeta, promociones, numeros, menu, pedidos —, available: the features Wera '
+  'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0115.';
+
+create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_kind    text;
+  v_feature text;
+  v_value   jsonb;
+  v_before  text;
+begin
+  if auth.uid() is null then
+    raise exception 'set_kitchen_features requires an authenticated caller' using errcode = '42501';
+  end if;
+  if p_workspace_id is null or not public.has_role(p_workspace_id, 'owner') then
+    raise exception 'set_kitchen_features: only the owner of that kitchen chooses what it uses'
+      using errcode = '42501';
+  end if;
+
+  select w.kind into v_kind from public.workspace w where w.id = p_workspace_id;
+  if v_kind is distinct from 'cocina' then
+    raise exception 'set_kitchen_features: only a kitchen chooses what it uses' using errcode = 'TD013';
+  end if;
+
+  if p_choices is null or jsonb_typeof(p_choices) <> 'object' or p_choices = '{}'::jsonb then
+    raise exception 'set_kitchen_features: the choices are an object of feature to state'
+      using errcode = '22023';
+  end if;
+
+  -- Every choice checked first: a key it does not know is refused, never ignored
+  -- (`set_kitchen_page` ignores one, and a misspelt feature would be a 200 that
+  -- chose nothing).
+  for v_feature, v_value in select e.key, e.value from jsonb_each(p_choices) e loop
+    if v_feature not in ('tarjeta', 'promociones', 'numeros', 'menu', 'pedidos') then
+      raise exception 'set_kitchen_features: % is not a feature', v_feature using errcode = '22023';
+    end if;
+    if jsonb_typeof(v_value) is distinct from 'string'
+       or (v_value #>> '{}') not in ('on', 'off', 'interesada') then
+      raise exception 'set_kitchen_features: % is on, off or interesada', v_feature using errcode = '22023';
+    end if;
+    if (v_value #>> '{}') = 'on'
+       and not coalesce((select s.is_on from servicio.feature_switch s where s.name = v_feature), false) then
+      raise exception 'set_kitchen_features: % is not offered now', v_feature using errcode = 'TD024';
+    end if;
+  end loop;
+
+  for v_feature, v_value in select e.key, e.value from jsonb_each(p_choices) e
+                             order by array_position(array['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos'], e.key) loop
+    select f.state into v_before
+      from servicio.kitchen_feature f
+     where f.workspace_id = p_workspace_id and f.feature = v_feature
+     for update;
+
+    insert into servicio.kitchen_feature (workspace_id, feature, state)
+    values (p_workspace_id, v_feature, v_value #>> '{}')
+    on conflict (workspace_id, feature) do update
+       set state = excluded.state, changed_at = now()
+     where servicio.kitchen_feature.state is distinct from excluded.state;
+
+    if (v_value #>> '{}') = 'interesada' and v_before is distinct from 'interesada' then
+      perform servicio.avisar_a_wera('🍽️ Una cocina quiere: ' ||
+        case v_feature
+          when 'tarjeta'     then 'Tarjeta de lealtad'
+          when 'promociones' then 'Promociones'
+          when 'numeros'     then 'Tus números'
+          when 'menu'        then 'Tu menú'
+          when 'pedidos'     then 'Pedidos'
+        end || '.');
+    end if;
+  end loop;
+
+  return public.my_kitchen_features(p_workspace_id);
+end;
+$$;
+
+comment on function public.set_kitchen_features(uuid, jsonb) is
+  'The owner of a kitchen chooses what it uses: p_choices is {feature: state} — tarjeta, '
+  'promociones, numeros, menu, pedidos; on, off or interesada — one or several, all checked '
+  'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
+  'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
+  'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
+  'switched off. 0081, plan 10.9a-i; 0115.';
+
+
+-- ----------------------------------------------------------------------------
+-- 7. Who may call what
 -- ----------------------------------------------------------------------------
 revoke all on function servicio.order_state(servicio.kitchen_order)              from public, anon, authenticated;
 revoke all on function servicio.order_line_total(servicio.kitchen_order_line)    from public, anon, authenticated;
 revoke all on function servicio.order_answer(servicio.kitchen_order)             from public, anon, authenticated;
 revoke all on function servicio.order_moment(jsonb, text)                        from public, anon, authenticated;
+revoke all on function servicio.order_line_ids(jsonb)                            from public, anon, authenticated;
+revoke all on function servicio.order_add_lines(servicio.kitchen_order, jsonb, boolean, timestamptz) from public, anon, authenticated;
 revoke all on function public.take_order(uuid, jsonb)                            from public, anon;
 revoke all on function public.set_order_state(uuid, uuid, text, timestamptz)     from public, anon;
 revoke all on function public.kitchen_orders(uuid, date)                         from public, anon;

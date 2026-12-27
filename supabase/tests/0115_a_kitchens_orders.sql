@@ -117,7 +117,7 @@ select public.chk('1.2 the three functions execute for the signed-in alone, and 
      from unnest(array['public.take_order(uuid, jsonb)', 'public.kitchen_orders(uuid, date)',
                        'public.set_order_state(uuid, uuid, text, timestamptz)']::regprocedure[]) f)
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'servicio' and p.proname like 'order\_%') = 4
+        where n.nspname = 'servicio' and p.proname like 'order\_%') = 6
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio' and p.proname like 'order\_%'
                      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));
@@ -318,6 +318,27 @@ select public.chk('8.7 switched off afterwards: one already taken is moved, and 
   and public._take(:cook, 'x', :'ws', public._order(34)) = 'TD024');
 update servicio.feature_switch set is_on = true where name = 'pedidos';
 
+-- Her own choice, among the ones of `0081`.
+-- ⚠️ The stand-in webhook never leaves this transaction (`0081`'s suite).
+\set url   '''http://127.0.0.1:9/discord-0081'''
+delete from vault.secrets where name = 'discord_avisos_webhook';
+select vault.create_secret(:url, 'discord_avisos_webhook', 'stand-in, 0115 suite') is not null as made \gset
+update servicio.feature_switch set is_on = false where name = 'pedidos';
+select public._as(:tere, 'sin-oferta', format('select public.set_kitchen_features(%L, %L)', :'casa', '{"pedidos": "on"}')) as r8h \gset
+select public._as(:tere, 'quiere', format('select public.set_kitchen_features(%L, %L)', :'casa', '{"pedidos": "interesada"}')) as r8i \gset
+select public.chk('8.8 not offered while Wera has it off: on is refused, Me interesa is taken and tells us which',
+  :'r8h' = 'TD024' and :'r8i' = 'ok' and not public._body('quiere') -> 'available' @> '["pedidos"]'
+  and exists (select 1 from net.http_request_queue where convert_from(body, 'UTF8') like '%Una cocina quiere: Pedidos.%'), :'r8h' || ' ' || :'r8i');
+update servicio.feature_switch set is_on = true where name = 'pedidos';
+select public._as(:tere, 'elige', format('select public.set_kitchen_features(%L, %L)', :'casa', '{"pedidos": "on"}')) as r8j \gset
+select public._as(:tere, 'apaga', format('select public.set_kitchen_features(%L, %L)', :'casa', '{"pedidos": "off", "menu": "off"}')) as r8k \gset
+select public._as(:tere, 'pasados', format('select public.kitchen_orders(%L)', :'casa')) as r8l \gset
+select public.chk('8.9 offered, she turns it on, and it is the last of the list; off again, her orders are all still read',
+  :'r8j' = 'ok' and public._body('elige') -> 'available' ->> -1 = 'pedidos' and public._body('elige') #>> '{features,0,state}' = 'on'
+  and :'r8k' = 'ok' and public._body('apaga') #>> '{features,-1,feature}' = 'pedidos' and public._body('apaga') #>> '{features,-1,state}' = 'off'
+  and jsonb_array_length(public._body('pasados') -> 'orders') = (select count(*) from servicio.kitchen_order where workspace_id = :'casa'),
+  concat_ws(' ', :'r8j', :'r8k', :'r8l'));
+
 
 -- ---- 9. what is not an order -----------------------------------------------------------------
 create table public._mal (label text, more jsonb, line jsonb);
@@ -366,8 +387,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 36 then
-    raise exception 'expected 36 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 38 then
+    raise exception 'expected 38 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);
