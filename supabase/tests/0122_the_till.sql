@@ -362,8 +362,23 @@ select public._abre(:cook, 'x', :'ws', 40, '{"name": "Z"}', public._id('t', 90))
 select public._entra(:cook, :'ws', 90, 1, 'aparato') as t65b \gset
 select servicio.till_answer(t, true, true) as una from servicio.till t where id = public._id('c', 40) \gset
 select public.chk('6.5 done in a turn that arrives later, it is that person''s', :'t65' = 'okok' and :'t65b' = 'oktrue' and :'una'::jsonb @> '{"opened_by": "Caja", "opened_how": "aparato", "counts": [{"by": "Caja", "how": "aparato"}]}', :'una');
+-- ⚠️ The stand-in webhook never leaves this transaction (`0081`'s suite).
+delete from vault.secrets where name = 'discord_avisos_webhook';
+select vault.create_secret('http://127.0.0.1:9/discord-0081', 'discord_avisos_webhook', 'stand-in, 0122 suite') is not null as made \gset
+update servicio.feature_switch set is_on = false where name = 'caja';
+select public._as(:mari, 'x', format('select public.set_kitchen_features(%L, %L)', :'ws', '{"caja": "on"}')) as c1 \gset
+select public._as(:mari, 'quiere', format('select public.set_kitchen_features(%L, %L)', :'ws', '{"caja": "interesada"}')) as c2 \gset
+update servicio.feature_switch set is_on = true where name = 'caja';
+select public._as(:mari, 'elige', format('select public.set_kitchen_features(%L, %L)', :'ws', '{"caja": "on"}')) as c3 \gset
+select public._as(:mari, 'apaga', format('select public.set_kitchen_features(%L, %L)', :'ws', '{"caja": "off"}')) as c4 \gset
+select public.chk('6.6 a kitchen chooses the till, once Wera offers it, and it is the last of the list; wanting it tells us which',
+  :'c1' = 'TD024' and :'c2' = 'ok' and not public._body('quiere') -> 'available' @> '["caja"]'
+  and exists (select 1 from net.http_request_queue where convert_from(body, 'UTF8') like '%Una cocina quiere: Caja.%')
+  and :'c3' = 'ok' and public._body('elige') -> 'available' ->> -1 = 'caja' and public._body('elige') -> 'features' -> -1 @> '{"feature": "caja", "state": "on"}'
+  and :'c4' = 'ok' and public._body('apaga') -> 'features' -> -1 @> '{"feature": "caja", "state": "off"}'
+  and pg_get_functiondef('public.on_offer_now()'::regprocedure) not like '%caja%', concat_ws(' ', :'c1', :'c2', :'c3', :'c4'));
 select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Restaurante 0122')) as t66 \gset
-select public.chk('6.6 with the business deleted, its tills go', :'t66' = 'ok' and not exists (select 1 from servicio.till where workspace_id = :'ws'), :'t66');
+select public.chk('6.7 with the business deleted, its tills go', :'t66' = 'ok' and not exists (select 1 from servicio.till where workspace_id = :'ws'), :'t66');
 
 
 -- ---- the report ------------------------------------------------------------------------
@@ -377,8 +392,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 23 then
-    raise exception 'expected 23 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 24 then
+    raise exception 'expected 24 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

@@ -1,7 +1,8 @@
 import { Text, View, type TextStyle } from 'react-native';
 
 import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
-import { useMoverPedido } from '@/api/hooks';
+import { useMoverPedido, usePoderes } from '@/api/hooks';
+import { sePuede } from '@/api/poderes';
 import { formatMXN } from '@/format/mxn';
 import { useNota } from '@/lib/NotaProvider';
 import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe, subtotalDe } from '@/lib/pedidos';
@@ -40,7 +41,7 @@ export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string
   const mover = useMoverPedido(kitchenId);
   const { avisar } = useNota();
   const antes = pedido.estado;
-  const sigue = sigueDe(pedido);
+  const sigue = sigueDe(pedido, sePuede(usePoderes(kitchenId), 'comandas'));
   if (sigue === null || antes === 'otro' || antes === 'cancelado') return null;
   return (
     <BotonLleno

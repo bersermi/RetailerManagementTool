@@ -350,7 +350,9 @@ begin
   return jsonb_build_object(
     'powers', (select jsonb_object_agg(w.what, servicio.power(p_workspace_id, p_turn, w.what))
                  from (select what from servicio.post_powers() union select what from servicio.level_powers()) w),
-    'manager', (select coalesce(jsonb_agg(r.what order by r.what), '[]'::jsonb) from servicio.manager_rule r where r.workspace_id = p_workspace_id));
+    -- What holds now: with the switch off, none.
+    'manager', (select coalesce(jsonb_agg(r.what order by r.what), '[]'::jsonb) from servicio.manager_rule r
+                 where r.workspace_id = p_workspace_id and servicio.manager_may(p_workspace_id, r.what)));
 end;
 $$;
 comment on function public.my_powers(uuid, uuid) is

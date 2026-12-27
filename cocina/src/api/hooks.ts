@@ -65,6 +65,19 @@ import {
   type MemberRow,
   type Rol,
 } from '@/api/equipo';
+import {
+  PERSONAS_KEY,
+  conMiembro,
+  personaErrorMessage,
+  personasKey,
+  reglasKey,
+  sinMiembro,
+  type Equipo,
+  type Miembro,
+  type Regla,
+  type Reglas,
+} from '@/api/personas';
+import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
@@ -106,6 +119,14 @@ import {
   kitchenGiros,
   kitchenCalls,
   kitchenTeam,
+  setPersonPin,
+  setManagerRule,
+  allowOnce,
+  myPowers,
+  savePerson,
+  removePerson,
+  managerRules,
+  kitchenPeople,
   inviteHelper,
   joinWithCode,
   kitchenOfCode,
@@ -1558,6 +1579,156 @@ export function useQuitar(kitchenId: string | null) {
     deshacer: (userId: string) => cambiar(userId, true),
     busy: mutation.isPending,
   };
+}
+
+/**
+ * Card 150: the people of her kitchen, with an account or without, and whether Wera offers the team
+ * yet. ⚠️ `undefined` is *not read*: nobody is told the team is off, or that she works alone, by a
+ * read that failed.
+ */
+export function usePersonas(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Equipo>({
+    queryKey: personasKey(userId, kitchenId),
+    queryFn: () => kitchenPeople(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/** What happened to a save: done; or her data went and her PIN did not; or nothing did. */
+export type PersonaGuardada =
+  | { readonly kind: 'guardada'; readonly miembro: Miembro }
+  | { readonly kind: 'sinPin'; readonly miembro: Miembro; readonly problema: string }
+  | { readonly kind: 'fallo'; readonly problema: string };
+
+/**
+ * Adding, changing and removing a person. ⚠️ HER DATA AND HER PIN ARE TWO CALLS: the second failing
+ * is said as such, and pressing again sends both, which is the same person (her id is the app's).
+ */
+export function useGuardarPersona(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = personasKey(session?.user.id ?? null, kitchenId);
+  const releer = () => void queries.invalidateQueries({ queryKey: PERSONAS_KEY });
+  const poner = (miembro: Miembro) => queries.setQueryData<Equipo>(key, (equipo) => conMiembro(equipo, miembro));
+  const guardado = useMutation({
+    mutationFn: async ({ persona, pin, antes }: { persona: Record<string, unknown> | null; pin: string; antes: Miembro | null }): Promise<PersonaGuardada> => {
+      const id = kitchenId as string;
+      let miembro = antes;
+      if (persona !== null) {
+        miembro = await savePerson(id, persona);
+        poner(miembro);
+      }
+      if (miembro === null) throw new Error('nothing to save');
+      if (pin === '') return { kind: 'guardada', miembro };
+      try {
+        miembro = await setPersonPin(id, miembro.id, pin);
+      } catch (thrown) {
+        if (persona === null) throw thrown;
+        return { kind: 'sinPin', miembro, problema: personaErrorMessage(thrown) };
+      }
+      poner(miembro);
+      return { kind: 'guardada', miembro };
+    },
+    onSettled: releer,
+  });
+  const quitado = useMutation({
+    mutationFn: async (m: Miembro) => {
+      if (!m.conCuenta) await removePerson(kitchenId as string, m.id);
+      else if (m.cuentaId !== null) await setMemberActive({ kitchenId: kitchenId as string, userId: m.cuentaId }, false);
+      else throw new Error('not hers to remove');
+    },
+    onSuccess: (_nada, m) => queries.setQueryData<Equipo>(key, (equipo) => sinMiembro(equipo, m.id)),
+    onSettled: () => {
+      releer();
+      void queries.invalidateQueries({ queryKey: EQUIPO_KEY });
+    },
+  });
+  return {
+    async guardar(persona: Record<string, unknown> | null, pin: string, antes: Miembro | null): Promise<PersonaGuardada> {
+      try {
+        return await guardado.mutateAsync({ persona, pin, antes });
+      } catch (thrown) {
+        return { kind: 'fallo', problema: personaErrorMessage(thrown) };
+      }
+    },
+    async quitar(m: Miembro): Promise<string | null> {
+      try {
+        await quitado.mutateAsync(m);
+        return null;
+      } catch (thrown) {
+        return m.conCuenta ? quitarErrorMessage(thrown) : personaErrorMessage(thrown);
+      }
+    },
+    busy: guardado.isPending || quitado.isPending,
+  };
+}
+
+/** What the owner lets her manager do, and changing one: drawn once it landed. */
+export function useReglas(kitchenId: string | null, hace: boolean) {
+  const queries = useQueryClient();
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const key = reglasKey(userId, kitchenId);
+  const lectura = useQuery<Reglas>({
+    queryKey: key,
+    queryFn: () => managerRules(kitchenId as string),
+    enabled: hace && ready && userId !== null && kitchenId !== null,
+  });
+  const cambio = useMutation({
+    mutationFn: ({ regla, puede }: { regla: Regla; puede: boolean }) => setManagerRule(kitchenId as string, regla, puede),
+    onSuccess: (reglas) => queries.setQueryData<Reglas>(key, reglas),
+  });
+  return {
+    reglas: lectura.data,
+    fallo: lectura.isError,
+    leyendo: lectura.isFetching,
+    otraVez: () => void lectura.refetch(),
+    cambiar: (regla: Regla, puede: boolean) => cambio.mutate({ regla, puede }),
+    busy: cambio.isPending,
+    problema: cambio.isError ? personaErrorMessage(cambio.error) : null,
+  };
+}
+
+/** Card 153: what is the owner's here, and what she lets her manager do. ⚠️ The owner's phone asks nothing more. */
+export function useLleva(kitchenId: string | null): Lleva | undefined {
+  const rol = useSuRol(kitchenId).data;
+  const { reglas, fallo } = useReglas(kitchenId, rol === 'manager');
+  return llevaDe(rol, reglas, fallo);
+}
+
+/**
+ * Card 153: what the post of who signs may do; `undefined` while unread. ⚠️ Kept on the phone: a till works
+ * with no signal. The owner on her own phone may do everything, and asks nothing.
+ */
+export function usePoderes(kitchenId: string | null, turno: string | null = null): Poderes | undefined {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const rol = useSuRol(kitchenId).data;
+  const duena = rol === 'owner' && turno === null;
+  const { data } = useQuery<Poderes>({
+    queryKey: poderesKey(userId, kitchenId, turno),
+    queryFn: () => myPowers(kitchenId as string, turno),
+    enabled: ready && userId !== null && kitchenId !== null && rol !== undefined && rol !== null && !duena,
+  });
+  return duena ? TODO_SI : data;
+}
+
+/** Card 153: one permission with a PIN. Answers what the database said, or the sentence of what failed. */
+export function useAutorizar(kitchenId: string | null) {
+  const envio = useMutation({
+    mutationFn: ({ permiso, personaId, pin }: { permiso: Permiso; personaId: string; pin: string }) => allowOnce(kitchenId as string, permiso, personaId, pin),
+  });
+  const { mutateAsync, isPending } = envio;
+  const autorizar = async (permiso: Permiso, personaId: string, pin: string): Promise<RespuestaDePermiso | string> => {
+    try {
+      return await mutateAsync({ permiso, personaId, pin });
+    } catch (thrown) {
+      return permisoErrorMessage(thrown);
+    }
+  };
+  return { autorizar, busy: isPending };
 }
 
 /**

@@ -13,13 +13,16 @@ import {
   useKitchenGiros,
   useListings,
   usePage,
+  usePersonas,
   usePlace,
+  useReglas,
   useSalirDeLaCocina,
   useServicios,
   useSuRol,
 } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { colorOf } from '@/api/pagina';
+import { hayEquipo, llevaElEquipo } from '@/api/personas';
 import { addressComplete, addressLine } from '@/api/place';
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL } from '@/auth/aviso';
@@ -49,7 +52,7 @@ import { LoQueUsas } from '@/ui/LoQueUsas';
 import { MapaFijo } from '@/ui/MapaFijo';
 import { sinPuntoPara } from '@/ui/PantallaDireccion';
 import { Portada } from '@/ui/Portada';
-import { QuienTrabajaAqui } from '@/ui/QuienTrabajaAqui';
+import { FilaDeEquipo, QuienTrabajaAqui } from '@/ui/QuienTrabajaAqui';
 import { Salidas } from '@/ui/Salidas';
 import { SusAvisos } from '@/ui/SusAvisos';
 
@@ -392,6 +395,8 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
   const servicios = useServicios(kitchen.id);
   const { salir, busy } = useSalirDeLaCocina(kitchen.id);
   const [hoja, setHoja] = useState(false);
+  const equipo = usePersonas(rol === 'manager' ? kitchen.id : null).data;
+  const { reglas } = useReglas(kitchen.id, rol === 'manager' && equipo?.seOfrece === true);
   const cuenta = cuentaDe(session?.user);
   const numero = SUPPORT_WHATSAPP;
   const seccion = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
@@ -413,6 +418,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
                 <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
               </>
             )}
+            {equipo !== undefined && hayEquipo(equipo) && llevaElEquipo(rol, reglas) && <FilaDeEquipo cuantas={equipo.personas.length} />}
           </Grupo>
         </Llega>
 

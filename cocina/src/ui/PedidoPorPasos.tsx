@@ -3,8 +3,9 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { rechazoDePedido } from '@/api/cola';
-import { useVender } from '@/api/hooks';
+import { usePoderes, useVender } from '@/api/hooks';
 import type { EstadoDePedido, Pedido } from '@/api/pedidos';
+import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { useCola } from '@/lib/cola';
@@ -21,6 +22,7 @@ import { Cobro } from '@/ui/Cobro';
 import { CompartirTicket } from '@/ui/CompartirTicket';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
+import { PorAutorizar } from '@/ui/PorAutorizar';
 
 // ============================================================================
 // ONE ORDER AND WHAT IS DONE WITH IT: its next step, its charge, and what is put right on it (`@/ui/CambiosDePedido`).
@@ -39,6 +41,11 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   const alPedido = useCallback(() => setDonde('pedido'), []);
   useAtras(donde === 'pedido' ? null : alPedido);
   const debe = p.debe ?? 0;
+  const poderes = usePoderes(kitchenId);
+  // Off an order with money in it, taking something off is giving back.
+  const pagado = p.total > debe;
+  const seQuita = sePuede(poderes, 'pedir') && (!pagado || sePuede(poderes, 'devolver'));
+  const rechazo = rechazoDePedido(cola, userId, p.id, new Date());
   const vivo = p.estado !== 'cancelado' && p.estado !== 'otro';
   // ⚠️ An answer older than `0117` says nothing of the money, and then nothing here moves it.
   const seCambia = vivo && p.debe !== null;
@@ -46,7 +53,7 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
   function cancelar(porque: string) {
     vender?.cancelar(p.id, porque);
     // Paid, the next thing is the money: the step opens on its own.
-    if (p.total > debe) return setDonde('devolver');
+    if (pagado) return setDonde('devolver');
     setDonde('pedido');
     avisar(ES.pedidos.canceladoYa(p.folio));
   }
@@ -116,17 +123,18 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
     titulo: ES.pedidos.pedido(p.folio),
     cuerpo: (
       <>
-        {rechazoDePedido(cola, userId, p.id, new Date()) && (
+        <PorAutorizar kitchenId={kitchenId} de={p.id} pide />
+        {rechazo !== undefined && (
           <Text accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.marcaSuave, fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>
-            {ES.pedidos.noSePudo}
+            {rechazo.codigo === NO_ES_DE_SU_PUESTO ? ES.permiso.noEsTuyo : ES.pedidos.noSePudo}
           </Text>
         )}
         <DetalleDePedido pedido={p} hoy={hoy} />
         <CompartirTicket pedido={p} />
         {seCambia && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
-            <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />
-            <Enlace texto={ES.pedidos.quitar} onPress={() => setDonde('quitar')} />
+            {sePuede(poderes, 'pedir') && <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />}
+            {seQuita && <Enlace texto={ES.pedidos.quitar} onPress={() => setDonde('quitar')} />}
             {descuentos.length > 0 ? (
               <Enlace
                 texto={ES.pedidos.quitarDescuento}
@@ -135,9 +143,10 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
                 }}
               />
             ) : (
-              p.total > 0 && <Enlace texto={ES.pedidos.descuento} onPress={() => setDonde('descuento')} />
+              p.total > 0 &&
+              sePuede(poderes, 'descuento') && <Enlace texto={ES.pedidos.descuento} onPress={() => setDonde('descuento')} />
             )}
-            <Enlace apagado texto={ES.pedidos.cancelar} onPress={() => setDonde('cancelar')} />
+            {seQuita && <Enlace apagado texto={ES.pedidos.cancelar} onPress={() => setDonde('cancelar')} />}
           </View>
         )}
       </>
@@ -146,8 +155,8 @@ export function PedidoPorPasos({ kitchenId, pedido: p, hoy, onEstado, marco }: {
       debe !== 0 || (vivo && p.estado !== 'entregado') ? (
         <>
           <PasoDePedido kitchenId={kitchenId} pedido={p} onListo={onEstado} />
-          {debe > 0 && <BotonLleno variante={p.estado === 'entregado' ? 'principal' : 'suave'} label={ES.vender.cobrar(formatMXN(debe))} onPress={() => setDonde('cobrar')} />}
-          {debe < 0 && <BotonLleno variante={vivo && p.estado !== 'entregado' ? 'suave' : 'principal'} label={ES.pedidos.devolverTitulo} onPress={() => setDonde('devolver')} />}
+          {debe > 0 && sePuede(poderes, 'cobrar', p.comer === 'domicilio') && <BotonLleno variante={p.estado === 'entregado' ? 'principal' : 'suave'} label={ES.vender.cobrar(formatMXN(debe))} onPress={() => setDonde('cobrar')} />}
+          {debe < 0 && sePuede(poderes, 'devolver') && <BotonLleno variante={vivo && p.estado !== 'entregado' ? 'suave' : 'principal'} label={ES.pedidos.devolverTitulo} onPress={() => setDonde('devolver')} />}
         </>
       ) : null,
     atras: null,

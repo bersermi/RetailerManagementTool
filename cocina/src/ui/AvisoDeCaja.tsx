@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { useCajas, useServicios } from '@/api/hooks';
+import { useCajas, usePoderes, useServicios } from '@/api/hooks';
+import { sePuede } from '@/api/poderes';
 import { abiertas, deAqui, guardarDeAqui, usaCaja } from '@/lib/caja';
 import { fecha } from '@/lib/pedidos';
 import { deviceStore } from '@/lib/store';
@@ -17,11 +18,13 @@ import { Enlace } from '@/ui/Paso';
  */
 export function AvisoDeCaja({ kitchenId, ahora }: { kitchenId: string; ahora: Date }) {
   const usa = usaCaja(useServicios(kitchenId).data);
+  // To who opens it, and to nobody else.
+  const laAbre = sePuede(usePoderes(kitchenId), 'caja');
   const cajas = useCajas(kitchenId, { activa: usa }).data;
   const hoy = fecha(ahora);
   // Kept while this screen is up, though the day is written down as soon as it is seen.
   const [cerrado, setCerrado] = useState(() => deAqui(deviceStore(), kitchenId).avisado === hoy);
-  const sale = !cerrado && usa && cajas !== undefined && cajas.seOfrece && abiertas(cajas).length === 0;
+  const sale = !cerrado && usa && laAbre && cajas !== undefined && cajas.seOfrece && abiertas(cajas).length === 0;
   useEffect(() => {
     if (sale) guardarDeAqui(deviceStore(), kitchenId, { avisado: hoy });
   }, [sale, kitchenId, hoy]);

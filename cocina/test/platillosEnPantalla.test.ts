@@ -43,8 +43,8 @@ describe('the list', () => {
 
   it('is on *Hoy* and in the computer’s menu only once she has a dish, and never while Wera’s switch is off', () => {
     expect([undefined, VACIO, MENU, { ...MENU, seOfrecen: false }].map(usaPlatillos)).toEqual([false, false, true, false]);
-    expect(menuDe(true, undefined).map((f) => f.ruta)).not.toContain('/platillos');
-    expect(menuDe(false, undefined, true).at(-1)?.ruta).toBe('/platillos');
+    expect(menuDe({ duena: true, promociones: true, numeros: true }, undefined).map((f) => f.ruta)).not.toContain('/platillos');
+    expect(menuDe({ duena: false, promociones: false, numeros: false }, undefined, true).at(-1)?.ruta).toBe('/platillos');
   });
 });
 

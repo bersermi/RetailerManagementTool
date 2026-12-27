@@ -1,5 +1,6 @@
 import type { DeUnaCaja, Rechazo } from '@/api/cola';
 import type { Caja, Cajas, Conteo, Movimiento } from '@/api/caja';
+import { NO_ES_DE_SU_PUESTO } from '@/api/poderes';
 import { enUso, type LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
 import { construidos, type Elegible, type EnVivo } from '@/lib/loQueUsas';
@@ -94,7 +95,7 @@ export function cajaEnVivo(cajas: Cajas, ahora: Date): EnVivo {
 
 /** What the database did not keep of what she did, said with its amount when it was money. */
 export function rechazoTexto(r: Rechazo): string {
-  if (r.codigo === 'TD038' || r.codigo === 'TD040') return r.tipo === 'mueve' && r.monto !== undefined ? ES.caja.loAnotaQuienLleva(formatMXN(r.monto)) : ES.caja.loHaceQuienLleva;
+  if (r.codigo === NO_ES_DE_SU_PUESTO) return r.tipo === 'mueve' && r.monto !== undefined ? ES.caja.loAnotaQuienLleva(formatMXN(r.monto)) : ES.caja.loHaceQuienLleva;
   if (r.resultado !== 'cerrada') return ES.caja.noSeGuardo;
   return r.tipo === 'mueve' ? ES.caja.yaCerradaMovimiento(r.monto === undefined ? '' : formatMXN(r.monto)) : ES.caja.yaCerradaConteo;
 }

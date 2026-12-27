@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { esDuena } from '@/api/equipo';
+import { NADA_LLEVA, sePuede } from '@/api/poderes';
 import {
   useApartados,
   useCajas,
@@ -16,9 +17,11 @@ import {
   usePlace,
   usePedidos,
   usePlatillos,
+  usePoderes,
   usePromociones,
   useSeguidores,
   useServicios,
+  useLleva,
   useSuRol,
   useTarjeta,
 } from '@/api/hooks';
@@ -62,6 +65,7 @@ import { Llega } from '@/ui/Llega';
 import { LoQueSigue } from '@/ui/LoQueSigue';
 import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
+import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -173,7 +177,10 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const ahora = useAhora(CADA_MEDIO_MINUTO);
   // `10.9b-ii`: what is the owner's is drawn for the owner alone — not while her role is unread.
   const rol = useSuRol(kitchen.id).data;
+  const poderes = usePoderes(kitchen.id);
   const duena = esDuena(rol);
+  // Card 153: and what the owner lets her manager do.
+  const lleva = useLleva(kitchen.id) ?? NADA_LLEVA;
   const ayudante = rol !== undefined && rol !== null && !duena;
   // `10.9a-iii`: her page's line ended with its ✕ — the key her page's door kept since `10.5-v-c-i`.
   const [cerrada, setCerrada] = usePuertaCerrada(kitchen.id);
@@ -192,7 +199,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const tarjetaDeHoy = deHoy(tarjetaLeida.data, tarjetaLeida.data === undefined ? null : tarjetaLeida.dataUpdatedAt, ahora);
   useFestejoDelSello(kitchen.id, tarjetaDeHoy);
   // ⚠️ `10.9f`: her numbers' tile — asked only on the owner's phone, while she uses them and this build carries them.
-  const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, duena) });
+  const numerosLeidos = useNumeros(kitchen.id, { activa: veSusNumeros(servicios.data, lleva.numeros) });
   const numerosDeHoy =
     numerosLeidos.data !== undefined && leidoHoy(numerosLeidos.dataUpdatedAt, ahora) ? numerosLeidos.data : undefined;
   // A read from another day is read again (`leidoHoy`) — not while one failed, which the tile says.
@@ -204,7 +211,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
     if (numerosOtraVez) void releerNumeros();
   }, [numerosOtraVez, releerNumeros]);
   // ⚠️ `10.9g-ii`: promotions' tile — the owner's, asked only while she uses them and this build carries them.
-  const promocionesLeidas = usePromociones(kitchen.id, { activa: duena && seLeenPromociones(servicios.data) });
+  const promocionesLeidas = usePromociones(kitchen.id, { activa: lleva.promociones && seLeenPromociones(servicios.data) });
   const promocionesSinLeer = promocionesLeidas.isError || promocionesLeidas.fetchStatus === 'paused';
   // Read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const promocionesVivas = promocionesLeidas.data ?? (promocionesSinLeer ? null : undefined);
@@ -252,13 +259,13 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   }, [marca, cambiar]);
   // Today's read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const numerosVivos = numerosDeHoy ?? (numerosSinLeer ? null : undefined);
-  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), duena)
+  const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)
     // ⚠️ The card's tile waits for its read: never *Prepara tu tarjeta* drawn and then taken away.
     .filter((m) => m.servicio !== 'tarjeta' || tarjetaDeHoy !== undefined || tarjetaLeida.isError)
     // ⚠️ `10.9f`: and so does her numbers' — never *Empiezan con tu primera entrega* over a kitchen that has some.
     .filter((m) => m.servicio !== 'numeros' || numerosVivos !== undefined)
     .filter((m) => m.servicio !== 'pedidos' || pedidosLeidos.data !== undefined || pedidosSinLeer)
-    .filter((m) => m.servicio !== 'caja' || cajasLeidas.data !== undefined || cajasSinLeer)
+    .filter((m) => m.servicio !== 'caja' || (sePuede(poderes, 'caja') && (cajasLeidas.data !== undefined || cajasSinLeer)))
     // ⚠️ `10.9g-ii`: and promotions' — never *Crea tu primera promoción* over a kitchen that has one running.
     .filter((m) => m.servicio !== 'promociones' || promocionesVivas !== undefined);
 
@@ -298,6 +305,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
       <Banda titulo={kitchen.displayName} antetitulo={ayudante ? ES.ayudante.antetitulo : (trade ?? ES.cocina.antetitulo)} />
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 8, gap: SIZE.space * 1.5 }}>
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
+        <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
         <Llega i={0}>
           {vista?.invitacion ? (
             <Invitacion onPress={() => router.push('/publicar')} />

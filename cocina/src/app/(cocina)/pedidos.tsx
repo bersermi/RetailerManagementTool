@@ -4,8 +4,9 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useApartados, useElegirServicios, useKitchen, usePedidos, useServicios, useSuRol } from '@/api/hooks';
+import { useApartados, useElegirServicios, useKitchen, usePedidos, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import { POR_COBRAR, type Pedido } from '@/api/pedidos';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { ordenesDe } from '@/lib/apartados';
@@ -48,6 +49,7 @@ import { Grupo } from '@/ui/Grupo';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja } from '@/ui/Paso';
 import { PedidoPorPasos } from '@/ui/PedidoPorPasos';
+import { PorAutorizar } from '@/ui/PorAutorizar';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { Marca } from '@/ui/TarjetaOrden';
@@ -71,6 +73,7 @@ export default function Pedidos() {
   const servicios = useServicios(kitchenId).data;
   const usa = usaPedidos(servicios);
   const duena = esDuena(useSuRol(kitchenId).data);
+  const seVende = sePuede(usePoderes(kitchenId), 'pedir');
   const [ayer, setAyer] = useState(false);
   const [canal, setCanal] = useState<Canal>('todos');
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -141,12 +144,13 @@ export default function Pedidos() {
     );
 
   const banda = <Banda titulo={ES.pedidos.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.pedidos.volver, onPress: salir }} />;
-  const vender = <BotonLleno variante="principal" icon="cash-register" label={ES.vender.titulo} onPress={() => router.push('/vender')} />;
+  const vender = seVende && <BotonLleno variante="principal" icon="cash-register" label={ES.vender.titulo} onPress={() => router.push('/vender')} />;
   const lista = (
     <>
       {senal === false && (
         <SinSenal sinSenal leidoEn={leidos === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" menos={enLaCaja?.id} suyos={deHoy.data?.pedidos} />}
       {asi.visible && kitchenId !== null && <AsiFunciona servicio="pedidos" onCerrar={asi.cerrar} />}
       {deHoy.data !== undefined && hoy !== null && conDias(ayer ? 0 : (delDia?.length ?? 0), ayer) && (
         <Segmento<'hoy' | 'ayer'>

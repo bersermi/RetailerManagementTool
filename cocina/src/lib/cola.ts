@@ -18,10 +18,12 @@ import { useSyncExternalStore } from 'react';
 
 import { cancelOrder, changeOrder, countTill, discountOrder, giveReward, giveStamp, handOverReservation, moveTill, openTill, payOrder, rateNeighbour, refundPayment, setDishOut, setOrderState, takeOrder } from '@/api/calls';
 import {
+  autorizado,
   crearDrenaje,
   encolar,
   escribirCola,
   leerCola,
+  soltado,
   type Drenado,
   type Envio,
   type EstadoDeCola,
@@ -69,6 +71,17 @@ export function useCola(): EstadoDeCola {
 export function encolarEnvio(nuevo: Nuevo): void {
   escribir(encolar(actual(), nuevo));
   queued();
+}
+
+/** Card 153: whoever runs the kitchen allowed these: they go again, the same. */
+export function mandarAutorizados(envios: readonly Envio[]): void {
+  escribir(envios.reduce(autorizado, actual()));
+  queued();
+}
+
+/** Card 153: she would rather not do these after all. */
+export function soltarEnvios(envios: readonly Envio[]): void {
+  escribir(envios.reduce(soltado, actual()));
 }
 
 let usuario: string | null = null;

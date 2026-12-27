@@ -1,8 +1,10 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { detalleDePersona, equipoDe, nombreDePersona, type Persona, type Rol } from '@/api/equipo';
-import { useEquipo, useQuitar, useServicios } from '@/api/hooks';
+import { useEquipo, usePersonas, useQuitar, useServicios } from '@/api/hooks';
+import { hayEquipo } from '@/api/personas';
 import { useAuth } from '@/auth/AuthProvider';
 import { podraTexto, quitarTexto } from '@/lib/ayudante';
 import { useNota } from '@/lib/NotaProvider';
@@ -37,6 +39,7 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
   const servicios = useServicios(kitchenId);
   const { quitar, deshacer, busy } = useQuitar(kitchenId);
   const { avisar } = useNota();
+  const suEquipo = usePersonas(kitchenId).data;
   const [abierta, setAbierta] = useState<Persona | null>(null);
   const [invitando, setInvitando] = useState(false);
 
@@ -51,6 +54,18 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
     setAbierta(null);
     avisar(ES.equipo.quitada(nombre), () => deshacer(persona.userId), { hecho: ES.equipo.sigue(nombre), fallo: ES.equipo.noSigue });
     return null;
+  }
+
+  // ⚠️ Card 150: with the team on and somebody else in it, the list is *Equipo*'s; alone, all is as it was.
+  if (suEquipo !== undefined && hayEquipo(suEquipo)) {
+    return (
+      <View style={{ gap: SIZE.rowGap }}>
+        <Text style={seccion}>{ES.equipo.seccion}</Text>
+        <Grupo>
+          <FilaDeEquipo cuantas={suEquipo.personas.length} />
+        </Grupo>
+      </View>
+    );
   }
 
   return (
@@ -73,6 +88,14 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
         kitchenId={kitchenId}
         cocina={cocina}
         podra={podraTexto(servicios.data)}
+        onSinTelefono={
+          suEquipo?.seOfrece === true
+            ? () => {
+                setInvitando(false);
+                router.push('/persona');
+              }
+            : undefined
+        }
         onCerrar={() => setInvitando(false)}
       />
       <HojaConfirmar
@@ -87,5 +110,12 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
         onCerrar={() => setAbierta(null)}
       />
     </View>
+  );
+}
+
+/** The one row that opens *Equipo*, here and in her manager's *Mi cocina*. */
+export function FilaDeEquipo({ cuantas }: { cuantas: number }) {
+  return (
+    <Fila icono="account-group-outline" titulo={ES.personas.titulo} detalle={ES.personas.filaDetalle(ES.personas.cuantos(cuantas))} onPress={() => router.push('/equipo')} />
   );
 }

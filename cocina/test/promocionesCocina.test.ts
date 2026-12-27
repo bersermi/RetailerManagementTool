@@ -454,9 +454,9 @@ describe('the wiring, read as text', () => {
 
   it('the owner’s (G18): a helper reaching the screen is sent to Hoy, and the form says it is not hers', () => {
     const pantalla = code('app/(cocina)/promociones.tsx');
-    expect(pantalla).toContain("if (rol !== undefined && !duena) return <Redirect href=\"/\" />;");
-    expect(pantalla).toContain('usePromociones(kitchenId, { activa: duena && seLeen(servicios.data) })');
-    expect(code('app/(cocina)/nueva-promocion.tsx')).toContain('if (!esDuena(rol)) {');
+    expect(pantalla).toContain("if (lleva === false) return <Redirect href=\"/\" />;");
+    expect(pantalla).toContain('usePromociones(kitchenId, { activa: lleva === true && seLeen(servicios.data) })');
+    expect(code('app/(cocina)/nueva-promocion.tsx')).toContain('if (!lleva) {');
   });
 
   it('Dejar de usar promociones asks first while any runs — her running ones end with it — and offers Deshacer only when none did', () => {
@@ -525,7 +525,7 @@ describe('the wiring, read as text', () => {
 
   it('the form draws the switch only while promotion_alert_offered answers true, and reads it only on the owner’s phone', () => {
     const forma = code('app/(cocina)/nueva-promocion.tsx');
-    expect(forma).toContain('const ofrecido = useAvisoOfrecido(kitchenId, { activa: rol !== undefined && esDuena(rol) });');
+    expect(forma).toContain('const ofrecido = useAvisoOfrecido(kitchenId, { activa: lleva === true });');
     expect(forma).toContain('{ofrecido.data === true && (');
     expect(forma).toContain('detalle={detalleDelAviso(seguidores.data)}');
     expect(forma).toContain('const seguidores = useSeguidores(kitchenId, { activa: ofrecido.data === true });');

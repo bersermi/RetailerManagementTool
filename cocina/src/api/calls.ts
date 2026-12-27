@@ -151,6 +151,22 @@ import {
   type Platillos,
   type SetDishOutArgs,
 } from '@/api/platillos';
+import {
+  MY_POWERS,
+  MY_TEAM,
+  REMOVE_PERSON,
+  SAVE_PERSON,
+  SET_MANAGER_RULES,
+  SET_PERSON_PIN,
+  miembroFrom,
+  reglasFrom,
+  teamFrom,
+  type Equipo,
+  type Miembro,
+  type Regla,
+  type Reglas,
+} from '@/api/personas';
+import { ALLOW_ONCE, permisoPayload, poderesFrom, respuestaFrom, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/vecinos/dishes';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
 import { KITCHEN_NUMBERS, numbersArgs, numerosFrom, type Numeros } from '@/api/numeros';
@@ -907,6 +923,75 @@ export async function setMemberActive({ kitchenId, userId }: Quitar, activo: boo
     .select(MEMBER_USER_COLUMN)
     .single();
   if (error) throw error;
+}
+
+/** Card 150: who works there, with an account or without (`my_team`, `0120`) — any member. */
+export async function kitchenPeople(kitchenId: string): Promise<Equipo> {
+  const { data, error } = await supabase.rpc(MY_TEAM, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const equipo = teamFrom(data);
+  if (equipo === undefined) throw new TypeError(`${MY_TEAM}: an answer this build cannot read`);
+  return equipo;
+}
+
+function miembroOrThrow(call: string, data: unknown): Miembro {
+  const miembro = miembroFrom(data);
+  if (miembro === null) throw new TypeError(`${call}: an answer this build cannot read`);
+  return miembro;
+}
+
+/** A person added or changed. ⚠️ The id is the app's, so the same one sent twice is one person. */
+export async function savePerson(kitchenId: string, persona: Record<string, unknown>): Promise<Miembro> {
+  const { data, error } = await supabase.rpc(SAVE_PERSON, { p_workspace_id: kitchenId, p_person: persona });
+  if (error) throw error;
+  return miembroOrThrow(SAVE_PERSON, data);
+}
+
+export async function setPersonPin(kitchenId: string, personId: string, pin: string): Promise<Miembro> {
+  const { data, error } = await supabase.rpc(SET_PERSON_PIN, { p_workspace_id: kitchenId, p_person_id: personId, p_pin: pin });
+  if (error) throw error;
+  return miembroOrThrow(SET_PERSON_PIN, data);
+}
+
+/** Who has no account; whose account it is, is ended by `setMemberActive`. */
+export async function removePerson(kitchenId: string, personId: string): Promise<void> {
+  const { error } = await supabase.rpc(REMOVE_PERSON, { p_workspace_id: kitchenId, p_person_id: personId });
+  if (error) throw error;
+}
+
+/** What the owner lets her manager do (`my_powers`, `0121`). */
+export async function managerRules(kitchenId: string): Promise<Reglas> {
+  const { data, error } = await supabase.rpc(MY_POWERS, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const reglas = reglasFrom(data);
+  if (reglas === undefined) throw new TypeError(`${MY_POWERS}: an answer this build cannot read`);
+  return reglas;
+}
+
+export async function setManagerRule(kitchenId: string, regla: Regla, puede: boolean): Promise<Reglas> {
+  const { data, error } = await supabase.rpc(SET_MANAGER_RULES, { p_workspace_id: kitchenId, p_rules: { [regla]: puede } });
+  if (error) throw error;
+  const reglas = reglasFrom({ manager: data });
+  if (reglas === undefined) throw new TypeError(`${SET_MANAGER_RULES}: an answer this build cannot read`);
+  return reglas;
+}
+
+/** Card 153: what the post of who signs may do (`my_powers`, `0121`) — any member. */
+export async function myPowers(kitchenId: string, turno: string | null): Promise<Poderes> {
+  const { data, error } = await supabase.rpc(MY_POWERS, { p_workspace_id: kitchenId, p_turn: turno });
+  if (error) throw error;
+  const poderes = poderesFrom(data);
+  if (poderes === undefined) throw new TypeError(`${MY_POWERS}: an answer this build cannot read`);
+  return poderes;
+}
+
+/** Whoever runs the kitchen allows one thing with her PIN (`allow_once`, `0121`). */
+export async function allowOnce(kitchenId: string, permiso: Permiso, personId: string, pin: string): Promise<RespuestaDePermiso> {
+  const { data, error } = await supabase.rpc(ALLOW_ONCE, { p_workspace_id: kitchenId, p_permit: permisoPayload(permiso, personId, pin) });
+  if (error) throw error;
+  const respuesta = respuestaFrom(data);
+  if (respuesta === undefined) throw new TypeError(`${ALLOW_ONCE}: an answer this build cannot read`);
+  return respuesta;
 }
 
 /** *Salir de esta cocina* (`leave_kitchen`, `0082`): her own membership ended; `TD025` for an owner. */

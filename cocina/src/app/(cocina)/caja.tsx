@@ -5,7 +5,8 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { Caja, Conteo, QueMueve } from '@/api/caja';
 import { cajaEnCola, deLaCocina, rechazosDeCaja } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useCajas, useElegirServicios, useKitchen, useMoverCaja, usePlace, useServicios, useSuRol } from '@/api/hooks';
+import { useCajas, useElegirServicios, useKitchen, useMoverCaja, usePlace, usePoderes, useServicios, useSuRol } from '@/api/hooks';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { abiertas, cerradasHoy, cierreDe, deAqui, desdeTexto, diferenciaTexto, guardarDeAqui, rechazoTexto, sucesosDe, usaCaja, type Suceso } from '@/lib/caja';
@@ -30,6 +31,7 @@ import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { AbrirCaja, ContarCaja, MoverDinero } from '@/ui/PasosDeCaja';
+import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -57,6 +59,9 @@ export default function PantallaCaja() {
   const usa = usaCaja(servicios);
   const rol = useSuRol(kitchenId).data;
   const duena = esDuena(rol);
+  const poderes = usePoderes(kitchenId);
+  // Card 153: opening and counting it is not every post's.
+  const laLleva = sePuede(poderes, 'caja');
   const lectura = useCajas(kitchenId, { activa: usa });
   const mover = useMoverCaja(kitchenId);
   const place = usePlace(usa ? kitchenId : null).data;
@@ -146,13 +151,14 @@ export default function PantallaCaja() {
         />
       );
     }
-    if (donde.k === 'abrir' && cajas.seOfrece) return <AbrirCaja otras={suyas.map((c) => c.nombre)} onAbrir={abrir} onAtras={alaCaja} marco={marco} />;
+    if (donde.k === 'abrir' && cajas.seOfrece && laLleva) return <AbrirCaja otras={suyas.map((c) => c.nombre)} onAbrir={abrir} onAtras={alaCaja} marco={marco} />;
     return null;
   };
 
   const encima = (
     <>
       {senal === false && <SinSenal sinSenal leidoEn={cajas === undefined ? null : new Date(lectura.dataUpdatedAt)} porEnviar={enCola} ahora={ahora} />}
+      {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="caja" pide />}
       {asi.visible && kitchenId !== null && <AsiFunciona servicio="caja" onCerrar={asi.cerrar} />}
       {noQuedo.map((r) => (
         <View key={`${r.tipo}:${r.reserva}`} accessibilityLiveRegion="polite" style={{ padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.errorSuave }}>
@@ -182,7 +188,7 @@ export default function PantallaCaja() {
       {cajas !== undefined && cajas.sinCaja !== null && cajas.sinCaja > 0 && <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.caja.sinCaja(formatMXN(cajas.sinCaja))}</Text>}
       {problema !== null && <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.error }}>{problema}</Text>}
       <View>
-        {suyas.length > 0 && cajas?.seOfrece === true && <Enlace texto={ES.caja.abrirOtra} onPress={() => setDonde({ k: 'abrir' })} />}
+        {suyas.length > 0 && laLleva && cajas?.seOfrece === true && <Enlace texto={ES.caja.abrirOtra} onPress={() => setDonde({ k: 'abrir' })} />}
         {tieneHistorial(rol, servicios) && <Enlace texto={ES.ventas.cortesAntes} onPress={() => router.push('/ventas')} />}
         {duena && <Enlace apagado texto={quitando ? ES.caja.dejando : ES.caja.dejar} onPress={() => void (quitando ? undefined : dejar())} />}
       </View>
@@ -208,24 +214,27 @@ export default function PantallaCaja() {
         {/* ⚠️ In a wide window the count is beside this: what there should be is out of sight until she has counted. */}
         {caja !== undefined && <Abierta caja={donde.k === 'contar' ? { ...caja, debe: null } : caja} faltaEnviar={deLaCocina(cola, userId, kitchenId).length > 0} ahora={ahora} />}
         {suyas.length === 0 && !cajas.seOfrece && <Text style={texto}>{ES.caja.noSeOfrece}</Text>}
+        {suyas.length === 0 && cajas.seOfrece && !laLleva && <Text style={texto}>{ES.caja.laAbreOtro}</Text>}
         {alFondo}
       </>
     );
 
   const botones = caja !== undefined && (
     <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
-        <View style={{ flexGrow: 1, flexBasis: 130 }}>
-          <BotonLleno icon="plus" label={ES.caja.entrada} onPress={() => setDonde({ k: 'mover', que: 'entrada' })} />
+      {sePuede(poderes, 'movimiento') && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SIZE.rowGap }}>
+          <View style={{ flexGrow: 1, flexBasis: 130 }}>
+            <BotonLleno icon="plus" label={ES.caja.entrada} onPress={() => setDonde({ k: 'mover', que: 'entrada' })} />
+          </View>
+          <View style={{ flexGrow: 1, flexBasis: 130 }}>
+            <BotonLleno icon="minus" label={ES.caja.retiro} onPress={() => setDonde({ k: 'mover', que: 'retiro' })} />
+          </View>
         </View>
-        <View style={{ flexGrow: 1, flexBasis: 130 }}>
-          <BotonLleno icon="minus" label={ES.caja.retiro} onPress={() => setDonde({ k: 'mover', que: 'retiro' })} />
-        </View>
-      </View>
-      <BotonLleno variante="principal" label={ES.caja.contar} onPress={() => setDonde({ k: 'contar' })} />
+      )}
+      {laLleva && <BotonLleno variante="principal" label={ES.caja.contar} onPress={() => setDonde({ k: 'contar' })} />}
     </>
   );
-  const porAbrir = cajas !== undefined && suyas.length === 0 && cajas.seOfrece;
+  const porAbrir = cajas !== undefined && suyas.length === 0 && cajas.seOfrece && laLleva;
 
   if (ancha) {
     return (

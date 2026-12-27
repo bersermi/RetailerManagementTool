@@ -3,8 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { esDuena } from '@/api/equipo';
-import { useElegirServicios, useKitchen, usePromociones, useServicios, useSuRol, useTerminarPromocion } from '@/api/hooks';
+import { useElegirServicios, useKitchen, usePromociones, useServicios, useLleva, useTerminarPromocion } from '@/api/hooks';
 import type { PromotionRow } from '@/api/promociones';
 import { useNota } from '@/lib/NotaProvider';
 import { ICONO_DE_TIPO, activas, filaDe, seLeen } from '@/lib/promociones';
@@ -39,10 +38,11 @@ import { Llega } from '@/ui/Llega';
 export default function Promociones() {
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
-  const rol = useSuRol(kitchenId).data;
-  const duena = esDuena(rol);
+  const suyo = useLleva(kitchenId);
+  const duena = suyo?.duena === true;
+  const lleva = suyo?.promociones;
   const servicios = useServicios(kitchenId);
-  const promociones = usePromociones(kitchenId, { activa: duena && seLeen(servicios.data) });
+  const promociones = usePromociones(kitchenId, { activa: lleva === true && seLeen(servicios.data) });
   const { terminar, busy: terminando } = useTerminarPromocion(kitchenId);
   const { elegir, busy: quitando } = useElegirServicios(kitchenId);
   const { avisar } = useNota();
@@ -64,7 +64,7 @@ export default function Promociones() {
     if (hecha) usado();
   }, [hecha, usado]);
   // A helper's: never hers to make or end (G18). After every hook.
-  if (rol !== undefined && !duena) return <Redirect href="/" />;
+  if (lleva === false) return <Redirect href="/" />;
 
   const sinLeer = promociones.isError || promociones.fetchStatus === 'paused';
   const promocion = row?.promotions.find((p) => p.id === abierta) ?? null;
@@ -89,7 +89,7 @@ export default function Promociones() {
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 6, gap: SIZE.space * 1.5 }}>
-        {asi.visible && kitchenId !== null && duena && (
+        {asi.visible && kitchenId !== null && lleva === true && (
           <Llega i={0}>
             <AsiFunciona servicio="promociones" onCerrar={asi.cerrar} />
           </Llega>

@@ -307,7 +307,7 @@ describe('`10.9a-iii`: *Hoy*’s tiles — one per feature she uses that this bu
     const tile = code('ui/Mosaicos.tsx');
     expect(tile).toMatch(/onPress=\{\(\) => router\.push\(mosaico\.abre\)\}/);
     expect(tile).toMatch(/borderStyle: primera \? 'dashed' : 'solid'/);
-    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, cajasLeidas\.data, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), duena\)/);
+    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, cajasLeidas\.data, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), lleva\)/);
   });
 });
 

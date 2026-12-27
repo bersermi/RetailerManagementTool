@@ -54,6 +54,7 @@ import { AlgoSuelto, ElegirPlatillo } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EnCaja, Enlace, useAtras, type Marco, type UnPaso } from '@/ui/Paso';
+import { PorAutorizar } from '@/ui/PorAutorizar';
 import { SinSenal } from '@/ui/SinSenal';
 
 // ============================================================================
@@ -310,6 +311,7 @@ function Mostrador({ para }: { para: { readonly id: string; readonly folio: stri
       {senal === false && (
         <SinSenal sinSenal leidoEn={menu === undefined ? null : new Date(platillos.dataUpdatedAt)} porEnviar={pedidosEnCola(deLaCocina(cola, userId, kitchenId))} ahora={ahora} />
       )}
+      {kitchenId !== null && <PorAutorizar kitchenId={kitchenId} que="pedidos" suyos={pedidos.data?.pedidos} pide />}
       {para === null && kitchenId !== null && <AvisoDeCaja kitchenId={kitchenId} ahora={ahora} />}
       {laHecha}
       {menu === undefined ? (

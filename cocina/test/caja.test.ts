@@ -123,7 +123,7 @@ describe('through the queue', () => {
     expect(desenlaceDe({ code: 'TD039' }, 'mueve')).toEqual({ tipo: 'esperar' });
   });
 
-  it('⚠️ what her post may not do with the till is said at once, with its amount, and the count behind it goes', async () => {
+  it('⚠️ what her post does not do with the till is said at once, with its amount, and the count behind it goes', async () => {
     const store = almacen();
     escribirCola(store, enCola(saca('t1', 'm9', 5000), cuenta('t1', 'c9', 24000, true)), las(18));
     const enviadas: string[] = [];
@@ -133,7 +133,7 @@ describe('through the queue', () => {
       usuario: () => 'u1',
       enviar: async (l) => {
         enviadas.push(l.tipo);
-        if (l.tipo === 'mueve') throw { code: 'TD038', message: 'it needs the PIN of whoever runs the kitchen' };
+        if (l.tipo === 'mueve') throw { code: 'TD040', message: 'her post does not do that: movimiento' };
         return { hecho: true, caja: una('t1') };
       },
       llego: () => undefined,

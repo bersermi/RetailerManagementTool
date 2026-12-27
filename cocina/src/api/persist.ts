@@ -62,6 +62,8 @@ import { KITCHENS_KEY } from '@/api/kitchen';
 import { LISTINGS_KEY } from '@/api/listing';
 import { PEDIDOS_KEY } from '@/api/pedidos';
 import { PLATILLOS_KEY } from '@/api/platillos';
+import { PODERES_KEY } from '@/api/poderes';
+import { REGLAS_KEY } from '@/api/personas';
 import { SELLO_KEY } from '@/api/sello';
 import { SERVICIOS_KEY } from '@/api/servicios';
 import { TARJETA_KEY } from '@/api/tarjeta';
@@ -88,7 +90,7 @@ export const CACHE_GC_TIME = Infinity;
 export const CACHE_THROTTLE_MS = 3_000;
 
 /** The reads kept, as key prefixes. Everything else is refused. */
-export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY, PEDIDOS_KEY, CAJA_KEY];
+export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY, PEDIDOS_KEY, CAJA_KEY, REGLAS_KEY, PODERES_KEY];
 
 /** One of them — a prefix match, one way: a key shorter than a root never matches. */
 export function shouldPersistKey(key: readonly unknown[]): boolean {

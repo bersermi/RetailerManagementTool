@@ -13,7 +13,8 @@ import { ESQUINA } from '@/theme/density';
 // `10.5b-iv-a`, slice 3's handover as the family-shell page draws it (`codeSheet`): three
 // boxes that fill as she taps, red when the code is not one of today's, and a keypad of
 // its own — big keys at the counter, no system keyboard over the screen, nothing to
-// focus. What a key does is `@/lib/apartados`' `teclear`.
+// focus. What a key does is `@/lib/apartados`' `teclear`. ⚠️ Its digits grow only as far as their box:
+// at the largest letters they were cut in half.
 // ============================================================================
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'] as const;
@@ -37,7 +38,7 @@ export function Casillas({ codigo, mal }: { codigo: string; mal: boolean }) {
               backgroundColor: PALETTE.superficie,
             }}
           >
-            <Text style={{ ...TITULO, fontSize: 34, color: mal ? PALETTE.error : PALETTE.tinta }}>{digito}</Text>
+            <Text maxFontSizeMultiplier={1.4} style={{ ...TITULO, fontSize: 34, color: mal ? PALETTE.error : PALETTE.tinta }}>{digito}</Text>
           </View>
         );
       })}
@@ -77,7 +78,7 @@ export function Teclado({ onTecla }: { onTecla: (tecla: string) => void }) {
             {tecla === 'borrar' ? (
               <Icono name="backspace-outline" size={26} color={PALETTE.tinta} />
             ) : (
-              <Text style={{ fontSize: 26, fontWeight: '600', color: PALETTE.tinta }}>{tecla}</Text>
+              <Text maxFontSizeMultiplier={1.5} style={{ fontSize: 26, fontWeight: '600', color: PALETTE.tinta }}>{tecla}</Text>
             )}
           </Pressable>
         ),

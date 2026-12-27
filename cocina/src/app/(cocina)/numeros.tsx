@@ -4,8 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { esDuena } from '@/api/equipo';
-import { useElegirServicios, useKitchen, useNumeros, useServicios, useSuRol, useTarjeta } from '@/api/hooks';
+import { useElegirServicios, useKitchen, useNumeros, useServicios, useLleva, useTarjeta } from '@/api/hooks';
 import { PERIODOS, type Periodo } from '@/api/numeros';
 import { conTarjeta } from '@/lib/ayudante';
 import { ICONO_DE } from '@/lib/loQueUsas';
@@ -61,13 +60,14 @@ import { Segmento } from '@/ui/Segmento';
 export default function TusNumeros() {
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
-  const rol = useSuRol(kitchenId).data;
-  const duena = esDuena(rol);
+  const suyo = useLleva(kitchenId);
+  const duena = suyo?.duena === true;
+  const lleva = suyo?.numeros;
   const servicios = useServicios(kitchenId);
-  const numeros = useNumeros(kitchenId, { activa: duena });
+  const numeros = useNumeros(kitchenId, { activa: lleva === true });
   const usaTarjeta = conTarjeta(servicios.data);
   // Her rule for erasing stamps, said under *¿Cuántas tarjetas se borraron?* — read only while she uses the card.
-  const tarjeta = useTarjeta(kitchenId, { activa: duena && usaTarjeta });
+  const tarjeta = useTarjeta(kitchenId, { activa: lleva === true && usaTarjeta });
   const terminos = tarjeta.data?.terms;
   const regla = terminos == null ? undefined : { dias: terminos.expiry_days, desdePrimero: terminos.from_first };
   const { elegir, busy: quitando } = useElegirServicios(kitchenId);
@@ -93,7 +93,7 @@ export default function TusNumeros() {
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
 
   // A helper's: never hers to read (G18).
-  if (rol !== undefined && !duena) return <Redirect href="/" />;
+  if (lleva === false) return <Redirect href="/" />;
 
   async function dejar() {
     setProblema(null);

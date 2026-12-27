@@ -5,10 +5,23 @@ import { PALETTE, SIZE } from '@/theme/palette';
 
 // ONE OF A FEW, EACH ONE TAP: the part of the menu a dish goes in (card 129), how many may be chosen (130). Its
 // words get heavier too, never the colour alone. The row it stands in is the caller's `radiogroup`.
-export function Ficha({ texto, on, disabled, onPress }: { texto: string; on: boolean; disabled: boolean; onPress: () => void }) {
+export function Ficha({
+  texto,
+  on,
+  disabled,
+  papel = 'radio',
+  onPress,
+}: {
+  texto: string;
+  on: boolean;
+  disabled: boolean;
+  /** One of several, or any number of them. */
+  papel?: 'radio' | 'checkbox';
+  onPress: () => void;
+}) {
   return (
     <Pressable
-      accessibilityRole="radio"
+      accessibilityRole={papel}
       accessibilityLabel={texto}
       accessibilityState={{ checked: on, disabled }}
       aria-checked={on}

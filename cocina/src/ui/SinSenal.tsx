@@ -24,7 +24,7 @@ import { ESQUINA } from '@/theme/density';
 export function SinSenal({
   sinSenal,
   leidoEn,
-  porEnviar,
+  porEnviar: enCola,
   ahora,
   cola = true,
 }: {
@@ -35,6 +35,8 @@ export function SinSenal({
   /** Whether what waits is said here too. */
   cola?: boolean;
 }) {
+  // What waits for a PIN does not go by itself, and is said where it is asked for (`@/ui/PorAutorizar`).
+  const porEnviar = enCola.filter((e) => e.pidePin !== true);
   const espera = cola ? porEnviarTexto(porEnviar) : null;
   if (!sinSenal && espera === null) return null;
   const quiet = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;

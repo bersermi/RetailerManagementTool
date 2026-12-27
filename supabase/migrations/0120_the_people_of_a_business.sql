@@ -797,6 +797,9 @@ as $$
     'id', p_person.id, 'name', servicio.person_name(p_person), 'level', servicio.person_level(p_person),
     'posts', to_jsonb(p_person.posts), 'works', servicio.person_works(p_person),
     'has_account', p_person.user_id is not null, 'me', coalesce(p_person.user_id = auth.uid(), false),
+    -- Whose membership it is, for the owner, who is the one that ends it. Never another owner's.
+    'user_id', case when servicio.person_level(p_person) <> 'owner' and coalesce(public.has_role(p_person.workspace_id, 'owner'), false)
+                    then p_person.user_id end,
     'has_pin', n.person_id is not null,
     'pin_closed', case when n.wrong >= 20 then 'hasta_cambiarlo' when n.closed_until > now() then 'un_rato' end,
     'pin_closed_until', case when n.wrong < 20 and n.closed_until > now() then n.closed_until end)
