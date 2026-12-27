@@ -390,7 +390,7 @@ function Mostrador({ cual, para }: { cual: string; para: { readonly id: string; 
 
   if (donde.k !== 'platillos') {
     const enPantalla: Marco = ({ titulo, cuerpo, pie, atras }: UnPaso) => (
-      <PantallaConPie banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: atras ?? alosPlatillos }} />} pie={pie} gap={SIZE.space * 1.5}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={<Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.vender.volver, onPress: atras ?? alosPlatillos }} />} pie={pie} gap={SIZE.space * 1.5}>
         {cuerpo}
       </PantallaConPie>
     );

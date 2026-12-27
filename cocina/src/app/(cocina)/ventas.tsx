@@ -79,7 +79,7 @@ export default function VentasYCortes() {
   );
   if (leidas === undefined) {
     return (
-      <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.5}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={null} gap={SIZE.space * 1.5}>
         {cuando}
         {lectura.isError || lectura.fetchStatus === 'paused' ? (
           <>
@@ -156,7 +156,7 @@ export default function VentasYCortes() {
     );
   }
   return (
-    <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.5}>
+    <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={banda} pie={null} gap={SIZE.space * 1.5}>
       {cuando}
       {ventas.length > 0 ? (
         <>

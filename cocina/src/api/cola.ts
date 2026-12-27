@@ -440,7 +440,9 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
       return { envios: estado.envios.map((e) => (e === espera ? otra : e)), rechazos: suyos };
     }
     if (espera !== undefined) return { envios: estado.envios, rechazos: suyos };
-    return { envios: [...estado.envios, { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: suyos };
+    // ⚠️ One discount waiting per order: another in its place, never beside it, or one PIN would take both off ($26 of $17).
+    const encima = (e: Envio) => nuevo.tipo === 'descuenta' && e.tipo === 'descuenta' && e.pidePin === true && !e.descuento.quita && e.pedido === nuevo.pedido && e.usuario === nuevo.usuario;
+    return { envios: [...estado.envios.filter((e) => !encima(e)), { ...nuevo, en: nuevo.en.toISOString(), version: 1 }], rechazos: suyos };
   }
   if (nuevo.tipo === 'abre' || nuevo.tipo === 'mueve' || nuevo.tipo === 'cuenta') {
     // ⚠️ What was refused of her tills is no longer drawn: she saw it, and goes on.
@@ -689,9 +691,13 @@ export function agotadosEnCola(envios: readonly Envio[]): readonly AgotadoEnCola
   return envios.filter((e): e is AgotadoEnCola => e.tipo === 'agotado');
 }
 
-/** Card 137: the steps of her orders that have not been sent. ⚠️ One that waits for a PIN is not among them: it is not done. */
+/**
+ * Card 137: the steps of her orders that have not been sent. ⚠️ One that waits for a PIN is not among them: it is not done. Nor the
+ * money given back behind it: with the cancelling still to be allowed, the order would be drawn as owing what was paid.
+ */
 export function pedidosEnCola(envios: readonly Envio[]): readonly DeUnPedido[] {
-  return envios.filter((e): e is DeUnPedido => deQuePedido(e) !== null && e.pidePin !== true);
+  const esperan = new Set(envios.flatMap((e) => (e.pidePin === true ? [deQuePedido(e)] : [])));
+  return envios.filter((e): e is DeUnPedido => deQuePedido(e) !== null && e.pidePin !== true && !(e.tipo === 'devuelve' && esperan.has(e.pedido)));
 }
 
 /** Cards 156 and 157: what she did with her tills that has not been sent. */

@@ -257,7 +257,7 @@ export default function PantallaInsumos() {
   const enPantalla =
     (propia: boolean): Marco =>
     ({ titulo, cuerpo: dentro, pie, atras: volver }) => (
-      <PantallaConPie banda={propia ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.insumos.volver, onPress: volver ?? salir }} />} pie={pie} gap={SIZE.space * 1.5}>
+      <PantallaConPie bajoLaCaja={SIZE.tapTarget + SIZE.space * 2} banda={propia ? banda : <Banda titulo={titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.insumos.volver, onPress: volver ?? salir }} />} pie={pie} gap={SIZE.space * 1.5}>
         {propia && encima}
         {dentro}
         {propia && alFondo}
