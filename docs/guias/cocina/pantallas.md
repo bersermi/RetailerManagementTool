@@ -111,3 +111,7 @@ What she needs while she types stands beside the box or over it, never under it:
   same sections stacked on a phone), and `Banda`'s `accion`, the screen's button at the top right.
 - **One more card enters at the end and moves none.** The toast sits over the room, never over the menu.
 - What a file's web half reads from the environment is the page's, never the phones': `test/support.test.ts` keeps the two lists apart.
+- ⚠️ **A button right under a number box** (the walk of 2026-12-27): over an iPhone's number pad stands *Listo* on a strip as wide as the screen
+  and clear as glass, and what is seen through it cannot be tapped. A form with a box of numbers passes
+  `bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}` (`@/ui/Formulario`, `@/ui/PantallaConPie`): the button's height stays above the strip too.
+  A sheet that rises with the keyboard needs nothing. No check sees it.

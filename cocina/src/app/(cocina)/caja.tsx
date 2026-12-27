@@ -268,6 +268,7 @@ export default function PantallaCaja() {
     (titulo: string | null): Marco =>
     ({ titulo: suyo, cuerpo: dentro, pie, atras }) => (
       <PantallaConPie
+        bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
         banda={titulo === null ? <Banda titulo={suyo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.caja.volver, onPress: atras ?? salir }} /> : banda}
         pie={pie}
         gap={SIZE.space * 1.5}
