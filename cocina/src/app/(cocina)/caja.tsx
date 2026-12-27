@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { Caja, Conteo, QueMueve } from '@/api/caja';
 import { cajaEnCola, deLaCocina, rechazosDeCaja } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useCajas, useElegirServicios, useKitchen, useMoverCaja, usePlace, usePoderes, useServicios, useSuRol } from '@/api/hooks';
+import { useCajas, useElegirServicios, useKitchen, useMoverCaja, useLugarId, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
@@ -65,7 +65,6 @@ export default function PantallaCaja() {
   const laLleva = sePuede(poderes, 'caja');
   const lectura = useCajas(kitchenId, { activa: usa });
   const mover = useMoverCaja(kitchenId);
-  const place = usePlace(usa ? kitchenId : null).data;
   const userId = useAuth().session?.user.id ?? null;
   const cola = useCola();
   useEnVivo(usa ? kitchenId : null);
@@ -81,7 +80,7 @@ export default function PantallaCaja() {
   const alaCaja = useCallback(() => setDonde(AQUI), []);
   useAtras(donde.k === 'caja' ? null : alaCaja);
   // Kept, so a till is opened with no signal after a restart.
-  const lugarLeido = place?.id ?? null;
+  const lugarLeido = useLugarId(usa ? kitchenId : null);
   useEffect(() => {
     if (kitchenId !== null && lugarLeido !== null) guardarDeAqui(deviceStore(), kitchenId, { lugar: lugarLeido });
   }, [kitchenId, lugarLeido]);

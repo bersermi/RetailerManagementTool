@@ -25,7 +25,7 @@
 // ============================================================================
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { AJUSTES_KEY, ajustesCon, ajustesKey, type Ajustes, type AjustesPatch } from '@/api/ajustes';
 import {
@@ -138,6 +138,8 @@ import {
   deleteMyBusiness,
   direccionCalls,
   firstPlace,
+  kitchenPlaces,
+  savePlace,
   kitchenAjustes,
   kitchenGiros,
   kitchenCalls,
@@ -271,6 +273,8 @@ import {
   type Page,
   type PageDraft,
 } from '@/api/pagina';
+import { SUCURSALES_KEY, conSucursal, savePlaceArgs, sucursalErrorMessage, sucursalesKey, type Sucursal, type Sucursales } from '@/api/sucursales';
+import { deEstaSucursal, dondeEsta, escuchar, guardarSucursal, leerSucursal } from '@/lib/sucursal';
 import { PLACES_KEY, placeKey, type SetGooglePointArgs, type SetStorePinArgs } from '@/api/place';
 import { makeKitchen, withKitchen, type Draft } from '@/api/registro';
 import { useAuth } from '@/auth/AuthProvider';
@@ -335,13 +339,78 @@ export function useKitchenGiros() {
   });
 }
 
-/** Her kitchen's place: its address, its pin, its line of directions. */
+/** Card 226: the places of her kitchen where this login works. */
+export function useSucursales(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Sucursales>({
+    queryKey: sucursalesKey(userId, kitchenId),
+    queryFn: () => kitchenPlaces(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Which of them this phone is at, and how it says so. */
+export function useDondeEsta(kitchenId: string | null) {
+  const { data } = useSucursales(kitchenId);
+  const guardada = useSyncExternalStore(escuchar, () => leerSucursal(deviceStore(), kitchenId), () => null);
+  const donde = useMemo(() => dondeEsta(data, guardada), [data, guardada]);
+  const elegir = useCallback((id: string) => (kitchenId === null ? undefined : guardarSucursal(deviceStore(), kitchenId, id)), [kitchenId]);
+  return { donde, elegir };
+}
+
+/** The id of the one it is at when there are several; `null`, everything is of one. */
+function useAqui(kitchenId: string | null): string | null {
+  const { donde } = useDondeEsta(kitchenId);
+  return donde.k === 'aqui' ? donde.sucursal.id : null;
+}
+
+/** Where what she does now happens. ⚠️ With several it is known with no signal; with one, once it was read. */
+export function useLugarId(kitchenId: string | null): string | null {
+  const aqui = useAqui(kitchenId);
+  const leido = usePlace(kitchenId).data?.id ?? null;
+  return aqui ?? leido;
+}
+
+/** One opened, given another name, closed or opened again; its answer is in the list before this resolves. */
+export function useGuardarSucursal(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = sucursalesKey(session?.user.id ?? null, kitchenId);
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: ({ id, algo }: { id: string; algo: { readonly nombre?: string; readonly cerrada?: boolean } }) => savePlace(savePlaceArgs(kitchenId as string, id, algo)),
+    onSuccess: (r) => {
+      if (r.kind === 'guardada') queries.setQueryData<Sucursales>(key, (leidas) => (leidas === undefined ? undefined : conSucursal(leidas, r.sucursal)));
+    },
+    onSettled: () => {
+      void queries.invalidateQueries({ queryKey: SUCURSALES_KEY });
+      void queries.invalidateQueries({ queryKey: PLACES_KEY });
+    },
+  });
+  /** Why not, in words, or the place as it is now. */
+  const guardar = useCallback(
+    async (id: string, algo: { readonly nombre?: string; readonly cerrada?: boolean }): Promise<Sucursal | string> => {
+      try {
+        const r = await mutateAsync({ id, algo });
+        return r.kind === 'guardada' ? r.sucursal : r.porque === null ? ES.sucursales.revisa : ES.sucursales.porques[r.porque];
+      } catch (e) {
+        return sucursalErrorMessage(e);
+      }
+    },
+    [mutateAsync],
+  );
+  return { guardar, busy: isPending };
+}
+
+/** Her kitchen's place: its address, its pin, its line of directions. With several, the one this phone is at. */
 export function usePlace(kitchenId: string | null) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
+  const aqui = useAqui(kitchenId);
   return useQuery({
-    queryKey: placeKey(userId, kitchenId),
-    queryFn: () => firstPlace(kitchenId as string),
+    queryKey: placeKey(userId, kitchenId, aqui),
+    queryFn: () => firstPlace(kitchenId as string, aqui),
     enabled: ready && userId !== null && kitchenId !== null,
   });
 }
@@ -701,6 +770,7 @@ export function useMarcarAgotado(kitchenId: string | null) {
  * What she tapped and has not been sent is laid over every read.
  */
 export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia = false }: { activa: boolean; dia?: string | null; alDia?: boolean }) {
+  const aqui = useAqui(kitchenId);
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useQuery<Pedidos>({
@@ -712,8 +782,12 @@ export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia
   const cola = useCola();
   const { data } = lectura;
   const conCola = useMemo(
-    () => (data === undefined ? undefined : pedidosConCola(data, pedidosEnCola(deLaCocina(cola, userId, kitchenId)), dia)),
-    [data, cola, userId, kitchenId, dia],
+    () => {
+      if (data === undefined) return undefined;
+      const todos = pedidosConCola(data, pedidosEnCola(deLaCocina(cola, userId, kitchenId)), dia);
+      return aqui === null ? todos : { ...todos, pedidos: deEstaSucursal(todos.pedidos, aqui, (p) => p.lugar) };
+    },
+    [data, cola, userId, kitchenId, dia, aqui],
   );
   return { ...lectura, data: conCola };
 }
@@ -736,6 +810,7 @@ export function useMoverPedido(kitchenId: string | null) {
  * without. `tomar` answers the order's id. ⚠️ With no signal it carries this phone's own number (`@/lib/folio`).
  */
 export function useVender(kitchenId: string | null) {
+  const aqui = useAqui(kitchenId);
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const cajaDeAqui = useCajaDeAqui(kitchenId);
@@ -751,7 +826,7 @@ export function useVender(kitchenId: string | null) {
         const en = puesta?.en ?? new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
-        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa }) });
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa, lugar: aqui }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
         if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false, visto: 0 });
         return id;
@@ -772,7 +847,7 @@ export function useVender(kitchenId: string | null) {
         encolarEnvio({ ...base, tipo: 'cancela', reserva: `${pedido}:cancela`, en: new Date(), pedido, porque });
       },
     };
-  }, [userId, kitchenId, cajaDeAqui]);
+  }, [userId, kitchenId, cajaDeAqui, aqui]);
 }
 
 /** Card E3-12: what takes money off by itself, kept on the phone: a sale with no signal takes it off too. */
@@ -847,6 +922,7 @@ export function useCambiarComision(kitchenId: string | null) {
 
 /** Card 156: her tills of today and those still open (`my_tills`), with what waits on this phone laid over them. */
 export function useCajas(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const aqui = useAqui(kitchenId);
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useQuery<Cajas>({
@@ -857,7 +933,11 @@ export function useCajas(kitchenId: string | null, { activa }: { activa: boolean
   });
   const cola = useCola();
   const { data } = lectura;
-  const conCola = useMemo(() => (data === undefined ? undefined : cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)))), [data, cola, userId, kitchenId]);
+  const conCola = useMemo(() => {
+    if (data === undefined) return undefined;
+    const todas = cajasConCola(data, cajaEnCola(deLaCocina(cola, userId, kitchenId)));
+    return aqui === null ? todas : { ...todas, cajas: deEstaSucursal(todas.cajas, aqui, (c) => c.lugar) };
+  }, [data, cola, userId, kitchenId, aqui]);
   return { ...lectura, data: conCola };
 }
 
@@ -920,6 +1000,7 @@ export function useGuardarInsumos(kitchenId: string | null) {
 
 /** Card 185: what was bought, thirty at a time, with what waits on this phone first. ⚠️ Never kept on the phone. */
 export function useCompras(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const aqui = useAqui(kitchenId);
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useInfiniteQuery({
@@ -932,7 +1013,10 @@ export function useCompras(kitchenId: string | null, { activa }: { activa: boole
   });
   const cola = useCola();
   const { data } = lectura;
-  const compras = useMemo(() => comprasConCola(data?.pages, comprasEnCola(deLaCocina(cola, userId, kitchenId))), [data, cola, userId, kitchenId]);
+  const compras = useMemo(() => {
+    const todas = comprasConCola(data?.pages, comprasEnCola(deLaCocina(cola, userId, kitchenId)));
+    return todas === undefined ? undefined : deEstaSucursal(todas, aqui, (c) => c.lugar);
+  }, [data, cola, userId, kitchenId, aqui]);
   return { ...lectura, compras };
 }
 
@@ -986,6 +1070,7 @@ export function useCambiarCompras(kitchenId: string | null) {
 
 /** Card 185: what was thrown away, thirty at a time, with what waits on this phone first. ⚠️ Never kept on the phone. */
 export function useMerma(kitchenId: string | null, { activa }: { activa: boolean }) {
+  const aqui = useAqui(kitchenId);
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const lectura = useInfiniteQuery({
@@ -998,7 +1083,10 @@ export function useMerma(kitchenId: string | null, { activa }: { activa: boolean
   });
   const cola = useCola();
   const { data } = lectura;
-  const merma = useMemo(() => mermaConCola(data?.pages, mermaEnCola(deLaCocina(cola, userId, kitchenId))), [data, cola, userId, kitchenId]);
+  const merma = useMemo(() => {
+    const toda = mermaConCola(data?.pages, mermaEnCola(deLaCocina(cola, userId, kitchenId)));
+    return toda === undefined ? undefined : deEstaSucursal(toda, aqui, (m) => m.lugar);
+  }, [data, cola, userId, kitchenId, aqui]);
   return { ...lectura, merma };
 }
 
@@ -1185,6 +1273,7 @@ export function useHojaDeCaja(kitchenId: string | null, caja: string, { activa }
 
 /** The till this phone charges to, asked when she taps: one only while more than one is open and she chose it (`paraCobrar`). */
 function useCajaDeAqui(kitchenId: string | null): () => string | undefined {
+  const aqui = useAqui(kitchenId);
   const queries = useQueryClient();
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -1192,8 +1281,9 @@ function useCajaDeAqui(kitchenId: string | null): () => string | undefined {
     if (kitchenId === null) return undefined;
     const leidas = queries.getQueryData<Cajas>(cajaKey(userId, kitchenId));
     if (leidas === undefined) return undefined;
-    return paraCobrar(cajasConCola(leidas, cajaEnCola(deLaCocina(colaAhora(), userId, kitchenId))), deAqui(deviceStore(), kitchenId).elegida);
-  }, [queries, userId, kitchenId]);
+    const todas = cajasConCola(leidas, cajaEnCola(deLaCocina(colaAhora(), userId, kitchenId)));
+    return paraCobrar({ ...todas, cajas: deEstaSucursal(todas.cajas, aqui, (c) => c.lugar) }, deAqui(deviceStore(), kitchenId).elegida);
+  }, [queries, userId, kitchenId, aqui]);
 }
 
 /** Cards 156 and 157: a till opened, money moved in it, one counted: on the phone before this returns, then sent. */
@@ -2122,6 +2212,7 @@ export function useSinEnviar(kitchenId: string | null): EnEspera {
 
 /** Card 197: her tables and who is at them, with what waits on this phone laid over the read, and one tap more. */
 export function useSala(kitchenId: string | null, { activa = true }: { activa?: boolean } = {}) {
+  const aqui = useAqui(kitchenId);
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const cola = useCola();
@@ -2133,7 +2224,11 @@ export function useSala(kitchenId: string | null, { activa = true }: { activa?: 
   });
   const { data } = lectura;
   const porEnviar = useMemo(() => mesasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
-  const mesas = useMemo(() => (data === undefined ? undefined : mesasConCola(data, porEnviar)), [data, porEnviar]);
+  const mesas = useMemo(() => {
+    if (data === undefined) return undefined;
+    const todas = mesasConCola(data, porEnviar);
+    return aqui === null ? todas : { ...todas, planos: deEstaSucursal(todas.planos, aqui, (p) => p.lugarId), sentadas: todas.sentadas === undefined ? undefined : deEstaSucursal(todas.sentadas, aqui, (x) => x.lugarId) };
+  }, [data, porEnviar, aqui]);
   const hacer = useCallback(
     (paso: PasoDeMesa) => {
       if (userId === null || kitchenId === null) return;
@@ -2944,6 +3039,7 @@ export function useResponderOfertas() {
 
 /** Card 210: what is to be made, with what was marked here laid over the read, and one mark more. */
 export function useComandas(kitchenId: string | null, { activa = true }: { activa?: boolean } = {}) {
+  const aqui = useAqui(kitchenId);
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const cola = useCola();
@@ -2955,7 +3051,11 @@ export function useComandas(kitchenId: string | null, { activa = true }: { activ
   });
   const { data } = lectura;
   const porEnviar = useMemo(() => comandasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
-  const comandas = useMemo(() => (data === undefined ? undefined : comandasConCola(data, porEnviar)), [data, porEnviar]);
+  const comandas = useMemo(() => {
+    if (data === undefined) return undefined;
+    const todas = comandasConCola(data, porEnviar);
+    return aqui === null ? todas : { ...todas, comandas: deEstaSucursal(todas.comandas, aqui, (c) => c.lugar) };
+  }, [data, porEnviar, aqui]);
   const marcar = useCallback(
     (marca: Marca) => {
       if (userId === null || kitchenId === null || marca.lineas.length === 0) return;

@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, insumosEnCola, rechazosDeInsumos } from '@/api/cola';
 import { esDuena } from '@/api/equipo';
-import { useDecirDeInsumo, useElegirServicios, useGuardarInsumos, useInsumos, useKitchen, useMarcarAgotado, usePlace, usePlatillos, usePoderes, useServicios, useSuRol } from '@/api/hooks';
+import { useDecirDeInsumo, useElegirServicios, useGuardarInsumos, useInsumos, useKitchen, useMarcarAgotado, useLugarId, usePlatillos, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import type { CambiosDeInsumos, EnLugar, EstadoDeInsumo, Insumo } from '@/api/insumos';
 import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
@@ -55,7 +55,7 @@ export default function PantallaInsumos() {
   const usa = usaInsumos(servicios);
   const duena = esDuena(useSuRol(kitchenId).data);
   const lectura = useInsumos(kitchenId, { activa: usa });
-  const lugarLeido = usePlace(usa ? kitchenId : null).data?.id ?? null;
+  const lugarLeido = useLugarId(usa ? kitchenId : null);
   // ⚠️ Her menu is read only once something of it says what it takes.
   const menu = usePlatillos(usa && lectura.data?.insumos.some((i) => i.usadoEn.length > 0) === true ? kitchenId : null).data;
   const marcar = useMarcarAgotado(kitchenId);

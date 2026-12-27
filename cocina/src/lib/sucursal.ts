@@ -1,0 +1,52 @@
+import type { Sucursal, Sucursales } from '@/api/sucursales';
+import { readKey, writeKey, type DeviceStore } from '@/lib/store';
+
+// ============================================================================
+// WHICH PLACE THIS PHONE IS AT. Card 226 of the board. ⚠️ THE PHONE'S, not the person's: the tablet of a counter stays at its
+// counter. With one place there is nothing to choose and nothing is asked; with several, once.
+// ============================================================================
+
+export const LUGAR_DE_AQUI = 'cocina.sucursal.';
+
+export const abiertasDe = (s: Sucursales | undefined): readonly Sucursal[] => (s === undefined ? [] : s.lugares.filter((x) => x.cerradaEn === null));
+
+export type Donde =
+  /** One place, or not read: everything is as it was before there were several. */
+  | { readonly k: 'una' }
+  | { readonly k: 'aqui'; readonly sucursal: Sucursal }
+  /** Several and none chosen, or the one chosen is closed or no longer hers. */
+  | { readonly k: 'falta' };
+
+export function dondeEsta(s: Sucursales | undefined, guardada: string | null): Donde {
+  // ⚠️ Counted with those closed: one closed yesterday still has its orders in the reads, apart from this one's.
+  if (s === undefined || s.lugares.length < 2) return { k: 'una' };
+  const abiertas = abiertasDe(s);
+  const suya = abiertas.find((x) => x.id === guardada) ?? (abiertas.length === 1 ? abiertas[0] : undefined);
+  return suya === undefined ? { k: 'falta' } : { k: 'aqui', sucursal: suya };
+}
+
+/** What is of this place; `aqui` `null`, everything. ⚠️ One that does not say whose it is stays in sight. */
+export function deEstaSucursal<T>(cosas: readonly T[], aqui: string | null, lugar: (cosa: T) => string | null | undefined): readonly T[] {
+  return aqui === null
+    ? cosas
+    : cosas.filter((x) => {
+        const suyo = lugar(x);
+        return suyo == null || suyo === aqui;
+      });
+}
+
+// ---- kept on the phone ----
+
+const oyentes = new Set<() => void>();
+
+export function escuchar(oyente: () => void): () => void {
+  oyentes.add(oyente);
+  return () => void oyentes.delete(oyente);
+}
+
+export const leerSucursal = (store: DeviceStore | undefined, kitchenId: string | null): string | null => (kitchenId === null ? null : readKey(store, LUGAR_DE_AQUI + kitchenId));
+
+export function guardarSucursal(store: DeviceStore | undefined, kitchenId: string, id: string): void {
+  writeKey(store, LUGAR_DE_AQUI + kitchenId, id);
+  for (const oyente of oyentes) oyente();
+}

@@ -85,8 +85,8 @@ export function setPlaceZoneArgs(placeId: string, zone: string): SetPlaceZoneArg
 export const PLACES_KEY = ['cocina', 'lugar'] as const;
 
 /** Cached under the login and the kitchen, as `kitchensKey` is under the login. */
-export function placeKey(userId: string | null, kitchenId: string | null): readonly unknown[] {
-  return [...PLACES_KEY, userId ?? '', kitchenId ?? ''];
+export function placeKey(userId: string | null, kitchenId: string | null, lugar: string | null = null): readonly unknown[] {
+  return [...PLACES_KEY, userId ?? '', kitchenId ?? '', ...(lugar === null ? [] : [lugar])];
 }
 
 /** The row as PostgREST sends it — a `numeric` arrives as a JSON number. */

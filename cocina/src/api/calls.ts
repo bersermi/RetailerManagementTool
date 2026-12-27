@@ -257,6 +257,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
+import { KITCHEN_PLACES, SAVE_PLACE, UNA_SOLA, kitchenPlacesArgs, savePlaceArgs, sucursalGuardadaFrom, sucursalesFrom, type SucursalGuardada, type Sucursales } from '@/api/sucursales';
 import { ALLOW_ONCE, permisoPayload, poderesFrom, respuestaFrom, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/vecinos/dishes';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
@@ -477,16 +478,17 @@ export async function setKitchenGiro(kitchenId: string, giro: string): Promise<v
 }
 
 /**
- * Her kitchen's place — the first active one of THIS kitchen, or `null`.
+ * Her kitchen's place — the first active one of THIS kitchen, or `null`; `lugar`, that one of its places (card 226).
  * ⚠️ FILTERED ON THE KITCHEN: unfiltered, a shop's owner's first place is her
  * shop's store (`@/api/place`'s header).
  */
-export async function firstPlace(kitchenId: string): Promise<Place | null> {
+export async function firstPlace(kitchenId: string, lugar: string | null = null): Promise<Place | null> {
   let query = supabase
     .from(PLACE_TABLE)
     .select(PLACE_COLUMNS)
     .eq(PLACE_OWNER_COLUMN, kitchenId)
     .eq(PLACE_ACTIVE_COLUMN, true);
+  if (lugar !== null) query = query.eq('id', lugar);
   for (const column of PLACE_ORDER.split(',')) query = query.order(column);
   const { data, error } = await query.limit(1);
   if (error) throw error;
@@ -1092,6 +1094,26 @@ export async function setMemberActive({ kitchenId, userId }: Quitar, activo: boo
     .select(MEMBER_USER_COLUMN)
     .single();
   if (error) throw error;
+}
+
+/** Card 226: the places where this login works (`kitchen_places`, `0144`). ⚠️ A database without it has one place. */
+export async function kitchenPlaces(kitchenId: string): Promise<Sucursales> {
+  const { data, error } = await supabase.rpc(KITCHEN_PLACES, kitchenPlacesArgs(kitchenId));
+  if (error) {
+    if (error.code === 'PGRST202') return UNA_SOLA;
+    throw error;
+  }
+  const lugares = sucursalesFrom(data);
+  if (lugares === undefined) throw new TypeError(`${KITCHEN_PLACES}: an answer this build cannot read`);
+  return lugares;
+}
+
+export async function savePlace(args: ReturnType<typeof savePlaceArgs>): Promise<SucursalGuardada> {
+  const { data, error } = await supabase.rpc(SAVE_PLACE, args);
+  if (error) throw error;
+  const guardada = sucursalGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${SAVE_PLACE}: an answer this build cannot read`);
+  return guardada;
 }
 
 /** Card 150: who works there, with an account or without (`my_team`, `0120`) — any member. */

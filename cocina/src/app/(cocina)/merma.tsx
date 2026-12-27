@@ -3,7 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { deLaCocina, mermaEnCola } from '@/api/cola';
-import { useAnotarMerma, useInsumos, useKitchen, useMerma, usePlace, usePlatillos, useQuitarMerma, useServicios } from '@/api/hooks';
+import { useAnotarMerma, useInsumos, useKitchen, useMerma, useLugarId, usePlatillos, useQuitarMerma, useServicios } from '@/api/hooks';
 import type { MermaNueva } from '@/api/merma';
 import { useAuth } from '@/auth/AuthProvider';
 import { soltarEnvios, useCola } from '@/lib/cola';
@@ -49,7 +49,7 @@ export default function PantallaMerma() {
   const menu = usePlatillos(usa ? kitchenId : null).data;
   const lectura = useMerma(kitchenId, { activa: usa });
   const { data, merma } = lectura;
-  const lugarLeido = usePlace(usa ? kitchenId : null).data?.id ?? null;
+  const lugarLeido = useLugarId(usa ? kitchenId : null);
   useEnVivo(usa ? kitchenId : null);
   const anotar = useAnotarMerma(kitchenId);
   const { quitar, busy } = useQuitarMerma(kitchenId);

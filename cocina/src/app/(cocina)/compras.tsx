@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import type { CompraNueva } from '@/api/compras';
-import { useCambiarCompras, useComprar, useCompras, useInsumos, useKitchen, usePlace, usePoderes, useServicios } from '@/api/hooks';
+import { useCambiarCompras, useComprar, useCompras, useInsumos, useKitchen, useLugarId, usePoderes, useServicios } from '@/api/hooks';
 import { sePuede } from '@/api/poderes';
 import { comprasEnCola, deLaCocina } from '@/api/cola';
 import { useAuth } from '@/auth/AuthProvider';
@@ -61,7 +61,7 @@ function Compras({ cual }: { cual: string }) {
   const seOfrece = insumos?.compras === true;
   const lectura = useCompras(kitchenId, { activa: usa && seOfrece });
   const { data, compras } = lectura;
-  const lugarLeido = usePlace(usa ? kitchenId : null).data?.id ?? null;
+  const lugarLeido = useLugarId(usa ? kitchenId : null);
   const puede = sePuede(usePoderes(kitchenId), 'compras');
   useEnVivo(usa ? kitchenId : null);
   const comprar = useComprar(kitchenId);
