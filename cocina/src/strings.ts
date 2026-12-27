@@ -1256,6 +1256,8 @@ export const ES = {
     guardando: 'Guardando…',
     agregaste: (nombre: string, pin: string) => `Agregaste a ${nombre}. Su PIN es ${pin}`,
     guardaste: (nombre: string) => `Guardaste los cambios de ${nombre}`,
+    /** ⚠️ The last time it is shown: nobody reads it back. */
+    cambiastePin: (nombre: string, pin: string) => `El PIN de ${nombre} ahora es ${pin}`,
     faltoPin: (nombre: string, porque: string) => `Guardamos a ${nombre}, pero no su PIN. ${porque} Toca Guardar otra vez.`,
     quitar: 'Quitar del equipo',
     quitarTitulo: (nombre: string) => `¿Quitar a ${nombre} del equipo?`,

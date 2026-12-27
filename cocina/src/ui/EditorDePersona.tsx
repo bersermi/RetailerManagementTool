@@ -114,7 +114,7 @@ export function EditorDePersona({
       setGuardado(respuesta.miembro);
       return setProblema(t.faltoPin(nombre, respuesta.problema));
     }
-    avisar(esNueva ? t.agregaste(nombre, b.pin) : t.guardaste(nombre));
+    avisar(esNueva ? t.agregaste(nombre, b.pin) : b.pin !== '' ? t.cambiastePin(nombre, b.pin) : t.guardaste(nombre));
     onCambio(false);
     onListo();
   }
