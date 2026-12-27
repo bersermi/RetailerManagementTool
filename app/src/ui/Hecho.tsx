@@ -37,7 +37,7 @@ import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 
 import { recorrer, useReduceMotion } from '@/lib/movimiento';
 import { useDensity } from '@/theme/DensityProvider';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
 import { OBJETOS, SELLO, puntosDe, valoresDe } from '@/theme/mostrador';
 import { PALETTE } from '@/theme/palette';
@@ -151,7 +151,7 @@ export function Hecho({
                 borderRadius: ESQUINA.hoja,
               }}
             >
-              <Text style={{ ...letraEncabezado(scale), textAlign: 'center', color: PALETTE.accion }}>{word}</Text>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraEncabezado(scale), textAlign: 'center', color: PALETTE.accion }}>{word}</Text>
             </View>
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <Image

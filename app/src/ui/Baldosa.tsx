@@ -34,13 +34,13 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
 import { formatMXN } from '@/format/mxn';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { Foto } from '@/ui/Foto';
 
@@ -97,6 +97,9 @@ export function Baldosa({
   const foot = scale.tapTarget * 0.75;
   const linea = scale.bodySize * 1.25;
   const lineaNota = scale.smallSize * 1.3;
+  // The letters stop where a name would break in the middle, and what holds them grows as they do.
+  const tope = letraHasta(scale);
+  const crece = Math.min(Math.max(useWindowDimensions().fontScale, 1), tope);
   return (
     <Pressable
       accessibilityRole="button"
@@ -120,7 +123,7 @@ export function Baldosa({
           backgroundColor: PALETTE.retrato,
         }}
       >
-        <Text style={{ fontSize: scale.titleSize, fontWeight: '700', color: PALETTE.tintaApagada }}>
+        <Text maxFontSizeMultiplier={tope} style={{ fontSize: scale.titleSize, fontWeight: '700', color: PALETTE.tintaApagada }}>
           {entry.initials}
         </Text>
         {/* ⚠️ THE LARGE FILE, as Productos' mosaic: a tile is too wide for
@@ -142,6 +145,7 @@ export function Baldosa({
             {/* ⚠️ SHRUNK TO FIT, NEVER CUT: on a 393-point iPhone *Más de lo
                 habitual* read *Más de lo habi…* (seen on the Simulator). */}
             <Text
+              maxFontSizeMultiplier={tope}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
@@ -187,6 +191,7 @@ export function Baldosa({
               </Pressable>
             )}
             <Text
+              maxFontSizeMultiplier={tope}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
@@ -210,6 +215,7 @@ export function Baldosa({
       </View>
 
       <Text
+        maxFontSizeMultiplier={tope}
         numberOfLines={2}
         style={{
           // ⚠️ TWO LINES HELD EVEN WHEN THE NAME NEEDS ONE, so every row of the
@@ -218,7 +224,7 @@ export function Baldosa({
           // two lines alone left a one-line name half a gap short of a two-line
           // one, and Comprar's line under it sat lower on some tiles than others
           // (seen on the Simulator).
-          minHeight: linea * 2 + scale.rowGap / 2,
+          minHeight: linea * 2 * crece + scale.rowGap / 2,
           lineHeight: linea,
           paddingHorizontal: scale.rowGap,
           paddingTop: scale.rowGap / 2,
@@ -236,11 +242,12 @@ export function Baldosa({
         // ⚠️ ONE LINE, HELD ON EVERY TILE AND SHRUNK RATHER THAN WRAPPED: a
         // second line on one tile would make its row taller than the rest.
         <Text
+          maxFontSizeMultiplier={tope}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
           style={{
-            minHeight: lineaNota,
+            minHeight: lineaNota * crece,
             lineHeight: lineaNota,
             paddingHorizontal: scale.rowGap,
             marginBottom: scale.rowGap,
@@ -287,7 +294,8 @@ const PUNTA = require('@/marca/mostrador/punta-etiqueta.png') as number;
  */
 function Etiqueta({ etiqueta }: { etiqueta: EtiquetaDeBaldosa }) {
   const { scale } = useDensity();
-  const alto = scale.smallSize * 1.6;
+  const tope = letraHasta(scale);
+  const alto = scale.smallSize * 1.6 * Math.min(Math.max(useWindowDimensions().fontScale, 1), tope);
   const priced = etiqueta.centavos !== null;
   return (
     <View
@@ -311,6 +319,7 @@ function Etiqueta({ etiqueta }: { etiqueta: EtiquetaDeBaldosa }) {
         }}
       >
         <Text
+          maxFontSizeMultiplier={tope}
           style={{
             fontSize: scale.smallSize,
             fontWeight: priced ? '700' : '600',
@@ -321,7 +330,7 @@ function Etiqueta({ etiqueta }: { etiqueta: EtiquetaDeBaldosa }) {
           {etiqueta.centavos === null ? ES.sell.unpriced : formatMXN(etiqueta.centavos)}
         </Text>
         {priced ? (
-          <Text style={{ fontSize: scale.smallSize * 0.8, fontWeight: '600', color: PALETTE.tintaApagada }}>
+          <Text maxFontSizeMultiplier={tope} style={{ fontSize: scale.smallSize * 0.8, fontWeight: '600', color: PALETTE.tintaApagada }}>
             {`${ES.catalog.per}${etiqueta.per}`}
           </Text>
         ) : null}

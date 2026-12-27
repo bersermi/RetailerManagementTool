@@ -50,6 +50,7 @@ export function BotonLleno({
   variante = 'suave',
   off = false,
   tecla = null,
+  letraHasta,
 }: {
   label: string;
   onPress: () => void;
@@ -65,6 +66,8 @@ export function BotonLleno({
   off?: boolean;
   /** The key that does the same on a computer, at the button's end. */
   tecla?: string | null;
+  /** How far its letters grow with the phone's, where the room does not (`LETRA_MAX`). */
+  letraHasta?: number;
 }) {
   const { scale } = useDensity();
   const ground =
@@ -101,10 +104,12 @@ export function BotonLleno({
         <Icono name={icon} size={scale.iconSize} color={ink} />
       ) : null}
       <Text
+        maxFontSizeMultiplier={letraHasta}
         style={{
           fontSize: scale.bodySize,
           fontWeight: variante === 'principal' ? '700' : '600',
           color: ink,
+          textAlign: 'center',
         }}
       >
         {label}

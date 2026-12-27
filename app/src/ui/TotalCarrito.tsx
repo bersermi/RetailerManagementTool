@@ -18,19 +18,20 @@ import { Text, View } from 'react-native';
 import { formatMXN } from '@/format/mxn';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
+import { LETRA_MAX } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 
 export function TotalCarrito({ centavos, note = null }: { centavos: number; note?: string | null }) {
   const { scale } = useDensity();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.counter.total}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.counter.total}</Text>
       <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {formatMXN(centavos)}
         </Text>
         {note === null ? null : (
-          <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{note}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{note}</Text>
         )}
       </View>
     </View>

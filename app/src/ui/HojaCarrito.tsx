@@ -27,7 +27,7 @@
 // ============================================================================
 
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ES } from '@/strings';
@@ -37,7 +37,7 @@ import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { CARRITO_ANCHO } from '@/theme/ventana';
 import { Velo } from '@/ui/Velo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX } from '@/theme/density';
 
 export function HojaCarrito({
   open,
@@ -63,6 +63,7 @@ export function HojaCarrito({
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
   const ancha = useAncha();
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
   const count = ES.counter.lines(lines);
 
   const dentro = (
@@ -79,10 +80,10 @@ export function HojaCarrito({
         }}
       >
         <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
-          <Text style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
             {ES.counter.cart.title}
           </Text>
-          <Text numberOfLines={1} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
             {detail === null ? count : ES.counter.cart.withDetail(detail, count)}
           </Text>
         </View>
@@ -93,7 +94,7 @@ export function HojaCarrito({
             onPress={onClose}
             style={{ minHeight: scale.tapTarget, justifyContent: 'center', paddingHorizontal: scale.rowGap }}
           >
-            <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
               {ES.counter.cart.close}
             </Text>
           </Pressable>
@@ -148,7 +149,7 @@ export function HojaCarrito({
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
           <View
             style={{
-              height: '72%',
+              height: letraEnorme ? '90%' : '72%',
               borderTopLeftRadius: ESQUINA.hoja,
               borderTopRightRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,

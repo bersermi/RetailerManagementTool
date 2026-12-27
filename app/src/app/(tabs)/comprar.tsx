@@ -109,7 +109,7 @@ import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
-import { ESQUINA, LETRA_ENORME } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX } from '@/theme/density';
 import { NotaAncha } from '@/computadora/NotaAncha';
 import { useColumnas, useHojaAncha, useLugarDelCarrito, useNotaEnTabla } from '@/theme/useAncha';
 
@@ -1829,17 +1829,19 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
         <View style={{ gap: scale.rowGap / 4 }}>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.counter.total}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: live ? '600' : '400',
@@ -1863,7 +1865,7 @@ function Barra({
         <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. */}
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
         </View>
@@ -2189,7 +2191,7 @@ function Renglon({
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         {gone || entry === undefined ? (
           <View />
         ) : (

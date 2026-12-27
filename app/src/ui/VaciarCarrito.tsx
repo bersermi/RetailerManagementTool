@@ -32,7 +32,7 @@ import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Frase } from '@/ui/Frase';
 import { Velo } from '@/ui/Velo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function VaciarCarrito({
   asking,
@@ -104,20 +104,20 @@ export function VaciarCarrito({
                   }}
                 >
                   <Icono name="check-circle-outline" size={scale.iconSize * 2} color={PALETTE.accion} />
-                  <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
                     {ES.counter.cart.emptied}
                   </Text>
                 </Animated.View>
               </View>
             ) : (
               <>
-                <Frase text={correcting === null ? ES.counter.cart.emptyAsk : ES.counter.cart.correctionAsk} />
+                <Frase text={correcting === null ? ES.counter.cart.emptyAsk : ES.counter.cart.correctionAsk} letraHasta={LETRA_MAX} />
                 {correcting !== null ? (
-                  <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
                     {ES.counter.cart.correctionGone(correcting)}
                   </Text>
                 ) : count > 0 ? (
-                  <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
                     {ES.counter.cart.emptyCount(count)}
                   </Text>
                 ) : null}
@@ -127,11 +127,13 @@ export function VaciarCarrito({
                     tone={PALETTE.error}
                     onPress={onConfirm}
                     lleno
+                  letraHasta={LETRA_MAX}
                   />
                   <BotonLleno
                     label={correcting === null ? ES.counter.cart.emptyCancel : ES.counter.cart.correctionKeep}
                     onPress={onCancel}
                     variante="discreto"
+                  letraHasta={LETRA_MAX}
                   />
                 </View>
               </>

@@ -45,7 +45,7 @@ import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 /**
  * The box above a catalog list, on all three capture screens and on Productos.
@@ -116,6 +116,7 @@ export function Buscador({
         <Icono name="magnify" size={scale.iconSize} color={PALETTE.tintaApagada} />
         <TextInput
           ref={box}
+          maxFontSizeMultiplier={LETRA_MAX}
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
@@ -157,7 +158,7 @@ export function Buscador({
             paddingHorizontal: scale.rowGap,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
             {ES.catalog.clear}
           </Text>
         </Pressable>

@@ -21,7 +21,7 @@
 
 import { Icono } from '@/ui/Icono';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CatalogEntry } from '@/api/catalog';
@@ -29,7 +29,7 @@ import { teclaDe, type Tecla } from '@/cart/bascula';
 import { useTeclas } from '@/lib/teclas';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
@@ -75,6 +75,7 @@ export function Bascula({
   const { scale, mode } = useDensity();
   const hoja = useHojaAncha();
   const insets = useSafeAreaInsets();
+  const enFilas = useWindowDimensions().fontScale > LETRA_ENORME || mode === 'elder';
   // A computer's own keyboard, on the same twelve keys; Enter is the act.
   useTeclas((key) => {
     if (key === 'Enter') {
@@ -110,7 +111,7 @@ export function Bascula({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.space }}>
             <Retrato name={entry.name} picture={entry.picture} small ground={retrato?.ground} ink={retrato?.ink} />
             <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
-              <Text numberOfLines={2} style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+              <Text numberOfLines={2} maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
                 {entry.name}
               </Text>
               {detalle}
@@ -121,7 +122,7 @@ export function Bascula({
               hitSlop={scale.rowGap}
               style={{ alignSelf: 'flex-start', minHeight: scale.tapTarget, justifyContent: 'center' }}
             >
-              <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}>
                 {ES.counter.cart.close}
               </Text>
             </Pressable>
@@ -141,7 +142,7 @@ export function Bascula({
                     // two and two for four): let to wrap, the larger letters broke
                     // six chips five and one, the last stretched across a whole row
                     // (seen on the emulator, `14.1`).
-                    width: mode === 'elder' ? (fichas.length === 4 ? '48%' : '31%') : undefined,
+                    width: enFilas ? (fichas.length === 4 ? '48%' : '31%') : undefined,
                     flexGrow: 1,
                     minWidth: scale.tapTarget,
                     minHeight: scale.tapTarget * 0.85,
@@ -154,7 +155,7 @@ export function Bascula({
                     backgroundColor: PALETTE.superficie,
                   }}
                 >
-                  <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tinta }}>{ficha.etiqueta}</Text>
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tinta }}>{ficha.etiqueta}</Text>
                 </Pressable>
               ))}
             </View>
@@ -196,11 +197,11 @@ export function Bascula({
                   {tecla === 'borrar' ? (
                     <Icono name="backspace-outline" size={scale.iconSize} color={PALETTE.tinta} />
                   ) : tecla === 'limpiar' ? (
-                    <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tinta }}>
+                    <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tinta }}>
                       {ES.counter.pad.clear}
                     </Text>
                   ) : (
-                    <Text style={{ fontSize: scale.titleSize, fontWeight: '600', color: PALETTE.tinta }}>
+                    <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.titleSize, fontWeight: '600', color: PALETTE.tinta }}>
                       {tecla === 'punto' ? '.' : tecla}
                     </Text>
                   )}
@@ -209,9 +210,9 @@ export function Bascula({
             })}
           </View>
 
-          <BotonLleno label={accion.label} onPress={accion.onPress} variante="principal" off={accion.off} />
+          <BotonLleno label={accion.label} onPress={accion.onPress} variante="principal" off={accion.off} letraHasta={LETRA_MAX} />
           {onQuitar === null ? null : (
-            <BotonLleno label={ES.counter.cart.remove} onPress={onQuitar} variante="discreto" />
+            <BotonLleno label={ES.counter.cart.remove} onPress={onQuitar} variante="discreto" letraHasta={LETRA_MAX} />
           )}
         </ScrollView>
       </View>

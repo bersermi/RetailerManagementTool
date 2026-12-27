@@ -46,7 +46,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CampoFoto } from '@/ui/CampoFoto';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // AGREGAR — THE SHORTEST FORM THAT PRODUCES A USABLE PRODUCT. Plan task `5e-ii`,
@@ -606,7 +606,8 @@ function Banda() {
       }}
     >
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
+        maxFontSizeMultiplier={letraHasta(scale)}
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {ES.catalog.create.title}
@@ -621,7 +622,7 @@ function Banda() {
           alignItems: 'flex-end',
         }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.catalog.create.cancel}
         </Text>
       </Pressable>
