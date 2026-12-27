@@ -147,6 +147,14 @@ signed_in (proname) as (values
   -- a kitchen's orders (`0114`): taken, moved and read by every member at the places she works at;
   -- none is taken while Wera's switch `pedidos` is off
   ('take_order'), ('set_order_state'), ('kitchen_orders'),
+  -- and changed or cancelled by them, never deleted (`0116`)
+  ('change_order'), ('cancel_order'),
+  -- and charged, given back and discounted by them (`0117`)
+  ('pay_order'), ('refund_payment'), ('discount_order'),
+  -- what is still owed of any day, and an order's name, note and hour (`0118`)
+  ('kitchen_orders_owed'), ('describe_order'),
+  -- orders and apartados in one list (`0119`)
+  ('kitchen_day'),
   -- choosing when reserving (`0124`): any member publishes with choices and reads what was chosen at
   -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
   ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
