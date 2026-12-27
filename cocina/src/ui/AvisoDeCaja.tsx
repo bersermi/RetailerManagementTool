@@ -32,20 +32,9 @@ export function AvisoDeCaja({ kitchenId, ahora }: { kitchenId: string; ahora: Da
   }, [sale, kitchenId, hoy]);
   const iguales = usa && cajas !== undefined ? repetidas(cajas) : [];
   const [vistas, setVistas] = useState('');
-  const estas = iguales.map((c) => c.id).join();
-  if (iguales.length > 0 && estas !== vistas) {
-    return (
-      <View accessibilityLiveRegion="polite" style={{ gap: 2, padding: SIZE.space, paddingBottom: SIZE.rowGap, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.caja.dosIguales(cualesTexto(iguales, ahora))}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
-          <Enlace texto={ES.caja.verlas} onPress={() => router.push('/caja')} />
-          <Enlace apagado texto={ES.caja.ahoraNo} onPress={() => setVistas(estas)} />
-        </View>
-      </View>
-    );
-  }
-  // ⚠️ With more than one open and none said, what it charges in cash would be of none: asked here, over the sale.
   const [, elegir] = useState('');
+  const estas = iguales.map((c) => c.id).join();
+  // ⚠️ With more than one open and none said, what it charges in cash would be of none: asked here, over the sale.
   if (usa && cajas !== undefined && abiertas(cajas).length > 1 && paraCobrar(cajas, deAqui(deviceStore(), kitchenId).elegida) === undefined) {
     return (
       <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -63,6 +52,17 @@ export function AvisoDeCaja({ kitchenId, ahora }: { kitchenId: string; ahora: Da
               }}
             />
           ))}
+        </View>
+      </View>
+    );
+  }
+  if (iguales.length > 0 && estas !== vistas) {
+    return (
+      <View accessibilityLiveRegion="polite" style={{ gap: 2, padding: SIZE.space, paddingBottom: SIZE.rowGap, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
+        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{ES.caja.dosIguales(cualesTexto(iguales, ahora))}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
+          <Enlace texto={ES.caja.verlas} onPress={() => router.push('/caja')} />
+          <Enlace apagado texto={ES.caja.ahoraNo} onPress={() => setVistas(estas)} />
         </View>
       </View>
     );
