@@ -194,6 +194,8 @@ signed_in (proname) as (values
   ('kitchen_sitting'), ('seat_order'),
   -- the kitchen's screen (`0136`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
   ('kitchen_tickets'), ('mark_lines'), ('save_stations'),
+  -- what it costs to deliver (`0138`): any member reads it and says an order's, as her post may; how it charges is of whoever runs the kitchen
+  ('kitchen_delivery'), ('set_order_delivery'), ('save_delivery'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

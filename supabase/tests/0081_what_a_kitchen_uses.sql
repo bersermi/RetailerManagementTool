@@ -138,7 +138,7 @@ select public.chk('1.1 two tables in servicio, and no client role holds any righ
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.2 Wera''s switch gains a row per feature and one for Próximamente, every one off; the kitchen''s cancel unchanged',
   (select array_agg(name order by name) from servicio.feature_switch where not is_on)
-    = array['caja', 'comandas', 'equipo', 'guisados', 'insumos', 'kitchen_cancel', 'menu', 'mesas', 'numeros', 'pedidos', 'platillos', 'promociones', 'proximamente', 'tarjeta']
+    = array['caja', 'comandas', 'domicilio', 'equipo', 'guisados', 'insumos', 'kitchen_cancel', 'menu', 'mesas', 'numeros', 'pedidos', 'platillos', 'promociones', 'proximamente', 'tarjeta']
   and not exists (select 1 from servicio.feature_switch where is_on),
   (select string_agg(name || '=' || is_on, ' ' order by name) from servicio.feature_switch));
 select public.chk('1.3 the three doors execute for the signed-in alone — never anon, never public',
