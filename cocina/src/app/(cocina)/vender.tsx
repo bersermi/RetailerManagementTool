@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { deLaCocina, pedidosEnCola } from '@/api/cola';
 import { useKitchen, useMoverPedido, usePedidos, usePlatillos, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
-import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type RenglonNuevo } from '@/api/pedidos';
+import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
@@ -13,7 +13,7 @@ import { useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { usaPedidos } from '@/lib/pedidos';
+import { conDescuento, pedidoTomado, usaPedidos } from '@/lib/pedidos';
 import { partesDe, precioTexto } from '@/lib/platillos';
 import { nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
@@ -37,6 +37,7 @@ import {
   type Carro,
   type ComoVa,
   type Cuentas,
+  pedidoDe,
 } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -224,6 +225,14 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     setDonde({ k: 'platillos' });
   }
 
+  /** The order being charged: taken already, or the account as she saw it, not taken until she charges. */
+  function elCobrado({ pedido, vista }: Extract<Donde, { k: 'cobrar' }>): readonly Pedido[] {
+    if (pedido !== null) return (pedidos.data?.pedidos ?? []).filter((p) => p.id === pedido);
+    const { cuentas: c, en } = vista ?? { cuentas, en: ahora };
+    const nuevo = pedidoTomado(pedidoDe(carro, como, { id: '', folio: null, en, promo: c.promo?.promo ?? null }));
+    return [c.descuento === 0 ? nuevo : conDescuento(nuevo, { id: '', monto: c.descuento, porque: '', quita: false, visto: 0 })];
+  }
+
   function vaciar() {
     const antes = { carro, como };
     limpiar();
@@ -265,7 +274,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
       );
     }
     if (donde.k === 'suelto') return <AlgoSuelto onListo={poner} onAtras={alosPlatillos} marco={marco} />;
-    if (donde.k === 'cobrar') return <Cobro key={donde.debe} debe={donde.debe} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
+    if (donde.k === 'cobrar') return <Cobro debe={donde.debe} pedidos={elCobrado(donde)} onCobrar={cobrar} onAtras={dejarCobro} marco={marco} />;
     if (carro.length === 0) return null;
     if (donde.k === 'descuento') {
       return (
