@@ -180,8 +180,8 @@ select public.chk('1.3 no function anywhere edits or deletes a payment, and no c
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.4 the three functions execute for the signed-in alone, and no helper for a client',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.pay_order(uuid, uuid, jsonb, timestamptz)', 'public.refund_payment(uuid, uuid, jsonb)',
-                       'public.discount_order(uuid, uuid, jsonb)']::regprocedure[]) f)
+     from unnest(array['public.pay_order(uuid, uuid, jsonb, timestamptz, uuid)', 'public.refund_payment(uuid, uuid, jsonb, uuid)',
+                       'public.discount_order(uuid, uuid, jsonb, uuid)']::regprocedure[]) f)
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio' and p.proname like 'order\_%'
                      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));

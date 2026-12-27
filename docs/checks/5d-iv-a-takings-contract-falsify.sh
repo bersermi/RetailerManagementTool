@@ -11,25 +11,19 @@
 # red for the wrong reason is not a falsification, it is a coincidence* — the
 # rule `5b-i-api-contract-falsify.sh` paid for on its first run.
 #
-# ⚠️⚠️ AND TWO FIXTURES MOVE AN APPLIED POLICY, BECAUSE THE ASSERTION THAT
+# ⚠️⚠️ AND ONE FIXTURE MOVES AN APPLIED POLICY, BECAUSE THE ASSERTION THAT
 # MATTERS MOST IN THAT CHECK CANNOT BE FALSIFIED FROM THE CLIENT SIDE AT ALL.
-# The owner ruled on 2026-09-14 that **a cashier keeps seeing revenue**, and the
-# top of Inicio rests on it: `sale_select` (`0003:574`) admits every member at
-# their own locations, with no `has_role` anywhere in it. If a later migration
-# narrows that policy, the takings go blank for the person at the counter and
-# NOTHING ELSE HERE WOULD GO RED — a policy that allows LESS breaks no test.
+# The owner ruled on 2026-09-14 that a cashier keeps seeing revenue; since `0122`
+# (card wera-mx/pendientes#51, their yes of 2026-12-26) she reads only the sales she
+# recorded. If a later migration widens `sale_select` again NOTHING ELSE HERE WOULD
+# GO RED — a policy that allows MORE breaks no test.
 #
-#   * `J8` narrows `sale_select` to manager-and-above. The owner still sees
-#     every peso, so eight of the eleven groups stay green and only the cashier
-#     one moves — which is exactly how this would arrive in real life.
-#   * `J9` scopes it to the rows the CALLER created. Subtler and worse: every
-#     member reads something, so nothing looks broken, and each phone shows a
-#     different day's takings for the same shop.
+#   * `J8` widens `sale_select` to every member, `0003`'s own definition.
+#     (`J9` scoped it to the caller's own rows. That is the shipped state now.)
 #
-# Both run the check, expect its cashier assertion to go red, and PUT THE POLICY
-# BACK. ⚠️ Each restore is in a `trap` and runs on every exit path, Ctrl-C
-# included: a harness that leaves a NARROWED policy behind makes the tree look
-# broken rather than safe, which is the failure that gets a check deleted.
+# It runs the check, expects its cashier assertion to go red, and PUTS THE POLICY
+# BACK. ⚠️ The restore is in a `trap` and runs on every exit path, Ctrl-C
+# included: a harness that leaves a WIDENED policy behind leaves the wall down.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/5d-iv-a-takings-contract-falsify.sh
 # Exit: 0 every fixture behaved; 1 otherwise.
@@ -49,12 +43,16 @@ if ! docker exec "$DB_CONTAINER" true 2>/dev/null; then
   [[ -n "$FOUND" ]] && DB_CONTAINER="$FOUND"
 fi
 
-# The policy as `0003:574` declares it. ⚠️ QUOTED FROM THE MIGRATION: the restore
-# re-creates exactly this, not "something equivalent".
-ORIGINAL_SALE_POLICY="create policy sale_select on public.sale
-  for select to authenticated
-  using (workspace_id in (select public.my_workspaces())
-     and location_id  in (select public.my_locations()));"
+# ⚠️ READ OUT OF THE APPLIED CATALOG, never remembered: a harness carrying its own copy of a
+# policy does not fail when the policy moves, it quietly puts the old one back.
+ORIGINAL_SALE_POLICY="$(docker exec "$DB_CONTAINER" psql -U postgres -Atqc "
+  select format('create policy %I on public.%I for select to %s using (%s);',
+                policyname, tablename, array_to_string(roles, ', '), qual)
+    from pg_policies where schemaname = 'public' and tablename = 'sale' and policyname = 'sale_select'")"
+case "$ORIGINAL_SALE_POLICY" in
+  "create policy sale_select on public."*"using ("*) ;;
+  *) echo "FAIL: could not read sale_select out of pg_policies, so it could not be put back"; exit 1 ;;
+esac
 
 sale_policy_restored=yes
 restore_sale_policy() {
@@ -64,7 +62,7 @@ drop policy if exists sale_select on public.sale;
 $ORIGINAL_SALE_POLICY
 SQL
   sale_policy_restored=yes
-  echo "        (sale_select restored to 0003's definition)"
+  echo "        (sale_select restored from the applied catalog)"
 }
 
 TMP="$(mktemp -d)"
@@ -164,38 +162,19 @@ expect J7 'could not read the takings contract' \
   "$(mutate J7 's/^export const SALE_COLUMNS/const SALE_COLUMNS/')"
 
 echo
-echo "— the database, narrowed —"
+echo "— the database, widened —"
 
-# ⚠️⚠️ J8: `sale_select` FENCED TO MANAGERS. This is the decision of 2026-09-14
-# reversed in the only place that could reverse it, and no client-side edit can
-# stand in for it: the owner still reads every peso, so the check's other ten
-# groups are green and only the cashier moves.
+# ⚠️⚠️ J8: `sale_select` OPEN TO EVERY MEMBER. No client-side edit can stand in for it: the
+# owner reads the same pesos either way, so only the cashier's group moves.
 sale_policy_restored=no
 docker exec -i "$DB_CONTAINER" psql -U postgres -q >/dev/null 2>&1 <<'SQL'
 drop policy if exists sale_select on public.sale;
 create policy sale_select on public.sale
   for select to authenticated
   using (workspace_id in (select public.my_workspaces())
-     and location_id  in (select public.my_locations())
-     and public.has_role(workspace_id, 'manager'));
+     and location_id  in (select public.my_locations()));
 SQL
-expect J8 'a cashier read 200 with 0 rows' "$SOURCE"
-restore_sale_policy
-
-# ⚠️⚠️ J9: `sale_select` SCOPED TO THE CALLER'S OWN DOCUMENTS. The subtler of the
-# two and the worse one: nothing is empty, nothing looks broken, and every phone
-# in the shop shows a DIFFERENT figure for the same day — which is the one number
-# a shopkeeper reconciles against her till.
-sale_policy_restored=no
-docker exec -i "$DB_CONTAINER" psql -U postgres -q >/dev/null 2>&1 <<'SQL'
-drop policy if exists sale_select on public.sale;
-create policy sale_select on public.sale
-  for select to authenticated
-  using (workspace_id in (select public.my_workspaces())
-     and location_id  in (select public.my_locations())
-     and created_by = auth.uid());
-SQL
-expect J9 'a cashier read 200 with 0 rows' "$SOURCE"
+expect J8 'a cashier read 200 with [1-9]' "$SOURCE"
 restore_sale_policy
 
 echo
@@ -211,12 +190,12 @@ if (( bad > 0 )); then
   echo "$fixtures fixtures ran, $bad did not behave — the check cannot be trusted."
   exit 1
 fi
-if (( fixtures < 11 )); then
-  echo "FAIL: only $fixtures fixtures ran, expected 11 — this harness asserted almost"
+if (( fixtures < 10 )); then
+  echo "FAIL: only $fixtures fixtures ran, expected 10 — this harness asserted almost"
   echo "      nothing and was about to report success."
   exit 1
 fi
 echo "all $fixtures fixtures behaved as recorded — the check still fails, for the"
 echo "stated reason, on a renamed column, a dropped cast, a star select, the wrong"
-echo "window column, a missing reversal_of, an unreadable contract and a narrowed"
+echo "window column, a missing reversal_of, an unreadable contract and a widened"
 echo "policy."

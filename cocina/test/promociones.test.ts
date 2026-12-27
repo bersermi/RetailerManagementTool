@@ -96,8 +96,8 @@ describe('the names and their arguments, held to `0087`', () => {
   for (const [name, signature, args] of cases) {
     it(`${name}: its signature, and the app sends exactly its arguments by the names PostgREST matches on`, () => {
       const { file, body } = ultimaQueDefine(name);
-      // `0108` made the read and the making again, with the hours.
-      expect(file.slice(0, 5)).toBe(name === KITCHEN_PROMOTIONS || name === CREATE_PROMOTION ? '0108_' : '0087_');
+      // `0108` made the read again, with the hours; `0121` the three that write, with who the owner lets.
+      expect(file.slice(0, 5)).toBe(name === KITCHEN_PROMOTIONS ? '0108_' : '0121_');
       expect(body).toMatch(signature);
       const declared = [...body.slice(0, body.indexOf(') returns')).matchAll(/\b(p_[a-z_]+) /g)].map((m) => m[1]);
       expect(args).toEqual(declared);
@@ -128,11 +128,12 @@ describe('Avisar a quienes te siguen — the alert’s two doors, held to `0094`
 
   it('alert_promotion: her kitchen and her promotion, by the names the app sends — the owner’s alone', () => {
     const { file, body } = ultimaQueDefine(ALERT_PROMOTION);
-    expect(file.startsWith('0108_')).toBe(true);
+    expect(file.startsWith('0121_')).toBe(true);
     expect(body).toMatch(/alert_promotion\(p_workspace_id uuid, p_id uuid\) returns jsonb/);
     const declared = [...body.slice(0, body.indexOf(') returns')).matchAll(/\b(p_[a-z_]+) /g)].map((m) => m[1]);
     expect(Object.keys(promotionArgs('k', 'p'))).toEqual(declared);
-    expect(body).toContain("not public.has_role(p_workspace_id, 'owner')");
+    // The owner; since `0121` her manager too, once the owner lets her (`servicio.runs`, off with the team).
+    expect(body).toContain("not servicio.runs(p_workspace_id, 'promociones')");
   });
 
   it('its answer is {offered, alerted} and never how many — exactly the keys the app reads', () => {
@@ -169,7 +170,8 @@ describe('Avisar a quienes te siguen — the alert’s two doors, held to `0094`
 describe('who may call each (G18, G36), held to `0087`', () => {
   it('making, ending and undoing are the owner’s', () => {
     for (const fn of [CREATE_PROMOTION, END_PROMOTION, UNDO_PROMOTION]) {
-      expect(ultimaQueDefine(fn).body, fn).toContain("not public.has_role(p_workspace_id, 'owner')");
+      // The owner; since `0121` her manager too, once the owner lets her (`servicio.runs`, off with the team).
+      expect(ultimaQueDefine(fn).body, fn).toContain("not servicio.runs(p_workspace_id, 'promociones')");
     }
   });
 

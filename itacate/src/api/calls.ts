@@ -255,7 +255,7 @@ export async function myReservationRows(): Promise<unknown> {
   return conLoElegido(data, elegidos.data);
 }
 
-/** Card 133: what one offer asks her to choose, and how many are left of each (`0124`). */
+/** Card 133: what one offer asks her to choose, and how many are left of each (`0123`). */
 export async function offerChoices(ofertaId: string): Promise<SeElige[]> {
   const { data, error } = await supabase.rpc(OFFER_CHOICES, offerChoicesArgs(ofertaId));
   if (error) throw error;
