@@ -14,16 +14,16 @@
 #      A STRING (`::text`) — a JSON number is a double before `parseDecimal` sees it.
 #   3. ⚠️ THE REVERSAL READ NAMES WHAT WAS UNDONE, so `standing` can leave a
 #      voided delivery, write-off or sale out of its month (`8p`).
-#   4. ⚠️⚠️ A CASHIER READS THE SAME ROWS AS THE OWNER — the purchase headers
-#      (`0040`) AND THE WRITE-OFF LINES. The lines come off `waste_reason_line`
-#      (`0041`) because `waste_line` is manager-only: an embed of the wrong one is
-#      a 200 with `[]`, and *Se tiró* would read *Nada este mes* in her hand
-#      while the owner's said *8 piezas* ([[embed-on-a-fenced-table-is-a-200-with-an-empty-array]]).
+#   4. ⚠️⚠️ A CASHIER READS ONLY WHAT SHE RECORDED (`0122`, card wera-mx/pendientes#51; the same
+#      rows as the owner until then): no delivery, no sale and no delivery price of
+#      anybody else's, and her own write-off WITH ITS LINES. The lines come off
+#      `waste_reason_line` (`0041`) because `waste_line` is manager-only: an embed of
+#      the wrong one is a 200 with `[]` ([[embed-on-a-fenced-table-is-a-200-with-an-empty-array]]).
+#      The app keeps Números closed to her (`CERRADAS_AL_EMPLEADO`); this is the wall behind it.
 #   5. ANOTHER SHOP READS NONE OF THEM — 200 and `[]`.
 #   6. (round 3) EVERY PRODUCT'S DELIVERY PRICES, the read *lo que más subió*
-#      makes: 200, the price a string, and the same rows in a cashier's hand —
-#      `product_purchases_daily` is fenced by every table it joins, and `0040`
-#      widened both of the ones that carry a price.
+#      makes: 200, the price a string, and nothing in a cashier's hand —
+#      `product_purchases_daily` is fenced by every table it joins.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/8g-numeros-contract.sh
 # Exit: 0 when every group holds; 1 otherwise.
@@ -301,33 +301,34 @@ verdict "what stands, read the way the app reads it" "$SCRATCH/owner.py" \
   "$(stash o_waste_r "$O_WASTE_R")" "$(stash o_sale "$O_SALE")" \
   "$B_KEPT" "$B_GONE" "$S_KEPT" "$S_GONE" "$W_KEPT" "$W_GONE" "$CHUY"
 
-# --- 4. the cashier reads the same rows -------------------------------------
+# --- 4. the cashier reads what she recorded ----------------------------------
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$INVITE_TOKEN\"}" > /dev/null
 TOKEN="$STAFF_TOKEN"
+W_HERS="$(uuid)"
+[[ "$(throw "$W_HERS")" == "200" ]] || { echo "FAIL: the cashier could not record her write-off"; exit 1; }
 H_BUY="$(window "$T_PURCHASE" "$PURCHASE_COLUMNS")"; H_WASTE="$(window "$T_WASTE" "$WASTE_COLUMNS")"
 H_SALE="$(window "$T_SALE" "$SALE_COLUMNS")"; H_WASTE_R="$(reversals "$T_WASTE")"
 H_RISE="$(rises)"
-cat > "$SCRATCH/same.py" <<'PY'
+cat > "$SCRATCH/hers.py" <<'PY'
 import json, sys
-pairs = [(json.load(open(sys.argv[i])), json.load(open(sys.argv[i + 1]))) for i in (1, 3, 5, 7, 9)]
-names = ('deliveries', 'write-offs', 'sales', 'write-off reversals', 'delivery prices')
-for name, (owner, hers) in zip(names, pairs):
-    if not isinstance(hers, list):
-        print('THE CASHIER\'S %s READ CAME BACK AS AN ERROR: %r' % (name, hers)); raise SystemExit
-    if hers != owner:
-        print('THE CASHIER READS DIFFERENT %s FROM THE OWNER: hers %r, his %r' % (name.upper(), hers, owner))
-        raise SystemExit
-lines = [l for r in pairs[1][1] for l in (r.get('waste_reason_line') or [])]
-if not lines:
-    print('THE CASHIER READS NO WRITE-OFF LINES — Se tiró would say Nada este mes in her hand'); raise SystemExit
-print('ok — %d deliveries, %d write-off lines, %d sales and %d delivery prices, identical to the owner\'s' %
-      (len(pairs[0][1]), len(lines), len(pairs[2][1]), len(pairs[4][1])))
+wrote, files = sys.argv[1], sys.argv[2:]
+buy, sale, undone, rise, waste = (json.load(open(f)) for f in files)
+for name, rows in (('deliveries', buy), ('sales', sale), ('write-off reversals', undone), ('delivery prices', rise), ('write-offs', waste)):
+    if not isinstance(rows, list):
+        print('THE CASHIER\'S %s READ CAME BACK AS AN ERROR: %r' % (name, rows)); raise SystemExit
+    if name != 'write-offs' and rows:
+        print('THE CASHIER READS %s SOMEBODY ELSE RECORDED: %r' % (name.upper(), rows)); raise SystemExit
+if [w.get('id') for w in waste] != [wrote]:
+    print('THE CASHIER DOES NOT READ EXACTLY HER OWN WRITE-OFF: %r' % (waste,)); raise SystemExit
+lines = [l for w in waste for l in (w.get('waste_reason_line') or [])]
+if len(lines) != 2:
+    print('THE CASHIER READS HER WRITE-OFF WITHOUT ITS LINES: %r' % (waste,)); raise SystemExit
+print('ok — her own write-off with its 2 lines, and nothing the owner recorded')
 PY
-verdict "a cashier reads the same month as the owner, write-off lines and delivery prices included" "$SCRATCH/same.py" \
-  "$(stash o_buy2 "$O_BUY")" "$(stash h_buy "$H_BUY")" "$(stash o_waste2 "$O_WASTE")" "$(stash h_waste "$H_WASTE")" \
-  "$(stash o_sale2 "$O_SALE")" "$(stash h_sale "$H_SALE")" "$(stash o_waste_r2 "$O_WASTE_R")" "$(stash h_waste_r "$H_WASTE_R")" \
-  "$(stash o_rise2 "$O_RISE")" "$(stash h_rise "$H_RISE")"
+verdict "a cashier reads her own write-off, lines included, and nothing somebody else recorded (0122)" "$SCRATCH/hers.py" \
+  "$W_HERS" "$(stash h_buy "$H_BUY")" "$(stash h_sale "$H_SALE")" "$(stash h_waste_r "$H_WASTE_R")" \
+  "$(stash h_rise "$H_RISE")" "$(stash h_waste "$H_WASTE")"
 
 # --- 5. and another shop reads none of them ---------------------------------
 signup "numeros-stranger-$STAMP@example.com"
@@ -349,8 +350,8 @@ if (( ran < 8 )); then
 fi
 if (( fails == 0 )); then
   echo "all $ran assertion groups passed — Números reads a month of deliveries, write-offs"
-  echo "and sales as the app spells them, sees every void, and reads the same in a"
-  echo "cashier's hand and nothing in a stranger's."
+  echo "and sales as the app spells them, sees every void, and gives a cashier what"
+  echo "she recorded and a stranger nothing."
   exit 0
 fi
 echo "$fails assertion group(s) FAILED out of $ran."

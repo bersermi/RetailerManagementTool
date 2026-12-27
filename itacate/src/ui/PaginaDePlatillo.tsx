@@ -54,6 +54,7 @@ export function PaginaDePlatillo({
   onCocina,
   atras = true,
   pie = null,
+  eligen = null,
 }: {
   cocina: Kitchen;
   oferta: Offer;
@@ -66,6 +67,8 @@ export function PaginaDePlatillo({
   atras?: boolean;
   /** What stands under the page, fixed at the screen's foot — Itacate's *Apartar*. */
   pie?: ReactNode;
+  /** Card 133: what she will choose when she reserves, in words, or `null`. */
+  eligen?: string | null;
 }) {
   const insets = useSafeAreaInsets();
   const color = colorOf(cocina.page, cocina.giro);
@@ -104,6 +107,7 @@ export function PaginaDePlatillo({
             {platillo.description !== null && (
               <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{platillo.description}</Text>
             )}
+            {eligen !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>{eligen}</Text>}
           </View>
 
           {etiquetas.length > 0 && (

@@ -259,11 +259,16 @@ select chk('the spine is still gapless — one row per calendar day per pair',
 -- and wrong about the fix being impossible — `batch_balance` is the same evidence
 -- with `sale_line`'s own predicate and no cost column.
 
-select chk('batch_balance''s RLS predicate is CHARACTER FOR CHARACTER sale_line''s',
-           (select qual::text from pg_policies
-             where schemaname = 'public' and tablename = 'batch_balance' and policyname = 'batch_balance_select')
-         = (select qual::text from pg_policies
-             where schemaname = 'public' and tablename = 'sale_line' and policyname = 'sale_line_select'),
+-- ⚠️ NARROWER SINCE `0122` (card wera-mx/pendientes#51): of the sales a cashier reads her own, and the
+-- shelf is still whole for her. So the two halves they share must still be the same characters, and
+-- what `sale_line` adds is that one clause and nothing else.
+select chk('batch_balance''s RLS predicate is CHARACTER FOR CHARACTER the start of sale_line''s, which adds only whose sale it is (0122)',
+           (select starts_with(s.qual::text, left(b.qual::text, -1) || ' AND ')
+               and s.qual::text ~ 'my_managed_workspaces' and s.qual::text ~ 'my_recorded'
+               and s.qual::text !~* 'has_role'
+              from pg_policies s, pg_policies b
+             where s.schemaname = 'public' and s.tablename = 'sale_line' and s.policyname = 'sale_line_select'
+               and b.schemaname = 'public' and b.tablename = 'batch_balance' and b.policyname = 'batch_balance_select'),
            (select qual::text from pg_policies
              where schemaname = 'public' and tablename = 'batch_balance'));
 
