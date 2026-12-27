@@ -229,7 +229,8 @@ expect "F5  sorted by the LINE's created_at instead of the document's instant" \
 # `recorded_at` is right there on the table — so that mutation went red at *the read
 # answers 200* and proved nothing about the order. `id` IS selected, is a `uuid`, and
 # sorts in an order with no relation to time at all: **a perfectly valid parent sort
-# that is completely wrong**, which is exactly the fixture this slot needs.
+# that is completely wrong**, which is exactly the fixture this slot needs. ⚠️ And never right by
+# chance: the live check's ids start with the order it writes them in, which is no order of time.
 expect "F5b sorted by the document's id — a valid parent sort that is not time" \
   'not sorting the PARENT by the embedded column' \
   "$(mutate F5b "s|^export const COSTS_ORDER = 'purchase(occurred_at)';|export const COSTS_ORDER = 'purchase(id)';|")"

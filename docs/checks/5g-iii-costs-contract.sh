@@ -295,7 +295,11 @@ GENERIC_ID="$(first id "$(body "$(api GET '/rest/v1/provider?select=id&is_generi
 # and this check would have five points at one instant — a dot, not a line.
 # ⚠️ AND THE OFFLINE PATH IS NOT AN ARTIFICE HERE: the pilot store is offline half
 # the day (§2.6, `5c`), so a dated `occurred_at` is the ORDINARY case for it.
-buy() { # hours-ago provider-id price variant -> response
+#
+# ⚠️ ITS ID STARTS WITH ITS PLACE IN THE SEQUENCE BELOW, and the rest is random. That sequence is
+# chronological in neither direction, so an order by id is ALWAYS wrong: with five random ids it came
+# out right one run in 120, and the falsifier's `F5b` went green by chance.
+buy() { # hours-ago provider-id price variant place -> response
   local payload
   payload="$(python3 -c '
 import json, sys
@@ -304,7 +308,7 @@ print(json.dumps({
   "p_occurred_at": sys.argv[5], "p_recorded_offline": True,
   "p_lines": [{"variant_id": sys.argv[6], "qty_display": "3", "qty_display_unit": "kg",
                "unit_price_net_per_base": sys.argv[4]}]}))' \
-    "$(uuid)" "$LOCATION_ID" "$2" "$3" "$(ago "$1")" "$4")"
+    "$5$(uuid | cut -c2-)" "$LOCATION_ID" "$2" "$3" "$(ago "$1")" "$4")"
   api POST /rest/v1/rpc/record_purchase "$payload"
 }
 
@@ -324,7 +328,7 @@ TOKEN="$OWNER_TOKEN"
 #
 # Hours ago, price per gram. ⚠️ Also deliberately NOT in price order, so a check
 # that happened to sort by price would fail too.
-FIRST="$(buy 30 "$GENERIC_ID" '0.018500' "$VARIANT_ID")"
+FIRST="$(buy 30 "$GENERIC_ID" '0.018500' "$VARIANT_ID" 1)"
 note
 if [[ "$(status "$FIRST")" == "200" ]]; then
   ok "record_purchase accepts a dated, offline-recorded delivery"
@@ -332,12 +336,12 @@ else
   fail "record_purchase refused the first delivery: $(body "$FIRST")"
   exit 1
 fi
-buy  2 "$GENERIC_ID" '0.020000' "$VARIANT_ID" > /dev/null
-buy 60 "$GENERIC_ID" '0.016000' "$VARIANT_ID" > /dev/null
-buy 10 "$SECOND_ID"  '0.019000' "$VARIANT_ID" > /dev/null
-buy 40 "$SECOND_ID"  '0.021000' "$VARIANT_ID" > /dev/null
+buy  2 "$GENERIC_ID" '0.020000' "$VARIANT_ID" 2 > /dev/null
+buy 60 "$GENERIC_ID" '0.016000' "$VARIANT_ID" 3 > /dev/null
+buy 10 "$SECOND_ID"  '0.019000' "$VARIANT_ID" 4 > /dev/null
+buy 40 "$SECOND_ID"  '0.021000' "$VARIANT_ID" 5 > /dev/null
 # ⚠️ AND ONE OF THE OTHER VARIANT, which must not appear below.
-buy  5 "$SECOND_ID"  '0.099000' "$OTHER_ID"   > /dev/null
+buy  5 "$SECOND_ID"  '0.099000' "$OTHER_ID"   6 > /dev/null
 
 # --- 2, 3, 4, 5. the read the app actually makes ---------------------------
 READ_PATH="/rest/v1/$COSTS_TABLE?$COSTS_VARIANT_COLUMN=eq.$VARIANT_ID&select=$COSTS_COLUMNS&order=$WIRE_ORDER"
