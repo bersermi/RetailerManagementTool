@@ -171,6 +171,16 @@ select public.chk('4.3 a closed place does not count', public._vecino(:otra, :'w
 select public.chk('4.4 and her places are not said to a neighbour', not (public._body('vecino') ? 'places') and public._body('vecino')::text !~ '99.50', '');
 delete from servicio.place_closed where location_id = :'loc2';
 
+-- An offer made at the place with a price of its own (99.50 there, 88 on the menu): what she is charged is what she saw.
+select date_bin('15 minutes', now(), timestamptz '2000-01-01 00:00:00+00') as q0 \gset
+select concat_ws(' ', public._as(:otra, 'si', 'select to_jsonb(public.give_my_yes())'),
+  public._as(:mari, 'oferta', format('select to_jsonb(public.publish_listing(%L, %L, %L, %L::timestamptz + interval ''4 hours'', %L::jsonb))', public._id('k', 1), :'loc2', :'q0', :'q0',
+    '[{"name": "Mole poblano", "unit_price": "70.00", "quantity": 3}]')),
+  public._as(:otra, 'aparta', format('select public.reserve_plate(%L, %L, 1, %L, ''efectivo'')', public._id('r', 1), public._id('k', 1), :'q0')),
+  public._precio(:mari, :'ws', :'loc2', 'platillo', public._id('d', 1), '120.00')) as r45 \gset
+select public.chk('4.5 ⚠️⚠️ a reservation at that place is charged what the offer said, whatever its own price is or becomes',
+  :'r45' = 'ok ok ok ok' and servicio.apartado_total(public._id('r', 1)) = 70, concat_ws(' ', :'r45', servicio.apartado_total(public._id('r', 1))));
+
 -- ---- 5 ----
 select concat_ws(' ', public._precio(:cook, :'ws', :'loc', 'platillo', public._id('d', 1), '1'), public._precio(:otra, :'ws', :'loc', 'platillo', public._id('d', 1), '1'), public._no(:otra, :'ws', 'platillo', public._id('d', 1), true, :'loc')) as q51 \gset
 select public.chk('5.1 whoever helps does not put a price; nobody of another kitchen anything', :'q51' = '42501 42501 42501', :'q51');
@@ -193,8 +203,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 21 then
-    raise exception 'expected 21 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 22 then
+    raise exception 'expected 22 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

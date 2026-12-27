@@ -1,6 +1,6 @@
 # Wera Cocina — *Sucursales*
 
-A kitchen with more than one place. Cards 226 and 227 of the board, on `0144` and `0145`; ⚠️ off while Wera's switch `sucursales` is off.
+A kitchen with more than one place. Cards 226, 227 and 228 of the board, on `0144`, `0145` and `0146`; ⚠️ off while Wera's switch `sucursales` is off.
 
 - ⚠️ **With one place none of this is ever drawn**, but the row in *Mi cocina* that opens a second, and that only for the owner while Wera
   offers it. `dondeEsta` (`@/lib/sucursal`) answers `una` for one place and for places not read, and everything is then as it was.
@@ -21,7 +21,12 @@ A kitchen with more than one place. Cards 226 and 227 of the board, on `0144` an
   menu's own price: saved from the other, one place's price would become everybody's.
 - **What ran out is each place's** once there are several. The last tap wins, the menu's and a place's alike.
 - ⚠️ **A neighbour reads the menu's own price**, and a dish as out only when every open place is out of it. She is told so where she writes
-  the prices.
+  the prices. ⚠️⚠️ **What she reserves is charged what the offer said**, whatever that place charges for the dish (`0145`'s suite, 4.5).
 - **The ticket** says the place of the order, not of the phone.
+- **The numbers are of one place or of all** (`DeCualSucursal`, over *Ventas*, *Lo que deja*, *Quién hizo qué* and the closed tills): it opens
+  on all. `null` is all, and then the place is not sent, so a database from before `0146` still answers. ⚠️ Of all, each till and each fact
+  says its place; of one, the sheet of a till and of the month carry its name.
+- ⚠️ **A manager who works at one place reads that one's**, and *all* means where she works. What a supply costs is worked out over the whole
+  kitchen, and what an app keeps is the same everywhere: neither is hers to change (`comisiones.cambia`).
 - The names are held by `docs/checks/226-places-contract.sh` and its falsifier (`db.yml`, `kitchen-dishes`); who sees what, by
-  `supabase/tests/0144_…` and `0145_…`; the rest by `test/sucursales.test.ts`, `test/noQuedo.test.ts` and `test/menuDeLugar.test.ts`.
+  `supabase/tests/0144_…` and `0145_…`; the rest by `test/sucursales.test.ts`, `test/noQuedo.test.ts`, `test/menuDeLugar.test.ts` and `test/ventas.test.ts`.

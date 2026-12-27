@@ -17,7 +17,7 @@
 # ⚠️ IT TURNS WERA'S SWITCHES `sucursales`, `platillos` AND `pedidos` ON, and back to what they were. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/226-places-contract.sh
-# With: $1 another `sucursales.ts`, $2 another `platillos.ts` — how the falsifier points it at a broken copy.
+# With: $1 another `sucursales.ts`, $2 another `platillos.ts`, $3 another `caja.ts` — how the falsifier points it at a broken copy.
 # Exit: 0 every assertion holds; 1 otherwise.
 
 set -uo pipefail
@@ -25,8 +25,9 @@ set -uo pipefail
 FILE="${1:-cocina/src/api/sucursales.ts}"
 DISHES="${2:-cocina/src/api/platillos.ts}"
 ORDERS="cocina/src/api/pedidos.ts"
+TILL="${3:-cocina/src/api/caja.ts}"
 BODY="docs/checks/lib/226-places-contract.mjs"
-for f in "$FILE" "$DISHES" "$ORDERS" "$BODY"; do
+for f in "$FILE" "$DISHES" "$ORDERS" "$TILL" "$BODY"; do
   [[ -r "$f" ]] || { echo "FAIL: cannot read $f (run this from the repository root)"; exit 1; }
 done
 
@@ -37,12 +38,12 @@ KEY="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' <<< "$STATUS")"
 case "$KEY" in sb_secret_*|eyJ*) echo "FAIL: that is not a publishable key"; exit 1 ;; esac
 
 sql() { supabase db query --local -o csv "$1" 2>/dev/null | tail -1 | tr -d '\r'; }
-OFF="$(sql "select coalesce(string_agg(quote_literal(name), ','), '') from servicio.feature_switch where name in ('sucursales','platillos','pedidos') and not is_on" | tr -d '"')"
+OFF="$(sql "select coalesce(string_agg(quote_literal(name), ','), '') from servicio.feature_switch where name in ('sucursales','platillos','pedidos','caja','numeros','compras','promociones') and not is_on" | tr -d '"')"
 back() { [[ -z "$OFF" ]] || sql "update servicio.feature_switch set is_on = false where name in ($OFF) returning is_on" > /dev/null; }
 trap back EXIT
-[[ "$(sql "with t as (update servicio.feature_switch set is_on = true where name in ('sucursales','platillos','pedidos') returning is_on) select count(*) from t")" == 3 ]] || { echo "FAIL: could not turn Wera's switches on"; exit 1; }
+[[ "$(sql "with t as (update servicio.feature_switch set is_on = true where name in ('sucursales','platillos','pedidos','caja','numeros','compras','promociones') returning is_on) select count(*) from t")" == 7 ]] || { echo "FAIL: could not turn Wera's switches on"; exit 1; }
 
-if ! node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$DISHES" "$ORDERS" "$API_URL" "$KEY" 2>&1; then
+if ! node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$DISHES" "$ORDERS" "$TILL" "$API_URL" "$KEY" 2>&1; then
   echo; echo "FAIL: her places are not read, saved, priced and sold at by the names the database answers."; exit 1
 fi
 echo

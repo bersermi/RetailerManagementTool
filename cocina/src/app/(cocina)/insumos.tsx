@@ -18,6 +18,7 @@ import { useSenal } from '@/lib/useSenal';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { useAncha } from '@/theme/useAncha';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
@@ -293,6 +294,7 @@ export default function PantallaInsumos() {
 
 /** One of them: its name opens it, and how it stands is one tap. */
 function Uno({ insumo: i, aqui: l, llevan, primero, abierto, onAbrir, onDecir }: { insumo: Insumo; aqui: EnLugar; llevan: readonly LoLleva[]; primero: boolean; abierto: boolean; onAbrir: () => void; onDecir: (e: EstadoDeInsumo) => void }) {
+  const grande = useLetraGrande();
   const usado = loLlevanTexto(l.estado, llevan);
   const dice = [ES.insumos.abrir(i.nombre), i.porCantidad ? cuantoTexto(i, l) : null, usado?.texto ?? null].filter((x) => x !== null).join('. ');
   return (
@@ -309,7 +311,7 @@ function Uno({ insumo: i, aqui: l, llevan, primero, abierto, onAbrir, onDecir }:
           {i.porCantidad && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, fontVariant: ['tabular-nums'], color: l.faltaContar ? PALETTE.marca : PALETTE.tintaApagada }}>{cuantoTexto(i, l)}</Text>}
           {/* ⚠️ Said whether there is any or not: a line that came and went as she taps would move the rows under her finger. */}
           {usado !== null && (
-            <Text numberOfLines={1} style={{ fontSize: SIZE.smallSize, lineHeight: 19, fontWeight: usado.sigue ? '700' : '400', color: usado.sigue ? PALETTE.marca : PALETTE.tintaApagada }}>
+            <Text numberOfLines={grande || usado.sigue ? undefined : 1} style={{ fontSize: SIZE.smallSize, lineHeight: 19, fontWeight: usado.sigue ? '700' : '400', color: usado.sigue ? PALETTE.marca : PALETTE.tintaApagada }}>
               {usado.texto}
             </Text>
           )}

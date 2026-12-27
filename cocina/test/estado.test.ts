@@ -42,6 +42,15 @@ describe('the page', () => {
     expect(llano(html)).toContain('Total del mes 40 $1,500 $50');
     expect(llano(html)).toContain('Total del mes 40 $1,500 ');
   });
+  it('of every place, what each sold; of one, its name on every sheet and no table of the others', () => {
+    const lugares = [{ lugar: 'l', cobrado: 100000, propinas: 0, cobros: 30 }, { lugar: 'm', cobrado: 50000, propinas: 0, cobros: 10 }];
+    const sucursal = (l: string) => (l === 'l' ? 'Centro' : 'Norte');
+    const todas = llano(estadoHtml({ ...DATOS, lugares, sucursal }));
+    for (const dice of ['Centro 30 $1,000', 'Norte 10 $500']) expect(todas).toContain(dice);
+    const una = estadoHtml({ ...DATOS, lugares: [], sucursal, de: 'l' });
+    expect(llano(una)).not.toContain('Norte');
+    for (const h of hojas(una)) expect(h).toContain('Centro');
+  });
   it('⚠️ names nobody, nor says what was written of anybody; and what she typed is text, never markup', () => {
     for (const quien of ['Mari Pérez', 'Beto', 'se llevó']) expect(html).not.toContain(quien);
     expect(html).toContain('Fonda &lt;Doña&gt; Mari');

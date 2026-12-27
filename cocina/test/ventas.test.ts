@@ -14,10 +14,12 @@ import {
   porHoras,
   porMetodo,
   porPersona,
+  porSucursal,
   promedio,
   restoDelCorte,
   totalDeVentas,
 } from '@/lib/ventas';
+import { ES } from '@/strings';
 
 const v = (parte: Partial<Venta>): Venta => ({ quien: 'Mari', canal: 'mostrador', metodo: 'efectivo', cobros: 1, cobrado: 0, propinas: 0, devuelto: 0, propinasDevueltas: 0, ...parte });
 const DIA = [
@@ -36,6 +38,12 @@ describe('what was charged', () => {
     expect(porMetodo(DIA).map((p) => [p.nombre, p.monto, p.propina, p.cobros])).toEqual([['Efectivo', 17000, 1000, 3], ['App de reparto', 12000, 0, 1], ['Tarjeta', 9000, 0, 1], ['Otra forma', 500, 0, 1]]);
     expect(porCanal(DIA).map((p) => p.nombre)).toEqual(['Mostrador', 'Rappi', 'Wera']);
     expect(porPersona(DIA).map((p) => p.monto)).toEqual([26000, 12000, 500]);
+  });
+  it('one place alone is no table; of several, each with its name, and one with none is still counted', () => {
+    const de = (lugar: string, cobrado: number) => ({ lugar, cobrado, propinas: 100, cobros: 2 });
+    const nombre = (l: string) => (l === 'n' ? 'Norte' : null);
+    expect(porSucursal([de('n', 500)], nombre)).toEqual([]);
+    expect(porSucursal([de('n', 500), de('x', 300)], nombre).map((p) => [p.nombre, p.monto, p.propina, p.cobros])).toEqual([['Norte', 500, 100, 2], [ES.sucursales.otra, 300, 100, 2]]);
   });
   it('an answer half read is not read', () => {
     expect(ventasFrom({ sales: [{ by: 'a', channel: 'wera', method: 'efectivo', payments: 1, charged: '1.00', tips: '0.00', refunded: '0.00' }], tills: [] })).toBeUndefined();
@@ -76,6 +84,8 @@ describe('a till closed, as a sheet', () => {
   it('⚠️ to who was not told what there should have been, there is no sheet', () => {
     expect(corteDe('K', caja({ conteos: [{ id: 'k', cierra: true, contado: 1, nota: null, en: las(18), quien: null, debia: null, diferencia: null, tarde: null }] }), HOJA)).toBeNull();
     expect(corteDe('K', caja({ conteos: [] }), HOJA)).toBeNull();
+    const renglones = (sucursal: string | null) => (corteDe('K', caja(), HOJA, sucursal) ?? []).filter((r) => 'texto' in r && r.texto === 'Norte').length;
+    expect([renglones('Norte'), renglones(null)]).toEqual([1, 0]);
   });
 });
 

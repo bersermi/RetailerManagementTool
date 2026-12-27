@@ -7,7 +7,7 @@ import { formatMXN } from '@/format/mxn';
 import { conEnter } from '@/lib/conEnter';
 import { entreCuantos, loElegido, parteIgual, porPagar, type DePedido, type Division, type Elegidos } from '@/lib/dividir';
 import { newId } from '@/lib/ids';
-import { PROPINAS, billetesPara, cobroDe, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
+import { PROPINAS, billetesPara, cobroDe, noSeCobra, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
@@ -106,11 +106,10 @@ function UnCobro({ debe, pedidos, personas = null, metodos = METODOS, division: 
   const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
 
   function cobrar() {
-    if (mal) return setProblema(division?.modo === 'platillo' ? ES.cobrar.tocaPlatillos : ES.cobrar.parteMal(formatMXN(debe)));
-    if ((c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null)) {
-      return setProblema(ES.cobrar.monto);
-    }
-    if (cobro.cambio === null) return setProblema(ES.cobrar.faltan(formatMXN(cobro.falta)));
+    if (mal && division?.modo === 'platillo') return setProblema(ES.cobrar.tocaPlatillos);
+    const montoMal = (c.metodo === 'efectivo' && otroBillete !== null && otroBillete.trim() !== '' && c.recibido === null) || (otraPropina !== null && otraPropina.trim() !== '' && parsePesos(otraPropina) === null);
+    const porque = noSeCobra(debe, { ...c, parte: division === null ? null : parte }, { parteMal: mal, montoMal });
+    if (porque !== null || cobro.cambio === null) return setProblema(porque);
     const pago = { id: newId(), metodo: c.metodo, monto: cobro.monto, propina: cobro.propina, recibido: c.metodo === 'efectivo' ? c.recibido : null };
     onCobrar(de?.length === 1 ? { ...pago, lineas: de[0]?.lineas } : pago, cobro.cambio, de);
   }

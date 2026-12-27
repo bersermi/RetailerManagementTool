@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useCambiarComision, useComisiones } from '@/api/hooks';
+import { LO_MAS } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
 import { formatMXN } from '@/format/mxn';
 import { cuantoDice } from '@/lib/insumos';
@@ -90,7 +91,10 @@ function DeUnaApp({ kitchenId, de, cambia }: { kitchenId: string; de: ComisionDe
                 ayuda={null}
                 de={p.corregida && p.comision !== null ? String(p.comision / 100) : ''}
                 mal={T.montoMal}
-                lee={parsePesos}
+                lee={(t) => {
+                  const centavos = parsePesos(t);
+                  return centavos === null || centavos > LO_MAS ? null : centavos;
+                }}
                 busy={busy}
                 onListo={(centavos) => hacer({ pedido: p.id, centavos })}
                 onCerrar={cierra}

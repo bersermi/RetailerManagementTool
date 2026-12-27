@@ -20,7 +20,7 @@ const deCaja = { order_id: null, folio: null, day: null, till_id: 't1' };
 describe('what the database answers', () => {
   it('is read whole, a person with no name left out of who may be chosen', () => {
     expect(paginaFrom(RESPUESTA)).toEqual({
-      hechos: [{ que: 'cancelado', id: 'o1', en: a(14, 5), monto: 8000, porque: 'Se equivocó', detalle: null, quien: 'Beto', cuenta: 'Beto', sinRevisar: false, permitio: null, pedido: { id: 'o1', folio: '12', dia: '2026-12-27' }, deApartado: false, lugar: null }],
+      hechos: [{ que: 'cancelado', id: 'o1', en: a(14, 5), monto: 8000, porque: 'Se equivocó', detalle: null, quien: 'Beto', cuenta: 'Beto', sinRevisar: false, permitio: null, pedido: { id: 'o1', folio: '12', dia: '2026-12-27' }, deApartado: false, lugar: 'l1' }],
       sigue: null,
       personas: [{ id: 'p1', nombre: 'Beto' }],
       varias: true,

@@ -27,6 +27,8 @@ import {
   esDeTarjeta,
   escaneosEnCola,
   noDio,
+  losQueNoEntran,
+  porEnviarSolos,
   rechazosDeTarjeta,
   escribirCola,
   leerCola,
@@ -936,5 +938,59 @@ describe('card 153: what needs the PIN of whoever runs the kitchen', () => {
     expect(dos.map((p) => p.permiso)).toEqual([{ que: 'movimiento', de: ['m1'], monto: 5000 }, { que: 'movimiento', de: ['m2'], monto: 5000 }]);
     expect(faltaPinTexto(porPedir(marcados.slice(0, 3))[0]!, null)).toContain('cancelar este pedido y devolver $170 de este pedido');
     expect(porPedir(leerCola(undefined).envios)).toEqual([]);
+  });
+});
+
+describe('⚠️ what the database will never take as it is', () => {
+  const de = { usuario: 'u1', cocina: 'k1', en: T0 };
+  const cobro = (pedido: string, id: string, recibido: number | null = null): Nuevo => ({ ...de, tipo: 'cobro', reserva: `${pedido}:${id}`, pedido, pagos: [{ id, metodo: 'efectivo', monto: 5500, propina: 0, recibido }] });
+  const toma = (id: string): Nuevo => ({ ...de, tipo: 'toma', reserva: `${id}:toma`, nuevo: { id, folio: 'A1', canal: 'mostrador', comer: 'aqui', nombre: null, nota: null, paraLas: null, en: T0.toISOString(), renglones: [{ id: 'l1', platillo: null, tamanoId: null, nombre: 'Tamal', tamano: null, precio: 2000, cantidad: 1, nota: null, elecciones: [] }] } as never });
+  const NUNCA = { code: '22023', message: 'save_dishes: tendered is an amount in pesos, as text' };
+
+  it('a charge: kept, not drawn as charged, said, and not sent again and again as if it were the signal', async () => {
+    const b = banco((l) => (quien(l) === 'cobro:o1' ? NUNCA : 'ok'));
+    b.encola(cobro('o1', 'y1', 16_550_550), cobro('o2', 'y2'));
+    expect(await b.drenaje.drenar()).toEqual({ stop: 'drained', llegaron: 1, rechazados: 1 });
+    const { envios } = leerCola(b.store);
+    expect(envios).toMatchObject([{ tipo: 'cobro', pedido: 'o1', noEntra: true }]);
+    expect([losQueNoEntran(envios).length, pedidosEnCola(envios), porEnviarSolos(envios)]).toEqual([1, [], []]);
+    expect(await b.drenaje.drenar()).toMatchObject({ stop: 'drained', rechazados: 0 });
+    expect(b.enviadas).toHaveLength(2);
+    // Opened again, it is asked once more; and she may say so herself.
+    await crearDrenaje(b.puertos).drenar();
+    expect(b.enviadas).toHaveLength(3);
+    escribirCola(b.store, autorizado(leerCola(b.store), envios[0] as Envio), T0);
+    expect(leerCola(b.store).envios[0]?.noEntra).toBeUndefined();
+    await b.drenaje.drenar();
+    expect(b.enviadas).toHaveLength(4);
+  });
+
+  it('an order: drawn still, and its charge waits behind it, now and in the next drain', async () => {
+    const b = banco((l) => (l.tipo === 'toma' ? NUNCA : 'ok'));
+    b.encola(toma('o1'), cobro('o1', 'y1'), cobro('o2', 'y2'));
+    expect(await b.drenaje.drenar()).toMatchObject({ stop: 'drained', llegaron: 1, rechazados: 1 });
+    await b.drenaje.drenar();
+    expect(b.enviadas.map((l) => l.tipo)).toEqual(['toma', 'cobro']);
+    const { envios } = leerCola(b.store);
+    expect([pedidosEnCola(envios).map((e) => e.tipo), porEnviarSolos(envios)]).toEqual([['toma', 'cobro'], []]);
+  });
+
+  it('a clash of two phones, or what Wera has off, waits as it did; and what is not a sale is the last word', () => {
+    for (const code of ['23505', '23503', 'TD024', 'TD035', 'P0001', '57014']) expect(desenlaceDe({ code }, 'cobro')).toEqual({ tipo: 'esperar' });
+    for (const code of ['22003', '23514']) expect([desenlaceDe({ code }, 'toma'), desenlaceDe({ code }, 'descuenta')]).toEqual([{ tipo: 'noEntra' }, { tipo: 'final', falla: 'otra' }]);
+  });
+
+  it('⚠️ refused, what it was about is read again BEFORE the refusal is drawn; and a read that fails holds nothing', async () => {
+    const b = banco(() => ({ code: 'TD044', message: 'x' }));
+    const orden: string[] = [];
+    const drenaje = crearDrenaje({ ...b.puertos, rechazado: async () => {
+      await Promise.resolve();
+      orden.push(`leido con ${leerCola(b.store).envios.length} en la cola`);
+      throw new Error('sin señal');
+    } });
+    b.encola({ ...de, tipo: 'descuenta', reserva: 'o1:d1', pedido: 'o1', descuento: { id: 'd1', monto: 1000, porque: 'Cortesía', quita: false } });
+    expect(await drenaje.drenar()).toMatchObject({ stop: 'drained', rechazados: 1 });
+    expect(orden).toEqual(['leido con 1 en la cola']);
+    expect(leerCola(b.store)).toMatchObject({ envios: [], rechazos: [{ codigo: 'TD044' }] });
   });
 });

@@ -1322,6 +1322,17 @@ export const ES = {
    * and rewards only once her kitchen uses the card this build carries.
    */
   /** Card 153: the PIN of whoever runs the kitchen, for one thing. */
+  /** What the database will not take as it is (`@/ui/NoEntro`). */
+  noEntro: {
+    cobro: (monto: string, metodo: string, folio: string | null) => `${folio === null ? 'Un cobro' : `Un cobro del pedido ${folio}`} no se guardó: ${monto} · ${metodo}. Revisa las cantidades y cóbralo otra vez.`,
+    toma: (folio: string | null) => `${folio === null ? 'Este pedido' : `El pedido ${folio}`} no se guardó, y sus cobros tampoco. Anota lo que lleva, quítalo y tómalo otra vez.`,
+    cobrar: 'Cobrar otra vez',
+    ver: 'Ver pedido',
+    reintentar: 'Intentar de nuevo',
+    quitar: 'Quitar pedido',
+    quitarSi: 'Sí, quitarlo',
+    quitarNo: 'Mejor no',
+  },
   permiso: {
     titulo: {
       devolver: (monto: string | null) => (monto === null ? 'Autorizar la cancelación' : `Autorizar devolver ${monto}`),
@@ -3230,6 +3241,7 @@ export const ES = {
     notaEjemplo: 'Faltó un vale',
     cerrar: (monto: string) => `Cerrar con ${monto}`,
     soloConteo: 'Guardar sin cerrar',
+    totalMal: (monto: string) => `Escribe cuánto contaste, como 1250 o 1250.50. Hasta ${monto}.`,
     faltaContar: 'Falta contar. Si no hay nada, escribe 0.',
     /** Half counted and left: it is there when she comes back. */
     seguias: (hora: string) => `Aquí sigue lo que ya habías contado a las ${hora}.`,
@@ -3625,6 +3637,7 @@ export const ES = {
     sueltoQue: 'Qué es',
     sueltoCuanto: 'Cuánto cuesta',
     sueltoFalta: 'Escribe qué es y cuánto cuesta.',
+    sueltoHasta: (monto: string) => `El precio puede ser de hasta ${monto}.`,
     tamano: 'Tamaño',
     elige: (n: number) => (n === 1 ? 'Elige 1' : `Elige ${n}`),
     hasta: (n: number) => `Hasta ${n}`,
@@ -3720,6 +3733,9 @@ export const ES = {
     despuesQuedan: (monto: string) => `Después de este cobro quedan ${monto}`,
     parteMal: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
     monto: 'Escribe una cantidad, como 50 o 50.50.',
+    hasta: (monto: string) => `Escribe una cantidad de hasta ${monto}.`,
+    /** Its button is under it (`varias`). */
+    enPartes: (monto: string) => `Se cobra hasta ${monto} cada vez. Toca «Pagar en partes».`,
     cobrar: (monto: string) => `Cobrar ${monto}`,
     devuelto: (que: string) => `Devuelto: ${que}`,
   },

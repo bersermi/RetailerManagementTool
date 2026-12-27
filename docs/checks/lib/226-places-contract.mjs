@@ -1,10 +1,10 @@
-// The body of `docs/checks/226-places-contract.sh`: Wera Cocina's own `sucursales.ts`, `platillos.ts` and `pedidos.ts` run against
-// a real PostgREST. What it asserts is written there.
+// The body of `docs/checks/226-places-contract.sh`: Wera Cocina's own `sucursales.ts`, `platillos.ts`, `pedidos.ts`, `caja.ts`,
+// `costos.ts`, `promos.ts` and `historial.ts` run against a real PostgREST. What it asserts is written there.
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-const [places, dishes, orders, api, key] = process.argv.slice(2);
-const [S, P, O] = await Promise.all([places, dishes, orders].map((f) => import(pathToFileURL(f).href)));
+const [places, dishes, orders, till, api, key] = process.argv.slice(2);
+const [S, P, O, V, G, A, H] = await Promise.all([places, dishes, orders, till, ...['costos', 'promos', 'historial'].map((f) => `cocina/src/api/${f}.ts`)].map((f) => import(pathToFileURL(f).href)));
 
 let fails = 0;
 const ok = (t) => console.log(`  ok    ${t}`);
@@ -84,6 +84,25 @@ if (noHay && menu) {
 const pedido = { id: randomUUID(), folio: null, canal: 'mostrador', comer: 'aqui', nombre: null, nota: null, paraLas: null, en: new Date().toISOString(), lugar: norte, renglones: [{ id: randomUUID(), platillo: mole, tamanoId: null, nombre: 'Mole', tamano: null, precio: 9950, cantidad: 1, nota: null, elecciones: [] }] };
 const tomado = read(O.TAKE_ORDER, await rpc(O.TAKE_ORDER, O.takeOrderArgs(kitchen, pedido), fonda), O.pedidoFrom);
 if (tomado) same([tomado.lugar, tomado.total], [norte, 9950]) ? ok('⚠️ an order is of the place it says, at its price') : fail(`an order read ${JSON.stringify([tomado.lugar, tomado.total])}`);
+
+// ---- what each one sold, and all of them ----
+if (tomado) {
+  const pago = { id: randomUUID(), metodo: 'efectivo', monto: 9950, propina: 500, recibido: null };
+  read(O.PAY_ORDER, await rpc(O.PAY_ORDER, O.payOrderArgs(kitchen, pedido.id, [pago], new Date()), fonda), O.pedidoFrom);
+  const de = async (lugar) => read(V.KITCHEN_SALES, await rpc(V.KITCHEN_SALES, V.salesArgs(kitchen, tomado.dia, tomado.dia, lugar), fonda), V.ventasFrom);
+  const [todas, deNorte, deCentro] = [await de(null), await de(norte), await de(centro)];
+  if (todas && deNorte && deCentro) {
+    same(todas.lugares, [{ lugar: norte, cobros: 1, cobrado: 9950, propinas: 500 }]) ? ok('what each place took, by its own name') : fail(`what each place took read ${JSON.stringify(todas.lugares)}`);
+    same([todas, deNorte, deCentro].map((v) => v.ventas?.map((x) => x.cobrado)), [[9950], [9950], []]) ? ok('⚠️ the sales of one place are its own alone') : fail(`the sales of one place read ${JSON.stringify([deNorte.ventas, deCentro.ventas])}`);
+  }
+  for (const [nombre, args, lector] of [
+    [V.KITCHEN_SALES_DETAIL, V.salesArgs(kitchen, tomado.dia, tomado.dia, norte), V.detalleDeVentasFrom],
+    [G.KITCHEN_MARGIN, G.kitchenMarginArgs(kitchen, tomado.dia, tomado.dia, norte), (x) => x ?? undefined],
+    [H.KITCHEN_HISTORY, H.historyArgs(kitchen, tomado.dia, tomado.dia, null, null, norte), H.paginaFrom],
+  ]) if (read(nombre, await rpc(nombre, args, fonda), lector)) ok(`${nombre} of one place`);
+  const apps = read(A.APP_FEES, await rpc(A.APP_FEES, A.appFeesArgs(kitchen, tomado.dia, tomado.dia, norte), fonda), A.comisionesFrom);
+  if (apps) apps.cambia === true ? ok('app_fees of one place, and she may say what an app keeps') : fail(`app_fees read ${JSON.stringify(apps)}`);
+}
 const conPedido = await guarda(norte, { cerrada: true });
 if (conPedido) same(conPedido, { kind: 'no', porque: 'pedidos' }) ? ok('with an order to deliver it is not closed, and says why') : fail(`closing it with an order read ${JSON.stringify(conPedido)}`);
 await rpc(O.SET_ORDER_STATE, O.setOrderStateArgs(kitchen, pedido.id, 'entregado', new Date()), fonda);

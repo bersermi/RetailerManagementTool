@@ -105,7 +105,10 @@ describe('with no signal', () => {
     expect(vista.map((x) => x.id)).toEqual(['m1', 'm9']);
     expect(mermaTexto(vista[0], las(12)).detalle).toBe('Se echó a perder · Por enviar');
   });
-  it('⚠️ a refusal never drops it', () => expect(desenlaceDe({ code: '22023', message: 'x' }, 'merma')).toEqual({ tipo: 'esperar' }));
+  it('⚠️ a refusal never drops it, but what will never be taken as it is, which *Hoy* says', () => {
+    expect(desenlaceDe({ code: 'TD024', message: 'x' }, 'merma')).toEqual({ tipo: 'esperar' });
+    expect(desenlaceDe({ code: '22023', message: 'x' }, 'merma')).toMatchObject({ tipo: 'final' });
+  });
   it('once it lands, it is in the list and off what there is, without another read', async () => {
     const client = new QueryClient();
     client.setQueryData(mermaKey('u1', 'k1'), { pages: [pagina([FILA])], pageParams: [null] });

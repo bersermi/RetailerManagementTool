@@ -11,7 +11,7 @@ import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { losPorCobrar, metodosDe, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
-  COMO_VA, aLas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe,
+  COMO_VA, aLas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, noSeCobra, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe,
   renglonDe, renglonSuelto, seVendeDeUnToque, sumar, totalDe,
 } from '@/lib/vender';
 
@@ -186,7 +186,9 @@ describe('a sale kept on the phone', () => {
   });
 
   it('⚠️ is never lost to a refusal: it waits, unless the kitchen is not hers any more', () => {
-    for (const code of ['22023', 'TD024', 'TD039', 'P0001']) for (const tipo of ['toma', 'cobro'] as const) expect(desenlaceDe({ code, message: 'x' }, tipo)).toEqual({ tipo: 'esperar' });
+    for (const code of ['TD024', 'TD039', 'P0001']) for (const tipo of ['toma', 'cobro'] as const) expect(desenlaceDe({ code, message: 'x' }, tipo)).toEqual({ tipo: 'esperar' });
+    // What it cannot take as it is stays too, and is said (`test/cola.test.ts`).
+    expect(desenlaceDe({ code: '22023', message: 'x' }, 'toma')).toEqual({ tipo: 'noEntra' });
     const frase = /raise exception '(take_order: you do not work at that place)'/.exec(sql('0114_a_kitchens_orders.sql'))?.[1];
     expect(desenlaceDe({ code: '42501', message: frase }, 'toma')).toEqual({ tipo: 'final', falla: 'sesion' });
   });
@@ -237,5 +239,23 @@ describe('a discount on the account (card 142)', () => {
     const uno = [renglonSuelto('a', 'Pan', 10000, 1)];
     const total = (carro: Parameters<typeof cuentasDe>[0], c: Pick<typeof COMO_VA, 'descuento'>) => cuentasDe(carro, { ...COMO_VA, ...c }, [], at(0)).total;
     expect([total(uno, como), total(sumar(uno, 'a', 1), como), total(uno, { descuento: null })]).toEqual([9000, 18000, 10000]);
+  });
+});
+
+describe('⚠️ what cannot be charged', () => {
+  const bien = { parteMal: false, montoMal: false };
+  const c = { metodo: 'efectivo' as const, recibido: null, propina: 0, parte: null };
+  it('up to $99,999.99 in each amount: what is owed, the tip and what she was handed', () => {
+    expect(noSeCobra(5500, c, bien)).toBeNull();
+    expect(noSeCobra(5500, { ...c, recibido: 9_999_999 }, bien)).toBeNull();
+    expect(noSeCobra(5500, { ...c, recibido: 16_550_550 }, bien)).toBe('Escribe una cantidad de hasta $99,999.99.');
+    expect(noSeCobra(5500, { ...c, metodo: 'tarjeta', propina: { centavos: 10_000_000 } }, bien)).toBe('Escribe una cantidad de hasta $99,999.99.');
+    expect(noSeCobra(12_000_000, c, bien)).toBe('Se cobra hasta $99,999.99 cada vez. Toca «Pagar en partes».');
+    expect(noSeCobra(12_000_000, { ...c, parte: 9_999_999 }, bien)).toBeNull();
+    expect(noSeCobra(12_000_000, { ...c, parte: 10_000_000 }, bien)).toBe('Escribe una cantidad de hasta $99,999.99.');
+    expect(billetesPara(9_990_000).every((b) => b <= 9_999_999)).toBe(true);
+  });
+  it('and what it said before: a part, a figure, what is missing', () => {
+    expect([noSeCobra(5500, { ...c, parte: 6000 }, bien), noSeCobra(5500, c, { ...bien, montoMal: true }), noSeCobra(5500, { ...c, recibido: 5000 }, bien)]).toEqual(['Escribe una cantidad de hasta $55.', 'Escribe una cantidad, como 50 o 50.50.', 'No alcanza: falta $5.']);
   });
 });

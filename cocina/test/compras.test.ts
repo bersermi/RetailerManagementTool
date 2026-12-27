@@ -159,7 +159,9 @@ describe('what waits', () => {
     expect(llamadaDe(cola.envios[0]!, las(12)).args).toMatchObject({ p_purchase: { at: las(10).toISOString(), sent: las(12).toISOString() } });
   });
   it('⚠️ is never lost: refused for anything but not being her kitchen\'s, it waits, and she can take it off', () => {
-    for (const code of ['TD024', 'TD040', '22023', '23514']) expect(desenlaceDe({ code, message: 'x' }, 'compra')).toEqual({ tipo: 'esperar' });
+    for (const code of ['TD024', 'TD040', '23505']) expect(desenlaceDe({ code, message: 'x' }, 'compra')).toEqual({ tipo: 'esperar' });
+    // What will never be taken as it is does not wait for ever: *Hoy* says it.
+    for (const code of ['22023', '23514']) expect(desenlaceDe({ code, message: 'x' }, 'compra')).toMatchObject({ tipo: 'final' });
     expect(desenlaceDe({ code: '42501', message: 'save_purchase: that kitchen is not one of yours' }, 'compra')).toMatchObject({ tipo: 'final' });
     expect(soltado(cola, cola.envios[0]!).envios).toEqual([]);
   });

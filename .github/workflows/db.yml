@@ -195,7 +195,7 @@ on:
       - "docs/checks/185-costs-contract.sh"
       - "docs/checks/185-costs-contract-falsify.sh"
       - "docs/checks/lib/185-costs-contract.mjs"
-      # Cards 226 and 227, HER PLACES: `sucursales.ts` names `0144`'s two, and `platillos.ts` what `0145` says of each. In `kitchen-dishes`.
+      # Cards 226 to 228, HER PLACES: `sucursales.ts` names `0144`'s two, `platillos.ts` what `0145` says of each, and `caja.ts` what `0146` adds up. In `kitchen-dishes`.
       - "docs/checks/226-places-contract.sh"
       - "docs/checks/226-places-contract-falsify.sh"
       - "docs/checks/lib/226-places-contract.mjs"
@@ -2839,7 +2839,7 @@ jobs:
       - name: Contract — can the dishes check still fail (its own fixtures; the runner counts them)
         run: bash docs/checks/127-dishes-contract-falsify.sh
 
-      - name: Contract — do cocina/src/api/sucursales.ts and platillos.ts open, close, price and sell at her places by the names 0144 and 0145 answer (cards 226 and 227)
+      - name: Contract — do cocina/src/api/sucursales.ts, platillos.ts and caja.ts open, close, price, sell and add up her places by the names 0144 to 0146 answer (cards 226 to 228)
         run: bash docs/checks/226-places-contract.sh
 
       - name: Contract — can the places check still fail (its own fixtures; the runner counts them)

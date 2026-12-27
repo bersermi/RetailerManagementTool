@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 226-places-contract-falsify — can `226-places-contract.sh` still fail, and for the reason it states?
 #
-# Each fixture breaks ONE claim in a copy of `sucursales.ts` or `platillos.ts`, points the check at it, and requires red WITH
+# Each fixture breaks ONE claim in a copy of `sucursales.ts`, `platillos.ts` or `caja.ts`, points the check at it, and requires red WITH
 # THE SENTENCE that names it. The control, unedited, must be green.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/226-places-contract-falsify.sh
@@ -12,7 +12,8 @@ set -uo pipefail
 CHECK="docs/checks/226-places-contract.sh"
 PLACES="cocina/src/api/sucursales.ts"
 DISHES="cocina/src/api/platillos.ts"
-for f in "$CHECK" "$PLACES" "$DISHES"; do
+TILL="cocina/src/api/caja.ts"
+for f in "$CHECK" "$PLACES" "$DISHES" "$TILL"; do
   [[ -r "$f" ]] || { echo "FAIL: run this from the repository root"; exit 1; }
 done
 TMP="$(mktemp -d)"
@@ -26,7 +27,11 @@ run() { # name file want phrase sed-program
   if [[ -n "$program" ]] && cmp -s "$copy" "$FILE"; then
     echo "  ✗ $name — THE MUTATION CHANGED NOTHING"; fail=$((fail+1)); return
   fi
-  if [[ "$FILE" == "$PLACES" ]]; then out="$(bash "$CHECK" "$copy" 2>&1)"; rc=$?; else out="$(bash "$CHECK" "$PLACES" "$copy" 2>&1)"; rc=$?; fi
+  case "$FILE" in
+    "$PLACES") out="$(bash "$CHECK" "$copy" 2>&1)"; rc=$? ;;
+    "$DISHES") out="$(bash "$CHECK" "$PLACES" "$copy" 2>&1)"; rc=$? ;;
+    *) out="$(bash "$CHECK" "$PLACES" "$DISHES" "$copy" 2>&1)"; rc=$? ;;
+  esac
   (( rc == 0 )) && got=green
   if [[ "$got" != "$want" ]] || { [[ "$want" == red ]] && ! grep -qF "$phrase" <<< "$out"; }; then
     echo "  ✗ $name — wanted $want${phrase:+ with: $phrase}; got $got"
@@ -57,8 +62,12 @@ echo "C8  ⚠️ the place of what ran out never sent: it would be out everywher
 run C8 "$DISHES" red "out at one place read" "s/{ p_location_id: lugar }/null/"
 echo "C9  what ran out there read under another key"
 run C9 "$DISHES" red "the app cannot read the answer" "s/noHay: oNada(d\.out_on, dia)/noHay: oNada(d.out, dia)/"
+echo "C10 ⚠️ the place never asked for: the sales of one would be everybody's"
+run C10 "$TILL" red "the sales of one place read" "s/\.\.\.(lugar === null ? null : { p_location_id: lugar }),//"
+echo "C11 what each place took read under another key"
+run C11 "$TILL" red "what each place took read" "s/o\.places/o.locations/g"
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 10 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 10."; exit 1; }
+(( pass + fail == 12 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 12."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the places' contract check can still fail, and fails for the stated reason."
