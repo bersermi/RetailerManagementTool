@@ -121,7 +121,7 @@ fixture "W3 p_occurred_at renamed" red "PGRST202"
 # ⚠️ THE EXPENSIVE ONE IN A SHOP: this argument decides whether the server
 # overrides `occurred_at`, so a silent drift re-dates every offline sale.
 fresh
-mutate "args.p_recorded_offline = recordedOffline(write);" "args.p_offline = recordedOffline(write);"
+mutate "args.p_recorded_offline = recordedOffline(write, now);" "args.p_offline = recordedOffline(write, now);"
 fixture "W4 p_recorded_offline renamed" red "PGRST202"
 
 # --- W5. the id argument is renamed ----------------------------------------
