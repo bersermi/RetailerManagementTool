@@ -474,6 +474,12 @@ export const ES = {
 
   /** Card 133: which guisado, on the sheet where she reserves and on her ticket. The question is the kitchen's own word. */
   guisado: {
+    /** *Eliges: Mole, Tinga o Rajas* — on the dish's page, before she reserves. */
+    eligen: (nombres: readonly string[]) => {
+      const ultimo = nombres.at(-1) ?? '';
+      const antes = nombres.slice(0, -1).join(', ');
+      return `Eliges: ${antes === '' ? ultimo : `${antes} ${/^h?o|^h?ó/i.test(ultimo) ? 'u' : 'o'} ${ultimo}`}`;
+    },
     quedan: (n: number) => (n === 1 ? 'Queda 1' : `Quedan ${n}`),
     yaNoHay: 'Ya no hay',
     falta: (pregunta: string) => `Elige: ${pregunta}`,

@@ -6,7 +6,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { useApartados, useCocinas, usePosicion, useSeElige } from '@/api/hooks';
 import type { Dish, Kitchen, Offer } from '@/api/cocinas';
 import { formatMXN } from '@/format/mxn';
-import { esDeEstePlatillo, pieDe } from '@/lib/apartar';
+import { eligenTexto, esDeEstePlatillo, pieDe } from '@/lib/apartar';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
 import { lineaDe, parametro, platilloDe } from '@/lib/paginas';
@@ -127,6 +127,7 @@ export default function PaginaDelPlatillo() {
         platillo={platillo}
         distancia={distancia}
         ahora={ahora}
+        eligen={eligenTexto(elige.data?.find((e) => e.linea === platillo.lineNo) ?? null)}
         onCocina={() => abrirCocina(cocina.id)}
         pie={
           <PieDeApartar

@@ -8,7 +8,8 @@ import { ES } from '@/strings';
 // her menu, and the neighbour chooses from it when she reserves. `test/guisados.test.ts` pins it.
 //
 // ⚠️ NOTHING IS ASKED UNTIL SHE TOUCHES IT: a dish starts with no list, and publishes as it always has.
-// ⚠️ WHAT COSTS MORE, OR HAS RUN OUT TODAY, STARTS UNTICKED: the offer has one price for all of them.
+// ⚠️ WHAT COSTS MORE, OR HAS RUN OUT TODAY, STARTS UNTICKED, though it be all of them: the offer has one price, and a
+// careless tap must not give it away.
 // ============================================================================
 
 export interface OpcionDeOferta {
@@ -36,18 +37,29 @@ export function listasParaElegir(menu: Platillos | undefined, elecciones: Elecci
 
 const avisoDe = (o: Grupo['opciones'][number], hoy: string): OpcionDeOferta['aviso'] => (o.noHay === hoy ? 'noHay' : o.extra > 0 ? 'extra' : null);
 
-/** One list on a dish. Nothing left to tick by itself: all of them are, so she never starts with an empty list. */
+/** One list on a dish. */
 export function eligeDe(lista: Grupo, hoy: string): Elige {
   const opciones = lista.opciones.map((o) => {
     const aviso = avisoDe(o, hoy);
     return { id: o.id, nombre: o.nombre, va: aviso === null, cuantos: '', aviso };
   });
-  const conAlguna = opciones.some((o) => o.va) ? opciones : opciones.map((o) => ({ ...o, va: o.aviso !== 'noHay' }));
-  return { lista: lista.id, pregunta: lista.nombre, opciones: conAlguna };
+  return { lista: lista.id, pregunta: lista.nombre, opciones };
 }
 
 export function conOpcion(e: Elige, en: number, cambio: Partial<Pick<OpcionDeOferta, 'va' | 'cuantos'>>): Elige {
   return { ...e, opciones: e.opciones.map((o, i) => (i === en ? { ...o, ...cambio } : o)) };
+}
+
+/** More of one than plates she offers: said beside it, never in her way. */
+export function sonMasQue(line: LineDraft, o: OpcionDeOferta): number | null {
+  const platos = parseCount(line.count) ?? 0;
+  return o.va && platos >= 1 && (parseCount(o.cuantos) ?? 0) > platos ? platos : null;
+}
+
+/** What a neighbour is told she will choose from one of her offers, or `null`: nothing asked, or nothing left. */
+export function eligenTexto(elecciones: Elecciones | undefined, ofertaId: string, linea: number): string | null {
+  const hay = elecciones?.ofertas.find((o) => o.ofertaId === ofertaId && o.linea === linea)?.opciones.filter((o) => o.quedan > 0) ?? [];
+  return hay.length === 0 ? null : ES.guisados.eligen(hay.map((o) => o.nombre));
 }
 
 /** What is wrong with it, or `null`. */

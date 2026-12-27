@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { apartadosFrom, fallaDe } from '@/api/apartados';
 import { YA_NO_ESE, conLoElegido, seEligeFrom, type SeElige } from '@/api/guisados';
 import { platoTexto } from '@/lib/apartados';
-import { faltaGuisado, guisadoVigente } from '@/lib/apartar';
+import { eligenTexto, faltaGuisado, guisadoVigente } from '@/lib/apartar';
 import { guardarBoletos, leerBoletos } from '@/lib/boletos';
 import { ES } from '@/strings';
 
@@ -32,6 +32,12 @@ describe('choosing', () => {
     expect(guisadoVigente(elige(0, 1), 'g0')).toBeNull();
     expect(guisadoVigente(elige(0, 0), 'g1')).toBeNull();
     expect(guisadoVigente(null, 'g1')).toBeNull();
+  });
+
+  it('her page says what there is to choose, without what ran out', () => {
+    expect([elige(2, 0, 3), elige(1), elige(0, 0), null].map(eligenTexto)).toEqual(['Eliges: G0 o G2', 'Eliges: G0', null, null]);
+    expect(ES.guisado.eligen(['Mole', 'Tinga', 'Huevo'])).toBe('Eliges: Mole, Tinga o Huevo');
+    expect(ES.guisado.eligen(['Mole', 'Omelet'])).toBe('Eliges: Mole u Omelet');
   });
 
   it('the last one taken by somebody else is said, and she may choose again', () => {

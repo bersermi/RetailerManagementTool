@@ -2301,6 +2301,14 @@ export const ES = {
 
   /** Card 133: which guisado, on her offer and on what was reserved. */
   guisados: {
+    /** *Eliges: Mole, Tinga o Rajas* — on *Así la ven*, as the neighbour's page says it. */
+    eligen: (nombres: readonly string[]) => {
+      const ultimo = nombres.at(-1) ?? '';
+      const antes = nombres.slice(0, -1).join(', ');
+      return `Eliges: ${antes === '' ? ultimo : `${antes} ${/^h?o|^h?ó/i.test(ultimo) ? 'u' : 'o'} ${ultimo}`}`;
+    },
+    /** Beside a count over the plates she offers. */
+    sonMas: (n: number) => (n === 1 ? 'Son más que el único plato que ofreces.' : `Son más que los ${n} platos que ofreces.`),
     pregunta: '¿Eligen algo al apartar? (opcional)',
     no: 'No',
     losQueHaya: 'Los que haya',

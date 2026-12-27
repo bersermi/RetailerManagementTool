@@ -2,7 +2,7 @@ import { Text, TextInput, View } from 'react-native';
 
 import type { LineDraft } from '@/api/listing';
 import type { Grupo } from '@/api/platillos';
-import { conOpcion, eligeDe, type Elige } from '@/lib/guisados';
+import { conOpcion, eligeDe, sonMasQue, type Elige } from '@/lib/guisados';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -57,45 +57,57 @@ export function EligeGuisado({
       {elige !== null && (
         <>
           {elige.opciones.map((o, i) => (
-            <View key={`${o.id ?? ''}${o.nombre}`} style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: SIZE.rowGap }}>
-              <View style={{ flex: grande ? undefined : 1 }}>
-                <Casilla ticked={o.va} label={o.nombre} disabled={!editable} onToggle={() => onChange(conOpcion(elige, i, { va: !o.va }))}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{o.nombre}</Text>
-                    {o.aviso !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.aviso[o.aviso]}</Text>}
-                  </View>
-                </Casilla>
+            <View key={`${o.id ?? ''}${o.nombre}`}>
+              <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: SIZE.rowGap }}>
+                <View style={{ flex: grande ? undefined : 1 }}>
+                  <Casilla ticked={o.va} label={o.nombre} disabled={!editable} onToggle={() => onChange(conOpcion(elige, i, { va: !o.va }))}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{o.nombre}</Text>
+                      {o.aviso !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.aviso[o.aviso]}</Text>}
+                    </View>
+                  </Casilla>
+                </View>
+                {o.va && (
+                  <TextInput
+                    accessibilityLabel={T.cuantosDe(o.nombre)}
+                    value={o.cuantos}
+                    onChangeText={(cuantos) => onChange(conOpcion(elige, i, { cuantos }))}
+                    placeholder={T.losQueHaya}
+                    placeholderTextColor={PALETTE.tintaApagada}
+                    keyboardType="number-pad"
+                    inputAccessoryViewID={padId}
+                    maxLength={3}
+                    editable={editable}
+                    style={{
+                      width: grande ? undefined : 116,
+                      minHeight: SIZE.tapTarget,
+                      paddingHorizontal: SIZE.rowGap,
+                      fontSize: SIZE.bodySize - 1,
+                      textAlign: 'center',
+                      borderWidth: 1,
+                      borderColor: PALETTE.linea,
+                      borderRadius: ESQUINA.campo,
+                      backgroundColor: PALETTE.superficie,
+                      color: PALETTE.tinta,
+                    }}
+                  />
+                )}
               </View>
-              {o.va && (
-                <TextInput
-                  accessibilityLabel={T.cuantosDe(o.nombre)}
-                  value={o.cuantos}
-                  onChangeText={(cuantos) => onChange(conOpcion(elige, i, { cuantos }))}
-                  placeholder={T.losQueHaya}
-                  placeholderTextColor={PALETTE.tintaApagada}
-                  keyboardType="number-pad"
-                  inputAccessoryViewID={padId}
-                  maxLength={3}
-                  editable={editable}
-                  style={{
-                    width: grande ? undefined : 116,
-                    minHeight: SIZE.tapTarget,
-                    paddingHorizontal: SIZE.rowGap,
-                    fontSize: SIZE.bodySize - 1,
-                    textAlign: 'center',
-                    borderWidth: 1,
-                    borderColor: PALETTE.linea,
-                    borderRadius: ESQUINA.campo,
-                    backgroundColor: PALETTE.superficie,
-                    color: PALETTE.tinta,
-                  }}
-                />
-              )}
+              <DeMas platos={sonMasQue(line, o)} />
             </View>
           ))}
           <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{T.nota}</Text>
         </>
       )}
     </View>
+  );
+}
+
+function DeMas({ platos }: { platos: number | null }) {
+  if (platos === null) return null;
+  return (
+    <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.marca }}>
+      {ES.guisados.sonMas(platos)}
+    </Text>
   );
 }

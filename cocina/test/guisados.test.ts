@@ -6,7 +6,7 @@ import { conLoElegido, eleccionesFrom, type Elecciones } from '@/api/guisados';
 import { attemptFor, emptyLine, publishBody, type LineDraft, type Listing } from '@/api/listing';
 import type { Platillos } from '@/api/platillos';
 import { queTexto } from '@/lib/apartados';
-import { choicesDe, conLoRepetido, conOpcion, eligeDe, listasParaElegir, revisarElige } from '@/lib/guisados';
+import { choicesDe, conLoRepetido, conOpcion, eligeDe, eligenTexto, listasParaElegir, revisarElige, sonMasQue } from '@/lib/guisados';
 import { planDeRepetir } from '@/lib/hoy';
 import { ES } from '@/strings';
 
@@ -48,8 +48,18 @@ describe('on her offer', () => {
   it('starts with every one ticked but what ran out today and what costs more, and says why', () => {
     expect(eligeDe(GUISADO, HOY).opciones.map((o) => [o.nombre, o.va, o.aviso])).toEqual([
       ['Mole', true, null], ['Rajas', false, 'noHay'], ['Con huevo', false, 'extra'], ['Tinga', true, null]]);
-    // A list where everything costs more starts ticked: she never faces an empty list.
-    expect(eligeDe({ ...GUISADO, opciones: [op('a', 'Arrachera', 3000), op('b', 'Pulpo', 5000, HOY)] }, HOY).opciones.map((o) => o.va)).toEqual([true, false]);
+    expect(eligeDe({ ...GUISADO, opciones: [op('a', 'Arrachera', 3000), op('b', 'Pulpo', 5000, HOY)] }, HOY).opciones.map((o) => o.va)).toEqual([false, false]);
+  });
+
+  it('says it when there are more of one than plates, and lets her', () => {
+    const elige = conOpcion(eligeDe(GUISADO, HOY), 0, { cuantos: '9' });
+    expect([sonMasQue(linea({ elige }), elige.opciones[0]), sonMasQue(linea({ elige, count: '9' }), elige.opciones[0]), sonMasQue(linea({ elige, count: '' }), elige.opciones[0])]).toEqual([5, null, null]);
+    expect(revisarElige(linea({ elige }))).toBeNull();
+  });
+
+  it('*Así la ven* says what they choose, without what ran out', () => {
+    expect(eligenTexto(ANTES, 'o1', 1)).toBe('Eliges: Rajas o Chicharrón');
+    expect([eligenTexto(ANTES, 'o1', 2), eligenTexto(undefined, 'o1', 1)]).toEqual([null, null]);
   });
 
   it('sends what is ticked, by its line, with its count or none', () => {

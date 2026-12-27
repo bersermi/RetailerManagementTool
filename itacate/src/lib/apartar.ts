@@ -23,6 +23,7 @@
 import type { Apartado, Posicion } from '@/api/apartados';
 import type { Comer, Dish, Kitchen, Offer, Pago } from '@/api/cocinas';
 import type { SeElige } from '@/api/guisados';
+import { ES } from '@/strings';
 
 /** Her hour is a quarter hour (`0079`, call 11). */
 export const PASO_MS = 15 * 60_000;
@@ -215,6 +216,12 @@ export function guisadoVigente(elige: SeElige | null, elegido: string | null): s
   const hay = elige?.guisados.filter((g) => g.quedan > 0) ?? [];
   if (elegido === null && hay.length === 1) return hay[0].id;
   return hay.some((g) => g.id === elegido) ? elegido : null;
+}
+
+/** What the dish's page says she will choose, or `null`: nothing asked, or nothing left. */
+export function eligenTexto(elige: SeElige | null): string | null {
+  const hay = elige?.guisados.filter((g) => g.quedan > 0) ?? [];
+  return hay.length === 0 ? null : ES.guisado.eligen(hay.map((g) => g.nombre));
 }
 
 /** She still has to choose. ⚠️ With none left of any and the dish still on offer, she chooses at the kitchen. */
