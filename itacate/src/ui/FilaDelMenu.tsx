@@ -23,6 +23,8 @@ import { Icono } from '@/ui/Icono';
 
 const CUADRO = 64;
 const GRANDE = 4 / 3;
+/** The large photo's widest, so a tablet or a computer still shows the prices under it. */
+const ANCHO_GRANDE = 420;
 
 export function FilaDelMenu({
   cocinaId,
@@ -86,7 +88,7 @@ export function FilaDelMenu({
       )}
 
       {abierto && platillo.foto !== null && (
-        <View style={{ width: '100%', aspectRatio: GRANDE, borderRadius: ESQUINA.hoja, overflow: 'hidden', backgroundColor: PALETTE.linea }}>
+        <View style={{ width: '100%', maxWidth: ANCHO_GRANDE, aspectRatio: GRANDE, borderRadius: ESQUINA.hoja, overflow: 'hidden', backgroundColor: PALETTE.linea }}>
           <Foto path={platillo.foto} cocinaId={cocinaId} size="grande" />
         </View>
       )}

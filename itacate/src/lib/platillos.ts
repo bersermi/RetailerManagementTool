@@ -55,10 +55,11 @@ export function primerosDe(
   return { secciones: primeras, hayMas: secciones.reduce((n, s) => n + s.platillos.length, 0) > cuantos };
 }
 
-/** Her price in words: one, or *Desde $45* when its sizes cost different. */
+/** Her price in words: one, or *Desde $45* when its sizes cost different — of those there are today, if any. */
 export function precioTexto(p: PlatilloDelMenu): string {
   if (p.precio !== null) return formatMXN(p.precio);
-  const precios = p.tamanos.map((t) => t.precio);
+  const hay = p.tamanos.filter((t) => !t.noHay);
+  const precios = (hay.length > 0 ? hay : p.tamanos).map((t) => t.precio);
   const menor = Math.min(...precios);
   return precios.every((x) => x === menor) ? formatMXN(menor) : ES.pagina.menuDesde(formatMXN(menor));
 }

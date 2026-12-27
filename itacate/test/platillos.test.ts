@@ -110,6 +110,9 @@ describe('the words', () => {
     expect(precioTexto(plato('a'))).toBe('$45');
     expect(precioTexto(plato('a', { precio: null, tamanos: [t(9000), t(4505)] }))).toBe('Desde $45.05');
     expect(precioTexto(plato('a', { precio: null, tamanos: [t(9000), t(9000)] }))).toBe('$90');
+    // The small one is out today: never a price nobody can have, unless there is none of any.
+    expect(precioTexto(plato('a', { precio: null, tamanos: [{ ...t(4500), noHay: true }, t(9000)] }))).toBe('$90');
+    expect(precioTexto(plato('a', { precio: null, noHay: true, tamanos: [{ ...t(4500), noHay: true }] }))).toBe('$45');
   });
   it('an extra, and none', () => {
     expect(extraTexto(RESTAURANTE.grupos[0].opciones[1])).toBe('+ $15.50');
