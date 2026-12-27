@@ -43,7 +43,6 @@ import {
 } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
@@ -54,6 +53,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CajaDeBusqueda } from '@/ui/Buscador';
 import { PonerDescuento } from '@/ui/CambiosDePedido';
+import { Cifra } from '@/ui/Cifra';
 import { Cobro } from '@/ui/Cobro';
 import { CompartirTicket } from '@/ui/CompartirTicket';
 import { Cuenta, HojaHora } from '@/ui/Cuenta';
@@ -364,7 +364,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
         {hecha.cambio > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
             <Text style={texto}>{ES.cobrar.cambio}</Text>
-            <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(hecha.cambio)}</Text>
+            <Cifra texto={formatMXN(hecha.cambio)} color={PALETTE.accion} />
           </View>
         )}
       </View>

@@ -21,7 +21,7 @@ import {
 } from '@/lib/ventas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraEncabezado, letraNumero } from '@/theme/letra';
+import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
@@ -29,6 +29,7 @@ import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { PudieronSerUna } from '@/ui/CajasJuntas';
+import { Cifra } from '@/ui/Cifra';
 import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { Corte, CorteAlLado, TablaDeCortes } from '@/ui/CortesDeCaja';
 import { DeCualSucursal, useNombreDeSucursal } from '@/ui/DeCualSucursal';
@@ -119,7 +120,7 @@ export default function VentasYCortes() {
   const cobrado = (
     <View accessible style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>
       <Text style={texto}>{ES.ventas.cobrado}</Text>
-      <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(total.monto)}</Text>
+      <Cifra texto={formatMXN(total.monto)} color={PALETTE.accion} />
       {detalle !== undefined && cadaUna !== null && <Text style={texto}>{ES.ventas.enPromedio(ES.ventas.ventas(detalle.ventas), formatMXN(cadaUna))}</Text>}
       {total.propina > 0 && <Text style={texto}>{ES.ventas.conPropinas(formatMXN(total.propina))}</Text>}
       {total.devuelto > 0 && <Text style={texto}>{ES.ventas.yaSinDevuelto(formatMXN(total.devuelto))}</Text>}

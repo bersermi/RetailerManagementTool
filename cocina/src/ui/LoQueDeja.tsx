@@ -7,10 +7,11 @@ import { dejoTexto, detalleDeLoQueDejo, nombreDe, perdidasDe, seSabeAlgo, sinSab
 import { DE_ENTRADA } from '@/lib/ventas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraEncabezado, letraNumero } from '@/theme/letra';
+import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Cifra } from '@/ui/Cifra';
 import { Enlace } from '@/ui/Paso';
 import { Text } from '@/ui/Texto';
 
@@ -56,7 +57,7 @@ export function LoQueDeja({ kitchenId, desde, hasta, lugar }: { kitchenId: strin
       {titulo}
       {algo ? (
         <View accessible style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>
-          <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{deja < 0 ? ES.costos.perdiste(formatMXN(-deja)) : formatMXN(deja)}</Text>
+          <Cifra texto={deja < 0 ? ES.costos.perdiste(formatMXN(-deja)) : formatMXN(deja)} color={PALETTE.accion} />
           <Text style={texto}>{ES.costos.deVendido(formatMXN(m.conocido.vendido), formatMXN(m.conocido.costo))}</Text>
           {falta > 0 && <Text style={texto}>{ES.costos.faltaSaber(formatMXN(falta))}</Text>}
         </View>

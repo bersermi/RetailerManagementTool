@@ -61,7 +61,7 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   pesos. By dish, each payment says the lines it covers (`lines` of `pay_order`). ⚠️ **That is a note and never a check**: what is owed is the
   order's `due`. A dish is worth its part of what its order comes to, so a discount falls on each alike, and whoever pays the last dishes pays
   the `due`. ⚠️ One payment for several orders goes as one `pay_order` each, the oldest first, the tip and the change with the last
-  (`repartir`). Not offered by dish on an answer with no `covered` (older than `0134`), whose `pay_order` would refuse the lines.
+  (`repartir`). ⚠️ What is left after this one is said UNDER the dishes: over them it moved the next one from under her finger. Not offered by dish on an answer with no `covered` (older than `0134`), whose `pay_order` would refuse the lines.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.
 - **An order put right** (cards 136 and 142, `@/ui/CambiosDePedido`; pure in `@/lib/pedidos`): dishes added (`/vender?pedido=…`, an

@@ -11,12 +11,12 @@ import { newId } from '@/lib/ids';
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { mideDe } from '@/lib/insumos';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Ficha } from '@/ui/Ficha';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { Icono } from '@/ui/Icono';
@@ -252,7 +252,7 @@ export function UnaCompra({ compra: c, ahora, busy, onQuitar, onAtras, marco }: 
     <View style={{ gap: SIZE.space * 1.25 }}>
       <View style={{ ...hoja, gap: 4, padding: SIZE.space }}>
         {c.montos ? (
-          <Text style={c.total === null ? { ...texto, fontWeight: '600' } : { ...letraNumero(SIZE), color: PALETTE.tinta }}>{c.total === null ? ES.compras.totalNoDicho : formatMXN(c.total)}</Text>
+          c.total === null ? <Text style={{ ...texto, fontWeight: '600' }}>{ES.compras.totalNoDicho}</Text> : <Cifra texto={formatMXN(c.total)} color={PALETTE.tinta} />
         ) : (
           <Text style={texto}>{ES.compras.sinMontos}</Text>
         )}

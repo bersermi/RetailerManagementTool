@@ -10,11 +10,11 @@ import { conEnter } from '@/lib/conEnter';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import { Enlace, type Marco } from '@/ui/Paso';
@@ -275,7 +275,7 @@ export function ContarCaja({ cual, porTotal, onListo, onAtras, marco }: { cual: 
       {contado !== null && total === null && (
         <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: SIZE.space, borderRadius: ESQUINA.hoja }}>
           <Text style={quieto}>{ES.caja.van}</Text>
-          <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(contado)}</Text>
+          <Cifra texto={formatMXN(contado)} color={PALETTE.tinta} />
         </View>
       )}
       <BotonLleno variante="principal" label={contado === null ? ES.caja.contar : ES.caja.cerrar(formatMXN(contado))} onPress={() => listo(true)} />

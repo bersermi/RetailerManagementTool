@@ -8,10 +8,10 @@ import { useNota } from '@/lib/NotaProvider';
 import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe, subtotalDe, usaComandas } from '@/lib/pedidos';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Cifra } from '@/ui/Cifra';
 import { Marca } from '@/ui/TarjetaOrden';
 import { Text } from '@/ui/Texto';
 
@@ -119,7 +119,7 @@ export function DetalleDePedido({ pedido: p, hoy, mesa = null }: { pedido: Pedid
         style={{ ...fila, alignItems: grande ? 'flex-start' : 'baseline', justifyContent: 'space-between', paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}
       >
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{ES.pedidos.total}</Text>
-        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(p.total)}</Text>
+        <Cifra texto={formatMXN(p.total)} color={PALETTE.tinta} />
       </View>
       {p.pagos.map((y) => (
         <Text key={y.id} style={quieto}>
