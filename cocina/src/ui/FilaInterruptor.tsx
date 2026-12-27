@@ -69,6 +69,8 @@ export function FilaInterruptor({
 export function DibujoDeInterruptor({ encendido, opacidad = 1 }: { encendido: boolean; opacidad?: number }) {
   return (
     <View
+      // ⚠️ Never flattened: on Android, going from faded to whole while saving crashed the screen (`addViewAt`, card 129).
+      collapsable={false}
       style={{
         width: 46,
         height: 28,

@@ -386,6 +386,8 @@ function SuPunto({ punto, cp }: { punto: Punto; cp: string | null }) {
 function Circulo({ d, color, desvanecido, children }: { d: number; color: string; desvanecido: boolean; children: ReactNode }) {
   return (
     <View
+      // ⚠️ Never flattened: fading and coming back, Android can lose its children (`@/ui/FilaInterruptor`).
+      collapsable={false}
       style={{
         width: d,
         height: d,
