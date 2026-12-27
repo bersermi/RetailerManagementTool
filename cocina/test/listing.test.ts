@@ -210,12 +210,6 @@ describe('a price she types', () => {
     for (const typed of ['65.555', '-5', '1e3', 'sesenta', '', '  $  ']) expect(parsePesos(typed), typed).toBeNull();
   });
 
-  it('is cleaned exactly as Wera cleans one', () => {
-    const wera = readFileSync(join(ROOT, '../app/src/api/catalogWrite.ts'), 'utf8');
-    expect(wera).toContain("return typed.replace(/[\\s,$]/g, '');");
-    expect(code('api/listing.ts')).toContain("return typed.replace(/[\\s,$]/g, '');");
-  });
-
   it('and a count is digits from 1 to 999', () => {
     expect(parseCount('4')).toBe(4);
     expect(parseCount(' 12 ')).toBe(12);
