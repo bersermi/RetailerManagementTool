@@ -352,6 +352,13 @@ select public.chk('5.3 two phones with no signal at one table: joined, and what 
 select concat_ws(' ', public._pide(:mari, 'x', :'ws', 10, '{"table_id": 3}', '[[101, "15", 1]]'), public._pide(:mari, 'x', :'ws', 10, '"mesa 3"', '[[101, "15", 1]]')) as t54 \gset
 select public.chk('5.4 what is not a sitting is said before anything is written', :'t54' = '22023 22023' and not exists (select 1 from servicio.kitchen_order where id = public._id('o', 10)), :'t54');
 
+select concat_ws(' ', public._pide(:mari, 'x', :'ws', 120, public._en_mesa(20, 4), '[[1201, "15", 1]]')) as t55a \gset
+select concat_ws(' ', public._as(:mari, 'gente', format('select public.open_sitting(%L, %L::jsonb)', :'ws', (select jsonb_build_object('id', id, 'location_id', location_id, 'tables', tables, 'people', 3, 'at', now()) from servicio.sitting where id = public._id('s', 20)))),
+  public._cambia(:mari, 'x', :'ws', 20, 120, 'mover', jsonb_build_object('tables', public._ts(6))),
+  public._pide(:mari, 'sigue', :'ws', 121, public._en_mesa(20, 4), '[[1211, "15", 1]]')) as t55 \gset
+select public.chk('5.5 ⚠️ an order that got there before its table was opened: how many they are is kept; moved since, the next order goes where they are',
+  :'t55a' = 'ok' and :'t55' = 'ok ok ok' and public._body('gente') @> '{"opened": true, "sitting": {"people": 3, "orders": 1}}' and public._en(20) = '6' and public._debe(:'ws', 20) = '30.00' and (public._s(20)).joined_into is null, :'t55' || public._body('gente')::text);
+
 
 -- ---- 6. putting it at another table ------------------------------------------------------------
 update servicio.kitchen_order set taken_at = now() - interval '1 hour' where id = public._id('o', 90);
@@ -391,8 +398,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 23 then
-    raise exception 'expected 23 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 24 then
+    raise exception 'expected 24 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

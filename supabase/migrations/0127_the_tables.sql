@@ -430,6 +430,11 @@ begin
     if v_old.location_id <> v_s.location_id then
       raise exception 'open_sitting: another sitting has that id' using errcode = '22023';
     end if;
+    -- An order of theirs got here first and seated them, not knowing how many they are.
+    if v_old.people is null and v_s.people is not null
+       and not exists (select 1 from servicio.sitting_event e where e.workspace_id = p_workspace_id and e.sitting_id = v_old.id and e.kind = 'personas') then
+      update servicio.sitting s set people = v_s.people where s.workspace_id = p_workspace_id and s.id = v_old.id returning * into v_old;
+    end if;
     return jsonb_build_object('opened', true, 'sitting', servicio.sitting_said(v_old));
   end if;
   perform servicio.must(p_workspace_id, p_turn, 'pedir');
