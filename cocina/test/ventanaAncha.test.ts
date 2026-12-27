@@ -20,6 +20,8 @@ describe('a wide window', () => {
     expect(columnaDe(PARA_CLIENTES)).toBeUndefined();
     expect(columnaDe('/comandas') ?? 0).toBeGreaterThan(columnaDe('/mesas') ?? 0);
     expect(columnaDe('/apartados')).toBe(columnaDe('/'));
+    // The counter's number and *Tu computadora* stand side by side: narrower, the number breaks in two.
+    expect(columnaDe('/mostrador')).toBe(columnaDe('/'));
   });
 
   it('puts the list, the order and the code side by side on an ordinary laptop, and not in the narrowest window with a menu', () => {
