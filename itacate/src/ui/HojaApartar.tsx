@@ -5,11 +5,12 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 
 import type { Posicion } from '@/api/apartados';
 import type { Comer, Dish, Kitchen, Offer, Pago } from '@/api/cocinas';
+import type { SeElige } from '@/api/guisados';
 import { useApartados, useApartar, useDarMiSi } from '@/api/hooks';
 import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
 import { formatMXN } from '@/format/mxn';
 import { pasaTexto } from '@/lib/apartados';
-import { comeresDe, horasDe, horaVigente, inicialDe, porcentajeDe, totalDe } from '@/lib/apartar';
+import { comeresDe, faltaGuisado, guisadoVigente, horasDe, horaVigente, inicialDe, porcentajeDe, totalDe } from '@/lib/apartar';
 import { pedirPermiso } from '@/lib/avisos';
 import { nuevoId } from '@/lib/ids';
 import { ventanaTexto } from '@/lib/lista';
@@ -20,6 +21,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Hoja } from '@/ui/Hoja';
+import { EligeGuisado } from '@/ui/EligeGuisado';
 import { FilaDeHora, RuedasDeHora } from '@/ui/HoraDeRecoger';
 import { Opcion } from '@/ui/Opcion';
 
@@ -58,6 +60,7 @@ export function HojaApartar({
   platillo,
   distancia,
   posicion,
+  elige = null,
   ahora,
   onCerrar,
   onVerApartado,
@@ -69,6 +72,8 @@ export function HojaApartar({
   /** How far her kitchen is, in words, or `null`. */
   distancia: string | null;
   posicion: Posicion | undefined;
+  /** Card 133: what this dish asks her to choose, once read; `null` when it asks nothing. */
+  elige?: SeElige | null;
   ahora: Date;
   onCerrar: () => void;
   onVerApartado: () => void;
@@ -84,6 +89,7 @@ export function HojaApartar({
   const [pagosAbiertos, setPagosAbiertos] = useState(false);
   const [girando, setGirando] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
+  const [guisado, setGuisado] = useState<string | null>(null);
   const [siDado, setSiDado] = useState(false);
   const [listo, setListo] = useState<{ readonly id: string; readonly codigo: string; readonly hora: Date } | null>(null);
   const [teAvisamos, setTeAvisamos] = useState(false);
@@ -95,6 +101,7 @@ export function HojaApartar({
     setHora(inicial.hora);
     setComer(inicial.comer);
     setPago(inicial.pago);
+    setGuisado(null);
     setPagosAbiertos(false);
     setGirando(false);
     setFalla(null);
@@ -107,6 +114,8 @@ export function HojaApartar({
 
   const horas = horasDe(oferta, ahora);
   const horaElegida = horaVigente(hora, horas);
+  // Card 133: hers while it is still there; the only one left, by itself.
+  const suGuisado = guisadoVigente(elige, guisado);
   const comeres = comeresDe(platillo);
   const cuenta = totalDe(platillo, oferta, comer);
   const paso = listo !== null ? 'listo' : posicion?.siDesde === null && !siDado ? 'si' : 'elegir';
@@ -141,7 +150,8 @@ export function HojaApartar({
 
   async function confirmar() {
     if (horaElegida === null || busy) return;
-    const resultado = await apartar({ id, ofertaId: oferta.id, lineNo: platillo.lineNo, hora: horaElegida, pago, comer });
+    if (faltaGuisado(elige, suGuisado)) return setFalla(ES.guisado.falta(elige?.pregunta ?? ''));
+    const resultado = await apartar({ id, ofertaId: oferta.id, lineNo: platillo.lineNo, hora: horaElegida, pago, comer, guisado: suGuisado });
     if (resultado.ok) {
       setListo({ id: resultado.valor.id, codigo: resultado.valor.codigo, hora: horaElegida });
       // Her reminder: her phone is asked, now that what it is for is on the screen.
@@ -211,6 +221,8 @@ export function HojaApartar({
               </View>
               <Text style={{ fontSize: SIZE.bodySize + 2, ...TITULO, color: PALETTE.tinta }}>{formatMXN(platillo.priceCentavos)}</Text>
             </View>
+
+            {elige !== null && <EligeGuisado elige={elige} elegido={suGuisado} onElegir={(g) => cambia(() => setGuisado(g))} />}
 
             {comeres.length === 2 ? (
               <View style={{ gap: SIZE.rowGap }}>

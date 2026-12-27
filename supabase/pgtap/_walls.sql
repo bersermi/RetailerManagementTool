@@ -147,6 +147,9 @@ signed_in (proname) as (values
   -- a kitchen's orders (`0114`): taken, moved and read by every member at the places she works at;
   -- none is taken while Wera's switch `pedidos` is off
   ('take_order'), ('set_order_state'), ('kitchen_orders'),
+  -- choosing when reserving (`0115`): any member publishes with choices and reads what was chosen at
+  -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
+  ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

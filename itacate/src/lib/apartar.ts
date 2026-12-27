@@ -22,6 +22,7 @@
 
 import type { Apartado, Posicion } from '@/api/apartados';
 import type { Comer, Dish, Kitchen, Offer, Pago } from '@/api/cocinas';
+import type { SeElige } from '@/api/guisados';
 
 /** Her hour is a quarter hour (`0079`, call 11). */
 export const PASO_MS = 15 * 60_000;
@@ -200,4 +201,23 @@ export function inicialDe(
 export function horaVigente(hora: Date | null, horas: readonly Date[]): Date | null {
   if (hora !== null && horas.some((h) => h.getTime() === hora.getTime())) return hora;
   return horas.find((h) => hora === null || h.getTime() > hora.getTime()) ?? horas[0] ?? null;
+}
+
+// ----------------------------------------------------------------------------
+// Which guisado (card 133)
+// ----------------------------------------------------------------------------
+
+/**
+ * What she chose, while some of it is left. With one left in all and nothing chosen, that one. ⚠️ HERS GONE IS NEVER
+ * CHANGED FOR ANOTHER: she wanted mole, so tinga is hers to say.
+ */
+export function guisadoVigente(elige: SeElige | null, elegido: string | null): string | null {
+  const hay = elige?.guisados.filter((g) => g.quedan > 0) ?? [];
+  if (elegido === null && hay.length === 1) return hay[0].id;
+  return hay.some((g) => g.id === elegido) ? elegido : null;
+}
+
+/** She still has to choose. ⚠️ With none left of any and the dish still on offer, she chooses at the kitchen. */
+export function faltaGuisado(elige: SeElige | null, elegido: string | null): boolean {
+  return elegido === null && elige !== null && elige.guisados.some((g) => g.quedan > 0);
 }
