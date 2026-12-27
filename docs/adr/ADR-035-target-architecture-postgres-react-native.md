@@ -60,6 +60,13 @@
   - **Internal:** §2.3 opens *"Nineteen tables"* (there are 22). §6 says `record_transfer`
     ships in `0004` (it is `0020`). §2.10 names `@rmt/money` (the package is `@tienda/money`).
     §8's checklist has every box unticked, among them the invites, built in `0027`–`0029`.
+- **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
+  `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
+  maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So
+  six tables in the closed `servicio` schema, keyed by the kitchen and an id made on the phone, written by one function
+  (`save_dishes`) that refuses an edit made from an older version instead of letting the last one win. **§2.7's rule, applied
+  again**: a neighbour reads one kitchen's through one definer function (`dishes_of`), only what is on sale. `0111`'s written
+  menu stays beside it. Evidence under §9: `supabase/tests/0113_a_kitchens_dishes.sql`.
 - **Revised:** 2026-11-21 — **§2.9: Números' sales are read through ONE function over the ledger** (plan `12.2`, `0095`; the
   decision maker's yes to `12.1`'s option C). *"SQL views over the ledger, so reports cannot drift from transactions"* still
   holds: `daily_sales(p_workspace_id, p_since)` is SQL over the same ledger, `security invoker` (a cashier her own stores'), at
