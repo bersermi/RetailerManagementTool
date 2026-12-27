@@ -149,6 +149,8 @@ signed_in (proname) as (values
   ('take_order'), ('set_order_state'), ('kitchen_orders'),
   -- and changed or cancelled by them, never deleted (`0116`)
   ('change_order'), ('cancel_order'),
+  -- and charged, given back and discounted by them (`0117`)
+  ('pay_order'), ('refund_payment'), ('discount_order'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

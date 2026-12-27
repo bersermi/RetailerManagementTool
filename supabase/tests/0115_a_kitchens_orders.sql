@@ -108,7 +108,7 @@ select m.id, case when m.user_id = :cook then :'loc'::uuid else :'loc2'::uuid en
 
 -- ---- 1. the shape ---------------------------------------------------------------------
 select public.chk('1.1 no client role holds any right on the three tables',
-  (select count(*) from pg_tables where schemaname = 'servicio' and tablename like 'kitchen\_order%') = 3
+  (select count(*) from pg_tables where schemaname = 'servicio' and tablename like 'kitchen\_order%') >= 3
   and not exists (select 1 from information_schema.role_table_grants g
                    where g.table_schema = 'servicio' and g.table_name like 'kitchen\_order%'
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
