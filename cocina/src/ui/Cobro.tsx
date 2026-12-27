@@ -14,7 +14,6 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace, type Marco } from '@/ui/Paso';
-import { TecladoListo } from '@/ui/TecladoListo';
 
 // ============================================================================
 // CHARGING: how they pay, with what bill, and the change. Card 143 of the board. ⚠️ EXACT CASH IS ONE TAP: it is what
@@ -24,8 +23,6 @@ import { TecladoListo } from '@/ui/TecladoListo';
 // handed waits on a screen that could be closed.
 // NO CHECK CAN SEE THIS (ADR-035 §2.11); what it comes to is `@/lib/vender`'s `cobroDe`.
 // ============================================================================
-
-const PAD = 'cocina-cobro';
 
 export function Cobro({ debe, onCobrar, onAtras, marco }: { debe: number; onCobrar: (pago: PagoNuevo, cambio: number) => void; onAtras: () => void; marco: Marco }) {
   const [c, setC] = useState<Cobrando>({ metodo: 'efectivo', recibido: null, propina: 0, parte: null });
@@ -51,7 +48,7 @@ export function Cobro({ debe, onCobrar, onAtras, marco }: { debe: number; onCobr
       </View>
     </View>
   );
-  const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off', inputAccessoryViewID: PAD } as const;
+  const numeros = { keyboardType: 'decimal-pad', inputMode: 'decimal', autoComplete: 'off' } as const;
   /** What she typed: empty or not a figure yet is told apart from nothing asked. */
   const cifra = (texto: string) => (texto.trim() === '' ? null : parsePesos(texto));
 
@@ -205,7 +202,6 @@ export function Cobro({ debe, onCobrar, onAtras, marco }: { debe: number; onCobr
           }}
         />
       </View>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </View>
   );
   const pie = (

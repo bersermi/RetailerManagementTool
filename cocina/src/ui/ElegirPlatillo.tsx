@@ -16,7 +16,6 @@ import { Campo } from '@/ui/Campo';
 import { Ficha } from '@/ui/Ficha';
 import { Icono } from '@/ui/Icono';
 import type { Marco } from '@/ui/Paso';
-import { TecladoListo } from '@/ui/TecladoListo';
 
 // ============================================================================
 // ONE DISH AS IT IS ASKED FOR: its size, its options, how many and a note; and something that is not in her menu, by its
@@ -183,8 +182,6 @@ function Una({ texto, monto, on, unica, noHay, onPress }: { texto: string; monto
   );
 }
 
-const PAD = 'cocina-suelto';
-
 /** Something that is not in her menu. */
 export function AlgoSuelto({ onListo, onAtras, marco }: { onListo: (r: RenglonNuevo) => void; onAtras: () => void; marco: Marco }) {
   const [nombre, setNombre] = useState('');
@@ -199,12 +196,11 @@ export function AlgoSuelto({ onListo, onAtras, marco }: { onListo: (r: RenglonNu
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.5 }}>
       <Campo label={ES.vender.sueltoQue} autoFocus value={nombre} maxLength={80} onChangeText={setNombre} />
-      <Campo label={ES.vender.sueltoCuanto} value={precio} keyboardType="decimal-pad" inputMode="decimal" autoComplete="off" inputAccessoryViewID={PAD} onSubmitEditing={listo} onChangeText={setPrecio} />
+      <Campo label={ES.vender.sueltoCuanto} value={precio} keyboardType="decimal-pad" inputMode="decimal" autoComplete="off" onSubmitEditing={listo} onChangeText={setPrecio} />
       <View style={{ gap: SIZE.rowGap }}>
         <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.cuantos}</Text>
         <Cuantos cantidad={cantidad} nombre={nombre} onMenos={() => setCantidad(Math.max(1, cantidad - 1))} onMas={() => setCantidad(Math.min(99, cantidad + 1))} />
       </View>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </View>
   );
   const pie = (
