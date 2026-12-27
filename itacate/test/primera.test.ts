@@ -200,8 +200,8 @@ describe('each screen hands on to the next', () => {
     expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*onPress=\{\(\) => router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\)\}/);
     // Wera Cocina's has one door more, on a computer only: the counter's (card wera-mx/pendientes#52).
     const suya = fold(read('cocina/src/app/(auth)/hola.tsx'))
-      .replace("import { EN_NAVEGADOR } from '@/lib/navegador'; ", '')
-      .replace(/\{EN_NAVEGADOR \? <BotonLleno [^>]*?label=\{ES\.mostrador\.puerta\} onPress=\{\(\) => router\.push\('\/mostrador'\)\} \/> : null\} /, '');
+      .replace("import { DEL_LOCAL } from '@/lib/delLocal'; import { EN_NAVEGADOR } from '@/lib/navegador'; ", '')
+      .replace(/\{EN_NAVEGADOR \? <BotonLleno [^>]*?label=\{DEL_LOCAL\.puerta\} onPress=\{\(\) => router\.push\('\/mostrador'\)\} \/> : null\} /, '');
     expect(fold(read('itacate/src/app/(auth)/hola.tsx'))).toBe(suya);
   });
 

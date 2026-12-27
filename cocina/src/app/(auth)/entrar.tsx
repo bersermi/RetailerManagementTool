@@ -9,9 +9,12 @@ import { useRef, useState } from 'react';
 import { Image, Keyboard, Linking, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useSeAbrenAparatos } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL } from '@/auth/aviso';
 import { forgotPasswordUrl } from '@/auth/support';
+import { DEL_LOCAL } from '@/lib/delLocal';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -62,6 +65,7 @@ import { Text } from '@/ui/Texto';
 // looks right is the owner's phone.
 // ============================================================================
 export default function Entrar() {
+  const seAbren = useSeAbrenAparatos();
   const insets = useSafeAreaInsets();
   const { signIn, signUp, signInWithGoogle, appleAvailable, signInWithApple } = useAuth();
   const { cuenta } = useLocalSearchParams<{ cuenta?: string }>();
@@ -304,6 +308,18 @@ export default function Entrar() {
             {creating && <Text style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.auth.entrar}</Text>}
           </Text>
         </Pressable>
+
+        {/* Card 149: a tablet or a phone of the kitchen, with nobody's account. A computer's door is on the first screen. */}
+        {!creating && !EN_NAVEGADOR && seAbren && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => router.push('/mostrador')}
+            style={{ minHeight: SIZE.tapTarget, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
+          >
+            <Text style={{ fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.accion, textAlign: 'center' }}>{DEL_LOCAL.puerta}</Text>
+          </Pressable>
+        )}
       </Formulario>
     </View>
   );

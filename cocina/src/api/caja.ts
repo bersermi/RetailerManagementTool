@@ -498,6 +498,15 @@ export const ventasKey = (userId: string | null, kitchenId: string | null, desde
 
 export const CAJA_KEY = ['cocina', 'caja'] as const;
 
+/** Card 151: what whoever ran the kitchen could see of them, put away when she leaves the kitchen's device. The next read says it again to who may. */
+export function sinLoQueDebe(cajas: Cajas): Cajas {
+  return {
+    ...cajas,
+    sinCaja: null,
+    cajas: cajas.cajas.map((c) => ({ ...c, debe: null, conteos: c.conteos.map((k) => ({ ...k, debia: null, diferencia: null, tarde: null })) })),
+  };
+}
+
 export function cajaKey(userId: string | null, kitchenId: string | null): readonly unknown[] {
   return [...CAJA_KEY, userId ?? '', kitchenId ?? ''];
 }

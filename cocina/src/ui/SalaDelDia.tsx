@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useIsFocused } from 'expo-router';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMXN } from '@/format/mxn';
@@ -37,6 +37,7 @@ import { useAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cuantos } from '@/ui/Cuantos';
 import { Cuarto } from '@/ui/Cuarto';
+import { Modal } from '@/ui/Encima';
 import { Ficha } from '@/ui/Ficha';
 import { Fila } from '@/ui/Fila';
 import { Grupo as Renglones } from '@/ui/Grupo';

@@ -140,7 +140,7 @@ export interface Permiso {
 
 export type RespuestaDePermiso =
   | { readonly si: true; readonly por: string }
-  | { readonly si: false; readonly porQue: 'no_puede' | 'sin_pin' | 'cerrado' | 'pin'; readonly quedan: number | null };
+  | { readonly si: false; readonly porQue: 'no_puede' | 'sin_pin' | 'cerrado' | 'otra_sucursal' | 'pin'; readonly quedan: number | null };
 
 export function pidePin(thrown: unknown): boolean {
   return typeof thrown === 'object' && thrown !== null && (thrown as { code?: unknown }).code === PIDE_PIN;
@@ -155,7 +155,7 @@ export function respuestaFrom(data: unknown): RespuestaDePermiso | undefined {
   const r = data as { allowed?: unknown; by?: unknown; why?: unknown; tries_left?: unknown };
   if (r.allowed === true) return { si: true, por: typeof r.by === 'string' ? r.by : '' };
   if (r.allowed !== false) return undefined;
-  const porQue = r.why === 'no_puede' || r.why === 'sin_pin' || r.why === 'cerrado' ? r.why : 'pin';
+  const porQue = r.why === 'no_puede' || r.why === 'sin_pin' || r.why === 'cerrado' || r.why === 'otra_sucursal' ? r.why : 'pin';
   return { si: false, porQue, quedan: typeof r.tries_left === 'number' ? r.tries_left : null };
 }
 
@@ -165,6 +165,7 @@ export function porQueNo(r: Extract<RespuestaDePermiso, { si: false }>, nombre: 
   if (r.porQue === 'no_puede') return t.noPuede(nombre);
   if (r.porQue === 'sin_pin') return t.sinPin(nombre);
   if (r.porQue === 'cerrado') return t.cerrado(nombre);
+  if (r.porQue === 'otra_sucursal') return t.otraSucursal(nombre);
   return r.quedan === null || 2 < r.quedan ? t.pinMal : t.quedan(r.quedan);
 }
 

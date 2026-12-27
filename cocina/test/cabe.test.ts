@@ -33,7 +33,7 @@ describe('a word is never broken in the middle at large letters (card 211)', () 
     const sueltas = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
       .filter((f) => f.endsWith('.tsx') && /\bletraNumero\(/.test(readFileSync(`${SRC}/${f}`, 'utf8')))
       .sort();
-    // The counter's number is drawn by a browser only, which has no phone letters; and a box's figure is typed on one line.
-    expect(sueltas).toEqual(['app/(auth)/mostrador.web.tsx', 'ui/Campo.tsx', 'ui/Cifra.tsx', 'ui/DiaDeHoy.tsx']);
+    // The device's number shrinks to its one line by itself; and a box's figure is typed on one line.
+    expect(sueltas).toEqual(['app/(auth)/mostrador.tsx', 'ui/Campo.tsx', 'ui/Cifra.tsx', 'ui/DiaDeHoy.tsx']);
   });
 });

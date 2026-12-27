@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Modal, Pressable, Share, View } from 'react-native';
+import { ActivityIndicator, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useInvitar } from '@/api/hooks';
@@ -12,6 +12,7 @@ import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
+import { Modal } from '@/ui/Encima';
 import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { Text } from '@/ui/Texto';

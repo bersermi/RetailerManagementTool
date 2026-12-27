@@ -1,6 +1,7 @@
+import { Modal } from '@/ui/Encima';
 import { Icono } from '@/ui/Icono';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MENU_MAXIMO } from '@/api/servicios';
