@@ -62,7 +62,8 @@ real database; none runs on sample data.
 - **Números** — what sold, by day, week or month, with IVA; **Precios** for how one
   product's buying and selling prices have moved; *Se tiró*, which opens **Lo que se tiró**:
   each product thrown away that month, how much, how many times and why; and **Descargar un
-  mes** as a spreadsheet or PDF.
+  mes**: the PDF is the month's **estado de cuenta**, a few sheets with the totals, day by day,
+  product by product and delivery by delivery; the spreadsheet has every line.
 
 ⚠️ **Not there: how much stock you have.** Every sale, delivery and write-off moves the
 stock in the database, and no screen shows the result (found 13 October). So the store

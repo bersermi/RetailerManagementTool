@@ -3692,7 +3692,7 @@ export const ES = {
   monthExport: {
     heading: 'Descargar un mes',
     /** Under the heading — what is in the file, said once so nobody has to guess. */
-    subtitle: 'Todas las ventas, compras y merma del mes, línea por línea.',
+    subtitle: 'El PDF es el estado de cuenta de tu mes. La hoja de cálculo trae cada venta, compra y merma, línea por línea.',
     previous: 'Mes anterior',
     next: 'Mes siguiente',
     /** The two marks the picker draws; the words above are what a screen reader says. */
@@ -3707,7 +3707,6 @@ export const ES = {
     failed: 'No se pudo preparar el archivo. Intenta de nuevo.',
     /** ⚠️ Lower case, no accent — it becomes a filename on somebody else's computer. */
     fileStem: 'movimientos',
-    fileTitle: 'Movimientos del mes',
     /** The share sheet's title. */
     shareTitle: 'Movimientos',
     kind: {
@@ -3718,17 +3717,12 @@ export const ES = {
     section: {
       sale: 'Ventas',
       purchase: 'Compras',
-      waste: 'Merma',
     },
     noneOfKind: {
       sale: 'No hubo ventas este mes.',
       purchase: 'No hubo compras este mes.',
       waste: 'No se tiró nada este mes.',
     },
-    /** ⚠️ *con IVA*, `numbers.total`'s rule — it is the gross, and the ruling is to say so. */
-    kindTotal: 'Total, con IVA:',
-    /** The mark on a line a correction wrote. */
-    reversalMark: 'Cancelación',
     yes: 'Sí',
     /**
      * ⚠️ THE CSV'S HEADER ROW, IN THIS ORDER — `monthCsv` writes each row in the
@@ -3757,6 +3751,85 @@ export const ES = {
     /** The name `0039` stores on the row every shop is born with, and what the file says for it. */
     genericStored: 'Genérico',
     direct: 'Compra directa',
+  },
+
+  /** THE MONTH'S STATEMENT, ON PAPER (`@/export/estadoHtml`). The words are the approved sample's. */
+  statement: {
+    title: 'Estado de cuenta',
+    /** ⚠️ ASCII and lower case: it becomes a filename. */
+    fileStem: 'estado-de-cuenta',
+    period: 'Periodo',
+    periodDays: (end: number, month: string, year: string) =>
+      end === 1 ? `1 de ${month} de ${year}` : `1 al ${end} de ${month} de ${year}`,
+    madeOn: 'Hecho el',
+    fullDay: (day: number, month: string, year: string) => `${day} de ${month} de ${year}`,
+    bestDay: 'Tu mejor día',
+    bestDayWas: (weekday: string, day: number, amount: string) => `${weekday} ${day}, ${amount}`,
+    salesLine: (n: number, count: string, each: string) =>
+      n === 1 ? '1 venta' : `${count} ventas · ${each} cada una, en promedio`,
+    boughtLine: (deliveries: number, suppliers: number, direct: boolean) => {
+      const count = deliveries === 1 ? '1 entrega' : `${deliveries} entregas`;
+      if (suppliers === 0) return `${count} de compra directa`;
+      return `${count} de ${suppliers === 1 ? '1 proveedor' : `${suppliers} proveedores`}${direct ? ' y compra directa' : ''}`;
+    },
+    /** What follows the first unit's figure: *40 pza y 92 manojos, en 16 productos*. */
+    thrownLine: (rest: readonly string[], products: number) => {
+      const where = products === 1 ? 'en 1 producto' : `en ${products} productos`;
+      const last = rest.at(-1);
+      if (last === undefined) return where;
+      return `${rest.length === 1 ? last : `${rest.slice(0, -1).join(', ')} y ${last}`}, ${where}`;
+    },
+    nothing: 'Nada',
+    summary: 'Resumen',
+    untilDay: (day: number, month: string) => (day === 1 ? `1 de ${month}` : `1 al ${day} de ${month}`),
+    top: 'Lo que más vendiste',
+    from: 'A quién le compraste',
+    byDay: 'Día por día',
+    byDayNote: 'Lo que entró y lo que salió cada día. Una raya es un día sin ventas o sin entregas.',
+    sold: 'Lo que vendiste',
+    soldNote: 'Cada producto, del que más vendiste en pesos al que menos.',
+    bought: 'Lo que compraste',
+    boughtNote: 'Cada entrega, por proveedor.',
+    thrown: 'Lo que se tiró',
+    thrownNote: 'En cantidad y por motivo.',
+    totalMonth: 'Total del mes',
+    totalSold: 'Total vendido',
+    totalBought: 'Total comprado',
+    totalThrown: 'Total tirado',
+    deliveries: (n: number) => (n === 1 ? '1 entrega' : `${n} entregas`),
+    more: (n: number) => `y ${n} más`,
+    continues: 'continúa',
+    /** A day with none, a cause with nothing: never a zero. */
+    none: '—',
+    bunches: 'manojos',
+    /** `waste.reason`'s words, short enough to head a column. */
+    reasons: {
+      caducado: 'Caducado',
+      'dañado': 'Dañado',
+      'merma de preparación': 'Preparación',
+      'robo o faltante': 'Robo o faltante',
+      'error de captura': 'Error',
+    },
+    columns: {
+      day: 'Día',
+      date: 'Fecha',
+      sales: 'Ventas',
+      sold: 'Vendiste',
+      deliveries: 'Entregas',
+      bought: 'Compraste',
+      product: 'Producto',
+      products: 'Productos',
+      supplier: 'Proveedor',
+      qty: 'Cantidad',
+      timesSold: 'En cuántas ventas',
+      net: 'Sin IVA',
+      tax: 'IVA',
+      total: 'Total',
+      change: 'Diferencia',
+    },
+    madeWith: 'Hecho con Wera Tienda',
+    notAnInvoice: 'No es una factura ni un comprobante fiscal.',
+    sheet: (n: number, of: number) => `Hoja ${n} de ${of}`,
   },
 
   /**

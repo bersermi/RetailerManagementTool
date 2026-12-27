@@ -97,6 +97,7 @@ import { salesFrom, salesKey, salesSince, type Sales } from '@/api/sales';
 import { thrownProducts, type ThrownProduct } from '@/api/semana';
 import { pricesFrom, pricesKey, type Prices } from '@/api/prices';
 import { canRead, pilotKey, pilotSince, type PilotRow } from '@/api/pilot';
+import { statementFrom, statementKey, type StatementRead } from '@/api/estado';
 import {
   canExport,
   exportFrom,
@@ -190,6 +191,7 @@ import {
   supplierLines,
   reversalsSince,
   monthRows,
+  monthStatement,
   shopProviders,
   todaySales,
   variantCosts,
@@ -2502,6 +2504,8 @@ export function useMonthExport(): {
   readonly allowed: boolean;
   readonly members: readonly MemberRow[] | null;
   readonly fetch: (month: string) => Promise<MonthExport & { readonly failed: ApiMessageKey | null }>;
+  /** The same month added up, for the PDF: one answer in place of a page per 500 lines. */
+  readonly fetchStatement: (month: string, today: string) => Promise<StatementRead & { readonly failed: ApiMessageKey | null }>;
 } {
   const queries = useQueryClient();
   const shopId = useShopId();
@@ -2530,6 +2534,20 @@ export function useMonthExport(): {
         return { ...exportFrom(rows), failed: null };
       } catch (error) {
         return { ...exportFrom(null), failed: apiErrorKey(error) };
+      }
+    },
+    fetchStatement: async (month: string, today: string) => {
+      try {
+        const answer = await queries.fetchQuery({
+          queryKey: shopKey(statementKey(month), shopId),
+          queryFn: () => (shopId === null ? Promise.reject(new Error('no shop open')) : monthStatement(shopId, month)),
+          staleTime: 60_000,
+          // ⚠️ `always`, the rows' reason above: a tap fails now, it does not wait for signal.
+          networkMode: 'always',
+        });
+        return { ...statementFrom(answer, month, today), failed: null };
+      } catch (error) {
+        return { state: 'unreadable', failed: apiErrorKey(error) };
       }
     },
   };

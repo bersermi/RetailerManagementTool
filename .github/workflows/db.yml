@@ -2302,12 +2302,13 @@ jobs:
       # never reaching the phone; all three kinds in one month with the void flagged
       # and negated; the month filter choosing the month (its neighbours read `[]`);
       # paging reassembling below `max_rows`; and a CASHIER reading ZERO rows — the
-      # fence the owner's ruling of 2026-09-28 (no download for her) rests on.
-      - name: Contract — does app/src/api/monthExport.ts still describe the schema (plan 7d)
+      # fence the owner's ruling of 2026-09-28 (no download for her) rests on. ⚠️ And the
+      # same month added up for the PDF (`month_statement`, `0112`; `src/api/estado.ts`).
+      - name: Contract — does app/src/api/monthExport.ts still describe the schema (plan 7d), and the month added up
         run: bash docs/checks/7d-month-export-contract.sh
 
-      # And its five fixtures, each red for its OWN reason.
-      - name: Contract — can the month export check still fail (its own five fixtures)
+      # And its seven fixtures, each red for its OWN reason.
+      - name: Contract — can the month export check still fail (its own seven fixtures)
         run: bash docs/checks/7d-month-export-contract-falsify.sh
 
       # ⚠️⚠️ PRECIOS, APPENDED HERE TOO (`7b`, 2026-09-28) — Números is its door and

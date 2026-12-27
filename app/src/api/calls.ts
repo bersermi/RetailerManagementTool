@@ -217,6 +217,7 @@ import {
   SUPPLIER_LINE_TIME,
   type SupplierLine,
 } from '@/api/providerPage';
+import { STATEMENT_FUNCTION, statementArgs, type StatementAnswer } from '@/api/estado';
 import { SALES_FUNCTION, salesArgs, type SalesRow } from '@/api/sales';
 import {
   EXPORT_COLUMNS,
@@ -1466,6 +1467,18 @@ export async function monthRows(shopId: string, month: string): Promise<ExportRo
     rows.push(...page);
     if (page.length < EXPORT_PAGE) return rows;
   }
+}
+
+/**
+ * One shop's month, added up by the database — what the PDF statement prints (`0112`).
+ *
+ * ⚠️ THE SHOP IS AN ARGUMENT, `shopSales`' arrangement. ⚠️ `null` IS THE FENCE: a cashier's
+ * answer, or another shop's. The control is not drawn for her (`canExport`).
+ */
+export async function monthStatement(shopId: string, month: string): Promise<StatementAnswer | null> {
+  const { data, error } = await supabase.rpc(STATEMENT_FUNCTION, statementArgs(shopId, month));
+  if (error) throw reported(error);
+  return data as StatementAnswer | null;
 }
 
 /**
