@@ -9,6 +9,10 @@
 // ⚠️ ONE GROUP is whoever sat first and those joined to them: one level, as the database keeps it.
 // ============================================================================
 
+import type { Mesas } from '@/api/mesas';
+import type { Pedido } from '@/api/pedidos';
+import { formatMXN } from '@/format/mxn';
+import type { EnVivo } from '@/lib/loQueUsas';
 import { mesaDicha, type Mesa, type Plano, type Zona } from '@/lib/plano';
 import { ES } from '@/strings';
 
@@ -129,6 +133,15 @@ export interface PedidoDeMesa {
   readonly pidioEn: Date;
 }
 
+/** Her orders as the room needs them; `sinEnviar`, those still on this phone alone. */
+export function deMesas(pedidos: readonly Pedido[], sinEnviar: ReadonlySet<string>): readonly PedidoDeMesa[] {
+  return pedidos.flatMap((p) =>
+    p.sentada == null
+      ? []
+      : [{ id: p.id, sentada: p.sentada, sinEnviar: sinEnviar.has(p.id), cancelado: p.estado === 'cancelado', entregado: p.estado === 'entregado', total: p.total, debe: p.debe, pidioEn: p.tomadoEn }],
+  );
+}
+
 /**
  * The room with what each table has asked for as the orders list has it, which already counts what waits on this
  * phone: an order just taken, or just charged, is in the amount before it is sent, and never flickers when it lands.
@@ -214,6 +227,29 @@ export function resumenDe(zonas: readonly Zona[], grupos: readonly Grupo[]): Res
   const mesas = zonas.flatMap((z) => z.mesas).map((m) => m.id);
   const suyos = grupos.filter((g) => comparten(g.mesas, mesas));
   return { mesas: mesas.length, ocupadas: mesas.filter((m) => grupoEn(grupos, m) !== undefined).length, debe: suyos.reduce((n, g) => n + g.debe, 0) };
+}
+
+/** The plan she uses: the one with tables. */
+export const planoDe = (mesas: Mesas): Plano | undefined => mesas.planos.find((p) => p.zonas.some((z) => 0 < z.mesas.length)) ?? mesas.planos[0];
+
+/** Its tile on *Hoy*; `null`, no tables yet. */
+export function salaEnVivo(mesas: Mesas, pedidos: readonly PedidoDeMesa[]): EnVivo | null {
+  const plano = planoDe(mesas);
+  if (plano === undefined) return null;
+  const r = resumenDe(plano.zonas, gruposDe(conPedidos(mesas.sentadas ?? [], pedidos).filter((s) => s.lugarId === plano.lugarId)));
+  if (r.mesas === 0) return null;
+  return { valor: ES.sala.resumen(r.ocupadas, r.mesas), detalle: 0 < r.debe ? ES.sala.porCobrar(formatMXN(r.debe)) : ES.sala.nadaPorCobrar, porHacer: false };
+}
+
+/** Whose table each sitting is, said: *Mesa 4*. Those freed already are not in it. */
+export function nombresDeSentadas(mesas: Mesas | undefined): ReadonlyMap<string, string> {
+  const plano = mesas === undefined ? undefined : planoDe(mesas);
+  const dichas = new Map<string, string>();
+  for (const s of mesas?.sentadas ?? []) {
+    const suyas = plano === undefined ? [] : mesasDe(plano, s.mesas);
+    if (0 < suyas.length) dichas.set(s.id, nombresDe(suyas));
+  }
+  return dichas;
 }
 
 /** Those at a table that is no longer on the plan: ⚠️ never lost, they still owe. */

@@ -35,7 +35,10 @@ export const SET_KITCHEN_FEATURES = 'set_kitchen_features';
 export const SEND_MENU_REQUEST = 'send_menu_request';
 
 /** The features, in the family-shell page's fixed order — the order of *Hoy*'s tiles. */
-export const SERVICIOS = ['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos'] as const;
+export const SERVICIOS = ['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'] as const;
+
+/** ⚠️ With no orders there is nothing at a table nor in the kitchen's screen: offered once she uses that, and gone with it, kept as she left it. */
+export const NECESITA: Readonly<Partial<Record<(typeof SERVICIOS)[number], (typeof SERVICIOS)[number]>>> = { mesas: 'pedidos', comandas: 'pedidos' };
 export type Servicio = (typeof SERVICIOS)[number];
 
 /** What she said of each: she uses it, she does not, or *Me interesa*. */
@@ -168,7 +171,8 @@ export function loQueUsaFrom(data: unknown): LoQueUsa | null {
 
 /** The features she uses — on, and offered by Wera now — in the fixed order: *Hoy*'s tiles. */
 export function enUso(loQueUsa: LoQueUsa): Servicio[] {
-  return SERVICIOS.filter((s) => loQueUsa.elecciones[s]?.estado === 'on' && loQueUsa.ofrecidos.includes(s));
+  const usa = (s: Servicio) => loQueUsa.elecciones[s]?.estado === 'on' && loQueUsa.ofrecidos.includes(s);
+  return SERVICIOS.filter((s) => usa(s) && usa(NECESITA[s] ?? s));
 }
 
 /** What the door says her kitchen uses (`features`): what she uses that a neighbour sees, in its order. */

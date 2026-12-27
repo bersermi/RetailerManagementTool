@@ -8,6 +8,7 @@ import { APARTADOS_KEY } from '@/api/apartados';
 import { CAMBIO, JUNTA_MS, SE_LEE, clavesDe, crearEscucha, temaDeCocina } from '@/api/enVivo';
 import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
+import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
 
 // ============================================================================
 // EVERY DEVICE AT ONCE. Card 172 of the board: what is announced is `0135`'s own words, and what was missed is read.
@@ -71,7 +72,7 @@ describe('one line, and nothing missed', () => {
     escucha.puede(true);
     escucha.mirar('k');
     for (let i = 0; i < 10; i += 1) lineas[0].oyo({ que: i % 2 === 0 ? 'pedidos' : 'mesas' });
-    expect(pasa()).toEqual([MESAS_KEY, COMANDAS_KEY]);
+    expect(pasa()).toEqual([PEDIDOS_KEY, PEDIDOS_DE_UN_DIA_KEY, MESAS_KEY, COMANDAS_KEY]);
     expect(pasa()).toEqual([]);
   });
   it('it closes behind another app or with no signal, and opens again on coming back', () => {

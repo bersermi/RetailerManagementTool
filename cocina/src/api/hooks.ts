@@ -103,7 +103,7 @@ import {
 } from '@/api/promos';
 import { YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
-import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos } from '@/api/pedidos';
+import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -720,11 +720,11 @@ export function useVender(kitchenId: string | null) {
     };
     return {
       /** `puesta`: the account she saw, with a promotion on it. ⚠️ Taken at the moment she saw it, or its hours could be over by now. */
-      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null): string {
+      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null, mesa: MesaDePedido | null = null): string {
         const en = puesta?.en ?? new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
-        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null }) });
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
         if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false });
         return id;
@@ -1897,15 +1897,22 @@ export function useMesas(kitchenId: string | null) {
   });
 }
 
+/** The orders taken on this phone and not sent: the database does not count them at any table yet. */
+export function useSinEnviar(kitchenId: string | null): ReadonlySet<string> {
+  const userId = useAuth().session?.user.id ?? null;
+  const cola = useCola();
+  return useMemo(() => new Set(pedidosEnCola(deLaCocina(cola, userId, kitchenId)).flatMap((e) => (e.tipo === 'toma' ? [e.nuevo.id] : []))), [cola, userId, kitchenId]);
+}
+
 /** Card 197: her tables and who is at them, with what waits on this phone laid over the read, and one tap more. */
-export function useSala(kitchenId: string | null) {
+export function useSala(kitchenId: string | null, { activa = true }: { activa?: boolean } = {}) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const cola = useCola();
   const lectura = useQuery<Mesas>({
     queryKey: mesasKey(userId, kitchenId),
     queryFn: () => kitchenTables(kitchenId as string),
-    enabled: ready && userId !== null && kitchenId !== null,
+    enabled: ready && userId !== null && kitchenId !== null && activa,
     refetchInterval: APARTADOS_CADA_MS,
   });
   const { data } = lectura;
@@ -2718,14 +2725,14 @@ export function useResponderOfertas() {
 }
 
 /** Card 210: what is to be made, with what was marked here laid over the read, and one mark more. */
-export function useComandas(kitchenId: string | null) {
+export function useComandas(kitchenId: string | null, { activa = true }: { activa?: boolean } = {}) {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const cola = useCola();
   const lectura = useQuery<Comandas>({
     queryKey: comandasKey(userId, kitchenId),
     queryFn: () => kitchenTickets(kitchenId as string),
-    enabled: ready && userId !== null && kitchenId !== null,
+    enabled: ready && userId !== null && kitchenId !== null && activa,
     refetchInterval: APARTADOS_CADA_MS,
   });
   const { data } = lectura;

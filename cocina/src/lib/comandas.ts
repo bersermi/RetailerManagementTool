@@ -7,6 +7,8 @@
 // ⚠️ WHAT WAS CANCELLED STAYS IN SIGHT, struck through, if it was not made: somebody may have it on the fire.
 // ============================================================================
 
+import type { Comandas } from '@/api/comandas';
+import type { EnVivo } from '@/lib/loQueUsas';
 import { clockOf } from '@/lib/ventana';
 import { mesaDicha } from '@/lib/plano';
 import { ES } from '@/strings';
@@ -196,4 +198,10 @@ export type FallaDeEstaciones = 'faltaNombre' | 'repetida' | null;
 export function revisarEstaciones(estaciones: readonly EstacionEditada[]): FallaDeEstaciones {
   const nombres = estaciones.map((e) => e.nombre.trim().toLowerCase());
   return nombres.includes('') ? 'faltaNombre' : new Set(nombres).size !== nombres.length ? 'repetida' : null;
+}
+
+/** Its tile on *Hoy*: how many are still to make. */
+export function comandasEnVivo({ comandas, estaciones }: Comandas, ahora: Date): EnVivo {
+  const faltan = tablero(comandas, null, estaciones, ahora).length;
+  return { valor: faltan === 0 ? ES.comandas.nada : ES.comandas.faltan(faltan), detalle: ES.comandas.enHoy, porHacer: false };
 }

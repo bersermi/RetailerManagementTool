@@ -793,6 +793,8 @@ export const ES = {
       pedidos: '¿Te piden varias cosas a la vez? Llévalas en Pedidos',
       caja: '¿Te cuadra el dinero al final del día? Prueba Caja',
       insumos: '¿Se te acaban las cosas sin darte cuenta? Prueba Insumos',
+      mesas: '¿Sirves en mesas? Lleva la cuenta de cada una',
+      comandas: '¿Alguien más cocina? Que vea los pedidos en su pantalla',
     },
     /** Its ✕. */
     quitar: 'Quitar de Hoy',
@@ -809,6 +811,8 @@ export const ES = {
       pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
       caja: ['Tu caja, cuadrada', 'Ábrela con el dinero que ya tiene'],
       insumos: ['Haz tu lista de insumos', 'Marca lo que se acaba'],
+      mesas: ['Pon tus mesas', 'Dinos cuántas tienes y listo'],
+      comandas: ['Lo que hay que preparar', 'En la pantalla de tu cocina'],
     },
     /** What a screen reader says of the dot. */
     porHacer: 'Por hacer',
@@ -824,6 +828,8 @@ export const ES = {
       pedidos: ['Anotas lo que te piden', 'Ves lo que falta por preparar', 'Lo marcas cuando lo entregas'],
       caja: ['La abres con el dinero que ya tiene', 'Anotas lo que metes y lo que sacas', 'Al cerrar cuentas, y ves si cuadra'],
       insumos: ['Escribes lo que usas', 'Tocas lo que ya no hay o queda poco', 'Mandas la lista de lo que falta'],
+      mesas: ['Tocas una mesa y dices cuántos son', 'Anotas lo que van pidiendo', 'Les cobras y la mesa queda libre'],
+      comandas: ['Cada pedido llega solo a la cocina', 'Ves cuánto lleva esperando', 'Lo tocas cuando está listo'],
     },
   },
 
@@ -1338,6 +1344,9 @@ export const ES = {
     sinLeer: 'No pudimos leer las comandas. Revisa tu conexión a internet.',
     apagado: 'La pantalla de cocina no está disponible por ahora.',
     porHacer: 'Por hacer',
+    nada: 'Nada por hacer',
+    faltan: (n: number) => `${n} por hacer`,
+    enHoy: 'La pantalla de tu cocina',
     listas: 'Listas',
     cuantas: (n: number) => (n === 1 ? '1 comanda' : `${n} comandas`),
     estacion: 'Estación',
@@ -1438,6 +1447,9 @@ export const ES = {
     conCual: 'Toca la mesa con la que se juntan.',
     aDondeSeparar: 'Toca la mesa libre a la que se van.',
     dejarlas: 'Dejarlas como están',
+    pedir: 'Tomar pedido',
+    pagado: 'Pagado',
+    verPedido: (folio: string) => (folio === '' ? 'Pedido' : `Pedido ${folio}`),
     movidas: (mesa: string) => `Ahora están en ${mesa}`,
     juntas: (mesas: string) => `Quedaron juntas: ${mesas}`,
     separadas: 'Quedaron separadas',
@@ -1883,6 +1895,8 @@ export const ES = {
       pedidos: 'Que no se te pase un pedido',
       caja: 'Que te cuadre el dinero',
       insumos: 'Que no te falte nada',
+      mesas: 'Saber qué debe cada mesa',
+      comandas: 'Que la cocina sepa qué sigue',
     },
     nombre: {
       tarjeta: 'Tarjeta de lealtad',
@@ -1892,6 +1906,8 @@ export const ES = {
       pedidos: 'Pedidos',
       caja: 'Caja',
       insumos: 'Insumos',
+      mesas: 'Mesas',
+      comandas: 'Comandas',
     },
     frase: {
       tarjeta: 'Tus clientes juntan sellos y, al completarla, obtienen su premio.',
@@ -1900,6 +1916,8 @@ export const ES = {
       pedidos: 'Lo que te piden en el mostrador, por teléfono o en una app, en una sola lista.',
       caja: 'Con cuánto empiezas, lo que metes y lo que sacas. Al cerrar, cuentas y ves si cuadra.',
       insumos: 'Marca lo que ya no hay o queda poco, y manda la lista a quien va por las compras.',
+      mesas: 'Cuáles están libres, desde cuándo están las otras y cuánto deben.',
+      comandas: 'Los pedidos aparecen en la cocina en cuanto los anotas, y ahí los marcan listos.',
     },
     pide: {
       tarjeta: 'Elegir el premio, cuántos sellos, y pegar un cartel en tu mostrador.',
@@ -1908,6 +1926,8 @@ export const ES = {
       pedidos: 'Anotar cada pedido y marcarlo cuando lo entregas.',
       caja: 'Contar el dinero al abrir y al cerrar.',
       insumos: 'Escribir lo que usas, y tocar lo que se va acabando.',
+      mesas: 'Decir cuántas mesas tienes, y abrirlas cuando se sientan.',
+      comandas: 'Un teléfono, una tablet o una computadora en la cocina.',
     },
     /** Under a feature she does not use, in its gender and number. */
     noUsas: {
@@ -1917,7 +1937,15 @@ export const ES = {
       pedidos: 'No los usas',
       caja: 'No la usas',
       insumos: 'No los usas',
+      mesas: 'No las usas',
+      comandas: 'No las usas',
     },
+    /** Its own screen's way out, for those with no words of their own. */
+    dejar: (nombre: string) => `Dejar de usar ${nombre}`,
+    dejando: 'Quitando…',
+    dejado: (nombre: string) => `${nombre} ya no está en tu Hoy. No se borró nada`,
+    volvio: (nombre: string) => `${nombre} volvió a tu Hoy`,
+    noVolvio: (porque: string) => `No pudimos regresarlo. ${porque}`,
     enTuHoy: 'En tu Hoy',
     loQueTePide: 'Lo que te pide',
     activar: 'Activar',
@@ -3235,6 +3263,8 @@ export const ES = {
     cobrarAhora: 'Cobrar ahora',
     dejarPorCobrar: 'Dejar por cobrar',
     anotar: 'Anotar el pedido',
+    anotarTotal: (monto: string) => `Anotar el pedido · ${monto}`,
+    anotadoEn: (mesa: string) => `${mesa}: pedido anotado`,
     /** Over the dishes, once a sale is done and until the next one starts. */
     quedoCobrado: (monto: string) => `Cobrado ${monto}`,
     quedoPorCobrar: (monto: string) => `Anotado. Falta cobrar ${monto}`,

@@ -71,6 +71,8 @@ export function SalaDelDia({
   arriba = null,
   onPaso,
   acciones,
+  paso = null,
+  alPie = null,
   onAcomodar,
 }: {
   plano: Plano;
@@ -84,8 +86,11 @@ export function SalaDelDia({
   arriba?: ReactNode;
   /** `null`: her post does not take orders, so she only looks. */
   onPaso: ((paso: PasoDeMesa) => void) | null;
-  /** What is done with the bill of those people: ordering, charging. */
-  acciones?: (grupo: Grupo) => ReactNode;
+  /** What is done with the bill of those people: ordering, charging. ⚠️ `cerrar` before leaving the screen: a phone's sheet would stay over it. */
+  acciones?: (grupo: Grupo, cerrar: () => void) => ReactNode;
+  /** A step over the room, as charging is: on a phone it takes the screen, in a wide window the box. The table stays chosen under it. */
+  paso?: ((cerrar: () => void) => ReactNode) | null;
+  alPie?: ReactNode;
   /** Whoever runs the kitchen changes the plan. */
   onAcomodar: (() => void) | null;
 }) {
@@ -286,6 +291,7 @@ export function SalaDelDia({
           <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', color: PALETTE.accion }}>{t.acomodar}</Text>
         </Pressable>
       )}
+      {eligiendo === null && alPie}
     </>
   );
 
@@ -298,7 +304,7 @@ export function SalaDelDia({
         grupo={grupo}
         plano={plano}
         ahora={ahora}
-        acciones={acciones?.(grupo)}
+        acciones={acciones?.(grupo, ancha ? () => undefined : cerrar)}
         onHacer={onPaso === null ? null : hacer}
         onElegir={setEligiendo}
         onLiberar={() => (0 < grupo.debe ? setLiberando(grupo) : liberar(grupo))}
@@ -331,7 +337,9 @@ export function SalaDelDia({
         <DosLados
           izquierda={cuerpo}
           derecha={
-            abierta ? (
+            paso !== null ? (
+              paso(() => undefined)
+            ) : abierta ? (
               <View style={{ gap: SIZE.space, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
                 <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
                   {titulo}
@@ -347,6 +355,7 @@ export function SalaDelDia({
       </View>
     );
   }
+  if (paso !== null) return <>{paso(cerrar)}</>;
   return (
     <>
       <PantallaConPie banda={banda} pie={null} gap={SIZE.space * 1.25}>
@@ -481,7 +490,7 @@ function Ocupada({
                 ))}
               <Fila icono="account-outline" titulo={t.cambiarPersonas} onPress={() => setCambiando(true)} />
             </Renglones>
-            <BotonLleno label={t.liberar} onPress={onLiberar} />
+            <BotonLleno variante={0 < grupo.pedidos && grupo.debe === 0 && grupo.esperan === 0 ? 'principal' : 'suave'} label={t.liberar} onPress={onLiberar} />
           </>
         ))}
     </>

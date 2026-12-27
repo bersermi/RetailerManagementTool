@@ -4,11 +4,12 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useComandas, useKitchen, usePoderes, useSuRol } from '@/api/hooks';
+import { useComandas, useKitchen, usePoderes, useServicios, useSuRol } from '@/api/hooks';
 import { seDibuja } from '@/api/poderes';
 import { deQuien, enColumnas, tablero, terminadas, type EnPantalla } from '@/lib/comandas';
 import { useEnVivo } from '@/lib/enVivo';
 import { useNota } from '@/lib/NotaProvider';
+import { usaPedidos } from '@/lib/pedidos';
 import { deviceStore, readKey, writeKey } from '@/lib/store';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
@@ -17,6 +18,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { DejarDeUsar } from '@/ui/DejarDeUsar';
 import { Ficha } from '@/ui/Ficha';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
@@ -53,6 +55,7 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
   useKeepAwake();
   const lectura = useComandas(kitchenId);
   const rol = useSuRol(kitchenId).data;
+  const usa = usaPedidos(useServicios(kitchenId).data);
   const poderes = usePoderes(kitchenId);
   const ahora = useAhora(15_000);
   const senal = useSenal();
@@ -168,6 +171,7 @@ function LasComandas({ kitchenId, nombre }: { kitchenId: string; nombre: string 
             {seDibuja(poderes, 'agotar') && <BotonLleno variante="discreto" label={t.agotar} onPress={() => router.push('/platillos')} />}
             {lleva && <BotonLleno variante="discreto" label={estaciones.length === 0 ? t.ponerEstaciones : t.cambiarEstaciones} onPress={() => router.push('/estaciones')} />}
           </View>
+          {rol === 'owner' && usa && <DejarDeUsar kitchenId={kitchenId} servicio="comandas" />}
         </View>
       </ScrollView>
     </View>
