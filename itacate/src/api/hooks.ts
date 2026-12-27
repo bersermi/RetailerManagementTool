@@ -44,6 +44,7 @@ import {
   deleteMyAccount,
   giveMyYes,
   kitchenGiros,
+  dishesOf,
   menuOf,
   myFollows,
   myReservationRows,
@@ -83,6 +84,7 @@ import { hayPendientes, pendientesDe } from '@/lib/apartados';
 import { guardarBoletos, leerBoletos } from '@/lib/boletos';
 import { encolarRecogi, useCola } from '@/lib/cola';
 import { menuKey, type Menu } from '@/api/menu';
+import { dishesKey, type MenuDePlatillos } from '@/api/platillos';
 import { NO_ES_COCINA, SIGUIENDO_KEY, siguiendoKey, type Cambio, type Siguiendo, type Switches } from '@/api/siguiendo';
 import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
 import { releaseStep } from '@/auth/apple';
@@ -137,6 +139,21 @@ export function useMenu(kitchenId: string | null) {
     queryKey: menuKey(userId, kitchenId),
     queryFn: () => menuOf(kitchenId as string),
     enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/**
+ * Card 132: ONE KITCHEN'S DISHES (`dishes_of`, `0113`), as `useMenu` asks her text. ⚠️ `retry: false`: her page waits for
+ * this answer before it draws her text in its place, and a base without `0113` answers at once that it has none.
+ */
+export function usePlatillos(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<MenuDePlatillos>({
+    queryKey: dishesKey(userId, kitchenId),
+    queryFn: () => dishesOf(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+    retry: false,
   });
 }
 

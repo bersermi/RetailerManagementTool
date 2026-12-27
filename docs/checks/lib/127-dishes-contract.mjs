@@ -1,10 +1,12 @@
-// The body of `docs/checks/127-dishes-contract.sh`: Wera Cocina's own `platillos.ts` run against a real
-// PostgREST. What it asserts is written there.
+// The body of `docs/checks/127-dishes-contract.sh`: Wera Cocina's own `platillos.ts`, and the neighbours' app's,
+// run against a real PostgREST. What it asserts is written there.
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-const [file, api, key, step, state] = process.argv.slice(2);
+const [file, theirs, api, key, step, state] = process.argv.slice(2);
 const P = await import(pathToFileURL(file).href);
+// Card 132: the neighbours' app's reader of the same dishes.
+const V = await import(pathToFileURL(theirs).href);
 
 let fails = 0;
 const ok = (t) => console.log(`  ok    ${t}`);
@@ -45,8 +47,8 @@ if (step === 'off') {
   refused("Wera's switch off: a save is refused by the code the app reads", await rpc(P.SAVE_DISHES, P.saveDishesArgs(kitchen, { platillos: [{ ...dish, precio: 9900 }] }), fonda), 'TD024');
   const menu = read(P.KITCHEN_DISHES, await rpc(P.KITCHEN_DISHES, P.platillosArgs(kitchen), fonda));
   if (menu) menu.seOfrecen === false && menu.platillos.length === 2 ? ok('and she still reads hers, told it is not offered') : fail(`hers with the switch off: ${JSON.stringify(menu).slice(0, 200)}`);
-  const v = await rpc('dishes_of', { p_workspace_id: kitchen }, vecina);
-  same(v.body?.dishes, []) ? ok('and a neighbour is shown none') : fail(`a neighbour with the switch off: ${JSON.stringify(v.body).slice(0, 200)}`);
+  const v = await rpc(V.DISHES_OF, V.dishesOfArgs(kitchen), vecina);
+  same(V.dishesFrom(v.body), { categorias: [], grupos: [], platillos: [] }) ? ok('and a neighbour is shown none') : fail(`a neighbour with the switch off: ${JSON.stringify(v.body).slice(0, 200)}`);
   process.exit(fails ? 1 : 0);
 }
 
@@ -91,12 +93,28 @@ for (const [que, id, where] of [['platillo', dish.id, (m) => m.platillos[1]], ['
   stands?.sigue && stands.noHay === now?.hoy && where(now).noHay === now.hoy ? ok(`Hoy ya no hay of a ${que}, by the app's names`) : fail(`${P.SET_DISH_OUT} of a ${que} answered ${r.status}: ${JSON.stringify(r.body).slice(0, 200)}`);
 }
 
-const v = await rpc('dishes_of', { p_workspace_id: kitchen }, vecina);
-v.status === 200 && same(v.body.dishes.map((d) => [d.name, d.price, d.out]), [['Tamal', '25.00', true]])
-  ? ok('a neighbour is sent the dish on sale, out today, and not the other') : fail(`dishes_of answered ${v.status}: ${JSON.stringify(v.body).slice(0, 300)}`);
+// Card 132: what the neighbours' app reads of it. `todo` is off sale, so `tamal` is the only one sent; its group's
+// mole is out, and the dish too.
+const v = await rpc(V.DISHES_OF, V.dishesOfArgs(kitchen), vecina);
+const suyo = V.dishesFrom(v.body);
+const bien = { categorias: [], grupos: [{ id: grupo.id, nombre: grupo.nombre, minimo: 1, maximo: 2, opciones: [
+  { id: grupo.opciones[0].id, nombre: 'Mole', extra: 0, noHay: true }, { id: grupo.opciones[1].id, nombre: 'Con huevo', extra: 1550, noHay: false }] }],
+  platillos: [{ id: dish.id, categoria: null, nombre: 'Tamal', descripcion: null, foto: null, precio: 2500, dias: null, desde: null, hasta: null, noHay: true, tamanos: [], grupos: [grupo.id] }] };
+v.status !== 200 ? fail(`${V.DISHES_OF} answered ${v.status}: ${JSON.stringify(v.body).slice(0, 200)}`)
+  : suyo === undefined ? fail(`${V.DISHES_OF}: the neighbours' app cannot read the answer: ${JSON.stringify(v.body).slice(0, 300)}`)
+  : same(suyo, bien) ? ok('a neighbour reads the dish on sale, out today, with its options, and not the other') : fail(`a neighbour reads ${JSON.stringify(suyo)}`);
+await rpc(P.SAVE_DISHES, P.saveDishesArgs(kitchen, { platillos: [{ ...saved.platillos[0], activo: true }] }), fonda);
+const v2 = await rpc(V.DISHES_OF, V.dishesOfArgs(kitchen), vecina);
+const conTodo = V.dishesFrom(v2.body)?.platillos[0];
+const { orden, activo, ...lee } = todo;
+same(conTodo, conTodo && Object.fromEntries(Object.keys(conTodo).map((k) => [k, k === 'noHay' ? conTodo.noHay : k === 'tamanos' ? todo.tamanos.map((t, i) => ({ ...t, noHay: i === 0 })) : lee[k]])))
+  ? ok('and a dish with every field, once on sale') : fail(`a neighbour reads a dish with every field as ${JSON.stringify(conTodo ?? v2.body).slice(0, 500)}`);
+const claves = (x) => (Array.isArray(x) ? x.flatMap(claves) : x && typeof x === 'object' ? Object.entries(x).flatMap(([k, w]) => [k, ...claves(w)]) : []);
+const deMas = [...new Set(claves(v2.body))].filter((k) => /version|position|active|out_on|cost|member|user|email|name_of/.test(k));
+deMas.length === 0 ? ok('with no version, no moment, no cost and no person in it') : fail(`a neighbour is sent ${deMas.join(', ')}`);
 refused('a neighbour may not read the kitchen’s side', await rpc(P.KITCHEN_DISHES, P.platillosArgs(kitchen), vecina), '42501');
 refused('nor save', await rpc(P.SAVE_DISHES, P.saveDishesArgs(kitchen, {}), vecina), '42501');
-for (const [n, a] of [[P.KITCHEN_DISHES, P.platillosArgs(kitchen)], [P.SAVE_DISHES, P.saveDishesArgs(kitchen, {})], [P.SET_DISH_OUT, P.setDishOutArgs(kitchen, 'platillo', dish.id, true, new Date())], ['dishes_of', { p_workspace_id: kitchen }]]) {
+for (const [n, a] of [[P.KITCHEN_DISHES, P.platillosArgs(kitchen)], [P.SAVE_DISHES, P.saveDishesArgs(kitchen, {})], [P.SET_DISH_OUT, P.setDishOutArgs(kitchen, 'platillo', dish.id, true, new Date())], [V.DISHES_OF, V.dishesOfArgs(kitchen)]]) {
   const r = await rpc(n, a);
   [401, 403].includes(r.status) ? ok(`signed out, ${n} is refused`) : fail(`signed out, ${n} answered ${r.status}`);
 }
