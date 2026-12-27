@@ -2348,6 +2348,16 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** The counter with a keyboard, on the computer. */
+  teclado: {
+    f12: 'F12',
+    enter: 'Enter',
+    confirmar: 'Confirmar la venta',
+    regresar: 'Regresar',
+    vacio: 'Toca un producto, o escribe su nombre y Enter.',
+    comoVender: 'Para poner dos: 2*cilantro. F12 cobra.',
+  },
+
   /** Her own list of products, pasted or from a file, on the computer. */
   suLista: {
     traer: 'Traer mi lista',
