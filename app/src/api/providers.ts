@@ -145,6 +145,17 @@ export const MEMORY_COLUMNS =
 /** The view, spelled once (`R13`). */
 export const MEMORY_TABLE = 'provider_price_memory';
 
+/** What an Empleado asks instead: `0122`'s function, whose rows carry `MEMORY_COLUMNS`' keys. */
+export const MEMORY_FUNCTION = 'remembered_costs';
+
+/** Its arguments: the open shop, and one supplier — never all of them. */
+export function memoryArgs(shopId: string, providerId: string): {
+  readonly p_workspace_id: string;
+  readonly p_provider_id: string;
+} {
+  return { p_workspace_id: shopId, p_provider_id: providerId };
+}
+
 /** The column a memory read filters on — one provider, never all of them. */
 export const MEMORY_PROVIDER_COLUMN = 'provider_id';
 
@@ -465,6 +476,8 @@ export function memoryState(
  * the one thing that distinction exists to prevent.
  */
 export function canReadMemory(role: Role | null): boolean {
+  // Still true for an Empleado since `0122`: the deliveries are not hers to read, and what each
+  // supplier last charged reaches her through `MEMORY_FUNCTION`.
   if (role === null) return false;
   // ⚠️⚠️ EVERY KNOWN ROLE, SINCE `0040` (2026-09-25). This read
   // `ROLES.indexOf(role) <= ROLES.indexOf('manager')` from the day it was written

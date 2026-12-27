@@ -331,8 +331,8 @@ select public.chk('1.1 exactly ONE daily_sales: (p_workspace_id uuid, p_since da
   (select string_agg(pg_get_function_identity_arguments(oid) || ' -> ' || prorettype::regtype::text, ' | ')
      from pg_proc where pronamespace = 'public'::regnamespace and proname = 'daily_sales'));
 
-select public.chk('1.2 ⚠️ security INVOKER — the policies under it are the reader''s — stable, empty search_path',
-  (select not prosecdef and provolatile = 's' and 'search_path=""' = any(proconfig)
+select public.chk('1.2 ⚠️ security DEFINER since 0122, with the fence in its body (sections 4 and 5) — stable, empty search_path',
+  (select prosecdef and provolatile = 's' and 'search_path=""' = any(proconfig)
      from pg_proc where pronamespace = 'public'::regnamespace and proname = 'daily_sales'));
 
 select public.chk('1.5 ⚠️⚠️ PLANNED EVERY CALL WITH THE SHOP IT IS HANDED (0096): PL/pgSQL with plan_cache_mode = force_custom_plan — a plan made without the shop''s id took 80 s on the hosted project',
@@ -453,14 +453,17 @@ reset role;
 -- ============================================================ 4. a cashier ===
 select set_config('request.jwt.claims', :jwt_staff, false);
 set role authenticated;
-select public.chk('4.1 ⚠️ a cashier reads her store''s rows only, by policy — and they are the view''s as she reads it',
-  public._eq95(:'ws', :'d1') = '3 rows, 0 missing, 0 extra'
+-- ⚠️⚠️ REVERSED BY `0122` ON THE OWNER'S YES OF 2026-12-26 (card wera-mx/pendientes#51): these sales are
+-- the owner's, so she reads the ORDER they give Vender and none of their pesos.
+select public.chk('4.1 ⚠️ a cashier reads her store''s rows only, and how many times each sold',
+  json_array_length(public.daily_sales(:'ws', :'d1')) = 3
   and (select count(*) from json_array_elements(public.daily_sales(:'ws', :'d1')) e
         where e->>'variant_name' = 'Tamal 0095') = 0
-  and public._one95(:'ws', :'d1', 'Huevo 0095', :'d0') = '12.000 / 36.00',
-  public._eq95(:'ws', :'d1'));
-select public.chk('4.2 …her figures the owner''s for that store: the queso still $180.00',
-  public._one95(:'ws', :'d1', 'Queso 0095', :'d0') = '1500.000 / 180.00');
+  and (select sum((e->>'times_sold')::int) from json_array_elements(public.daily_sales(:'ws', :'d1')) e) = 2,
+  public.daily_sales(:'ws', :'d1')::text);
+select public.chk('4.2 …and no figure of a sale somebody else recorded, as text a phone parses',
+  public._one95(:'ws', :'d1', 'Queso 0095', :'d0') = '0.000 / 0.00',
+  public._one95(:'ws', :'d1', 'Queso 0095', :'d0'));
 reset role;
 
 -- ====================================================== 5. another shop =====
@@ -495,7 +498,7 @@ set role authenticated;
 select public.chk('7.2 …and through the cashier''s fence, the same',
   (select count(*) from (select * from _pvd_0064 except all select * from public.product_velocity_daily) x) = 0
   and (select count(*) from (select * from public.product_velocity_daily except all select * from _pvd_0064) y) = 0
-  and (select count(*) from public.product_velocity_daily) between 1 and :pvd_all - 1,
+  and (select count(*) from public.product_velocity_daily) < :pvd_all,
   (select count(*) from public.product_velocity_daily)::text || ' rows');
 reset role;
 select set_config('request.jwt.claims', null, false);

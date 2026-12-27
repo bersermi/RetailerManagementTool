@@ -449,13 +449,15 @@ verdict "the month added up is the same month" \
 # --- 5. the cashier reads zero rows -----------------------------------------
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$STAFF_INVITE_TOKEN\"}" > /dev/null
-HER_SALES="$(api GET "/rest/v1/sale?select=id&location_id=eq.$LOCATION_ID")"
+# ⚠️ HER STORE IS WHAT PROVES SHE JOINED: since `0122` (card wera-mx/pendientes#51) the owner's sales are
+# not hers to read, so zero sales would no longer say she never did.
+HER_STORE="$(api GET "/rest/v1/location?select=id&id=eq.$LOCATION_ID")"
 HER_READ="$(read_month "$FROM" "$TO" 0 "$EXPORT_PAGE")"
 note
-if [[ "$(body "$HER_SALES")" == "[]" ]]; then
-  fail "the cashier cannot read her own store's sales at all — she never joined, so the zero below measures nothing"
+if [[ "$(body "$HER_STORE")" == "[]" ]]; then
+  fail "the cashier cannot read her own store at all — she never joined, so the zero below measures nothing"
 elif [[ "$(status "$HER_READ")" == "200" && "$(body "$HER_READ")" == "[]" ]]; then
-  ok "a cashier who reads her store's sales reads ZERO export rows — 0033's fence, and why canExport hides the download"
+  ok "a cashier who reads her store reads ZERO export rows — 0033's fence, and why canExport hides the download"
 else
   fail "THE CASHIER READ THE EXPORT: $(status "$HER_READ") $(body "$HER_READ")"
   echo "      The owner ruled on 2026-09-28 that she is not shown the download BECAUSE"

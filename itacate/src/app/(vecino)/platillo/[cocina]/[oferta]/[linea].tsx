@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
-import { useApartados, useCocinas, usePosicion } from '@/api/hooks';
+import { useApartados, useCocinas, usePosicion, useSeElige } from '@/api/hooks';
 import type { Dish, Kitchen, Offer } from '@/api/cocinas';
 import { formatMXN } from '@/format/mxn';
-import { esDeEstePlatillo, pieDe } from '@/lib/apartar';
+import { eligenTexto, esDeEstePlatillo, pieDe } from '@/lib/apartar';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDistancia } from '@/lib/DistanciasProvider';
 import { lineaDe, parametro, platilloDe } from '@/lib/paginas';
@@ -59,6 +59,8 @@ export default function PaginaDelPlatillo() {
   const [abierta, setAbierta] = useState<{ readonly cocina: Kitchen; readonly oferta: Offer; readonly platillo: Dish } | null>(null);
 
   const estado = platilloDe(cocinas.data, cocinaId, parametro(params.oferta), lineaDe(parametro(params.linea)), ahora);
+  // Card 133: read as the page opens, so the sheet has it when she taps *Apartar*.
+  const elige = useSeElige(estado.kind === 'terminado' ? null : estado.oferta.id);
   const abrirCocina = (id: string) => router.push({ pathname: '/cocina/[id]', params: { id } });
   const verApartados = () => {
     setApartando(false);
@@ -75,6 +77,7 @@ export default function PaginaDelPlatillo() {
         platillo={abierta.platillo}
         distancia={distancia}
         posicion={posicion.data}
+        elige={elige.data?.find((e) => e.linea === abierta.platillo.lineNo) ?? null}
         ahora={ahora}
         onCerrar={() => setApartando(false)}
         onVerApartado={verApartados}
@@ -124,6 +127,7 @@ export default function PaginaDelPlatillo() {
         platillo={platillo}
         distancia={distancia}
         ahora={ahora}
+        eligen={eligenTexto(elige.data?.find((e) => e.linea === platillo.lineNo) ?? null)}
         onCocina={() => abrirCocina(cocina.id)}
         pie={
           <PieDeApartar

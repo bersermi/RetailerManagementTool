@@ -69,6 +69,8 @@
 //     it and the whole offer was dropped from her list (found by `10.5b-iv-a`).
 // ============================================================================
 
+import type { ChoiceBody } from '@/api/guisados';
+import type { Elige } from '@/lib/guisados';
 import { SCALE, formatDecimal, parseDecimal } from '@tienda/money';
 
 import { apiErrorMessage } from '@/api/errors';
@@ -335,6 +337,8 @@ export interface LineDraft {
    */
   readonly llevar: boolean;
   readonly aqui: boolean;
+  /** Card 133: what a neighbour chooses with it, from a list of her menu; none until she says so (`@/lib/guisados`). */
+  readonly elige?: Elige | null;
 }
 
 /** The ways her kitchen hands plates over — `@/api/ajustes`' `Ajustes` is one. */
@@ -545,7 +549,12 @@ export function lineBody(line: LineDraft, cocina: ComoSeCome | null = null): Lin
 }
 
 /** Everything but the id — what `attemptFor` compares. */
-export type PublishBody = Omit<PublishArgs, 'p_id'>;
+export type PublishBody = Omit<PublishArgs, 'p_id'> & ConChoices;
+
+/** Card 133: ⚠️ SENT ONLY WHEN A DISH ASKS SOMETHING, and then by `publish_listing_choosing` (`@/api/guisados`). */
+export interface ConChoices {
+  readonly p_choices?: readonly ChoiceBody[];
+}
 
 /**
  * The body for checked lines and a checked window at her kitchen's place, with her kitchen's ways when
@@ -557,6 +566,7 @@ export function publishBody(
   ventana: Ventana,
   cocina: ComoSeCome | null = null,
   promotionId: string | null = null,
+  choices: readonly ChoiceBody[] = [],
 ): PublishBody {
   return {
     p_location_id: placeId,
@@ -564,6 +574,7 @@ export function publishBody(
     p_pickup_end: ventana.end.toISOString(),
     p_lines: lines.map((line) => lineBody(line, cocina)),
     ...(promotionId === null ? {} : { p_promotion_id: promotionId }),
+    ...(choices.length === 0 ? {} : { p_choices: choices }),
   };
 }
 
@@ -585,7 +596,7 @@ export function attemptFor(last: Attempt | null, body: PublishBody, mint: () => 
 }
 
 /** The arguments for one press: the attempt's id, and the body it was made for. */
-export function publishArgs(attempt: Attempt, body: PublishBody): PublishArgs {
+export function publishArgs(attempt: Attempt, body: PublishBody): PublishArgs & ConChoices {
   return { p_id: attempt.id, ...body };
 }
 

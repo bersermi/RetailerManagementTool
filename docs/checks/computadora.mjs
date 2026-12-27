@@ -8,7 +8,8 @@
 // A suite imports no screen (`R2`), so nothing else can see a module that exists only on a phone
 // reached from a page: that is a screen that opens blank, and only in a browser. This opens EVERY file
 // under `src/app/`, wide and as narrow as a phone, signed in, against the local database, and goes red
-// on an exception, an error in the console, a blank or unknown page, a refusal by `_headers`' policy, or
+// on an exception, an error in the console, a blank or unknown page, a box or a switch
+// whose state no screen reader is told, a refusal by `_headers`' policy, or
 // a page wider than its window. The list is the folder's, so a new screen is opened the day it is added.
 //
 // ⚠️ IT DOES NOT SAY A SCREEN IS RIGHT: a screen that sends a person elsewhere passes, and is printed
@@ -185,6 +186,9 @@ await Promise.all(
         if (/Unmatched Route|Something went wrong/i.test(dice)) errores.push('the app does not know this address');
         const sobra = await pagina.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (sobra > 1) errores.push(`the page is ${sobra} px wider than its window`);
+        // React Native Web drops `accessibilityState`: `lib/lectores.web.ts` is what puts it back.
+        const mudos = await pagina.locator('[role=checkbox], [role=switch], [role=radio]').evaluateAll((unos) => unos.filter((uno) => !uno.hasAttribute('aria-checked')).map((uno) => uno.getAttribute('aria-label') ?? uno.textContent));
+        if (mudos.length > 0) errores.push(`a screen reader is not told the state of: ${mudos.join(', ')}`);
         const quedo = new URL(pagina.url()).pathname;
         console.log(`  ${errores.length === 0 ? 'ok   ' : 'FALLA'} ${donde}${quedo === `/${una.ruta}` ? '' : ` → ${quedo}`}`);
         abiertas += 1;

@@ -16,7 +16,7 @@
 #      (that is what `!inner` is for); another supplier's delivery is never sent.
 #   4. NEWEST FIRST BY THE DOCUMENT'S TIME, and a voided delivery comes back with
 #      its cancellation, so `standing` can leave both out.
-#   5. ⚠️ A CASHIER READS THE SAME LINES AS THE OWNER (`0040`), and another shop none.
+#   5. ⚠️ A CASHIER READS NO LINE SOMEBODY ELSE RECORDED (`0122`), and another shop none.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/8g-proveedores-contract.sh
 # Exit: 0 when every group holds; 1 otherwise.
@@ -222,16 +222,17 @@ PY
 verdict "only her lines, newest first, with what standing needs" "$SCRATCH/owner.py" \
   "$(stash o_lines "$O_LINES")" "$CHUY" "$GENERIC" "$B_OLD" "$B_NEW" "$B_GONE"
 
-# --- 5. the cashier reads the same, and another shop none -------------------
+# --- 5. a cashier and another shop read none ---------------------------------
 signup "$STAFF_EMAIL"; STAFF_TOKEN="$TOKEN"
 api POST /rest/v1/rpc/redeem_invite "{\"p_token\":\"$INVITE_TOKEN\"}" > /dev/null
 TOKEN="$STAFF_TOKEN"
-H_LINES="$(lines "$CHUY")"
+H_LINES="$(lines "$CHUY")"; H_SHOP="$(body "$(api GET "/rest/v1/location?select=id")")"
 note
-if [[ "$(status "$H_LINES")" == "200" && "$(body "$H_LINES")" == "$(body "$O_LINES")" ]]; then
-  ok "a cashier reads exactly the owner's lines — her page is the same in every hand"
+# ⚠️ Her store first: a cashier who never joined would read nothing too.
+if [[ "$(status "$H_LINES")" == "200" && "$(body "$H_LINES")" == "[]" && "$H_SHOP" == *"$LOCATION_ID"* ]]; then
+  ok "a cashier of this shop reads no delivery line somebody else recorded (0122)"
 else
-  fail "THE CASHIER READS DIFFERENT LINES: $(status "$H_LINES") $(body "$H_LINES" | head -c 300)"
+  fail "THE CASHIER READS LINES SHE DID NOT RECORD, or is not in the shop: $(status "$H_LINES") $(body "$H_LINES" | head -c 300) shop $H_SHOP"
 fi
 
 signup "proveedores-stranger-$STAMP@example.com"
@@ -253,8 +254,8 @@ if (( ran < 6 )); then
 fi
 if (( fails == 0 )); then
   echo "all $ran assertion groups passed — a supplier's page reads her delivery lines as"
-  echo "the app spells them: only hers, newest first, the same in a cashier's hand, and"
-  echo "nothing in a stranger's."
+  echo "the app spells them: only hers, newest first, and nothing of them in the hand of"
+  echo "a cashier or of a stranger."
   exit 0
 fi
 echo "$fails assertion group(s) FAILED out of $ran."
