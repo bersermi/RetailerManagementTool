@@ -8,7 +8,8 @@ import { deviceStore, readKey, removeKey, writeKey, type DeviceStore } from '@/l
 // ⚠️ IT GOES THE MOMENT IT IS SENT OR DISCARDED, before anything is drawn, or it would be sold or counted twice.
 // ⚠️ AND BY ITSELF IN HALF A DAY: tomorrow its prices and its bills are others.
 // ⚠️ IN A BROWSER IT IS THE TAB'S ALONE: two windows are two people selling, and neither has the other's order.
-// ⚠️ One key, so *Cerrar sesión* takes it all (`forgetCache`): an order may carry its customer's name.
+// ⚠️ One key, so *Cerrar sesión* takes it all (`forgetCache`): an order may carry its customer's name. What *Deshacer* would take
+// back on *Menú* (`@/lib/cambiosDeMenu`) is this computer's, not the tab's: the same key in the device's store, forgotten with it.
 // ============================================================================
 
 export const A_MEDIAS = 'cocina.a-medias';
