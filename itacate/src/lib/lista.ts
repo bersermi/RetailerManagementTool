@@ -146,6 +146,17 @@ export function ordenDe(orden: Orden, ahora: Date): (a: Tarjeta, b: Tarjeta) => 
 }
 
 /**
+ * ⚠️ *SOLO COCINAS CON OFERTAS* (card wera-mx/pendientes#87): the kitchens with a dish to reserve now, for the map and
+ * the list alike — off until she turns it on. A promotion with no dish is not one. The door still sends every
+ * kitchen: this only hides, on her phone, and a window that ends hides hers at the next minute.
+ */
+export function conOfertas(cocinas: readonly Kitchen[], ahora: Date): Kitchen[] {
+  return cocinas.filter((cocina) =>
+    vigentes(cocina, ahora).some((oferta) => oferta.dishes.some((platillo) => platillo.count === null || platillo.count >= 1)),
+  );
+}
+
+/**
  * ⚠️ HOW FAR THE LIST REACHES, IN METRES — his ruling D7 of 2026-11-19 (*"let's proceed
  * with the 3km"*, not 1.5 km with *Ver más lejos*). The empty list's sentence names it
  * (`ES.zona.vacia`), and `test/lista.test.ts` holds the two together.
