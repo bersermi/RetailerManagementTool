@@ -37,6 +37,18 @@ export function poderesKey(userId: string | null, kitchenId: string | null, turn
   return [...PODERES_KEY, userId ?? '', kitchenId ?? '', turno ?? ''];
 }
 
+/** The last read of a person at the kitchen's own device, whatever turn it was in: kept for when nobody can be asked. */
+export const poderesDePersonaKey = (userId: string | null, kitchenId: string | null, persona: string): readonly unknown[] => poderesKey(userId, kitchenId, `persona:${persona}`);
+
+/**
+ * What she may do at the kitchen's own device while hers cannot be read: what the device does by itself, without what was last read as
+ * not hers. ⚠️ Never more than the device's: she went in by her name alone, and it may not be her.
+ */
+export function mientrasSeLeen(suyos: Poderes | undefined, delAparato: Poderes | undefined): Poderes | undefined {
+  if (suyos === undefined || delAparato === undefined) return delAparato ?? suyos;
+  return { ...delAparato, ...(Object.fromEntries(COSAS.map((c) => [c, suyos[c] === 'no' ? 'no' : delAparato[c]])) as unknown as Poderes) };
+}
+
 /** `0149`'s: a database that does not name them asks nobody. */
 const NUEVAS: readonly Cosa[] = ['publicar', 'insumos'];
 const PUEDEN: readonly unknown[] = ['si', 'pin', 'domicilio', 'no', 'turno'];
@@ -134,6 +146,10 @@ export function llevaDe(rol: Rol | null | undefined, reglas: Reglas | undefined,
 export const PIDE_PIN = 'TD038';
 /** Her post does not do that. */
 export const NO_ES_DE_SU_PUESTO = 'TD040';
+
+export function noEsDeSuPuesto(thrown: unknown): boolean {
+  return typeof thrown === 'object' && thrown !== null && (thrown as { code?: unknown }).code === NO_ES_DE_SU_PUESTO;
+}
 
 export interface Permiso {
   readonly que: 'devolver' | 'descuento' | 'movimiento' | 'cajon';

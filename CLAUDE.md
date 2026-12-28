@@ -93,7 +93,7 @@ Two sessions can share this checkout.
   into the two stores' consoles, and the mark. `store/README.md` ties each store answer to what backs it.
 - **Migrations are append-only once applied.** Fix forward with a new numbered migration;
   numbering is fixed in [`supabase/README.md`](supabase/README.md). The newest is
-  `ls supabase/migrations/*.sql | tail -1`. `0006` and `0007` are permanent holes, so never
+  `ls supabase/migrations/*.sql | tail -1`. `0006`, `0007` and `0150` are permanent holes, so never
   infer the count from the highest number. Every migration has a row in that README's table
   (nothing checks it) — match the backticked filename anywhere in the line, because two rows
   are wrapped in links.

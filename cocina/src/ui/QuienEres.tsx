@@ -4,7 +4,7 @@ import { ActivityIndicator, AppState, BackHandler, Keyboard, Pressable, ScrollVi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { apiErrorMessage } from '@/api/errors';
-import { useKitchen, usePersonas, useRelevo } from '@/api/hooks';
+import { useGuardarPoderes, useKitchen, usePersonas, useRelevo } from '@/api/hooks';
 import { porQueNo } from '@/api/poderes';
 import { nadieContesto, type Quien, quienesEntran } from '@/api/turno';
 import { useAuth } from '@/auth/AuthProvider';
@@ -145,6 +145,7 @@ function QuienEres({ usuario, cocina, nombre, gente, otraVez }: { usuario: strin
   const t = ES.quienEres;
   const insets = useSafeAreaInsets();
   const senal = useSenal();
+  const guardarPoderes = useGuardarPoderes();
   const [elegida, setElegida] = useState<string | null>(null);
   const pin = usePinEscrito();
   const [busy, setBusy] = useState(false);
@@ -172,7 +173,7 @@ function QuienEres({ usuario, cocina, nombre, gente, otraVez }: { usuario: strin
     setBusy(true);
     pin.borrar();
     try {
-      const r = await entrarConPin({ usuario, cocina, quien }, suyo);
+      const r = await entrarConPin({ usuario, cocina, quien }, suyo, guardarPoderes);
       if (!r.si) setProblema(porQueNo(r, quien.nombre));
     } catch (thrown) {
       if (nadieContesto(thrown)) setCortada(true);

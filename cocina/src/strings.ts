@@ -1942,6 +1942,8 @@ export const ES = {
     ayudas: 'Ayudas aquí: entregas y publicas ofertas',
     /** Her post does not publish. */
     ayudasSinPublicar: 'Ayudas aquí',
+    /** *Hoy* with nothing of hers: what she does needs the signal. */
+    nadaSinSenal: 'Lo que haces aquí necesita señal. Aparece cuando vuelva.',
     ayudasConTarjeta: 'Ayudas aquí: entregas, das sellos y premios, publicas ofertas',
     /** How she signs in, after her address (the drawing's *· entras con Google*). */
     entras: { google: 'entras con Google', apple: 'entras con Apple', email: 'entras con tu correo' },

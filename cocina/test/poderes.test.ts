@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { Miembro } from '@/api/personas';
-import { COSAS, NADA_LLEVA, TODO_SI, llevaDe, permisoPayload, pidePin, poderesFrom, porQueNo, quienAutoriza, respuestaFrom, seDibuja } from '@/api/poderes';
+import { COSAS, NADA_LLEVA, TODO_SI, llevaDe, mientrasSeLeen, noEsDeSuPuesto, permisoPayload, pidePin, poderesFrom, porQueNo, quienAutoriza, respuestaFrom, seDibuja } from '@/api/poderes';
 import type { Mosaico } from '@/lib/loQueUsas';
 import { mosaicosPara } from '@/lib/ayudante';
 import { EN_USO, pestanasPara } from '@/navigation/pestanas';
@@ -45,6 +45,25 @@ describe('what a post may do', () => {
     expect(rutas({ cobrar: 'domicilio' })).toEqual(['index', 'apartados', 'mi-cocina']);
     expect(rutas({ compras: 'si' })).toEqual(['index', 'mi-cocina']);
     expect(pestanasPara(TODO_SI).length).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('while what she may do cannot be read (card 235)', () => {
+  const aparato = poderesFrom({ offered: true, powers: { pedir: 'si', cobrar: 'si', caja: 'si', devolver: 'pin', comandas: 'si', publicar: 'no', insumos: 'si' } });
+
+  it('⚠️ what was last read as not hers is not drawn; and never more than the device’s, whoever she says she is', () => {
+    const ofertas = mientrasSeLeen(poderesFrom({ offered: true, powers: { publicar: 'si', insumos: 'no' } }), aparato);
+    expect([ofertas?.pedir, ofertas?.cobrar, ofertas?.comandas, ofertas?.insumos, ofertas?.seOfrece]).toEqual(['no', 'no', 'no', 'no', true]);
+    expect(mientrasSeLeen(TODO_SI, aparato)).toEqual(aparato);
+  });
+
+  it('never read here, the device’s: a kitchen does not stop', () => {
+    expect(mientrasSeLeen(undefined, aparato)).toEqual(aparato);
+    expect(mientrasSeLeen(undefined, undefined)).toBeUndefined();
+  });
+
+  it('a read refused to her post is told from any other failure', () => {
+    expect([{ code: 'TD040' }, { code: '42501' }, new TypeError('Network request failed'), null].map(noEsDeSuPuesto)).toEqual([true, false, false, false]);
   });
 });
 
