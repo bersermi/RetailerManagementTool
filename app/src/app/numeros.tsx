@@ -699,10 +699,10 @@ function Cliente({ ticket }: { ticket: Ticket }) {
       {rows.map((row) => (
         <View key={row.label} style={{ gap: scale.rowGap / 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: scale.rowGap }}>
-            <Text style={{ fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
+            <Text style={{ flex: 1, fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
               {row.label}
             </Text>
-            <Text style={{ fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
+            <Text importe style={{ fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
               {shownAmount(row.centavos)}
             </Text>
           </View>
@@ -875,13 +875,15 @@ function Columnas({
       {axis === undefined ? (
         <View style={{ flexDirection: 'row', gap: scale.rowGap / 4 }}>
           {values.map((v) => (
-            <Text
-              key={v.key}
-              numberOfLines={1}
-              style={{ flex: 1, textAlign: 'center', fontSize: scale.tabLabelSize, color: v.on ? PALETTE.accion : PALETTE.tintaApagada, fontWeight: v.on ? '700' : '400' }}
-            >
-              {v.label}
-            </Text>
+            // ⚠️ The word is wider than its column when a day has many hours: it takes the room of the
+            // hours beside it, which carry none, or *12* reads *1.* at the largest letters.
+            <View key={v.key} style={{ flex: 1, alignItems: 'center' }}>
+              <Text
+                style={{ width: scale.tabLabelSize * 4, textAlign: 'center', fontSize: scale.tabLabelSize, color: v.on ? PALETTE.accion : PALETTE.tintaApagada, fontWeight: v.on ? '700' : '400' }}
+              >
+                {v.label}
+              </Text>
+            </View>
           ))}
         </View>
       ) : (
@@ -1085,7 +1087,7 @@ function Tabla({
         <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
           {ES.numbers.total}
         </Text>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text importe style={{ flexShrink: 1, fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {report.total}
         </Text>
       </View>
@@ -1148,7 +1150,7 @@ function Fila({ row, opens }: { row: ReportRow; opens: boolean }) {
           {row.quantity}
         </Text>
       </View>
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+      <Text importe style={{ flexShrink: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
         {row.amount}
       </Text>
       {opens ? (

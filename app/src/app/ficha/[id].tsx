@@ -61,6 +61,7 @@ import { ESQUINA, esLetraEnorme } from '@/theme/density';
 
 export default function Ficha() {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useMyRole();
@@ -121,15 +122,22 @@ export default function Ficha() {
       <Portada entry={entry} top={insets.top} />
 
       <ScrollView contentContainerStyle={{ padding: scale.space, gap: scale.space, paddingBottom: scale.space * 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: scale.space }}>
-          <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
+        {/* With the largest letters the price goes under the name, which has no room beside it. */}
+        <View style={{ flexDirection: 'row', flexWrap: letraEnorme ? 'wrap' : 'nowrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: scale.space }}>
+          <View style={{ ...(letraEnorme ? { width: '100%' as const } : { flex: 1 }), gap: scale.rowGap / 4 }}>
             <Text style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>{entry.name}</Text>
             <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
               {ES.products.page.sub(entry.familyName, unit)}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 2 }}>
-            <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: entry.centavos === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
+          <View
+            style={
+              letraEnorme
+                ? { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: scale.rowGap / 2 }
+                : { alignItems: 'flex-end', gap: scale.rowGap / 2 }
+            }
+          >
+            <Text importe style={{ fontSize: scale.moneySize, fontWeight: '700', color: entry.centavos === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
               {entry.centavos === null ? ES.products.page.noPrice : formatMXN(entry.centavos)}
             </Text>
             {mayWrite ? (

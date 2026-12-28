@@ -862,7 +862,7 @@ function Renglon({ row, first }: { row: FeedRow; first: boolean }) {
         <Text style={{ color: PALETTE.tintaApagada }}>{`${row.time}  `}</Text>
         {row.title}
       </Text>
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+      <Text importe style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
         {row.grossCentavos === null ? ES.home.noFigure : formatMXN(row.grossCentavos)}
       </Text>
     </View>
@@ -928,7 +928,7 @@ function Ahorros({ focused }: { focused: boolean }) {
       {showSaved ? (
         <View style={{ flex: 1, gap: scale.rowGap / 4, padding: scale.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.compraSuave }}>
           <Rotulo text={ES.home.savings.title} ink={PALETTE.compra} />
-          <Text style={{ fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.compra }}>{formatMXN(saved)}</Text>
+          <Text importe style={{ fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.compra }}>{formatMXN(saved)}</Text>
           <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.home.savings.line}</Text>
         </View>
       ) : null}
@@ -965,7 +965,7 @@ function Rescatado({ paid, focused }: { paid: number; focused: boolean }) {
     >
       <Rotulo text={ES.home.rescued.title} ink={PALETTE.desperdicio} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: scale.rowGap }}>
-        <Text style={{ flexShrink: 1, fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.desperdicio }}>{formatMXN(paid)}</Text>
+        <Text importe style={{ flexShrink: 1, fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.desperdicio }}>{formatMXN(paid)}</Text>
         <View style={{ width: jarWidth, height: jarHeight }} importantForAccessibility="no-hide-descendants">
           <View
             style={{

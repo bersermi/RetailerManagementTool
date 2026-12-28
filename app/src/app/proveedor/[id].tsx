@@ -474,7 +474,7 @@ function Ficha({
         }}
       >
         <Rotulo text={ES.providers.page.month} ink={PALETTE.compra} />
-        <Text style={{ fontSize: scale.titleSize * 1.2, ...TITULO, color: PALETTE.tinta }}>
+        <Text importe={deliveries > 0} style={{ fontSize: scale.titleSize * 1.2, ...TITULO, color: PALETTE.tinta }}>
           {month}
         </Text>
         {lastDay === null ? null : (
@@ -502,6 +502,7 @@ function Ficha({
               onPress={() => router.push({ pathname: '/costos/[id]', params: { id: one.variantId } })}
               style={{
                 minHeight: scale.rowHeight,
+                paddingVertical: scale.rowGap / 2,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: scale.rowGap,
@@ -518,7 +519,7 @@ function Ficha({
                 </Text>
               </View>
               {one.change === null ? null : (
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+                <Text importe style={{ flexShrink: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
                   {ES.providers.page.change(one.change, shownAmount(Math.abs(one.change)))}
                 </Text>
               )}

@@ -1889,10 +1889,10 @@ function Barra({
           </View>
         </View>
 
-        <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
+        <View style={{ flexShrink: 1, alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. */}
-          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text importe maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
         </View>
@@ -2186,7 +2186,7 @@ function Renglon({
         >
           {row.name ?? ES.counter.cart.goneName}
         </Text>
-        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text importe maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {row.centavos === null ? ES.catalog.noPrice : formatMXN(row.centavos)}
         </Text>
       </View>

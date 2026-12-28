@@ -488,10 +488,10 @@ function Cuerpo({
         <View key={group.day} style={{ gap: scale.rowGap }}>
           {/* ⚠️ `8g`: THE DAY IN INICIO'S SMALL CAPITALS, how many, and what the
               day's documents that still stand add up to. */}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: scale.space, paddingHorizontal: scale.rowGap / 2 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: scale.space, paddingHorizontal: scale.rowGap / 2 }}>
             <Rotulo text={`${dayHeading(group.day, today)} · ${ES.documents.count[kind](group.documents.length)}`} />
             {group.grossCentavos === null ? null : (
-              <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: tone.ink }}>
+              <Text importe style={{ marginLeft: 'auto', fontSize: scale.bodySize, fontWeight: '700', color: tone.ink }}>
                 {formatMXN(group.grossCentavos)}
               </Text>
             )}
@@ -559,7 +559,7 @@ function Fila({
   // With the largest letters it goes under the name, which has no room beside it.
   const importe =
     document.amount === null ? null : (
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{document.amount}</Text>
+      <Text importe style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{document.amount}</Text>
     );
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: PALETTE.linea }}>
@@ -628,7 +628,7 @@ function Fila({
                 <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>{line.reason}</Text>
               ) : null}
               {line.amount === null ? null : (
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{line.amount}</Text>
+                <Text importe style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{line.amount}</Text>
               )}
             </View>
           ))}

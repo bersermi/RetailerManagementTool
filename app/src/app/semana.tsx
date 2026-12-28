@@ -125,12 +125,12 @@ export default function Semana() {
           <Pagina width={width} onBack={() => go(0)} onNext={() => go(1)}>
             <Rotulo text={ES.numbers.semana.title(weekRange(story.from, story.to))} ink={PALETTE.superficie} />
             <Grande>{ES.numbers.semana.sold}</Grande>
-            <Enorme>{shownAmount(story.centavos)}</Enorme>
+            <Enorme importe>{shownAmount(story.centavos)}</Enorme>
             {story.compare === null ? null : <Nota>{weekCompare(story)}</Nota>}
           </Pagina>
           <Pagina width={width} onBack={() => go(0)} onNext={() => go(2)}>
             <Rotulo text={ES.numbers.semana.bestTitle} ink={PALETTE.superficie} />
-            <Enorme>{ES.numbers.semana.bestBig(dayName(story.best.day))}</Enorme>
+            <Enorme importe>{ES.numbers.semana.bestBig(dayName(story.best.day))}</Enorme>
             <Nota>{ES.numbers.semana.bestDetail(shownAmount(story.best.centavos), story.best.sales)}</Nota>
             {story.best.record ? <Nota>{ES.numbers.semana.bestRecord(dayName(story.best.day))}</Nota> : null}
           </Pagina>
@@ -199,9 +199,10 @@ function Pagina({
   );
 }
 
-function Enorme({ children }: { children: React.ReactNode }) {
+/** Twice a title already, so it does not grow with the phone's letters. `importe`: on one line, or smaller. */
+function Enorme({ importe = false, children }: { importe?: boolean; children: React.ReactNode }) {
   const { scale } = useDensity();
-  return <Text style={{ fontSize: scale.titleSize * 2, ...TITULO, color: PALETTE.superficie }}>{children}</Text>;
+  return <Text importe={importe} maxFontSizeMultiplier={1} style={{ fontSize: scale.titleSize * 2, ...TITULO, color: PALETTE.superficie }}>{children}</Text>;
 }
 
 function Grande({ children }: { children: React.ReactNode }) {

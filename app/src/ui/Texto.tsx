@@ -16,15 +16,22 @@ import { esLetraEnorme, letraHasta } from '@/theme/density';
 // `Text` comes from here and never from `react-native`: `test/texto.test.ts` holds it.
 // A text that passes its own `maxFontSizeMultiplier` keeps it.
 // ============================================================================
-export function Texto({ unRenglon = false, ...props }: Props) {
+export function Texto({ unRenglon = false, importe = false, ...props }: Props) {
   const { scale } = useDensity();
   const tope = props.maxFontSizeMultiplier ?? letraHasta(scale);
+  if (importe) return <Text numberOfLines={1} adjustsFontSizeToFit {...props} maxFontSizeMultiplier={tope} />;
   return unRenglon ? <Corto {...props} maxFontSizeMultiplier={tope} /> : <Text {...props} maxFontSizeMultiplier={tope} />;
 }
 
 type Props = TextProps & {
   /** A name or a heading on one line, that takes a second with the largest letters before it is cut. */
   unRenglon?: boolean;
+  /**
+   * An amount: whole and on one line, its letters smaller where it does not fit. ⚠️ *$2,513.28* read
+   * *$2,513* and *$3,198.72* read *$3,198.7 / 2* at the largest letters. In a row it also needs
+   * `flexShrink: 1`, or it leaves the edge instead of shrinking.
+   */
+  importe?: boolean;
 };
 
 function Corto(props: TextProps) {

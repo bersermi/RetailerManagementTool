@@ -176,11 +176,11 @@ function Cuerpo({ prices }: { prices: ReturnType<typeof usePrices> }) {
           lowLabel={prices.lowLabel}
         />
         {prices.fromLabel === '' ? null : (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: scale.rowGap }}>
             <Text style={{ fontSize: scale.tabLabelSize, color: PALETTE.tintaApagada }}>
               {ES.prices.from(prices.fromLabel)}
             </Text>
-            <Text style={{ fontSize: scale.tabLabelSize, color: PALETTE.tintaApagada }}>
+            <Text style={{ marginLeft: 'auto', fontSize: scale.tabLabelSize, color: PALETTE.tintaApagada }}>
               {ES.prices.to(prices.toLabel)}
             </Text>
           </View>
