@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { memo, useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { CatalogEntry, UnitFactors } from '@/api/catalog';
 import { magnitudeNote, outsized, type Typical } from '@/api/magnitude';
@@ -24,6 +24,7 @@ import { ESQUINA } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { Icono } from '@/ui/Icono';
 import { Retrato } from '@/ui/Retrato';
+import { Texto as Text } from '@/ui/Texto';
 
 /** Each column's width, in the mode's own spaces; the product takes what is left. */
 const ANCHO = { llegaron: 17.5, costo: 14, precio: 8, importe: 6.5 } as const;

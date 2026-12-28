@@ -8,7 +8,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View, useWindowDimensions, type ScrollView, type TextInput } from 'react-native';
+import { FlatList, View, useWindowDimensions, type ScrollView, type TextInput } from 'react-native';
 
 import { catalogLine, isoDay, type CatalogEntry } from '@/api/catalog';
 import { canWriteCatalog } from '@/api/catalogWrite';
@@ -35,6 +35,7 @@ import { Interruptor } from '@/ui/Interruptor';
 import { Pasillos } from '@/ui/Pasillos';
 import { Pregunta } from '@/ui/Pregunta';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 
 type Pestana = 'lista' | 'letreros';

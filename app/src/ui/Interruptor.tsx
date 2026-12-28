@@ -22,11 +22,12 @@
 // silently swap which choice a tap picks.
 // ============================================================================
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, esLetraEnorme } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
 
 export function Interruptor<K extends string>({
   options,
@@ -48,6 +49,7 @@ export function Interruptor<K extends string>({
   soft?: string;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
     <View style={{ flexDirection: 'row', gap: scale.rowGap }}>
       {options.map((one) => {
@@ -59,7 +61,8 @@ export function Interruptor<K extends string>({
             accessibilityState={{ selected: on }}
             onPress={() => onPick(one)}
             style={{
-              flex: 1,
+              // As wide as its word with the largest letters, or the longest one spills over its edge.
+              ...(letraEnorme ? { flexGrow: 1, paddingHorizontal: scale.rowGap / 2 } : { flex: 1 }),
               minHeight: scale.tapTarget,
               justifyContent: 'center',
               alignItems: 'center',

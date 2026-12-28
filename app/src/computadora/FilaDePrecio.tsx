@@ -7,7 +7,7 @@
 // ============================================================================
 
 import { memo, useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
 import { parsePesos } from '@/api/catalogWrite';
@@ -19,6 +19,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { Retrato } from '@/ui/Retrato';
+import { Texto as Text } from '@/ui/Texto';
 
 /** Each column's width, in the mode's own spaces; the product takes what is left. */
 const ANCHO = { cuesta: 6.5, precio: 15, deja: 9, semana: 8 } as const;

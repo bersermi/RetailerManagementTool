@@ -13,7 +13,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
   useWindowDimensions,
@@ -143,9 +142,10 @@ import { Pregunta as Salir } from '@/ui/Pregunta';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
+import { ESQUINA, LETRA_MAX, esLetraEnorme, letraHasta } from '@/theme/density';
 import { useAncha, useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
+import { Texto as Text } from '@/ui/Texto';
 import { Vitrina } from '@/ui/Vitrina';
 
 // ============================================================================
@@ -2182,6 +2182,7 @@ function Solicitar({ address, onDirty }: { address: StoreAddress; onDirty: (dirt
                 </Text>
               </Tarjeta>
               <TextInput
+                maxFontSizeMultiplier={letraHasta(scale)}
                 value={note}
                 onChangeText={setNote}
                 editable={!button.waiting}

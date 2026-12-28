@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCreateProvider, useMyRole, useProviders, useWorkspace } from '@/api/hooks';
@@ -24,6 +24,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { TecladoListo } from '@/ui/TecladoListo';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
@@ -161,6 +162,7 @@ export default function NuevoProveedor() {
         <Campo label={ES.providers.fields.nameLabel}>
           <Caja>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={draft.name}
               onChangeText={field('name')}
               placeholder={ES.providers.fields.nameHint}
@@ -214,6 +216,7 @@ export default function NuevoProveedor() {
         <Campo label={ES.providers.fields.contactLabel}>
           <Caja>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={draft.contact}
               onChangeText={field('contact')}
               placeholder={ES.providers.fields.contactHint}
@@ -241,6 +244,7 @@ export default function NuevoProveedor() {
         <Campo label={ES.providers.fields.phoneLabel}>
           <Caja>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={draft.phone}
               onChangeText={field('phone')}
               placeholder={ES.providers.fields.phoneHint}
@@ -271,6 +275,7 @@ export default function NuevoProveedor() {
         <Campo label={ES.providers.fields.addressLabel}>
           <Caja>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={draft.address}
               onChangeText={field('address')}
               placeholder={ES.providers.fields.addressHint}
@@ -356,7 +361,6 @@ function Banda() {
     >
       <Text
         numberOfLines={2}
-        maxFontSizeMultiplier={letraHasta(scale)}
         style={{
           flex: 1,
           ...letraTitulo(scale),
@@ -375,7 +379,7 @@ function Banda() {
           alignItems: 'flex-end',
         }}
       >
-        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.providers.create.cancel}
         </Text>
       </Pressable>

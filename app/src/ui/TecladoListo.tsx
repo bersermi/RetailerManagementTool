@@ -27,10 +27,11 @@
 // owns the conventions that would settle it.
 // ============================================================================
 
-import { InputAccessoryView, Keyboard, Platform, Pressable, Text, View } from 'react-native';
+import { InputAccessoryView, Keyboard, Platform, Pressable, View } from 'react-native';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { Texto as Text } from '@/ui/Texto';
 
 /**
  * ⚠️ MOUNT IT ONCE, OUTSIDE ANY SCROLLING OR CONDITIONAL BRANCH.

@@ -5,7 +5,7 @@
 
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
 import { useCatalog, useCosts, usePrices, useSales } from '@/api/hooks';
@@ -22,6 +22,7 @@ import { FICHA_ANCHO } from '@/theme/ventana';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Grafica } from '@/ui/Grafica';
 import { Retrato } from '@/ui/Retrato';
+import { Texto as Text } from '@/ui/Texto';
 
 export function FichaAlLado({ entry, escribe, onLetrero }: { entry: CatalogEntry; escribe: boolean; onLetrero: () => void }) {
   const { scale } = useDensity();

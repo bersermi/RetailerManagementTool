@@ -53,11 +53,12 @@
 // only reading of this file is the owner's phone.
 // ============================================================================
 
-import { Pressable, Text } from 'react-native';
+import { Pressable, useWindowDimensions } from 'react-native';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, esLetraEnorme } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
 
 /**
  * One outlined button.
@@ -93,13 +94,15 @@ export function Boton({
   letraHasta?: number;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        flex: inRow ? 1 : undefined,
+        // As wide as its word with the largest letters: three in a row do not fit, and the row wraps.
+        ...(inRow ? (letraEnorme ? { flexGrow: 1, paddingHorizontal: scale.rowGap } : { flex: 1 }) : null),
         minHeight: scale.tapTarget,
         alignItems: 'center',
         justifyContent: 'center',

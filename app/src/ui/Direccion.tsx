@@ -20,14 +20,15 @@
 // ============================================================================
 
 import { useRef } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import type { AddressForm } from '@/api/collection';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { TecladoListo } from '@/ui/TecladoListo';
-import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 /** The postal code's pad and its *Listo* bar meet by this string (`InputAccessoryView`). */
 const PAD_ID = 'wera.address.pad';
@@ -55,6 +56,7 @@ export function Direccion({
       <View key={key} style={{ gap: scale.rowGap / 2 }}>
         <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{label}</Text>
         <TextInput
+          maxFontSizeMultiplier={letraHasta(scale)}
           ref={(box) => {
             boxes.current[key] = box;
           }}

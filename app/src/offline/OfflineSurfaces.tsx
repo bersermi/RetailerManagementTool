@@ -1,6 +1,6 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 
 import {
   NOTHING_YET,
@@ -19,6 +19,7 @@ import { PALETTE } from '@/theme/palette';
 import { useDensity } from '@/theme/DensityProvider';
 import { EN_PESTANA } from '@/lib/navegador';
 import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE TWO THINGS A PERSON SEES ABOUT THE LINK. Plan task 5c-iv-a — C10.1's

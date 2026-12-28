@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalog, useMyRole, useUnitFactors, useWorkspace } from '@/api/hooks';
@@ -25,9 +25,10 @@ import { Buscador } from '@/ui/Buscador';
 import { Destello } from '@/ui/Destello';
 import { Foto } from '@/ui/Foto';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { TraerLista } from '@/ui/TraerLista';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, esLetraEnorme } from '@/theme/density';
 
 // ============================================================================
 // PRODUCTOS — EVERYTHING THIS SHOP SELLS, IN ONE FLAT LIST. Plan task `5d-ii`,
@@ -339,6 +340,7 @@ function Liga({ label, onPress }: { label: string; onPress: () => void }) {
  *  this is a pushed screen, so the control says *Volver* and not *Cerrar*. */
 function Banda({ vista, onVista }: { vista: Vista; onVista: (next: Vista) => void }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -347,16 +349,18 @@ function Banda({ vista, onVista }: { vista: Vista; onVista: (next: Vista) => voi
         paddingTop: insets.top + scale.space,
         paddingBottom: scale.space,
         paddingHorizontal: scale.space,
+        // With the largest letters the title takes a line of its own, over the switch and the way back.
         flexDirection: 'row',
+        flexWrap: letraEnorme ? 'wrap' : 'nowrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: scale.space,
       }}
     >
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{
-          flex: 1,
+          ...(letraEnorme ? { width: '100%' as const } : { flex: 1 }),
           ...letraTitulo(scale),
           color: PALETTE.tinta,
         }}
@@ -456,7 +460,7 @@ function Fila({ entry, nuevo, showAisle }: { entry: CatalogEntry; nuevo: boolean
 
       <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}
         >
           {entry.name}
@@ -465,7 +469,7 @@ function Fila({ entry, nuevo, showAisle }: { entry: CatalogEntry; nuevo: boolean
             it would say the same word on every row. */}
         {entry.familyName === '' || !showAisle ? null : (
           <Text
-            numberOfLines={1}
+            unRenglon
             style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}
           >
             {entry.familyName}
@@ -568,13 +572,13 @@ function Crear({ name, familyId }: { name: string; familyId: string | null }) {
 
       <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}
         >
           {name}
         </Text>
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}
         >
           {ES.catalog.create.row}
@@ -687,6 +691,7 @@ function Pasillo({
   onPress: () => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const side = scale.tapTarget * 1.25;
   return (
     <Pressable
@@ -694,7 +699,7 @@ function Pasillo({
       accessibilityLabel={name}
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={{ width: side + scale.rowGap, alignItems: 'center', gap: scale.rowGap / 3 }}
+      style={{ width: (side + scale.rowGap) * (letraEnorme ? 1.35 : 1), alignItems: 'center', gap: scale.rowGap / 3 }}
     >
       <View
         style={{

@@ -11,7 +11,7 @@
 // ============================================================================
 
 import { useMemo, useRef, useState, type ReactElement } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isoDay, priceLabel, searchKey, type CatalogEntry } from '@/api/catalog';
@@ -24,7 +24,7 @@ import { abrirLista } from '@/lib/abrirLista';
 import { newWriteId } from '@/lib/ids';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
@@ -33,6 +33,7 @@ import { comportamientoTeclado } from '@/lib/teclado';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Interruptor } from '@/ui/Interruptor';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 import { Velo } from '@/ui/Velo';
 
@@ -144,6 +145,7 @@ export function TraerLista({
       {/* On a phone it gives its room to her lines once she has some. */}
       {!ancha && texto !== '' ? null : <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ancha ? W.pegaTexto : W.pegaTelefono}</Text>}
       <TextInput
+        maxFontSizeMultiplier={letraHasta(scale)}
         multiline
         autoFocus={ancha}
         value={texto}

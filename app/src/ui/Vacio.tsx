@@ -29,12 +29,13 @@
 // sentence says it.
 // ============================================================================
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { DibujoDeVacio } from '@/marca/vacios';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { DibujoVacio } from '@/ui/DibujoVacio';
+import { Texto as Text } from '@/ui/Texto';
 
 export function Vacio({ line, dibujo }: { line: string; dibujo?: DibujoDeVacio }) {
   const { scale } = useDensity();

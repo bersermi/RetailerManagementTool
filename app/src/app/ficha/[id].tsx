@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PACK_WORDS, catalogLine, type CatalogEntry, type PackWord } from '@/api/catalog';
@@ -34,7 +34,8 @@ import { RetiroProducto } from '@/ui/RetiroProducto';
 import { Foto } from '@/ui/Foto';
 import { Vacio } from '@/ui/Vacio';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
+import { ESQUINA, esLetraEnorme } from '@/theme/density';
 
 // ============================================================================
 // LA FICHA — ONE PRODUCT, OPENED. Plan task `8g`, the owner's rulings of
@@ -60,6 +61,7 @@ import { ESQUINA } from '@/theme/density';
 
 export default function Ficha() {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useMyRole();
@@ -120,15 +122,22 @@ export default function Ficha() {
       <Portada entry={entry} top={insets.top} />
 
       <ScrollView contentContainerStyle={{ padding: scale.space, gap: scale.space, paddingBottom: scale.space * 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: scale.space }}>
-          <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
+        {/* With the largest letters the price goes under the name, which has no room beside it. */}
+        <View style={{ flexDirection: 'row', flexWrap: letraEnorme ? 'wrap' : 'nowrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: scale.space }}>
+          <View style={{ ...(letraEnorme ? { width: '100%' as const } : { flex: 1 }), gap: scale.rowGap / 4 }}>
             <Text style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>{entry.name}</Text>
             <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
               {ES.products.page.sub(entry.familyName, unit)}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 2 }}>
-            <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: entry.centavos === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
+          <View
+            style={
+              letraEnorme
+                ? { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: scale.rowGap / 2 }
+                : { alignItems: 'flex-end', gap: scale.rowGap / 2 }
+            }
+          >
+            <Text importe style={{ fontSize: scale.moneySize, fontWeight: '700', color: entry.centavos === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
               {entry.centavos === null ? ES.products.page.noPrice : formatMXN(entry.centavos)}
             </Text>
             {mayWrite ? (
@@ -370,7 +379,8 @@ function Tarjeta({ title, ink, ground, figure, line }: { title: string; ink: str
 
 function Vecino({ entry }: { entry: CatalogEntry }) {
   const { scale } = useDensity();
-  const side = scale.tapTarget * 1.9;
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
+  const side = scale.tapTarget * (letraEnorme ? 2.6 : 1.9);
   return (
     <Pressable
       accessibilityRole="button"
@@ -387,7 +397,7 @@ function Vecino({ entry }: { entry: CatalogEntry }) {
         <Foto picture={entry.picture} fit="contain" />
       </View>
       <View style={{ padding: scale.rowGap / 2, gap: scale.rowGap / 4 }}>
-        <Text numberOfLines={1} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.tinta }}>{entry.name}</Text>
+        <Text unRenglon style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.tinta }}>{entry.name}</Text>
         <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tinta }}>{entry.price}</Text>
       </View>
     </Pressable>

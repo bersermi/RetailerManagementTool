@@ -21,7 +21,7 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Animated, ScrollView, Text, View } from 'react-native';
+import { Animated, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ES } from '@/strings';
@@ -31,6 +31,7 @@ import { useHojaAncha } from '@/theme/useAncha';
 import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Frase } from '@/ui/Frase';
+import { Texto as Text } from '@/ui/Texto';
 import { Velo } from '@/ui/Velo';
 import { ESQUINA, LETRA_MAX } from '@/theme/density';
 

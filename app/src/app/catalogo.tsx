@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useImportCatalog, useStarterCatalog } from '@/api/hooks';
@@ -11,6 +11,7 @@ import { PALETTE } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { SelectorCatalogo } from '@/ui/SelectorCatalogo';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // AGREGAR DEL CATÁLOGO. Plan task `9d`: the same import the onboarding screen
@@ -102,7 +103,7 @@ export default function Catalogo() {
         }}
       >
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
         >
           {ES.starter.title}

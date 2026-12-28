@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApproveRequest, useLocations, usePendingRequests, useSetMemberRole, useWorkspace } from '@/api/hooks';
@@ -26,6 +26,7 @@ import { letraTitulo } from '@/theme/letra';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Rotulo } from '@/ui/Rotulo';
 import { DibujoVacio } from '@/ui/DibujoVacio';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA } from '@/theme/density';
 
 // ============================================================================
@@ -386,6 +387,7 @@ function Solicitud({
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: scale.rowGap }}>
         <View
           style={{
+            maxWidth: '100%',
             flexDirection: 'row',
             alignItems: 'center',
             gap: scale.rowGap / 2,
@@ -400,7 +402,7 @@ function Solicitud({
             size={scale.iconSize * 0.8}
             color={PALETTE.atencion}
           />
-          <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.atencion }}>
+          <Text style={{ flexShrink: 1, fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.atencion }}>
             {ES.approvals.askedFor(ES.members.roles[entry.role])}
           </Text>
         </View>
