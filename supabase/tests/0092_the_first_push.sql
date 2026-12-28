@@ -181,10 +181,10 @@ select public.chk('1.4 Wera Cocina''s kind: apartados, a service kind on its own
           and importance = 'alta' and default_on and is_on and opens = 'apartados'
           and label = 'Avisos de apartados' and detail = 'Cada apartado nuevo y cada cancelación.'
      from servicio.notification_kind where kind = 'apartados')
-  -- `0093` adds two promotion kinds, dark, and `0094` (`10.9h-i`) four service kinds held by
-  -- its own suite: `0092`'s one service kind is still this one.
+  -- `0093` adds two promotion kinds, dark, `0094` (`10.9h-i`) four service kinds and `0155` one, held by
+  -- their own suites: `0092`'s one service kind is still this one.
   and (select count(*) from servicio.notification_kind
-        where class = 'servicio' and kind not in ('premio', 'sellos', 'tarjeta_cambio', 'primera_oferta')) = 1);
+        where class = 'servicio' and kind not in ('premio', 'sellos', 'tarjeta_cambio', 'primera_oferta', 'listo')) = 1);
 select public.chk('1.5 the three jobs: Expo''s answers each minute, the 30 days and pg_cron''s own history each night',
   (select count(*) from cron.job
     where (jobname, schedule, command) in (

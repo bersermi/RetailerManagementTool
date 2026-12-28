@@ -131,6 +131,11 @@ export function pasaTexto(hora: Date, ahora: Date): string {
   return ES.apartados.pasa(ES.apartados.elDia(dayOf(hora, ahora), aLas));
 }
 
+/** Card 145: whether her kitchen said it is ready, and it is still hers to collect. */
+export function estaListo(apartado: Apartado): boolean {
+  return apartado.estado === 'apartado' && apartado.listoDesde !== null;
+}
+
 /** Beside her hour: how long until it, or *ya está lista* once it has come. */
 export function faltaTexto(hora: Date, ahora: Date): string {
   const minutos = Math.ceil((hora.getTime() - ahora.getTime()) / 60_000);
@@ -142,6 +147,7 @@ export function faltaTexto(hora: Date, ahora: Date): string {
 /** Under her hour: how it is handed over, and until when the kitchen keeps it. */
 export function notaTexto(apartado: Apartado): string {
   const hasta = ES.apartados.hasta(clockOf(apartado.guardadaHasta));
+  if (apartado.listoDesde !== null) return ES.apartados.listo(aLasDe(apartado.listoDesde), hasta);
   return apartado.comer === 'aqui' ? ES.apartados.notaAqui(hasta) : ES.apartados.notaLlevar(hasta);
 }
 

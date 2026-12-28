@@ -165,8 +165,9 @@ export function mostrarEnFrente(data: unknown): boolean {
   return kind !== null && kind !== PREMIO;
 }
 
-/** What a message makes the app read again at once: her cards (the card's kinds), or the kitchens. */
-export function queLeerOtraVez(abre: string | null): 'tarjetas' | 'cocinas' | null {
+/** What a message makes the app read again at once: her cards (the card's kinds), her reservations (card 145), or the kitchens. */
+export function queLeerOtraVez(abre: string | null): 'tarjetas' | 'apartados' | 'cocinas' | null {
+  if (abre === 'apartados') return 'apartados';
   if (abre === 'tarjeta') return 'tarjetas';
   if (abre === 'cocina' || abre === 'mis_cocinas' || abre === 'cerca') return 'cocinas';
   return null;

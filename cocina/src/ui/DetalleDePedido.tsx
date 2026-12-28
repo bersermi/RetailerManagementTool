@@ -44,7 +44,8 @@ export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string
   const antes = pedido.estado;
   // Preparing and ready are the kitchen screen's words: whoever cooks and sells alone only hands over.
   const comandas = usaComandas(useServicios(kitchenId).data);
-  const sigue = sigueDe(pedido, comandas && sePuede(usePoderes(kitchenId), 'comandas'));
+  const poderes = usePoderes(kitchenId);
+  const sigue = sigueDe(pedido, comandas && sePuede(poderes, 'comandas'));
   if (sigue === null || antes === 'otro' || antes === 'cancelado') return null;
   return (
     <BotonLleno

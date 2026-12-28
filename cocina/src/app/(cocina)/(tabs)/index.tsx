@@ -449,9 +449,21 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
         </Llega>
         )}
 
-        {/* ⚠️ Never empty with no words: with no signal, or with one and no answer. */}
+        {/* ⚠️ Never empty with no words: with no signal, or with one and no answer — then *Intentar de nuevo*. */}
         {ayudante && !publica && conMenu.length === 0 && (apartados.sinSenal || apartados.isError || servicios.isError) && (
-          <Text style={quiet}>{apartados.sinSenal ? ES.ayudante.nadaSinSenal : ES.cocina.sinLeer}</Text>
+          <View style={{ gap: SIZE.rowGap }}>
+            <Text style={quiet}>{apartados.sinSenal ? ES.ayudante.nadaSinSenal : ES.cocina.sinLeer}</Text>
+            {!apartados.sinSenal && (
+              <BotonLleno
+                label={ES.cocina.otraVez}
+                busy={apartados.isFetching || servicios.isFetching}
+                onPress={() => {
+                  if (apartados.isError) void apartados.refetch();
+                  if (servicios.isError) void servicios.refetch();
+                }}
+              />
+            )}
+          </View>
         )}
 
         {conMenu.length > 0 && (

@@ -49,6 +49,20 @@ and *Así la ven*'s what-is-left are `10.5b-iv-c`'s (the section after it).
   apps' own functions — `10.5b-iv-a`'s session back-dated a fortnight of one neighbour's plates as the database's owner for a
   score, and moved a window into the past for a plate that *se liberó*.
 
+## *Ya está listo* — who reserved it is told (card `wera-mx/pendientes#145`, `0155`)
+
+⚠️ **Off**, with one switch: `servicio.notification_kind`'s `listo`, `is_on`. Off, `reservations_ready` answers *not offered* and nothing is
+drawn; a database without `0155` reads the same. **Before it is turned on the privacy notice says it**: when an order was marked ready
+and who marked it are stored, and a message goes to the phone of who reserved.
+
+- **The button** (`@/ui/YaEstaListo`) stands before *Entregar*, on the order's card (`TarjetaOrden`'s `antes`) and on the order opened,
+  where it also says who marked it. Only on an order of today still to hand over. ⚠️ Handing over never waits for it.
+- ⚠️ **The message waits a minute, and *Deshacer* takes it back within it** (`servicio.ready_wait`): taken back, nobody was told. After it
+  the mark stays, and *Deshacer* answers *El aviso ya salió.*
+- ⚠️ **Never queued** (`useListo`): told late, it would call who reserved to a plate gone cold. With no signal it says so.
+- **One message for each order**, `0094`'s gate deciding: handed over, cancelled or past its hour in that minute, it is not sent. The
+  kitchen is not told whether it arrived. It names the kitchen, the dish and until when, and nobody.
+
 ## With no signal — the counter works from the phone (`10.5b-iv-b`)
 
 The owner's questions 7–10 of 2026-11-05: *"it works without signal (today's reservations saved on her phone)"*. ADR-035 §2.6's

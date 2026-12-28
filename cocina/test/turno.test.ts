@@ -216,7 +216,7 @@ describe('what is done carries it', () => {
       return nombre(cuerpo.match(/\b([A-Z]+(?:_[A-Z]+)+)\b/)![1]);
     });
     const directas = [...calls.matchAll(/rpc\((\w+), (?:await deTurno|suyos)|deTurno\([^)]*\)?\)\.then\(\(suyos\) => \w+\((\w+)/g)].map((m) => nombre(m[1] ?? m[2]));
-    expect(directas.length).toBe(37);
+    expect(directas.length).toBe(38);
     for (const fn of [...suyas, ...directas]) expect(toma(fn), fn).toBe(true);
   });
 });

@@ -167,10 +167,19 @@ echo "C27 the secret read under a key the database does not write — every tick
 run C27 red "a secret came back carrying no 'secreto'" \
   '/^export interface SealKeyRow {/,/^}/s/^  readonly secret: string;/  readonly secreto: string;/' sello
 
+# Card 145 (`0155`): *Ya está listo*.
+echo "C28 the mark's function misspelt — nobody would ever be told"
+run C28 red "Ya está listo* answered 404" \
+  "s/^export const MARK_RESERVATION_READY = 'mark_reservation_ready';/export const MARK_RESERVATION_READY = 'mark_reservation_listo';/"
+
+echo "C29 until when it is taken back, read under a key the database does not write"
+run C29 red "an order marked came back carrying no undo_till" \
+  '/^export interface ReadyRow {/,/^}/s/^  readonly undo_until: string;/  readonly undo_till: string;/'
+
 echo
 echo "$pass passed, $fail failed."
-if (( pass + fail < 28 )); then
-  echo "FAIL: only $((pass + fail)) fixtures ran, expected 28."
+if (( pass + fail < 30 )); then
+  echo "FAIL: only $((pass + fail)) fixtures ran, expected 30."
   exit 1
 fi
 (( fail == 0 )) || exit 1

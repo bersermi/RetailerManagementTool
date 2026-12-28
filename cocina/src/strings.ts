@@ -1015,6 +1015,16 @@ export const ES = {
     calificar: 'Calificar',
     noSePresento: 'No se presentó',
     siPaso: 'Sí pasó',
+    /** Card 145: who reserved it is told, a minute later. */
+    listo: {
+      ya: 'Ya está listo',
+      aviso: 'Listo. En un momento le mandamos un aviso.',
+      /** On the order opened, with who marked it. */
+      desde: (hora: string, quien: string | null) => (quien === null ? `Listo desde las ${hora}` : `Listo desde las ${hora} · ${quien}`),
+      deshacer: 'Deshacer',
+      deshacerAyuda: 'Deshacer: todavía no está listo',
+      yaSalio: 'El aviso ya salió.',
+    },
     marcas: {
       porEntregar: 'Por entregar',
       pronto: 'Por entregar',

@@ -56,6 +56,10 @@
 #      after the last `|`) by Python's `hmac` — the app's own code checks a seal the database made
 #      in `cocina/test/sello.test.ts`.
 #
+#  ⚠️ Card 145 — *YA ESTÁ LISTO* (`0155`), asked between 4 and 5, while the order still waits:
+#  15. Switched off nothing is offered and nothing marked; on, an order is marked, listed and taken back
+#      by the app's names, every key at both levels; the neighbour is refused. Left off again.
+#
 # ⚠️ WHAT IT DOES NOT ASSERT: the database's own rules (`supabase/tests/0079_…` and `0080_…`),
 # or what the screens do with an answer (`cocina/test/apartados.test.ts`, which also holds the
 # state and *what is taken* to the migrations' text). Itacate's own names are its own check's
@@ -118,6 +122,13 @@ RATE="$(const RATE_NEIGHBOUR "$APARTADOS_TS")"
 NEIGHBOURS_ARGS="$(fields_of "$APARTADOS_TS" NeighboursArgs 'p_')"
 HAND_OVER_ARGS="$(fields_of "$APARTADOS_TS" HandOverArgs 'p_')"
 RATE_ARGS="$(fields_of "$APARTADOS_TS" RateNeighbourArgs 'p_')"
+# Card 145 (`0155`): *Ya está listo*.
+MARK_READY="$(const MARK_RESERVATION_READY "$APARTADOS_TS")"
+READY_LIST="$(const RESERVATIONS_READY "$APARTADOS_TS")"
+MARK_READY_ARGS="$(fields_of "$APARTADOS_TS" MarkReadyArgs 'p_')"
+READY_LIST_ARGS="$(fields_of "$APARTADOS_TS" ReadyListArgs 'p_')"
+READY_LIST_KEYS="$(fields_of "$APARTADOS_TS" ReadyListRow '')"
+READY_KEYS="$(fields_of "$APARTADOS_TS" ReadyRow '')"
 ROW_KEYS="$(fields_of "$APARTADOS_TS" ReservationRow '')"
 LINE_KEYS="$(fields_of "$APARTADOS_TS" ReservationLineRow '')"
 DISH_KEYS="$(fields_of "$APARTADOS_TS" ReservationDishRow '')"
@@ -173,6 +184,8 @@ for pair in "RESERVATION_TABLE:$TABLE" "RESERVATION_COLUMNS:$COLUMNS" "RESERVATI
             "NeighbourEntryRow:$ENTRY_KEYS" "NeighbourRow:$NEIGHBOUR_KEYS" "ThumbRow:$THUMB_KEYS" "RatedNeighbourRow:$RATED_KEYS" \
             "ETIQUETAS_ARRIBA:$UP_LABELS" "ETIQUETAS_ABAJO:$DOWN_LABELS" "NO_SE_PRESENTO:$NO_SHOW" "PAGOS:$PAYMENTS" "COMERES:$WAYS" \
             "the code for yaNoSeCalifica:$NO_RATING_CODE" "the code for cambio:$CHANGED_CODE" "the code for sesion:$SESSION_CODE" \
+            "MARK_RESERVATION_READY:$MARK_READY" "RESERVATIONS_READY:$READY_LIST" "MarkReadyArgs:$MARK_READY_ARGS" \
+            "ReadyListArgs:$READY_LIST_ARGS" "ReadyListRow:$READY_LIST_KEYS" "ReadyRow:$READY_KEYS" \
             "RESERVE_PLATE:$RESERVE" "ReserveArgs:$RESERVE_ARGS" "GIVE_MY_YES:$YES" "ONBOARD_WORKSPACE:$ONBOARD" \
             "KITCHEN_SEAL_KEYS:$SEAL_KEYS" "SealKeysArgs:$SEAL_KEYS_ARGS" "SealKeysRow:$SEAL_KEYS_ROW" "SealKeyRow:$SEAL_KEY_ROW" "SELLO_FORMA:$SEAL_SHAPE" \
             "OnboardArgs:$ONBOARD_ARGS" "COCINA_KIND:$KIND" "PLACE_TABLE:$PLACE_TABLE" "PLACE_OWNER_COLUMN:$PLACE_OWNER" \
@@ -444,6 +457,39 @@ elif [[ "$s" != 200 ]]; then fail "$NEIGHBOURS() answered $s $(head -c 200 "$SCR
 elif [[ "$v" == OK ]]; then ok "$NEIGHBOURS() answers every key the app reads: 'Ana P.', no score yet (Nueva en Wera), no thumb, nothing to rate while it is pending"
 else fail "$v"; fi
 
+# --- 15. *Ya está listo* (card 145, `0155`): asked here, while the order still waits. ---------------
+# ⚠️ Turned on for this group alone and off again: what is sent waits a minute, and off nothing goes.
+ready_list() { ask "$1" POST "/rest/v1/rpc/$READY_LIST" "$(by_names "$READY_LIST_ARGS" "\"$A\"")"; }
+mark_ready() { ask "$1" POST "/rest/v1/rpc/$MARK_READY" "$(by_names "$MARK_READY_ARGS" "\"$R1\"" "$2")"; }
+TOKEN="$FONDA"
+s0="$(ready_list "$SCRATCH/ready0.json")"; so="$(mark_ready "$SCRATCH/ready-off.json" true)"
+as_owner "update servicio.notification_kind set is_on = true where kind = 'listo'" > /dev/null
+s1="$(mark_ready "$SCRATCH/ready1.json" true)"; s2="$(ready_list "$SCRATCH/ready2.json")"
+s3="$(mark_ready "$SCRATCH/ready3.json" false)"
+TOKEN="$VECINA"; s4="$(mark_ready "$SCRATCH/ready4.json" true)"
+as_owner "update servicio.notification_kind set is_on = false where kind = 'listo'" > /dev/null
+TOKEN="$FONDA"
+v="$(python3 - "$SCRATCH" "$READY_LIST_KEYS" "$READY_KEYS" "$R1" <<'PY'
+import json, sys
+d, outer, inner, rid = sys.argv[1:5]
+off, one, lst, back = (json.load(open('%s/ready%s.json' % (d, n))) for n in ('0', '1', '2', '3'))
+def gone(o, keys): return [k for k in keys.split(',') if not isinstance(o, dict) or k not in o]
+if gone(lst, outer): print('the list came back carrying no %s: %r' % (', '.join(gone(lst, outer)), lst)); sys.exit()
+if gone(one, inner): print('an order marked came back carrying no %s: %r' % (', '.join(gone(one, inner)), one)); sys.exit()
+first = outer.split(',')[0]
+if off.get(first) is not False: print('switched off, the list said %r' % off); sys.exit()
+if lst.get(first) is not True or lst[outer.split(',')[1]] != [one] or one['id'] != rid: print('marked %r, the list said %r' % (one, lst)); sys.exit()
+print('OK' if back is None else 'taken back, it answered %r' % back)
+PY
+)"
+if [[ "$s0" == 404 || "$so" == 404 ]]; then fail "*Ya está listo* answered 404 — no function by the arguments' names ($READY_LIST($READY_LIST_ARGS) $s0, $MARK_READY($MARK_READY_ARGS) $so)"
+elif [[ "$so" == 200 ]]; then fail "switched off, $MARK_READY() marked an order"
+elif [[ "$s1$s2$s3" != 200200200 ]]; then fail "*Ya está listo* answered $s1, $s2 and $s3"
+elif [[ "$(pick code "$(cat "$SCRATCH/ready4.json")")" != 42501 ]]; then fail "the neighbour marking her own order ready answered $s4"
+elif [[ "$v" != OK ]]; then fail "$v"
+else ok "switched off nothing is offered or marked; on, she marks it ready through $MARK_READY() by the app's names, $READY_LIST() lists it {$READY_KEYS}, and she takes it back; the neighbour is refused"
+fi
+
 # --- 5. Ya cobré y lo entregué ------------------------------------------------------------
 hand_over() { ask "$1" POST "/rest/v1/rpc/$HAND_OVER" "$(by_names "$HAND_OVER_ARGS" "\"$2\"" "\"$(iso 0)\"")"; }
 s="$(hand_over "$SCRATCH/h1.json" "$R1")"
@@ -649,7 +695,7 @@ if (( fails > 0 )); then
   echo "$fails assertion group(s) failed."
   exit 1
 fi
-echo "all 14 assertion groups passed — Wera Cocina reads her kitchen's reservations, hands them over and rates the"
+echo "all 15 assertion groups passed — Wera Cocina reads her kitchen's reservations, hands them over and rates the"
 echo "neighbour by the names the database answers: every column and key, the labels it sends, the codes it turns into"
 echo "sentences, a desechable only on a plate taken away, and never who reserved; and her queue's sends keep her moment,"
 echo "a thumb lands behind its handover, and only the database's last word is taken as one; and her phone is handed the"

@@ -34,6 +34,7 @@ import {
   type SobreElVecino,
 } from '@/api/apartados';
 import { reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
+import { NADA_LISTO, conListo, listoFrom, listosFrom } from '@/api/apartados';
 import { terminosKey, aceptoTerminos, aceptarTerminos } from '@/lib/terminos';
 import {
   PRONTO_MS,
@@ -706,5 +707,35 @@ describe('the review of 10.5b-iv-a — each defect it found, held', () => {
     expect(ES.apartados.fallas.yaNoSeCalifica).toBe('Ya no se puede calificar este apartado.');
     expect(ES.apartado.calificaciones(12)).toBe('12 calificaciones');
     expect(ES.apartado.vecina).toBe('Quién lo apartó');
+  });
+});
+
+describe('*Ya está listo* (card 145, `0155`)', () => {
+  const FILA = { id: 'r1', ready_at: '2026-12-28T20:20:00+00:00', undo_until: '2026-12-28T20:21:00+00:00', by: 'Lupita' };
+  const listo = { id: 'r1', desde: new Date('2026-12-28T20:20:00Z'), deshacerHasta: new Date('2026-12-28T20:21:00Z'), quien: 'Lupita' };
+
+  it('one marked, and what is not marked or cannot be read', () => {
+    expect(listoFrom(FILA)).toEqual(listo);
+    expect(listoFrom({ ...FILA, by: null })?.quien).toBeNull();
+    for (const raro of [null, {}, { ...FILA, ready_at: null }, { ...FILA, undo_until: 'hoy' }, 'r1']) expect(listoFrom(raro)).toBeNull();
+  });
+
+  it('⚠️ off, or an answer it cannot read: not offered', () => {
+    expect(listosFrom({ offered: true, ready: [FILA, {}] })).toEqual({ seOfrece: true, listos: [listo] });
+    for (const raro of [null, {}, { offered: false, ready: [FILA] }, { offered: 'true' }]) expect(listosFrom(raro)).toEqual(NADA_LISTO);
+  });
+
+  it('marked and taken back, in the list', () => {
+    const uno = conListo({ seOfrece: true, listos: [] }, 'r1', listo);
+    expect(uno?.listos).toEqual([listo]);
+    expect(conListo(uno, 'r1', listo)?.listos).toHaveLength(1);
+    expect(conListo(uno, 'r1', null)?.listos).toEqual([]);
+    expect(conListo(undefined, 'r1', listo)).toBeUndefined();
+  });
+
+  it('⚠️ it is never queued: told late it would call who reserved to a plate gone cold', () => {
+    const lee = (de: string) => readFileSync(fileURLToPath(new URL(`../src/${de}`, import.meta.url)), 'utf8');
+    expect(lee('api/cola.ts')).not.toMatch(/MARK_RESERVATION_READY|markReservationReady/);
+    expect(lee('api/hooks.ts')).toMatch(/markReservationReady\(\{ p_id: id, p_ready: listo \}\)/);
   });
 });

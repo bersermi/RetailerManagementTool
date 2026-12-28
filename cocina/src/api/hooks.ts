@@ -43,11 +43,15 @@ import {
   HISTORIAL_FRESCO_MS,
   NO_SE_PRESENTO,
   apartadosKey,
+  conListo,
   desdeDeHoy,
   desdeDia,
   diaTexto,
   fallaDe,
+  listosKey,
   type Falla,
+  type Listo,
+  type Listos,
   type Reserva,
   type SobreElVecino,
 } from '@/api/apartados';
@@ -188,7 +192,9 @@ import {
   photoRequest,
   plateStillPending,
   publishListing,
+  markReservationReady,
   reservationNeighbours,
+  reservationsReady,
   revokeApple,
   sendMenuRequest,
   setKitchenAjustes,
@@ -2165,6 +2171,40 @@ export function useEntregar(kitchenId: string | null) {
     [userId, kitchenId, cajaDeAqui],
   );
   return { entregar };
+}
+
+/**
+ * Card 145: *Ya está listo* on one order. ⚠️ READ ONCE while Wera has it off, and each minute while it is on and one waits
+ * (`sigue`): another phone of the kitchen marks too. ⚠️ NEVER QUEUED: told late, it would call who reserved to a plate gone cold.
+ */
+export function useListo(kitchenId: string | null, id: string, sigue: boolean) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const queries = useQueryClient();
+  const key = listosKey(userId, kitchenId);
+  const { data } = useQuery({
+    queryKey: key,
+    queryFn: () => reservationsReady(kitchenId as string),
+    enabled: ready && sigue && userId !== null && kitchenId !== null,
+    refetchInterval: (query) => (sigue && query.state.data?.seOfrece === true ? APARTADOS_CADA_MS : false),
+  });
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: (listo: boolean) => markReservationReady({ p_id: id, p_ready: listo }),
+    onMutate: () => queries.cancelQueries({ queryKey: key }),
+    onSuccess: (listo) => queries.setQueryData<Listos>(key, (antes) => conListo(antes, id, listo)),
+  });
+  /** How it stands now, or why it was not marked. */
+  const marcar = useCallback(
+    async (listo: boolean): Promise<{ readonly listo: Listo | null } | { readonly falla: Falla }> => {
+      try {
+        return { listo: await mutateAsync(listo) };
+      } catch (e) {
+        return { falla: fallaDe(e) };
+      }
+    },
+    [mutateAsync],
+  );
+  return { seOfrece: data?.seOfrece === true, listo: data?.listos.find((l) => l.id === id) ?? null, marcar, ocupado: isPending };
 }
 
 /** A thumb as she gives it: up or down with her labels, or *No se presentó* on a plate that *se liberó*. */
