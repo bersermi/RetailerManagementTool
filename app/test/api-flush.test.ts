@@ -686,6 +686,27 @@ describe('a write another shop left on this phone', () => {
     expect(q[0]).toMatchObject({ workspaceId: AJENA, state: 'pending' });
   });
 
+  it.each(WRITE_KINDS)('waits the same way when it is a %s, and what is behind it goes out', async (kind) => {
+    const q = [
+      row({ kind, workspaceId: AJENA, payload: { workspace_id: AJENA, lines: [] } }),
+      row({ id: SUYA, kind, payload: { workspace_id: SHOP, lines: [] }, queuedAt: '2026-09-20T09:00:01.000Z' }),
+    ];
+    const { p, forgotten } = dosTiendas(q);
+    expect(await createFlusher(p).flush()).toMatchObject({ stop: 'drained', landed: 1, deadLettered: 0 });
+    expect(forgotten).toEqual([SUYA]);
+    expect(q.map((w) => [w.kind, w.state])).toEqual([[kind, 'pending']]);
+  });
+
+  it('sends both shops of one account, whichever is open', async () => {
+    const q = [
+      row({ workspaceId: AJENA, payload: { workspace_id: AJENA, lines: [] } }),
+      row({ id: SUYA, payload: { workspace_id: SHOP, lines: [] }, queuedAt: '2026-09-20T09:00:01.000Z' }),
+    ];
+    const { p } = ports(q, async () => OK);
+    expect(await createFlusher(p).flush()).toMatchObject({ stop: 'drained', landed: 2 });
+    expect(q).toEqual([]);
+  });
+
   it('is sent as usual once its own shop signs in again', async () => {
     const q = [row({ workspaceId: AJENA, payload: { workspace_id: AJENA, lines: [] }, attempts: 3 })];
     const { p, forgotten } = ports(q, async () => OK);

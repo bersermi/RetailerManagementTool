@@ -18,7 +18,7 @@
 // every sale behind it. A price is not a document either: nothing on a shelf
 // moved, and the sale it was set for carries its own price (`0016`:
 // `record_sale` never reads `price_list`). So a price the shop refuses for good
-// is simply dropped. It waits in its own table beside the outbox
+// is simply dropped — unless it is another shop's, which waits for it. It waits in its own table beside the outbox
 // (`@/lib/outboxDb`) and is drained after it (`@/lib/flushRunner`).
 //
 // WHAT `set_shelf_price` (`0074`) IS TOLD: the phone's id for the new row, the
@@ -357,6 +357,11 @@ export interface PriceFlushPorts {
   /** One call of `set_shelf_price`. ⚠️ It THROWS on failure (`R12`). */
   readonly send: (args: Readonly<Record<string, unknown>>) => Promise<unknown>;
   /**
+   * Is this shop one of whoever is signed in now? Asked OF THE SERVER, and only
+   * after a `42501`. ⚠️ It THROWS when nobody could be asked.
+   */
+  readonly esMia: (workspaceId: string) => Promise<boolean>;
+  /**
    * What the shop did with it. ⚠️ CALLED BEFORE `forget`, so the cached catalog
    * learns the shop's price while the waiting one still shows the same figure —
    * never a frame of the old price in between.
@@ -386,7 +391,8 @@ const BUSY: PriceFlushReport = { stop: 'busy', landed: 0, superseded: 0, refused
  * ⚠️ SINGLE-FLIGHT, `createFlusher`'s rule: two drains would both claim one row.
  * ⚠️ IT STOPS AT THE FIRST FAILURE THAT MAY STILL SUCCEED — no signal, as a
  * rule, where every later price would fail the same way — and it carries on past
- * one that never will, because that one has left the phone.
+ * one that never will, because that one has left the phone. Another shop's price
+ * is passed over and stays.
  */
 export function createPriceFlusher(ports: PriceFlushPorts): PriceFlusher {
   let inFlight: Promise<PriceFlushReport> | null = null;
@@ -405,10 +411,27 @@ export function createPriceFlusher(ports: PriceFlushPorts): PriceFlusher {
       ports.settle(price.id, 'flushing', attempts);
       let reply: PriceReply = { read: false };
       let forGood = false;
+      let ajena = false;
       try {
         reply = priceReplyFrom(await ports.send(priceArgs(price)));
       } catch (error) {
         forGood = refusedForGood(error);
+        const why = classify(error);
+        // ⚠️⚠️ ANOTHER SHOP'S PRICE, LEFT BY WHOEVER USED THIS PHONE BEFORE (wera-mx/pendientes,
+        // 2026-12-27): `0074` answers `42501` both to *you may not price* and to *that product is
+        // not yours*, and dropping the second lost a price somebody typed, without a word. It waits
+        // for its own shop, and the ones behind it go on. If nobody can be asked, it is a retry.
+        if (why.permanent && why.code === '42501') {
+          try {
+            ajena = !(await ports.esMia(price.workspaceId));
+          } catch {
+            forGood = false;
+          }
+        }
+      }
+      if (ajena) {
+        ports.settle(price.id, 'pending', attempts);
+        continue;
       }
       const outcome: PriceOutcome | null = reply.read ? reply.outcome : forGood ? 'refused' : null;
       if (outcome !== null) {
