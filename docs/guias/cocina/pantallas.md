@@ -123,3 +123,5 @@ What she needs while she types stands beside the box or over it, never under it:
   and clear as glass, and what is seen through it cannot be tapped. A form with a box of numbers passes
   `bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}` (`@/ui/Formulario`, `@/ui/PantallaConPie`): the button's height stays above the strip too.
   A sheet that rises with the keyboard needs nothing. No check sees it.
+- **A screen's own button on a tablet goes up with the keyboard**, lying down (`@/ui/Cuarto`) and standing (`@/ui/PantallaConPie`), both by
+  `useTapaElTeclado`. On a phone it stays under it, there being no room for both, and so it does with very large letters. No check sees it.

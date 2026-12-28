@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useRef, type ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTapaElTeclado } from '@/lib/useTapaElTeclado';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
+import { esTableta } from '@/theme/ventanaAncha';
 import { Formulario } from '@/ui/Formulario';
 
 // ============================================================================
@@ -32,6 +34,11 @@ export function PantallaConPie({
 }) {
   const insets = useSafeAreaInsets();
   const grande = useLetraGrande();
+  // ⚠️ On a tablet held upright its keyboard leaves room for the button over it. On a phone it does not: closing it shows the button.
+  const pantalla = useRef<View>(null);
+  const tapa = useTapaElTeclado(pantalla);
+  const { width, height } = useWindowDimensions();
+  const sube = esTableta(width, height) ? tapa : 0;
   const lado = SIZE.space * 2;
   if (grande) {
     return (
@@ -48,7 +55,7 @@ export function PantallaConPie({
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+    <View ref={pantalla} collapsable={false} style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
       <Formulario bajoLaCaja={bajoLaCaja} contentContainerStyle={{ padding: lado, gap }}>{children}</Formulario>
       {pie !== null && (
@@ -57,7 +64,7 @@ export function PantallaConPie({
             gap: SIZE.rowGap,
             paddingHorizontal: lado,
             paddingTop: SIZE.space,
-            paddingBottom: insets.bottom + SIZE.space,
+            paddingBottom: Math.max(insets.bottom, sube) + SIZE.space,
             borderTopWidth: 1,
             borderTopColor: PALETTE.linea,
           }}
