@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0147 — WHAT EACH APP IS USED FOR, ON ITS OWN DISCORD CHANNEL
+-- 0150 — WHAT EACH APP IS USED FOR, ON ITS OWN DISCORD CHANNEL
 -- ============================================================================
 -- The owner's request of 2026-12-27: separate notifications about the use of Wera
 -- (vecinos) and of Wera Cocina, on Discord, while the closed tests run.
@@ -29,7 +29,7 @@
 -- ⚠️ COCINA DEMO'S OWN OFFERS ARE NOT USE: a robot publishes them every day
 -- (`docs/runbooks/cocina-demo.mjs`). What neighbours do there counts.
 --
--- ⚠️ THE HOSTED PROJECT MAY TAKE THIS FILE BEFORE `0113`–`0146`, so it names nothing they
+-- ⚠️ THE HOSTED PROJECT MAY TAKE THIS FILE BEFORE `0113`–`0149`, so it names nothing they
 -- made, and nothing they made is rewritten here.
 --
 -- As `0070`: pg_net only queues, after the commit; every function swallows its own error
@@ -81,7 +81,7 @@ $$;
 comment on function servicio.avisar_uso(text, text) is
   'Queues one Discord message about the use of one app — vecinos or cocina — to its own '
   'channel (vault secrets discord_uso_vecinos_webhook, discord_uso_cocina_webhook). False, '
-  'and nothing sent, without the secret; never raises. 0147.';
+  'and nothing sent, without the secret; never raises. 0150.';
 
 
 -- ----------------------------------------------------------------------------
@@ -102,7 +102,7 @@ $$;
 
 comment on function servicio.clase_de_cocina(uuid) is
   'demo (Cocina Demo, Wera''s own), prueba (a word of its name starts with Prueba, as the '
-  'testers are asked) or otra. By name, so only as good as the name. 0147.';
+  'testers are asked) or otra. By name, so only as good as the name. 0150.';
 
 
 -- ----------------------------------------------------------------------------
@@ -182,7 +182,7 @@ $$;
 
 comment on function servicio.aviso_de_uso() is
   'Trigger: one line on the channel of the app it was done in, naming no person and no '
-  'business. 0147.';
+  'business. 0150.';
 
 create trigger wera_avisa_uso_apartado
   after insert or update of cancelled_at, picked_up_at, handed_over_at on public.reservation
@@ -246,7 +246,7 @@ comment on function servicio.aviso_tienda_nueva() is
   'Trigger on public.workspace: tells the owner''s Discord that a business opened — a shop '
   '(Wera Tienda), or a kitchen (Wera Cocina) on that app''s own channel once it has one — '
   'with the count of its kind, naming nobody. 0070; the kind 0072; Wera Tienda 0098; the '
-  'channel 0147.';
+  'channel 0150.';
 
 
 -- ----------------------------------------------------------------------------
@@ -302,7 +302,7 @@ $$;
 comment on function servicio.movimientos_de_uso(timestamptz) is
   'What was done in Wera (vecinos) and Wera Cocina since a moment, one row each, without '
   'Cocina Demo''s own offers. quien is only to count each once. Read by resumen_de_uso; '
-  'granted to nobody. 0147.';
+  'granted to nobody. 0150.';
 
 create function servicio.resumen_de_uso(p_app text)
 returns text
@@ -362,7 +362,7 @@ $$;
 
 comment on function servicio.resumen_de_uso(text) is
   'The last 24 hours of one app, vecinos or cocina, in counts, and how many of the last 14 '
-  'days'' have done nothing for three. Names nobody. Granted to nobody. 0147.';
+  'days'' have done nothing for three. Names nobody. Granted to nobody. 0150.';
 
 create function servicio.avisar_resumenes_de_uso()
 returns void
@@ -378,7 +378,7 @@ $$;
 
 comment on function servicio.avisar_resumenes_de_uso() is
   'Run each night by pg_cron (the job resumenes-de-uso): each app''s day to its own '
-  'channel. 0147.';
+  'channel. 0150.';
 
 -- 03:00 UTC is 21:00 in Mexico City, all year.
 select cron.schedule('resumenes-de-uso', '0 3 * * *', 'select servicio.avisar_resumenes_de_uso()');

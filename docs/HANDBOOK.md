@@ -313,7 +313,7 @@ was, open the Supabase dashboard → *Authentication* → *Users* (newest first)
 
 ### What each app is used for, each on its own channel
 
-Since `0147`, once you give them a webhook, two more channels, one per app:
+Since `0150`, once you give them a webhook, two more channels, one per app:
 
 - **Wera (vecinos):** somebody reserves, cancels, taps *Ya lo tengo*, follows a kitchen or rates one.
 - **Wera Cocina:** a kitchen opens (this line leaves the general channel), publishes an offer, hands a

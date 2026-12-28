@@ -1,10 +1,10 @@
 -- ============================================================================
--- 0147 — what each app is used for, on its own Discord channel.
+-- 0150 — what each app is used for, on its own Discord channel.
 --
 -- As `0070`'s suite: what is asserted is what lands in pg_net's QUEUE, and THE WHOLE
 -- SUITE IS ONE TRANSACTION THAT ROLLS BACK, so nothing is ever sent. It uses only what
--- the database had at `0112`, because the hosted project may take `0147` before
--- `0113`–`0146`: it was run on both.
+-- the database had at `0112`, because the hosted project may take `0150` before
+-- `0113`–`0149`: it was run on both.
 --
 --   1 with no webhook nothing is queued and nothing is refused · 2 each thing done, one
 --   line, on its own app's channel · 3 Cocina Demo · 4 nobody is named · 5 the day in
@@ -32,23 +32,23 @@ $$;
 create function public._last() returns bigint language sql as $$
   select coalesce(max(id), 0) from net.http_request_queue $$;
 
-\set mari '''0147aaaa-0000-4000-8000-000000000001'''
-\set demo '''0147aaaa-0000-4000-8000-000000000002'''
-\set real '''0147aaaa-0000-4000-8000-000000000003'''
-\set ana  '''0147aaaa-0000-4000-8000-000000000004'''
-\set beto '''0147aaaa-0000-4000-8000-000000000005'''
-\set l0   '''0147bbbb-0000-4000-8000-000000000000'''
-\set l1   '''0147bbbb-0000-4000-8000-000000000001'''
-\set ld   '''0147bbbb-0000-4000-8000-000000000002'''
-\set r0   '''0147cccc-0000-4000-8000-000000000000'''
-\set r1   '''0147cccc-0000-4000-8000-000000000001'''
-\set r2   '''0147cccc-0000-4000-8000-000000000002'''
-\set r3   '''0147cccc-0000-4000-8000-000000000003'''
+\set mari '''0150aaaa-0000-4000-8000-000000000001'''
+\set demo '''0150aaaa-0000-4000-8000-000000000002'''
+\set real '''0150aaaa-0000-4000-8000-000000000003'''
+\set ana  '''0150aaaa-0000-4000-8000-000000000004'''
+\set beto '''0150aaaa-0000-4000-8000-000000000005'''
+\set l0   '''0150bbbb-0000-4000-8000-000000000000'''
+\set l1   '''0150bbbb-0000-4000-8000-000000000001'''
+\set ld   '''0150bbbb-0000-4000-8000-000000000002'''
+\set r0   '''0150cccc-0000-4000-8000-000000000000'''
+\set r1   '''0150cccc-0000-4000-8000-000000000001'''
+\set r2   '''0150cccc-0000-4000-8000-000000000002'''
+\set r3   '''0150cccc-0000-4000-8000-000000000003'''
 
 delete from vault.secrets where name like 'discord_%';
 
 insert into auth.users (id, created_at, email, raw_user_meta_data)
-select u.id::uuid, now(), u.name || '.0147@example.mx', jsonb_build_object('full_name', u.name || ' Zurita0147')
+select u.id::uuid, now(), u.name || '.0150@example.mx', jsonb_build_object('full_name', u.name || ' Zurita0150')
   from (values (:mari, 'mari'), (:demo, 'demo'), (:real, 'real'), (:ana, 'ana'), (:beto, 'beto')) u (id, name);
 
 create function public._cocina(p_user uuid, p_name text)
@@ -85,7 +85,7 @@ $$;
 
 -- ---- 1. No webhook: nothing queued, everything done ----------------------------------------
 select public._last() as q \gset
-select public._cocina(:real, 'Fonda Real 0147') as ws_r \gset
+select public._cocina(:real, 'Fonda Real 0150') as ws_r \gset
 select public._publica(:real, :'ws_r', :l0);
 select public._aparta(:r0, :l0, :beto, 101);
 select servicio.avisar_resumenes_de_uso();
@@ -103,7 +103,7 @@ select vault.create_secret('http://127.0.0.1:9/vecinos', 'discord_uso_vecinos_we
 
 -- ---- 2. Each thing done, one line, on its own channel ----------------------------------------
 select public._last() as q0 \gset
-select public._cocina(:mari, 'PRUEBA Zurita0147') as ws_m \gset
+select public._cocina(:mari, 'PRUEBA Zurita0150') as ws_m \gset
 select public.chk('2.1 a tester''s kitchen, on Wera Cocina''s channel and not on the general one',
   public._q(:q0) ~ '^cocina> 🍲 Nueva cocina de prueba en Wera Cocina\. Ya son \d+ cocinas\.$', public._q(:q0));
 
@@ -162,7 +162,7 @@ select public.chk('3.2 a neighbour who reserves there is', public._q(:q) = 'veci
 
 -- ---- 4. Nobody named ---------------------------------------------------------------------------
 select public.chk('4.1 no person, no kitchen, no email, no id in anything queued',
-  public._q(:q0) !~* '0147|zurita|fonda|@', public._q(:q0));
+  public._q(:q0) !~* '0150|zurita|fonda|@', public._q(:q0));
 select public.chk('4.2 every message pings nobody',
   not exists (select 1 from net.http_request_queue q where q.id > :q0
                and convert_from(q.body, 'UTF8')::jsonb -> 'allowed_mentions' -> 'parse' is distinct from '[]'::jsonb));
@@ -188,9 +188,9 @@ select public.chk('5.4 no third app: nothing sent, nothing raised',
 
 -- ---- 6. A message lost is never a reservation lost --------------------------------------------------
 alter function servicio.clase_de_cocina(uuid) rename to clase_de_cocina_rota;
-select public._aparta('0147cccc-0000-4000-8000-000000000009', :l1, :ana, 105);
+select public._aparta('0150cccc-0000-4000-8000-000000000009', :l1, :ana, 105);
 select public.chk('6.1 with the line''s own function broken, the reservation is made',
-  exists (select 1 from public.reservation where id = '0147cccc-0000-4000-8000-000000000009'));
+  exists (select 1 from public.reservation where id = '0150cccc-0000-4000-8000-000000000009'));
 alter function servicio.clase_de_cocina_rota(uuid) rename to clase_de_cocina;
 
 -- ---- 7. The walls and the job ------------------------------------------------------------------------

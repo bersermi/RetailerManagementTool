@@ -10,7 +10,7 @@
 #   bash docs/runbooks/set-discord-webhook.sh            # asks for the URL
 #   bash docs/runbooks/set-discord-webhook.sh < file     # reads it from a file
 #
-# ⚠️ SINCE `0147` THERE ARE THREE CHANNELS. With no word it is the general one, above.
+# ⚠️ SINCE `0150` THERE ARE THREE CHANNELS. With no word it is the general one, above.
 # With one it is the channel for what an app is used for, each with its own webhook:
 #
 #   bash docs/runbooks/set-discord-webhook.sh vecinos    # Wera (vecinos): discord_uso_vecinos_webhook
@@ -37,7 +37,7 @@ case "${1:-}" in
     name='discord_avisos_webhook'; needs='avisar_a_wera'; migration='0070'
     test_line="select servicio.avisar_a_wera('✅ Wera está conectada a este canal. Aquí te aviso cuando alguien crea una cuenta o abre una tienda.')" ;;
   vecinos|cocina)
-    name="discord_uso_$1_webhook"; needs='avisar_uso'; migration='0147'
+    name="discord_uso_$1_webhook"; needs='avisar_uso'; migration='0150'
     test_line="select servicio.avisar_uso('$1', servicio.resumen_de_uso('$1'))" ;;
   *) echo "usage: bash docs/runbooks/set-discord-webhook.sh [vecinos|cocina]   (the URL is asked for, never an argument)" >&2; exit 2 ;;
 esac
