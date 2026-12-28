@@ -89,6 +89,11 @@ select public._es(:tendera);
 select onboard_workspace(p_display_name => 'Abarrotes 0147') as ws_t \gset
 reset role;
 update public.location set timezone = 'America/Tijuana' where workspace_id = :'ws';
+-- ⚠️ THE ONE AT HOME IS WHERE IT IS MIDDAY NOW, as `0061`'s suite does it: 6.9 counts what was charged TODAY, three
+-- hours ago, and just after midnight in Mexico City that was yesterday (2026-12-28, 00:12).
+select ((12 - extract(hour from now() at time zone 'UTC')::int + 36) % 24) - 12 as off \gset
+select case when :off >= 0 then 'Etc/GMT-' || :off else 'Etc/GMT+' || (- :off) end as zona \gset
+update public.location set timezone = :'zona' where workspace_id = :'casa';
 select id as loc from public.location where workspace_id = :'ws' \gset
 insert into public.location (workspace_id, name, timezone) values (:'ws', 'Sucursal 0147', 'America/Tijuana') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
