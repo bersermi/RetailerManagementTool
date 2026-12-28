@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { diaTexto, type Falla } from '@/api/apartados';
+import { diaTexto } from '@/api/apartados';
 import { useListo } from '@/api/hooks';
-import { POR_ENTREGAR, marcaDe, type Orden } from '@/lib/apartados';
+import { POR_ENTREGAR, avisoDeListo, marcaDe, type Orden } from '@/lib/apartados';
 import { useAhora } from '@/lib/useAhora';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -24,17 +24,18 @@ export function YaEstaListo({ orden, kitchenId, conQuien = false }: { orden: Ord
   const ahora = useAhora(CADA_MS);
   const toca = POR_ENTREGAR.includes(marcaDe(orden, ahora)) && orden.estado === 'apartado' && orden.dia <= diaTexto(ahora);
   const { seOfrece, listo, marcar, ocupado } = useListo(kitchenId, orden.id, toca);
-  const [falla, setFalla] = useState<Falla | 'yaSalio' | null>(null);
+  const [falla, setFalla] = useState<Parameters<typeof avisoDeListo>[0]>(null);
   if (!toca || !seOfrece) return null;
 
   async function decir(si: boolean) {
     setFalla(null);
     const r = await marcar(si);
-    if ('falla' in r) setFalla(r.falla);
-    else if (!si && r.listo !== null) setFalla('yaSalio');
+    if ('falla' in r) setFalla({ alMarcar: si, porque: r.falla });
+    else if (!si && r.listo !== null) setFalla({ alMarcar: false, porque: 'yaSalio' });
   }
 
   const seDeshace = listo !== null && ahora.getTime() < listo.deshacerHasta.getTime();
+  const aviso = avisoDeListo(falla, listo !== null, seDeshace);
   return (
     <View style={{ gap: 6 }}>
       {listo === null ? (
@@ -57,9 +58,9 @@ export function YaEstaListo({ orden, kitchenId, conQuien = false }: { orden: Ord
           )}
         </View>
       )}
-      {falla !== null && (
+      {aviso !== null && (
         <Text accessibilityLiveRegion="polite" style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.error }}>
-          {falla === 'yaSalio' ? ES.apartados.listo.yaSalio : ES.apartados.fallas[falla]}
+          {aviso === 'yaSalio' ? ES.apartados.listo.yaSalio : ES.apartados.fallas[aviso]}
         </Text>
       )}
     </View>

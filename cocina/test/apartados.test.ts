@@ -54,6 +54,7 @@ import {
   historial,
   loQueSigue,
   marcaDe,
+  avisoDeListo,
   marcaTexto,
   ordenesDe,
   porCalificar,
@@ -731,6 +732,17 @@ describe('*Ya está listo* (card 145, `0155`)', () => {
     expect(conListo(uno, 'r1', listo)?.listos).toHaveLength(1);
     expect(conListo(uno, 'r1', null)?.listos).toEqual([]);
     expect(conListo(undefined, 'r1', listo)).toBeUndefined();
+  });
+
+  it('⚠️ a failure is not left where it no longer says how the order stands', () => {
+    const marcar = { alMarcar: true, porque: 'sinSenal' } as const;
+    const deshacer = { alMarcar: false, porque: 'sinSenal' } as const;
+    expect(avisoDeListo(null, true, true)).toBeNull();
+    expect(avisoDeListo(marcar, false, false)).toBe('sinSenal');
+    expect(avisoDeListo(marcar, true, true)).toBeNull();
+    expect(avisoDeListo(deshacer, true, true)).toBe('sinSenal');
+    expect(avisoDeListo(deshacer, true, false)).toBe('yaSalio');
+    expect(avisoDeListo(deshacer, false, false)).toBeNull();
   });
 
   it('⚠️ it is never queued: told late it would call who reserved to a plate gone cold', () => {
