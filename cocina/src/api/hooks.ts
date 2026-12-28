@@ -92,7 +92,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
-import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, sePuede, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
+import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, sePuede, veLosPedidos, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
@@ -848,21 +848,23 @@ export function usePedidos(kitchenId: string | null, { activa, dia = null, alDia
   const aqui = deTodas ? null : lugar;
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
+  // ⚠️ Card 232: nothing of them for a post that does not work with them, though the last one's read is still on this device.
+  const suyos = veLosPedidos(usePoderes(kitchenId));
   const lectura = useQuery<Pedidos>({
     queryKey: pedidosKey(userId, kitchenId, dia),
     queryFn: () => (dia === POR_COBRAR ? kitchenOrdersOwed(kitchenId as string, fecha(new Date())) : kitchenOrders(kitchenId as string, dia)),
-    enabled: ready && userId !== null && kitchenId !== null && activa,
+    enabled: ready && userId !== null && kitchenId !== null && activa && suyos,
     refetchInterval: alDia ? APARTADOS_CADA_MS : false,
   });
   const cola = useCola();
   const { data } = lectura;
   const conCola = useMemo(
     () => {
-      if (data === undefined) return undefined;
+      if (data === undefined || !suyos) return undefined;
       const todos = pedidosConCola(data, pedidosEnCola(deLaCocina(cola, userId, kitchenId)), dia);
       return aqui === null ? todos : { ...todos, pedidos: deEstaSucursal(todos.pedidos, aqui, (p) => p.lugar) };
     },
-    [data, cola, userId, kitchenId, dia, aqui],
+    [data, suyos, cola, userId, kitchenId, dia, aqui],
   );
   return { ...lectura, data: conCola };
 }
@@ -2466,19 +2468,20 @@ export function useSala(kitchenId: string | null, { activa = true }: { activa?: 
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const cola = useCola();
+  const suyas = veLosPedidos(usePoderes(kitchenId));
   const lectura = useQuery<Mesas>({
     queryKey: mesasKey(userId, kitchenId),
     queryFn: () => kitchenTables(kitchenId as string),
-    enabled: ready && userId !== null && kitchenId !== null && activa,
+    enabled: ready && userId !== null && kitchenId !== null && activa && suyas,
     refetchInterval: APARTADOS_CADA_MS,
   });
   const { data } = lectura;
   const porEnviar = useMemo(() => mesasEnCola(deLaCocina(cola, userId, kitchenId)), [cola, userId, kitchenId]);
   const mesas = useMemo(() => {
-    if (data === undefined) return undefined;
+    if (data === undefined || !suyas) return undefined;
     const todas = mesasConCola(data, porEnviar);
     return aqui === null ? todas : { ...todas, planos: deEstaSucursal(todas.planos, aqui, (p) => p.lugarId), sentadas: todas.sentadas === undefined ? undefined : deEstaSucursal(todas.sentadas, aqui, (x) => x.lugarId) };
-  }, [data, porEnviar, aqui]);
+  }, [data, suyas, porEnviar, aqui]);
   const hacer = useCallback(
     (paso: PasoDeMesa) => {
       if (userId === null || kitchenId === null) return;

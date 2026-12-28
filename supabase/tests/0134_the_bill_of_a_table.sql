@@ -275,7 +275,7 @@ select public.chk('1.1 with no table it is as it was; ⚠️ switched off, one t
 select public.chk('1.2 no client role reaches what a payment covers nor what reads it; who has not signed in runs nothing',
   not has_table_privilege('authenticated', 'servicio.kitchen_payment_line', 'select, insert, update, delete') and not has_function_privilege('authenticated', 'servicio.seat_at(servicio.kitchen_order, jsonb, timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'servicio.line_covered(uuid, uuid, integer)', 'execute') and not has_function_privilege('authenticated', 'servicio.sitting_owes(uuid, uuid, timestamptz)', 'execute')
-  and not has_function_privilege('anon', 'public.seat_order(uuid, uuid, jsonb, timestamptz, uuid)', 'execute') and not has_function_privilege('anon', 'public.kitchen_sitting(uuid, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.seat_order(uuid, uuid, jsonb, timestamptz, uuid)', 'execute') and not has_function_privilege('anon', 'public.kitchen_sitting(uuid, uuid, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.take_order(uuid, jsonb, uuid)', 'execute') and not has_function_privilege('anon', 'public.pay_order(uuid, uuid, jsonb, timestamptz, uuid, uuid)', 'execute'));
 update servicio.feature_switch set is_on = true where name = 'mesas';
 select public._plano(:mari, 'x', :'ws', :'loc', jsonb_build_array(public._area(1, 'Salón', 1, 2, 3, 4, 5, 6, 7, 8))) as z \g /dev/null

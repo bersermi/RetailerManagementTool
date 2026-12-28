@@ -114,7 +114,7 @@ select public.chk('1.1 no client role holds any right on the three tables',
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.2 the three functions execute for the signed-in alone, and no helper for a client',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.take_order(uuid, jsonb, uuid)', 'public.kitchen_orders(uuid, date)',
+     from unnest(array['public.take_order(uuid, jsonb, uuid)', 'public.kitchen_orders(uuid, date, uuid)',
                        'public.set_order_state(uuid, uuid, text, timestamptz, uuid)']::regprocedure[]) f)
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'servicio' and p.proname like 'order\_%') >= 6

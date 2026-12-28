@@ -16,6 +16,7 @@ import { FUENTE_DE_FRASE } from '@/marca/fuenteDeFrase';
 import { Marco } from '@/navigation/Marco';
 import { DeCadaQuien } from '@/ui/DeCadaQuien';
 import { EligeSucursal } from '@/ui/EligeSucursal';
+import { SoloLoSuyo } from '@/ui/SoloLoSuyo';
 
 // ============================================================================
 // THE ROOT OF WERA COCINA. Plan tasks `10.2a` (one screen), `10.4b-iii-a`
@@ -55,7 +56,7 @@ export default function RootLayout() {
             <NotaProvider>
               <Marco>
                 {/* ⚠️ Not the tabs as one: they are a navigator, and each of theirs is begun anew by itself. */}
-                <Stack screenOptions={{ headerShown: false }} screenLayout={({ route, children }) => (route.name === '(cocina)/(tabs)' ? children : <DeCadaQuien>{children}</DeCadaQuien>)} />
+                <Stack screenOptions={{ headerShown: false }} screenLayout={({ route, children }) => (route.name === '(cocina)/(tabs)' ? children : <DeCadaQuien><SoloLoSuyo ruta={route.name}>{children}</SoloLoSuyo></DeCadaQuien>)} />
                 <EligeSucursal />
               </Marco>
             </NotaProvider>
