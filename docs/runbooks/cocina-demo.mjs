@@ -11,7 +11,7 @@
 // through the door Wera Cocina's *Publicar* uses.
 //
 //   node docs/runbooks/cocina-demo.mjs crear                 # once: both accounts, the kitchen, its page
-//   node docs/runbooks/cocina-demo.mjs oferta [--hasta DÍA]  # each day: today's two windows
+//   node docs/runbooks/cocina-demo.mjs oferta [--hasta DÍA]  # each day: today's two windows, and tomorrow's first
 //
 // `.github/workflows/cocina-demo.yml` runs `oferta` twice a day, until the date
 // written there. Run it by hand from the repository folder with the same
@@ -28,7 +28,7 @@
 // publish at a real kitchen.
 //
 // ⚠️ EACH DAY HAS TWO WINDOWS, Mexico City time: 11:00–23:00, and 23:00 to 11:00
-// the next day — so a reviewer in California, Europe or India finds a dish at
+// the next day; a run after 11:00 also publishes tomorrow's first — so a reviewer in California, Europe or India finds a dish at
 // any hour. Each window's id is made from the kitchen and the day, so a second
 // run the same day publishes nothing new (`publish_listing` answers a retry with
 // the id it already has), and a run after a window ended skips it.
@@ -40,6 +40,8 @@ import { createHash } from 'node:crypto';
 
 const ZONA = 'America/Mexico_City';
 const COCINA = 'Cocina Demo';
+/** How far ahead a window may start (`publish_listing`). */
+const UN_DIA_MS = 24 * 60 * 60_000;
 const LINEA = 'Cocina de demostración: aquí no hay comida.';
 const NOMBRE_DE_CUENTA = 'Cuenta Demo';
 
@@ -188,14 +190,20 @@ function siguienteDia(dia) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Today's two windows in Mexico City: 11:00–23:00, and 23:00 to 11:00 the next day. */
+/**
+ * Today's two windows in Mexico City — 11:00–23:00, and 23:00 to 11:00 the next day — and
+ * tomorrow's first. ⚠️ TOMORROW'S IS WHAT LEAVES NO GAP: GitHub starts the 09:07 run hours late
+ * (13:37 on 2026-12-26 and 27), so with today's two alone there was no dish from 11:00 until then.
+ * The caller leaves out a window that starts more than a day away, which `publish_listing` refuses.
+ */
 function ventanasDe(at) {
   const hoy = diaEnMexico(at);
   const manana = siguienteDia(hoy);
-  return [
+  const ventanas = [
     { clave: 'dia', start: horaEnMexico(hoy, '11:00', at), end: horaEnMexico(hoy, '23:00', at) },
     { clave: 'noche', start: horaEnMexico(hoy, '23:00', at), end: horaEnMexico(manana, '11:00', at) },
   ].map((v) => ({ ...v, dia: hoy }));
+  return [...ventanas, { clave: 'dia', start: horaEnMexico(manana, '11:00', at), end: horaEnMexico(manana, '23:00', at), dia: manana }];
 }
 
 /** A UUID made from its text (version 5's shape), so the same day's window has the same id. */
@@ -271,6 +279,10 @@ async function oferta(hasta) {
     const id = idDe(`wera:cocina-demo:${kitchen.id}:${v.dia}:${v.clave}`);
     if (v.end <= now) {
       console.log(`  ${v.dia} ${v.clave}: ya terminó, no se publica`);
+      continue;
+    }
+    if (v.start.getTime() > now.getTime() + UN_DIA_MS || (hasta !== null && v.dia > hasta)) {
+      console.log(`  ${v.dia} ${v.clave}: todavía no toca, no se publica`);
       continue;
     }
     const got = await rpc(token, 'publish_listing', {
