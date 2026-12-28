@@ -2,7 +2,8 @@ import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { useMyRole, useUnitFactors } from '@/api/hooks';
+import { useMyRole, useUnitFactors, useWorkspace } from '@/api/hooks';
+import { deLaTienda } from '@/api/outbox';
 import { formatMXN } from '@/format/mxn';
 import { outboxDb, readQueue } from '@/lib/outboxDb';
 import {
@@ -73,6 +74,7 @@ import { ESQUINA } from '@/theme/density';
 export function DeadLetterBanner() {
   const pathname = usePathname();
   const role = useMyRole();
+  const tienda = useWorkspace()?.id ?? null;
   // ⚠️⚠️ THE MAP `5c-iv-b` REFUSED TO HARD-CODE, AND `5f-i` IS WHERE IT ARRIVES.
   // This banner has taken its factors as an ARGUMENT since 2026-09-22 and been
   // handed `NO_UNIT_FACTORS` — an empty map — because the screen that holds the
@@ -94,8 +96,8 @@ export function DeadLetterBanner() {
       setValue(NOTHING_DEAD);
       return;
     }
-    setValue(valueOf(readQueue(outboxDb()), factors));
-  }, [role, pathname, factors]);
+    setValue(valueOf(deLaTienda(readQueue(outboxDb()), tienda), factors));
+  }, [role, pathname, factors, tienda]);
 
   if (!showsBanner(role, value, dismissedAt, pathname)) return null;
   return <Banner value={value} onDismiss={() => setDismissedAt(value.count)} />;

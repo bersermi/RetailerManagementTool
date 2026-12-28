@@ -251,7 +251,7 @@ export interface FlushReport {
   readonly landed: number;
   /** Of those, the ones that were already on the server. */
   readonly alreadyRecorded: number;
-  /** Rows put back to `pending` by a failure. At most one — see `flush`. */
+  /** Rows put back to `pending` by a failure. At most one — see `flush`. Another shop's row is not counted. */
   readonly retried: number;
   /**
    * Rows the server accepted as permanently rejected and this drain marked
@@ -339,12 +339,19 @@ export function createFlusher(ports: FlushPorts): Flusher {
         // through to the retry below with the row still in the queue and the
         // ledger untouched.
         let filed = false;
+        let ajena = false;
         try {
           const report = reportedFrom(await ports.report(reportArgs(claimed, failure)));
           filed = true;
           if (report.downgraded) downgraded += 1;
-        } catch {
+        } catch (error) {
           filed = false;
+          // ⚠️⚠️ ANOTHER SHOP'S WRITE, LEFT BY WHOEVER USED THIS PHONE BEFORE. The report asks one
+          // thing first, *is this shop yours* (`0024`), and `42501` HERE is that answer (or nobody is
+          // signed in, and then every row waits the same way). It waits for its own shop to sign in again. Stopping on it, as on a lost signal, held
+          // every sale of the shop signed in now behind one it could never send.
+          const why = classify(error);
+          ajena = why.permanent && why.code === '42501';
         }
         if (filed) {
           const gone = advance(claimed, 'reject');
@@ -352,6 +359,11 @@ export function createFlusher(ports: FlushPorts): Flusher {
           deadLettered += 1;
           // ⚠️ AND THE DRAIN CARRIES ON. The row that could never succeed is
           // out of `pending`, so nothing is behind it any more.
+          continue;
+        }
+        if (ajena) {
+          const waits = advance(claimed, 'retry');
+          if (moved(waits)) ports.settle(claimed.id, waits.move, waits.attempts);
           continue;
         }
       }

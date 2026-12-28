@@ -582,6 +582,46 @@ describe('a report that does not land', () => {
   });
 });
 
+describe('a write another shop left on this phone', () => {
+  const AJENA = '00000000-9999-4222-8333-444444444444';
+  const SUYA = '22222222-2222-4333-8444-555555555555';
+
+  /** The server signed in as `SHOP`: it refuses the other shop's write and its report alike. */
+  function dosTiendas(q: QueuedWrite[]) {
+    return ports(
+      q,
+      async (_kind, args) => {
+        if (args.p_workspace_id === AJENA) throw refusal('42501', 'location not accessible');
+        return OK;
+      },
+      async (args) => {
+        if (args.p_workspace_id === AJENA) throw refusal('42501', 'workspace not accessible');
+        return FILED;
+      },
+    );
+  }
+
+  it('waits for its own shop, and never holds the sales behind it', async () => {
+    const q = [
+      row({ workspaceId: AJENA, payload: { workspace_id: AJENA, lines: [] } }),
+      row({ id: SUYA, payload: { workspace_id: SHOP, lines: [] }, queuedAt: '2026-09-20T09:00:01.000Z' }),
+    ];
+    const { p, forgotten } = dosTiendas(q);
+    const report = await createFlusher(p).flush();
+    expect(forgotten).toEqual([SUYA]);
+    expect(report).toMatchObject({ stop: 'drained', landed: 1, deadLettered: 0 });
+    expect(q).toHaveLength(1);
+    expect(q[0]).toMatchObject({ workspaceId: AJENA, state: 'pending' });
+  });
+
+  it('is sent as usual once its own shop signs in again', async () => {
+    const q = [row({ workspaceId: AJENA, payload: { workspace_id: AJENA, lines: [] }, attempts: 3 })];
+    const { p, forgotten } = ports(q, async () => OK);
+    await createFlusher(p).flush();
+    expect(forgotten).toEqual([row().id]);
+  });
+});
+
 describe('what the drain counts', () => {
   it('counts a downgrade only when the server says it ran', async () => {
     const q = [row({ kind: 'purchase', payload: { location_id: 'L', lines: [] } })];
