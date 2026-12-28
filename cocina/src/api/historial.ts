@@ -1,6 +1,7 @@
 // ============================================================================
 // WHO DID WHAT WITH THE MONEY — A CONTRACT WITH POSTGRES. Card 154 of the board, on `0125`: what was cancelled, taken off,
-// given back, discounted, moved in or out of a till, counted with a difference, or done against a post.
+// given back, discounted, moved in or out of a till, counted with a difference, or done against a post; and, since `0149`,
+// who published, took an offer down or changed the menu.
 //
 // ⚠️ ONLY WHOEVER RUNS THE KITCHEN READS IT (`42501` to anybody else), and nothing here can change it: it is read from
 // what happened. ⚠️ IT IS NEVER KEPT ON THE PHONE (`@/api/persist` does not list it): it names people.
@@ -12,17 +13,19 @@
 /** `0125`'s read: the owner and her manager. */
 export const KITCHEN_HISTORY = 'kitchen_history';
 
-export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'fuera_de_puesto'] as const;
+export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'caja_junta', 'caja_separa', 'publico', 'bajo_oferta', 'menu', 'fuera_de_puesto'] as const;
 export type QueHizo = (typeof QUE_HIZO)[number];
 
 export interface Hecho {
   readonly que: QueHizo;
   readonly id: string;
   readonly en: Date;
-  /** In centavos. ⚠️ Of a `corte`, how far off it was: below nothing, it was short. */
+  /** In centavos. ⚠️ Of a `corte`, how far off it was: below nothing, it was short. Of two tills joined or taken apart, what the two floats said over
+   * what the drawer started with. */
   readonly monto: number | null;
   readonly porque: string | null;
-  /** The dish taken off, how it was given back, the till's name, or what was done against a post. */
+  /** The dish taken off, how it was given back, the till's name, what was done against a post, or the first dishes
+   * published, taken down or changed. */
   readonly detalle: string | null;
   readonly quien: string | null;
   /** Whose account the phone was signed in with. */

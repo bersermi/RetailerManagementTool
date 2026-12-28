@@ -74,6 +74,8 @@ follows it, as `itacate/CLAUDE.md`'s does:
   ⚠️ **`Text` comes from `@/ui/Texto`, never from `react-native`** (card 198, 2026-12-27; `test/renglon.test.ts` holds it): an iPhone at its
   largest letters cut a tile's last line, and a `lineHeight` that is a whole number of points once scaled draws it. Android and a computer
   get the phone's own `Text`, untouched. Itacate has the same file for what both apps share (`test/gemelos.test.ts`), not yet for its other screens.
+  ⚠️ **A word is never broken in the middle** (`@/theme/cabe`, `test/cabe.test.ts`): a chip's text and the big number (`@/ui/Cifra`, the only one
+  who draws it) stop growing where a phone 360 wide would cut them: «$4,128» with «.34» under it reads as another figure.
   ⚠️ **Since `11.8-i` the counter's objects** — `@/ui/Mostrador`, one file with Itacate's (`test/mostrador.test.ts`), its pictures
   `brand/mostrador/png/`'s byte for byte in `src/marca/mostrador/` and its measures `objetos.json`'s: a TICKET (`Boleto`: square, a notch
   picture at each end of its band, the perforation as views, a stub of its own that holds what she does) for her offer on *Hoy* (green),
@@ -121,3 +123,5 @@ What she needs while she types stands beside the box or over it, never under it:
   and clear as glass, and what is seen through it cannot be tapped. A form with a box of numbers passes
   `bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}` (`@/ui/Formulario`, `@/ui/PantallaConPie`): the button's height stays above the strip too.
   A sheet that rises with the keyboard needs nothing. No check sees it.
+- **A screen's own button on a tablet goes up with the keyboard**, lying down (`@/ui/Cuarto`) and standing (`@/ui/PantallaConPie`), both by
+  `useTapaElTeclado`. On a phone it stays under it, there being no room for both, and so it does with very large letters. No check sees it.

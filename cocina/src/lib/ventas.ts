@@ -1,7 +1,7 @@
 import type { Caja, Cobrado, DetalleDeVentas, HojaDeCaja, Venta, VentaDeLugar } from '@/api/caja';
 import type { Platillo } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
-import { cierreDe } from '@/lib/caja';
+import { cierreDe, juntaTexto } from '@/lib/caja';
 import { fecha, canalTexto } from '@/lib/pedidos';
 import type { Renglon } from '@/lib/ticket';
 import { clockOf } from '@/lib/ventana';
@@ -164,6 +164,8 @@ export function corteDe(cocina: string, caja: Caja, hoja: HojaDeCaja, sucursal: 
     ...(sucursal === null ? [] : [{ k: 'centro' as const, texto: sucursal }]),
     { k: 'centro', texto: fecha(abrio) === fecha(cerro) ? `${dia(cerro)}, ${clockOf(abrio)} a ${clockOf(cerro)}` : `${dia(abrio)}, ${clockOf(abrio)} a ${dia(cerro)}, ${clockOf(cerro)}` },
     ...(cierre.quien === null ? [] : [{ k: 'centro' as const, texto: t.cerro(cierre.quien) }]),
+    // ⚠️ Whoever gets the picture is told that it was two, by whom and when. Its own day is over it: read tomorrow, *hoy* would be another.
+    ...caja.juntas.flatMap((j) => juntaTexto(j, (en) => (fecha(en) === fecha(cerro) ? ES.caja.aLas(clockOf(en)) : `${dia(en)}, ${clockOf(en)}`)).map((texto): Renglon => ({ k: 'centro', texto }))),
     { k: 'raya' },
     { k: 'chica', texto: t.empezo, monto: formatMXN(caja.fondo) },
     { k: 'chica', texto: t.enEfectivo, monto: conSigno(vendido) },
@@ -172,6 +174,7 @@ export function corteDe(cocina: string, caja: Caja, hoja: HojaDeCaja, sucursal: 
     { k: 'fila', texto: t.debia, monto: conSigno(cierre.debia) },
     { k: 'fila', texto: t.contado, monto: formatMXN(cierre.contado) },
     { k: 'total', texto: cierre.diferencia === 0 ? t.diferencia.cuadra : cierre.diferencia < 0 ? t.diferencia.faltan : t.diferencia.sobran, monto: formatMXN(Math.abs(cierre.diferencia)) },
+    ...caja.conteos.filter((c) => c.cerroLaOtra).map((c): Renglon => ({ k: 'chica', texto: `${ES.caja.cerroLaOtra}, ${clockOf(c.en)}`, monto: formatMXN(c.contado) })),
     ...(cierre.nota === null ? [] : [{ k: 'debajo' as const, texto: `“${cierre.nota}”` }]),
     ...parte(t.ademas, resto.otras),
     ...(resto.nota === null ? [] : [{ k: 'debajo' as const, texto: resto.nota }]),

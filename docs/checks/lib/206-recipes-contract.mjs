@@ -1,11 +1,12 @@
-// The body of `docs/checks/206-recipes-contract.sh`: Wera Cocina's own `recetas.ts` run against a real PostgREST. What it
+// The body of `docs/checks/206-recipes-contract.sh`: Wera Cocina's own `recetas.ts`, `insumos.ts` and `ofertaDelMenu.ts` run against a real PostgREST. What it
 // asserts is written there.
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-const [file, supplies, api, key] = process.argv.slice(2);
+const [file, supplies, offer, api, key] = process.argv.slice(2);
 const R = await import(pathToFileURL(file).href);
 const I = await import(pathToFileURL(supplies).href);
+const O = await import(pathToFileURL(offer).href);
 
 let fails = 0;
 const ok = (t) => console.log(`  ok    ${t}`);
@@ -115,6 +116,29 @@ if (bajo) {
 await cuenta(4);
 const dicho = read(I.SUPPLY_MARKS, await rpc(I.SUPPLY_MARKS, I.supplyMarksArgs(kitchen, jitomate, lugar, null), fonda), I.anotadoFrom)?.anotado[0];
 if (dicho) same([dicho.vendido, dicho.cancelado, dicho.debia], [0.301, 0.1505, 4.5485]) ? ok('⚠️ a count says what sales had taken before it') : fail(`the count after them read ${JSON.stringify(dicho)}`);
+
+// Card 208: an offer that says which dish it is, set aside by a neighbour, takes what the dish takes.
+const cruda = (id, cuerpo) => rpc('publish_listing', { p_id: id, ...cuerpo }, fonda);
+await guarda([{ de: 'platillo', id: sopa, lleva: [l(jitomate, 200, 'g')] }]);
+await rpc('give_my_yes', {}, vecina);
+const q0 = Math.floor(Date.now() / 900_000) * 900_000;
+const oferta = randomUUID();
+const linea = { name: 'Sopa del día', description: null, tags: [], unit_price: '40.00', quantity: 5, surprise: false, usual_price: '80.00', image_path: null, para_llevar: null, para_aqui: null };
+const publicada = await cruda(oferta, {
+  p_location_id: lugar, p_pickup_start: new Date(q0).toISOString(), p_pickup_end: new Date(q0 + 4 * 3_600_000).toISOString(),
+  p_lines: [{ ...linea, ...O.delMenuBody(null) }, { ...linea, ...O.delMenuBody({ platillo: sopa, tamano: null }) }, { ...linea, ...O.delMenuBody({ platillo: comida, tamano: media }) }],
+});
+if (publicada.status !== 200) fail(`an offer could not be published: ${JSON.stringify(publicada.body).slice(0, 300)}`);
+const suyos = read(O.OFFER_DISHES, await rpc(O.OFFER_DISHES, O.offerDishesArgs(kitchen), fonda), O.platillosDeOfertasFrom);
+if (suyos) same(suyos.map((x) => [x.ofertaId, x.linea, x.dicho?.platillo ?? null, x.dicho?.tamano ?? null]).sort((a, b) => a[1] - b[1]), [[oferta, 1, null, null], [oferta, 2, sopa, null], [oferta, 3, comida, media]])
+  ? ok('⚠️ an offer says which dish and size each line is, and of one she said is none, that') : fail(`which dish an offer is read ${JSON.stringify(suyos)}`);
+const antesDe = (await suInsumo())?.lugares[0]?.vendido;
+const apartado = await rpc('reserve_plate', { p_id: randomUUID(), p_listing_id: oferta, p_line_no: 2, p_pickup_at: new Date(q0 + 3_600_000).toISOString(), p_payment: 'efectivo', p_eat: 'llevar' }, vecina);
+if (apartado.status !== 200) fail(`a neighbour could not reserve: ${JSON.stringify(apartado.body).slice(0, 300)}`);
+const luego = (await suInsumo())?.lugares[0]?.vendido;
+Math.abs(luego - antesDe - 0.2) < 1e-9 ? ok('⚠️ and what a neighbour sets aside takes it off') : fail(`what an apartado took read ${JSON.stringify([antesDe, luego])}`);
+const ajeno = await rpc(O.OFFER_DISHES, O.offerDishesArgs(kitchen), vecina);
+ajeno.body?.code === '42501' ? ok('a neighbour is not told which dish it is') : fail(`a neighbour asking which dish it is was answered ${JSON.stringify(ajeno.body)}`);
 
 await lista('kg');
 const medida = read(R.KITCHEN_RECIPES, await lee(), R.recetasFrom);

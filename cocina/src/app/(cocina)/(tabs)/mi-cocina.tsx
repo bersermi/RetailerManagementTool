@@ -24,8 +24,9 @@ import {
 } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { colorOf } from '@/api/pagina';
-import { hayEquipo, llevaElEquipo } from '@/api/personas';
+import { hayEquipo, llevaElEquipo, trabajanVarios } from '@/api/personas';
 import { addressComplete, addressLine } from '@/api/place';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL } from '@/auth/aviso';
 import { cuentaDe } from '@/auth/quien';
@@ -48,6 +49,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { FilaComoSeUsa } from '@/ui/ComoSeUsa';
 import { FilaDeSucursales } from '@/ui/EligeSucursal';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
@@ -148,6 +150,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
   const giros = useKitchenGiros();
   const lleva = useLleva(kitchen.id)?.promociones;
   const servicios = useServicios(kitchen.id);
+  const personas = usePersonas(kitchen.id).data;
   const place = usePlace(kitchen.id);
   const page = usePage(kitchen.id);
   const listings = useListings(kitchen.id);
@@ -342,7 +345,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
               {tieneHistorial(rol, servicios.data, undefined) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
-                  <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+                  {trabajanVarios(personas) && <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />}
                 </>
               )}
             </Grupo>
@@ -364,6 +367,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
                     }}
                   />
                 )}
+                <FilaComoSeUsa kitchenId={kitchen.id} />
                 <Fila
                   icono="shield-lock-outline"
                   titulo={ES.miCocina.aviso}
@@ -453,7 +457,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
           <Llega i={0}>
             <Grupo>
               {cuenta !== null && <Fila icono="account-outline" titulo={cuenta.titulo} detalle={cuenta.detalle} />}
-              <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
+              <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data, undefined, sePuede(poderes, 'publicar'))} />
               <SusAvisos />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
               <FilaDeSucursales kitchenId={kitchen.id} />
@@ -481,6 +485,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
                   }}
                 />
               )}
+              <FilaComoSeUsa kitchenId={kitchen.id} />
               <Fila
                 icono="shield-lock-outline"
                 titulo={ES.miCocina.aviso}

@@ -17,7 +17,18 @@ import {
   urlDeGeocodificar,
   urlDelCodigoPostal,
 } from '@/lib/google';
-import { centroDeBusqueda, comoPedirla, mensajeDelCodigo, motivoDe, origenDe, permisoDe, puntoDeOrigen } from '@/lib/ubicacion';
+import { husoDe } from '@/lib/huso';
+import {
+  CODIGO_DE_MUESTRA,
+  centroDeBusqueda,
+  comoPedirla,
+  mensajeDelCodigo,
+  motivoDe,
+  ofreceMuestra,
+  origenDe,
+  permisoDe,
+  puntoDeOrigen,
+} from '@/lib/ubicacion';
 import { CP_DE_LA_ZONA_PREFERIDA, RECTANGULO, RECTANGULO_PREFERIDO, ZONA_PREFERIDA, enLaZona } from '@/lib/zona';
 import { ES } from '@/strings';
 
@@ -165,6 +176,46 @@ describe('the zone — Wera Cocina’s search zone: all of Mexico since `10.5b-v
   it('and the neighbour outside it reads that Wera is in Mexico only', () => {
     expect(ES.cerca.fueraDeZona).toBe('Wera aún no llega a tu zona.');
     expect(ES.cerca.fueraDeZonaDetalle).toBe('Por ahora está solo en México.');
+  });
+});
+
+describe('from abroad — *Ver cocinas en Ciudad de México*', () => {
+  const AQUI = { kind: 'aqui', punto: { latitude: 14.6349, longitude: -90.5069 } } as const; // Guatemala, inside the box
+  const raiz = join(SRC, '../..');
+
+  it('is offered outside the zone, and inside its box on a phone whose clock is not Mexico’s', () => {
+    expect(ofreceMuestra({ kind: 'fuera' }, null)).toBe(true);
+    expect(enLaZona(AQUI.punto)).toBe(true);
+    for (const huso of ['America/Guatemala', 'America/Chicago', 'America/Los_Angeles', 'America/Bogota', 'UTC']) {
+      expect(ofreceMuestra(AQUI, husoDe(huso))).toBe(true);
+      expect(ofreceMuestra({ kind: 'pide-codigo', porque: 'sin-permiso' }, husoDe(huso))).toBe(true);
+    }
+  });
+
+  it('is never offered to a neighbour in Mexico, while her phone is asked, or once it looks there', () => {
+    for (const huso of ['America/Mexico_City', 'America/Tijuana', 'America/Cancun', 'Mexico/General']) {
+      expect(ofreceMuestra(AQUI, husoDe(huso))).toBe(false);
+      expect(ofreceMuestra({ kind: 'pide-codigo', porque: 'sin-permiso' }, husoDe(huso))).toBe(false);
+    }
+    expect(ofreceMuestra({ kind: 'buscando' }, null)).toBe(false);
+    expect(ofreceMuestra(origenDe(AQUI, CODIGO_DE_MUESTRA), null)).toBe(false);
+  });
+
+  it('looks from the demo kitchen’s own point and code, inside the zone', () => {
+    const demo = readFileSync(join(raiz, 'docs/runbooks/cocina-demo.mjs'), 'utf8');
+    const { cp, punto } = CODIGO_DE_MUESTRA;
+    expect(demo).toContain(`p_postal_code: '${cp}'`);
+    expect(demo).toContain(`{ p_lat: ${punto.latitude}, p_lng: ${punto.longitude} }`);
+    expect(enLaZona(punto)).toBe(true);
+  });
+
+  it('reads the clock as Wera Cocina does', () => {
+    const cuerpo = (app: string) => {
+      const texto = readFileSync(join(raiz, app, 'src/lib/huso.ts'), 'utf8');
+      return texto.slice(texto.indexOf('/** Mexico'));
+    };
+    expect(cuerpo('itacate')).toBe(cuerpo('cocina'));
+    expect(cuerpo('itacate').length).toBeGreaterThan(500);
   });
 });
 

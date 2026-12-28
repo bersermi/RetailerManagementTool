@@ -8,11 +8,11 @@ import { TIPOS_DE_VENTA, aLas, type Carro, type ComoVa, type Cuentas } from '@/l
 import { CUARTOS, HORAS, clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Cuantos } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { FilaDeRueda } from '@/ui/FilaDeRueda';
@@ -144,7 +144,7 @@ export function Cuenta({
           }}
         >
           <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{ES.vender.total}</Text>
-          <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{total}</Text>
+          <Cifra texto={total} color={PALETTE.tinta} />
         </View>
       </View>
       {alPedido === null && cuentas.promos.length > 0 && (

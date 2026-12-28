@@ -158,8 +158,8 @@ export function SalaDelDia({
   function abrir(m: Mesa, personas: number | null) {
     if (onPaso === null) return;
     onPaso({ que: 'abrir', sentada: newId(), lugarId: plano.lugarId, mesas: [m.id], personas });
-    // On a phone she is on her tables again: the square itself says it is taken.
-    if (!ancha) cerrar();
+    // ⚠️ Her sheet stays, now the taken table's: taking what they ask for is the next tap. With no orders to take, she is on her tables again.
+    if (!ancha && acciones === undefined) cerrar();
   }
 
   function liberar(g: Grupo) {

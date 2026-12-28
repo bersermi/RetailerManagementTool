@@ -59,6 +59,16 @@ export function queTexto(h: Hecho): string {
       return ES.historial.saco(caja);
     case 'corte':
       return ES.historial.conto(caja);
+    case 'caja_junta':
+      return ES.historial.junto(caja);
+    case 'caja_separa':
+      return ES.historial.separo(caja);
+    case 'publico':
+      return ES.historial.publico(h.detalle);
+    case 'bajo_oferta':
+      return ES.historial.bajo(h.detalle);
+    case 'menu':
+      return ES.historial.cambioMenu(h.detalle);
     case 'fuera_de_puesto':
       return h.detalle === 'pedido' ? ES.historial.tomoSinPuesto(de) : h.detalle === 'pago' ? ES.historial.cobroSinPuesto(de) : ES.historial.agregoSinPuesto(de);
   }
@@ -67,6 +77,7 @@ export function queTexto(h: Hecho): string {
 /** Its amount: a count says how far off it was. */
 export function montoTexto(h: Hecho): string | null {
   if (h.monto === null) return null;
+  if (h.que === 'caja_junta' || h.que === 'caja_separa') return null;
   return h.que === 'corte' ? diferenciaTexto({ diferencia: h.monto }) : formatMXN(h.monto);
 }
 
@@ -77,6 +88,8 @@ export function detallesDe(h: Hecho, varias: boolean, deUna?: Date): readonly st
   return [
     que,
     ...(h.que === 'descuento' && h.detalle === 'retirado' ? [ES.historial.seQuito] : []),
+    // ⚠️ What joining them took off what there should be: it is where money missing could be hidden.
+    ...(h.que === 'caja_junta' && h.monto !== null && h.monto !== 0 ? [h.monto > 0 ? ES.historial.menosFondo(formatMXN(h.monto)) : ES.historial.masFondo(formatMXN(-h.monto))] : []),
     ...(h.permitio === null ? [] : [ES.historial.permitio(h.permitio)]),
     ...(h.cuenta === null || h.cuenta === h.quien ? [] : [ES.historial.conLaCuenta(h.cuenta)]),
     ...(h.sinRevisar ? [ES.historial.sinRevisar] : []),

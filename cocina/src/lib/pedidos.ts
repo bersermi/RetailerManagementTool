@@ -61,6 +61,9 @@ export function usaPedidos(loQueUsa: LoQueUsa | undefined, hechos: readonly Eleg
   return loQueUsa !== undefined && hechos.includes('pedidos') && enUso(loQueUsa).includes('pedidos');
 }
 
+/** Whether how the kitchen goes is said: *Comandas* on. ⚠️ Unread, yes: nothing is skipped on a guess. */
+export const usaComandas = (loQueUsa: LoQueUsa | undefined): boolean => loQueUsa === undefined || enUso(loQueUsa).includes('comandas');
+
 /** An order moved, as `0114` moves it: a moment already kept stays, going back clears what came after. */
 export function conEstado(p: Pedido, estado: EstadoDePedido, en: Date): Pedido {
   // Cancelled, no step moves it.
@@ -431,7 +434,7 @@ export function pideTexto(r: Pick<RenglonDePedido, 'tamano' | 'elecciones'>): st
   return partes.length === 0 ? null : partes.join(' · ');
 }
 
-/** The one step an order takes next, or `null` when there is none. ⚠️ Whose post does not say how the kitchen goes (`comandas`) hands it over. */
+/** The one step an order takes next, or `null` when there is none. ⚠️ With no kitchen screen, or a post that does not say how the kitchen goes (`comandas`), it is handed over at once. */
 export function sigueDe(p: Pedido, comandas = true): EstadoDePedido | null {
   if (!comandas && (p.estado === 'tomado' || p.estado === 'preparando')) return 'entregado';
   return p.estado === 'tomado' ? 'preparando' : p.estado === 'preparando' ? 'listo' : p.estado === 'listo' ? 'entregado' : null;

@@ -194,6 +194,8 @@ describe('what is done carries it', () => {
     const sql = readdirSync(carpeta).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(`${carpeta}${f}`, 'utf8')).join('\n');
     const toma = (fn: string): boolean => {
       const veces = [...sql.matchAll(new RegExp(`create (?:or replace )?function public\\.${fn}\\(([^;]*?)\\)\\s*returns`, 'gi'))];
+      // `0149` adds it to those it names, each with a `true` at its end.
+      if (new RegExp(`^ *\\('public', '${fn}',.*, true\\),?$`, 'm').test(sql)) return true;
       return veces.length > 0 && /\bp_turn uuid default null/.test(veces[veces.length - 1][1]);
     };
     const calls = leer('api/calls.ts');
@@ -210,8 +212,8 @@ describe('what is done carries it', () => {
       const cuerpo = calls.slice(calls.search(new RegExp(`export (?:const|async function) ${f}\\b`)));
       return nombre(cuerpo.match(/\b([A-Z]+(?:_[A-Z]+)+)\b/)![1]);
     });
-    const directas = [...calls.matchAll(/rpc\((\w+), await deTurno|deTurno\([^)]*\)?\)\.then\(\(suyos\) => \w+\((\w+)/g)].map((m) => nombre(m[1] ?? m[2]));
-    expect(directas.length).toBe(25);
+    const directas = [...calls.matchAll(/rpc\((\w+), (?:await deTurno|suyos)|deTurno\([^)]*\)?\)\.then\(\(suyos\) => \w+\((\w+)/g)].map((m) => nombre(m[1] ?? m[2]));
+    expect(directas.length).toBe(33);
     for (const fn of [...suyas, ...directas]) expect(toma(fn), fn).toBe(true);
   });
 });

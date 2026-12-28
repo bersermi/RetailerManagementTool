@@ -1,17 +1,17 @@
 import { View, type TextStyle } from 'react-native';
 
 import type { EstadoDePedido, EstadoLeido, Pedido } from '@/api/pedidos';
-import { useMoverPedido, usePoderes } from '@/api/hooks';
+import { useMoverPedido, usePoderes, useServicios } from '@/api/hooks';
 import { sePuede } from '@/api/poderes';
 import { formatMXN } from '@/format/mxn';
 import { useNota } from '@/lib/NotaProvider';
-import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe, subtotalDe } from '@/lib/pedidos';
+import { canalTexto, cuandoTexto, historiaDe, pagoTexto, pideTexto, quitadoTexto, sigueDe, subtotalDe, usaComandas } from '@/lib/pedidos';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Cifra } from '@/ui/Cifra';
 import { Marca } from '@/ui/TarjetaOrden';
 import { Text } from '@/ui/Texto';
 
@@ -42,7 +42,9 @@ export function PasoDePedido({ kitchenId, pedido, onListo }: { kitchenId: string
   const mover = useMoverPedido(kitchenId);
   const { avisar } = useNota();
   const antes = pedido.estado;
-  const sigue = sigueDe(pedido, sePuede(usePoderes(kitchenId), 'comandas'));
+  // Preparing and ready are the kitchen screen's words: whoever cooks and sells alone only hands over.
+  const comandas = usaComandas(useServicios(kitchenId).data);
+  const sigue = sigueDe(pedido, comandas && sePuede(usePoderes(kitchenId), 'comandas'));
   if (sigue === null || antes === 'otro' || antes === 'cancelado') return null;
   return (
     <BotonLleno
@@ -117,7 +119,7 @@ export function DetalleDePedido({ pedido: p, hoy, mesa = null }: { pedido: Pedid
         style={{ ...fila, alignItems: grande ? 'flex-start' : 'baseline', justifyContent: 'space-between', paddingTop: SIZE.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}
       >
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{ES.pedidos.total}</Text>
-        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(p.total)}</Text>
+        <Cifra texto={formatMXN(p.total)} color={PALETTE.tinta} />
       </View>
       {p.pagos.map((y) => (
         <Text key={y.id} style={quieto}>

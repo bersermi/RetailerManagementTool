@@ -407,7 +407,7 @@ select public.chk('6.4 ⚠️ with the team switched off the owner''s alone are 
 select public._powers(:cook, 'pc', :'ws', public._id('t', 1)) as gq \gset
 select public._powers(:tendera, 'x', :'ws') as gr \gset
 select public.chk('6.5 the app reads the same table: Caja''s, in her turn; another business''s, nothing', :'gq' = 'ok' and :'gr' = '42501'
-  and public._body('pc') -> 'powers' = '{"pedir": "si", "cobrar": "si", "devolver": "pin", "descuento": "pin", "comandas": "no", "agotar": "si", "caja": "si", "movimiento": "pin", "cajon": "pin", "compras": "no",
+  and public._body('pc') -> 'powers' = '{"pedir": "si", "cobrar": "si", "devolver": "pin", "descuento": "pin", "comandas": "no", "agotar": "si", "caja": "si", "movimiento": "pin", "cajon": "pin", "compras": "no", "publicar": "no", "insumos": "no",
     "ver_esperado": "no", "menu": "no", "historial": "no", "sucursales": "no", "promociones": "no", "numeros": "no", "equipo": "no", "de_todas": "no"}', public._body('pc')::text);
 
 

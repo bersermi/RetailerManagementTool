@@ -220,6 +220,13 @@ export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string;
   };
 }
 
+/**
+ * Whether what is charged whole now is handed over with it, and leaves *Por entregar* by itself: eaten or taken away there and then, in a
+ * kitchen with no *Comandas*. ⚠️ By telephone, by an app, or with a name to call, it is cooked after it is charged: that list is how she knows.
+ */
+export const seEntregaAlCobrar = (como: Pick<ComoVa, 'tipo' | 'nombre'>, usaComandas: boolean): boolean =>
+  !usaComandas && (como.tipo === 'llevar' || como.tipo === 'aqui') && como.nombre.trim() === '';
+
 /** The hour she turned the wheels to: today's, or tomorrow's when today's is past. */
 export function aLas(hora: number, minuto: number, ahora: Date): Date {
   const at = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), hora, minuto);

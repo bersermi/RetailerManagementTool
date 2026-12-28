@@ -2,9 +2,9 @@ import { Redirect, router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { useDetalleDeVentas, useKitchen, usePlatillos, usePoderes, useServicios, useSuRol, useVentas } from '@/api/hooks';
+import { useCajas, useDetalleDeVentas, useKitchen, usePlatillos, usePoderes, useServicios, useSuRol, useVentas } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
-import { usaCaja } from '@/lib/caja';
+import { abiertas, parejas, usaCaja } from '@/lib/caja';
 import { PLAZOS, diasDe, tieneHistorial, type Plazo } from '@/lib/historial';
 import { usaInsumos } from '@/lib/insumos';
 import { usaPedidos } from '@/lib/pedidos';
@@ -21,18 +21,21 @@ import {
 } from '@/lib/ventas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraEncabezado, letraNumero } from '@/theme/letra';
+import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { AsiFuncionaVacia } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { PudieronSerUna } from '@/ui/CajasJuntas';
+import { Cifra } from '@/ui/Cifra';
 import { ComisionDeApps } from '@/ui/ComisionDeApps';
 import { Corte, CorteAlLado, TablaDeCortes } from '@/ui/CortesDeCaja';
 import { DeCualSucursal, useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { DosLados } from '@/ui/DosLados';
 import { Ficha } from '@/ui/Ficha';
+import { Enlace } from '@/ui/Paso';
 import { PantallaConPie } from '@/ui/PantallaConPie';
 import { EstadoDelMes } from '@/ui/EstadoDelMes';
 import { LoQueDeja } from '@/ui/LoQueDeja';
@@ -66,6 +69,8 @@ export default function VentasYCortes() {
   const sucursal = useNombreDeSucursal(kitchenId);
   const dias = { ...diasDe(plazo, ahora), lugar };
   const lectura = useVentas(kitchenId, { activa: suya, ...dias });
+  // One may have been closed last night and the other be open still.
+  const deHoy = useCajas(kitchenId, { activa: suya && usaCaja(servicios) }).data;
   const platillos = usePlatillos(suya ? kitchenId : null).data;
   const detalle = useDetalleDeVentas(kitchenId, { activa: suya && lectura.data !== undefined && lectura.data.ventas !== null && lectura.data.ventas.length > 0, ...dias }).data;
   // A helper's powers not read yet are not a no.
@@ -115,7 +120,7 @@ export default function VentasYCortes() {
   const cobrado = (
     <View accessible style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>
       <Text style={texto}>{ES.ventas.cobrado}</Text>
-      <Text style={{ ...letraNumero(SIZE), color: PALETTE.accion }}>{formatMXN(total.monto)}</Text>
+      <Cifra texto={formatMXN(total.monto)} color={PALETTE.accion} />
       {detalle !== undefined && cadaUna !== null && <Text style={texto}>{ES.ventas.enPromedio(ES.ventas.ventas(detalle.ventas), formatMXN(cadaUna))}</Text>}
       {total.propina > 0 && <Text style={texto}>{ES.ventas.conPropinas(formatMXN(total.propina))}</Text>}
       {total.devuelto > 0 && <Text style={texto}>{ES.ventas.yaSinDevuelto(formatMXN(total.devuelto))}</Text>}
@@ -135,15 +140,24 @@ export default function VentasYCortes() {
   const comision = kitchenId !== null && veNumeros && <ComisionDeApps kitchenId={kitchenId} {...dias} />;
   const estado = veNumeros && <EstadoDelMes ahora={ahora} de={lugar} />;
   const cocina = kitchen?.displayName ?? '';
+  const dobles = deHoy === undefined || deHoy.aCiegas ? [] : parejas([...leidas.cajas, ...abiertas(deHoy).filter((c) => !leidas.cajas.some((x) => x.id === c.id))], ahora);
   const cortes = (cajas: ReactNode) =>
     (usaCaja(servicios) || leidas.cajas.length > 0) && (
       <View style={{ gap: SIZE.rowGap }}>
         <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
           {ES.ventas.cortes}
         </Text>
+        <PudieronSerUna parejas={dobles} ahora={ahora} />
         {leidas.cajas.length === 0 ? <Text style={{ ...texto, color: PALETTE.tintaApagada }}>{ES.ventas.sinCortes}</Text> : cajas}
       </View>
     );
+
+  // ⚠️ Its row in *Mi cocina* waits for a second person: this one stays, for who works alone and for what somebody who left did.
+  const historial = (
+    <View>
+      <Enlace texto={ES.ventas.quitado} onPress={() => router.push('/quien-hizo-que')} />
+    </View>
+  );
 
   if (ancha) {
     // The latest until she chooses, and again when the days she reads no longer hold the one she chose.
@@ -162,6 +176,7 @@ export default function VentasYCortes() {
               {numeros}
               {deja}
               {comision}
+              {historial}
             </>
           }
           derecha={
@@ -190,6 +205,7 @@ export default function VentasYCortes() {
       {deja}
       {comision}
       {cortes(leidas.cajas.map((c) => <Corte key={c.id} kitchenId={kitchenId} caja={c} cocina={cocina} ahora={ahora} />))}
+      {historial}
       {estado}
     </PantallaConPie>
   );
