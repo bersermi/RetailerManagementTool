@@ -24,7 +24,7 @@
 // than a choice between two changelogs.
 // ============================================================================
 
-import { reportFailedWrite, sendQueuedWrite, sendShelfPrice } from '@/api/calls';
+import { myWorkspaces, reportFailedWrite, sendQueuedWrite, sendShelfPrice } from '@/api/calls';
 import { createFlusher, type Flusher } from '@/api/flush';
 import { bothFlushers, createPriceFlusher } from '@/api/shelfPrice';
 import { announceLanded } from '@/lib/landedWrites';
@@ -75,6 +75,7 @@ export function flusher(): Flusher {
         announcePricesChanged();
       },
       send: sendShelfPrice,
+      esMia: async (workspaceId) => (await myWorkspaces()).some((one) => one.id === workspaceId),
       settled: announcePriceSettled,
     });
     instance = bothFlushers(ledger, prices);

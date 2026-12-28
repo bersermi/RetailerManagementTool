@@ -354,7 +354,11 @@ function table(initial: readonly QueuedPrice[]) {
   return {
     log,
     rows: () => rows,
-    ports: (send: (args: Readonly<Record<string, unknown>>) => Promise<unknown>) => ({
+    ports: (
+      send: (args: Readonly<Record<string, unknown>>) => Promise<unknown>,
+      esMia: (workspaceId: string) => Promise<boolean> = async () => true,
+    ) => ({
+      esMia,
       read: () => rows,
       settle: (id: string, state: PriceState, attempts: number) => {
         log.push(`settle ${id.slice(-1)} ${state} ${attempts}`);
@@ -415,6 +419,41 @@ describe('the drain', () => {
     expect(report).toEqual({ stop: 'drained', landed: 1, superseded: 0, refused: 1 });
     expect(t.log).toContain('settled 1 refused');
     expect(t.rows()).toEqual([]);
+  });
+
+  /** The server signed in as another shop: `p1` is not one of its products, `p2` is. */
+  const otraDentro = async (args: Readonly<Record<string, unknown>>) => {
+    if (args.p_id === p1.id) throw { code: '42501', message: 'set_shelf_price: that product is not one of yours' };
+    return { applied: true, already_recorded: false };
+  };
+
+  it('⚠️⚠️ a price another shop left on this phone waits for it, and the next one goes', async () => {
+    const t = table([p1, p2]);
+    const report = await createPriceFlusher(t.ports(otraDentro, async () => false)).flush();
+    expect(report).toEqual({ stop: 'drained', landed: 1, superseded: 0, refused: 0 });
+    expect(t.log).not.toContain('settled 1 refused');
+    expect(t.rows()).toEqual([{ ...p1, state: 'pending', attempts: 1 }]);
+    await createPriceFlusher(t.ports(async () => ({ applied: true, already_recorded: false }))).flush();
+    expect(t.rows()).toEqual([]);
+  });
+
+  it('one account with two shops: a price its other shop may not set is refused, never left waiting', async () => {
+    const suyas = [p1.workspaceId, '99999999-9999-4999-8999-999999999999'];
+    const t = table([{ ...p1, workspaceId: suyas[1] }, p2]);
+    const report = await createPriceFlusher(t.ports(otraDentro, async (id) => suyas.includes(id))).flush();
+    expect(report).toEqual({ stop: 'drained', landed: 1, superseded: 0, refused: 1 });
+    expect(t.rows()).toEqual([]);
+  });
+
+  it('⚠️ a refusal nobody could ask about is a retry, never a price lost', async () => {
+    const t = table([p1, p2]);
+    const report = await createPriceFlusher(
+      t.ports(otraDentro, async () => {
+        throw { message: 'Network request failed' };
+      }),
+    ).flush();
+    expect(report.stop).toBe('failed');
+    expect(t.rows()).toHaveLength(2);
   });
 
   it('⚠️ no signal stops the drain with the price back to pending — the rest wait their turn', async () => {
