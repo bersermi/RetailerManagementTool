@@ -35,6 +35,8 @@ export interface Comanda {
   readonly etiqueta: string | null;
   readonly nota: string | null;
   readonly mesas: readonly string[];
+  /** Which of her places it is of (card 226). */
+  readonly lugar?: string;
   readonly tomadaEn: Date;
   readonly paraLas: Date | null;
   readonly entregadaEn: Date | null;

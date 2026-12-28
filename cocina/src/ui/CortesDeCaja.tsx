@@ -15,6 +15,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { cabeLaTabla } from '@/theme/ventanaAncha';
 import { CompartirImagen } from '@/ui/CompartirImagen';
+import { useNombreDeSucursal } from '@/ui/DeCualSucursal';
 import { Enlace } from '@/ui/Paso';
 import { Text } from '@/ui/Texto';
 
@@ -28,7 +29,8 @@ import { Text } from '@/ui/Texto';
 const COLUMNA = 104;
 const nombreDe = (caja: Caja): string | null => (caja.nombre === ES.caja.titulo ? null : caja.nombre);
 
-export function TablaDeCortes({ cajas, elegida, ahora, onElegir }: { cajas: readonly Caja[]; elegida: string | null; ahora: Date; onElegir: (id: string) => void }) {
+export function TablaDeCortes({ kitchenId, cajas, elegida, ahora, onElegir }: { kitchenId: string | null; cajas: readonly Caja[]; elegida: string | null; ahora: Date; onElegir: (id: string) => void }) {
+  const sucursal = useNombreDeSucursal(kitchenId);
   const todas = cabeLaTabla(useWindowDimensions().width);
   const fila = { flexDirection: 'row', alignItems: 'center', gap: SIZE.space, paddingHorizontal: SIZE.space, minHeight: SIZE.tapTarget } as const;
   const cabeza = { fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.tintaApagada } as const;
@@ -45,7 +47,7 @@ export function TablaDeCortes({ cajas, elegida, ahora, onElegir }: { cajas: read
         const cierre = cierreDe(c);
         if (cierre === null) return null;
         const cuando = momentOf(cierre.en, ahora);
-        const quien = [nombreDe(c), cierre.quien].filter((x) => x !== null).join(' · ');
+        const quien = [sucursal(c.lugar), nombreDe(c), cierre.quien].filter((x) => x !== null).join(' · ');
         const dice = diferenciaTexto(cierre);
         const debia = cierre.debia === null ? null : conSigno(cierre.debia);
         return (
@@ -74,12 +76,13 @@ export function TablaDeCortes({ cajas, elegida, ahora, onElegir }: { cajas: read
 /** The chosen one, whole. ⚠️ Its caller gives it the till's id as `key`. */
 export function CorteAlLado({ kitchenId, caja, cocina, ahora }: { kitchenId: string | null; caja: Caja; cocina: string; ahora: Date }) {
   const lectura = useHojaDeCaja(kitchenId, caja.id, { activa: true });
+  const sucursal = useNombreDeSucursal(kitchenId)(caja.lugar);
   const cierre = cierreDe(caja);
   if (cierre === null) return null;
   const texto = { fontSize: SIZE.bodySize - 1, lineHeight: 20, color: PALETTE.tinta } as const;
   const leida = lectura.data;
   const resto = leida === undefined ? null : restoDelCorte(leida);
-  const hoja = leida === undefined ? null : corteDe(cocina, caja, leida);
+  const hoja = leida === undefined ? null : corteDe(cocina, caja, leida, sucursal);
   const dosDias = cruzoDeDia(caja);
   return (
     <View style={{ gap: SIZE.rowGap, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
@@ -90,7 +93,7 @@ export function CorteAlLado({ kitchenId, caja, cocina, ahora }: { kitchenId: str
       {hoja !== null && hoja.slice(2).map((r, i) => <EnHoja key={i} renglon={r} />)}
       {hoja === null && (
         <>
-          <Text style={texto}>{[nombreDe(caja), momentOf(cierre.en, ahora), cierre.quien].filter((x) => x !== null).join(' · ')}</Text>
+          <Text style={texto}>{[sucursal, nombreDe(caja), momentOf(cierre.en, ahora), cierre.quien].filter((x) => x !== null).join(' · ')}</Text>
           <Text style={{ ...texto, fontWeight: '700' }}>{ES.caja.contaste(formatMXN(cierre.contado))}</Text>
           {cierre.nota !== null && <Text style={texto}>{`«${cierre.nota}»`}</Text>}
           {resto !== null && (
@@ -136,6 +139,7 @@ function EnHoja({ renglon: r }: { renglon: Renglon }) {
 export function Corte({ kitchenId, caja, cocina, ahora }: { kitchenId: string | null; caja: Caja; cocina: string; ahora: Date }) {
   const [abierto, setAbierto] = useState(false);
   const lectura = useHojaDeCaja(kitchenId, caja.id, { activa: abierto });
+  const sucursal = useNombreDeSucursal(kitchenId)(caja.lugar);
   const cierre = cierreDe(caja);
   if (cierre === null) return null;
   const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
@@ -143,12 +147,12 @@ export function Corte({ kitchenId, caja, cocina, ahora }: { kitchenId: string | 
   const dosDias = cruzoDeDia(caja);
   const leida = lectura.data;
   const resto = leida === undefined ? null : restoDelCorte(leida);
-  const hoja = leida === undefined ? null : corteDe(cocina, caja, leida);
+  const hoja = leida === undefined ? null : corteDe(cocina, caja, leida, sucursal);
   return (
     <View style={{ gap: 4, padding: SIZE.space, paddingBottom: 0, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
       <View accessible style={{ gap: 4 }}>
         <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', color: cierre.diferencia === 0 ? PALETTE.accion : PALETTE.marca }}>{dice ?? ES.caja.contaste(formatMXN(cierre.contado))}</Text>
-        <Text style={quieto}>{[caja.nombre === ES.caja.titulo ? null : caja.nombre, momentOf(cierre.en, ahora), cierre.quien].filter((x) => x !== null).join(' · ')}</Text>
+        <Text style={quieto}>{[sucursal, nombreDe(caja), momentOf(cierre.en, ahora), cierre.quien].filter((x) => x !== null).join(' · ')}</Text>
         {cierre.debia !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`${ES.caja.contaste(formatMXN(cierre.contado))} · ${ES.caja.debia(formatMXN(cierre.debia))}`}</Text>}
         {cierre.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${cierre.nota}»`}</Text>}
         {dosDias !== null && <Text style={quieto}>{dosDias}</Text>}

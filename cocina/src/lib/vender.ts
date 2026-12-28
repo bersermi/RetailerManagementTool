@@ -201,7 +201,7 @@ export function enPromo(carro: Carro, promo: Promo, en: Date): Carro {
   return carro.map((r) => (cuenta(promo, r.platillo, en) ? { ...r, enPromo: true } : r));
 }
 
-export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null }): PedidoNuevo {
+export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null; readonly lugar?: string | null }): PedidoNuevo {
   const nombre = como.nombre.trim();
   return {
     id: con.id,
@@ -213,6 +213,7 @@ export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string;
     paraLas: como.tipo === 'telefono' && como.paraLas !== null ? como.paraLas.toISOString() : null,
     en: con.en.toISOString(),
     ...(con.mesa ? { mesa: con.mesa } : null),
+    ...(con.lugar ? { lugar: con.lugar } : null),
     ...(con.promo
       ? { renglones: enPromo(carro, con.promo, con.en), promo: { id: con.promo.id, nombre: con.promo.nombre, regla: { tipo: con.promo.tipo, valor: con.promo.valor } } }
       : { renglones: carro }),

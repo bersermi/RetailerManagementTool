@@ -17,7 +17,8 @@ const DATOS: DatosDelEstado = {
   ventas: [venta({ cobrado: 102000, propinas: 5000, devuelto: 2000, cobros: 30 }), venta({ quien: 'Beto', canal: 'rappi', metodo: 'plataforma', cobrado: 50000, cobros: 10 })],
   cajas: [{ id: 'c', lugar: 'l', nombre: 'Caja', abiertaEn: new Date(2026, 10, 3, 9), cerradaEn: new Date(2026, 10, 3, 18), fondo: 50000, abrio: 'Mari Pérez', debe: null, movimientos: [], conteos: [{ id: 'k', cierra: true, contado: 148000, nota: 'Beto se llevó 20', en: new Date(2026, 10, 3, 18), quien: 'Beto', debia: 150000, diferencia: -2000, tarde: 0 }] }],
   detalle,
-  comisiones: { porcientos: {}, pedidos: [] },
+  comisiones: { cambia: true, porcientos: {}, pedidos: [] },
+  lugares: [], sucursal: () => null, de: null,
   hecho: new Date(2026, 11, 27),
 };
 const hojas = (html: string) => html.split('<div class="pg').slice(1);
@@ -40,6 +41,15 @@ describe('the page', () => {
     for (const dice of ['noviembre de 2026', '1 al 30 de noviembre de 2026', '3 de noviembre, $1,000', 'Se cobró $1,500', '40 ventas, $37.50 en promedio cada una', 'Total 40 $1,500 $50', 'No es una factura.']) expect(una).toContain(dice);
     expect(llano(html)).toContain('Total del mes 40 $1,500 $50');
     expect(llano(html)).toContain('Total del mes 40 $1,500 ');
+  });
+  it('of every place, what each sold; of one, its name on every sheet and no table of the others', () => {
+    const lugares = [{ lugar: 'l', cobrado: 100000, propinas: 0, cobros: 30 }, { lugar: 'm', cobrado: 50000, propinas: 0, cobros: 10 }];
+    const sucursal = (l: string) => (l === 'l' ? 'Centro' : 'Norte');
+    const todas = llano(estadoHtml({ ...DATOS, lugares, sucursal }));
+    for (const dice of ['Centro 30 $1,000', 'Norte 10 $500']) expect(todas).toContain(dice);
+    const una = estadoHtml({ ...DATOS, lugares: [], sucursal, de: 'l' });
+    expect(llano(una)).not.toContain('Norte');
+    for (const h of hojas(una)) expect(h).toContain('Centro');
   });
   it('⚠️ names nobody, nor says what was written of anybody; and what she typed is text, never markup', () => {
     for (const quien of ['Mari Pérez', 'Beto', 'se llevó']) expect(html).not.toContain(quien);

@@ -1,4 +1,4 @@
-import type { Caja, Cobrado, DetalleDeVentas, HojaDeCaja, Venta } from '@/api/caja';
+import type { Caja, Cobrado, DetalleDeVentas, HojaDeCaja, Venta, VentaDeLugar } from '@/api/caja';
 import type { Platillo } from '@/api/platillos';
 import { formatMXN } from '@/format/mxn';
 import { cierreDe } from '@/lib/caja';
@@ -46,6 +46,9 @@ const metodoTexto = (metodo: string): string => (ES.cobrar.metodo as Readonly<Re
 export const porMetodo = (ventas: readonly Venta[]): readonly Parte[] => por(ventas, (v) => metodoTexto(v.metodo));
 export const porCanal = (ventas: readonly Venta[]): readonly Parte[] => por(ventas, (v) => canalTexto(v.canal));
 export const porPersona = (ventas: readonly Venta[]): readonly Parte[] => por(ventas, (v) => v.quien ?? ES.historial.sinNombre);
+/** Card 228: each place's, by its name; none when she reads one alone. */
+export const porSucursal = (lugares: readonly VentaDeLugar[], nombre: (lugar: string) => string | null): readonly Parte[] =>
+  lugares.length < 2 ? [] : lugares.map((l) => ({ nombre: nombre(l.lugar) ?? ES.sucursales.otra, monto: l.cobrado, propina: l.propinas, cobros: l.cobros }));
 
 /** What a sale came to on average, in centavos; `null` with none. */
 export const promedio = (monto: number, ventas: number): number | null => (ventas === 0 || monto <= 0 ? null : Math.round(monto / ventas));
@@ -144,7 +147,7 @@ export const conSigno = (monto: number): string => (monto < 0 ? `−${formatMXN(
  * A closed till as a sheet, or `null` when the database did not say what should have been there. ⚠️ THE CASH CHARGED, its tips with it, IS WHAT IS LEFT once the
  * float and what was moved are taken off what should have been there, so the sheet always adds up, and a refund is already off it.
  */
-export function corteDe(cocina: string, caja: Caja, hoja: HojaDeCaja): readonly Renglon[] | null {
+export function corteDe(cocina: string, caja: Caja, hoja: HojaDeCaja, sucursal: string | null = null): readonly Renglon[] | null {
   const cierre = cierreDe(caja);
   if (cierre === null || cierre.debia === null || cierre.diferencia === null || caja.fondo === null) return null;
   const t = ES.ventas;
@@ -158,6 +161,7 @@ export function corteDe(cocina: string, caja: Caja, hoja: HojaDeCaja): readonly 
   return [
     { k: 'titulo', texto: cocina },
     { k: 'centro', texto: caja.nombre === ES.caja.titulo ? t.corte : `${t.corte} · ${caja.nombre}` },
+    ...(sucursal === null ? [] : [{ k: 'centro' as const, texto: sucursal }]),
     { k: 'centro', texto: fecha(abrio) === fecha(cerro) ? `${dia(cerro)}, ${clockOf(abrio)} a ${clockOf(cerro)}` : `${dia(abrio)}, ${clockOf(abrio)} a ${dia(cerro)}, ${clockOf(cerro)}` },
     ...(cierre.quien === null ? [] : [{ k: 'centro' as const, texto: t.cerro(cierre.quien) }]),
     { k: 'raya' },

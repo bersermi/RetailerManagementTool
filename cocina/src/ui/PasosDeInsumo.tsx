@@ -132,6 +132,7 @@ export function UnInsumo({
   llevan,
   onHay,
   onDecir,
+  onMerma,
   onIr,
   onAtras,
   marco,
@@ -144,6 +145,7 @@ export function UnInsumo({
   llevan: readonly LoLleva[];
   onHay: (que: QueNoHay, id: string, hay: boolean) => void;
   onDecir: (e: EstadoDeInsumo) => void;
+  onMerma: () => void;
   onIr: (a: 'conteo' | 'entrada' | 'salida' | 'cambiar' | 'anotado') => void;
   onAtras: () => void;
   marco: Marco;
@@ -155,8 +157,8 @@ export function UnInsumo({
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.25 }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-        {i.porCantidad && <Text style={{ ...(l.cantidad === null ? { ...texto, fontWeight: '700' } : letraNumero(SIZE)), color: PALETTE.tinta }}>{cuantoTexto(i, l)}</Text>}
-        {i.porCantidad && l.real !== null && l.real < 0 && <Text style={{ ...texto, color: PALETTE.marca }}>{ES.insumos.bajoCero}</Text>}
+        {i.porCantidad && <Text style={{ ...(l.cantidad === null || (l.real !== null && l.real < 0) ? { ...texto, fontWeight: '700' } : letraNumero(SIZE)), color: PALETTE.tinta }}>{cuantoTexto(i, l)}</Text>}
+        {i.porCantidad && i.unidad !== null && l.real !== null && l.real < 0 && <Text style={{ ...texto, color: PALETTE.marca }}>{ES.insumos.bajoCero(cantidadTexto(-l.real, i.unidad))}</Text>}
         {l.estado !== null && <Text style={{ ...texto, fontWeight: '700', color: COLOR[l.estado].tinta }}>{ES.insumos.estado[l.estado]}</Text>}
         <Text style={quieto}>{dicho ?? ES.insumos.sinDecir}</Text>
         {i.porCantidad && i.unidad !== null && l.minimo !== null && <Text style={quieto}>{ES.insumos.minimo(cantidadTexto(l.minimo, i.unidad))}</Text>}
@@ -194,12 +196,11 @@ export function UnInsumo({
         llevan.length > 0 && <Text style={quieto}>{ES.insumos.loLlevan(llevan.map((x) => x.nombre).join(', '))}</Text>
       )}
       {i.porCantidad && i.usadoEn.length > 0 && <Text style={quieto}>{ES.insumos.apartadosNo}</Text>}
-      {cambia && (
-        <View>
-          <Enlace texto={ES.insumos.cambiar} onPress={() => onIr('cambiar')} />
-          <Enlace texto={ES.insumos.verAnotado} onPress={() => onIr('anotado')} />
-        </View>
-      )}
+      <View>
+        <Enlace texto={ES.insumos.seTiro} onPress={onMerma} />
+        {cambia && <Enlace texto={ES.insumos.cambiar} onPress={() => onIr('cambiar')} />}
+        {cambia && <Enlace texto={ES.insumos.verAnotado} onPress={() => onIr('anotado')} />}
+      </View>
     </View>
   );
   return marco({ titulo: i.nombre, cuerpo, pie: i.porCantidad ? <BotonLleno variante="principal" label={ES.insumos.contar} onPress={() => onIr('conteo')} /> : null, atras: onAtras });

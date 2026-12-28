@@ -2,9 +2,10 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { useGuardarInsumos, useGuardarReceta, useInsumos, useKitchen, usePlatillos, useRecetas, useServicios, useSuRol } from '@/api/hooks';
+import { useGuardarInsumos, useGuardarReceta, useInsumos, useKitchen, usePlatillos, usePrecios, useRecetas, useServicios, useSuRol } from '@/api/hooks';
 import type { LoQueLleva } from '@/api/recetas';
 import { alVolver } from '@/lib/atras';
+import { costoDe } from '@/lib/costos';
 import { usaInsumos } from '@/lib/insumos';
 import { useNota } from '@/lib/NotaProvider';
 import { llevaTexto, partesDe, porEscribir, recetaDe, type Parte } from '@/lib/recetas';
@@ -15,6 +16,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { CuantoCuesta } from '@/ui/CuantoCuesta';
 import { Cuarto } from '@/ui/Cuarto';
 import { EditorDeReceta } from '@/ui/EditorDeReceta';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
@@ -42,6 +44,7 @@ export default function QueLleva() {
   const menu = usePlatillos(kitchenId).data;
   const lectura = useRecetas(kitchenId, { activa });
   const lecturaInsumos = useInsumos(kitchenId, { activa });
+  const precios = usePrecios(kitchenId, { activa: activa && lecturaInsumos.data?.compras === true }).data;
   const { guardar, busy } = useGuardarReceta(kitchenId);
   const deInsumos = useGuardarInsumos(kitchenId);
   const { avisar } = useNota();
@@ -123,6 +126,10 @@ export default function QueLleva() {
     );
   }
 
+  const costo = precios?.seOfrece === true ? costoDe(platillo, menu, recetas, insumos, precios) : null;
+  // ⚠️ It is of what is saved: with something else written it would not be true.
+  const cuesta = costo === null || sucio ? null : <CuantoCuesta costo={costo} />;
+
   const editor = (marco: Marco) =>
     abierta === undefined ? null : (
       <EditorDeReceta
@@ -165,6 +172,7 @@ export default function QueLleva() {
           </View>
         </View>
       ))}
+      {cuesta}
     </>
   );
 
@@ -178,6 +186,7 @@ export default function QueLleva() {
         </Text>
       )}
       {cuerpo}
+      {sola && cuesta}
     </PantallaConPie>
   );
   return (

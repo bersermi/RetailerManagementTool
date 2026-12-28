@@ -1,4 +1,5 @@
-import type { InsumoEnCola, Rechazo } from '@/api/cola';
+import type { CompraEnCola, Envio, InsumoEnCola, MermaEnCola, Rechazo } from '@/api/cola';
+import type { RenglonDeCompra } from '@/api/compras';
 import { UNIDADES, type Anotado, type Dicho, type EnLugar, type EstadoDeInsumo, type Insumo, type InsumoNuevo, type Insumos, type Unidad } from '@/api/insumos';
 import type { Platillos, QueNoHay } from '@/api/platillos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
@@ -46,19 +47,41 @@ export function enUnidad(cantidad: number, de: Unidad, a: Unidad): number | null
   return MEDIDA[de].base === MEDIDA[a].base ? redondo((cantidad * MEDIDA[de].por) / MEDIDA[a].por) : null;
 }
 
-export function insumosConCola(leidos: Insumos, envios: readonly InsumoEnCola[]): Insumos {
+/** What waits that says something of them. */
+export type DeInsumos = InsumoEnCola | CompraEnCola | MermaEnCola;
+export const deInsumos = (envios: readonly Envio[]): readonly DeInsumos[] => envios.filter((e): e is DeInsumos => e.tipo === 'insumo' || e.tipo === 'compra' || e.tipo === 'merma');
+
+/** What was said of them, what was bought and what was thrown away: each in its turn. ⚠️ Of a dish thrown away, what it takes is the database's to say. */
+export function insumosConCola(leidos: Insumos, envios: readonly DeInsumos[]): Insumos {
   if (envios.length === 0) return leidos;
   return {
     ...leidos,
     insumos: leidos.insumos.map((i) => {
-      const suyos = envios.filter((e) => e.marca.insumo === i.id);
-      return suyos.length === 0 ? i : { ...i, lugares: suyos.reduce((lugares, e) => conMarca(i, lugares, e), i.lugares) };
+      const suyos = envios.filter((e) => (e.tipo === 'insumo' ? e.marca.insumo === i.id : e.tipo === 'merma' ? e.merma.insumo === i.id : e.compra.renglones.some((r) => r.insumo === i.id)));
+      return suyos.length === 0 ? i : { ...i, lugares: suyos.reduce((lugares, e) => (e.tipo === 'insumo' ? conMarca(i, lugares, e) : e.tipo === 'merma' ? conLoTirado(i, lugares, e) : conLoComprado(i, lugares, e)), i.lugares) };
     }),
   };
 }
 
 function conMarca(i: Insumo, lugares: readonly EnLugar[], { marca, en }: InsumoEnCola): readonly EnLugar[] {
   return lugares.map((l) => (l.lugar === marca.lugar ? { ...conDicho(i, l, marca.dicho), en: new Date(en), quien: null } : l));
+}
+
+function conLoTirado(i: Insumo, lugares: readonly EnLugar[], { merma: { lugar, cantidad, unidad }, en }: MermaEnCola): readonly EnLugar[] {
+  if (cantidad === null || unidad === null) return lugares;
+  return lugares.map((l) => (l.lugar === lugar ? { ...conDicho(i, l, { que: 'salida', cantidad, unidad, porque: null }), en: new Date(en), quien: null } : l));
+}
+
+function conLoComprado(i: Insumo, lugares: readonly EnLugar[], { compra, en }: CompraEnCola): readonly EnLugar[] {
+  const suyos = compra.renglones.filter((r) => r.insumo === i.id);
+  return lugares.map((l) => (l.lugar === compra.lugar ? { ...suyos.reduce((x, r) => conRenglon(i, x, r), l), en: new Date(en), quien: null } : l));
+}
+
+/** As `0141` will: it adds to what was counted; and where nobody counted, or it is not said how much of what was low, there is. */
+function conRenglon(i: Insumo, l: EnLugar, r: RenglonDeCompra): EnLugar {
+  const cuanto = i.unidad === null || r.cantidad === null || r.unidad === null ? null : enUnidad(r.cantidad, r.unidad, i.unidad);
+  if (cuanto !== null && l.real !== null) return conCantidad(l, Math.max(l.real, 0) + cuanto);
+  return l.cantidad !== null && l.estado === 'hay' ? l : conDicho(i, l, { que: 'estado', estado: 'hay' });
 }
 
 /** As `0131`'s `supply_now` will say it once this lands. */
@@ -69,7 +92,7 @@ function conDicho(i: Insumo, l: EnLugar, d: Dicho): EnLugar {
   // Counted now, nothing has been sold since.
   if (d.que === 'conteo') return { ...conCantidad(l, cuanto), vendido: 0, cancelado: 0 };
   // ⚠️ What came in or went out of what nobody has counted says nothing of how much there is.
-  return l.real === null ? l : conCantidad(l, l.real + (d.que === 'entrada' ? cuanto : -cuanto));
+  return l.real === null ? l : conCantidad(l, d.que === 'entrada' ? Math.max(l.real, 0) + cuanto : l.real - cuanto);
 }
 
 function conCantidad(l: EnLugar, sin: number): EnLugar {
@@ -98,7 +121,8 @@ export function dichoTexto(l: EnLugar, ahora: Date): string | null {
 
 /** Of one kept by quantity: *3.5 kg*, or that it is to be counted, and what there was before. */
 export function cuantoTexto(i: Insumo, l: EnLugar): string {
-  if (i.unidad === null) return ES.insumos.porContar;
+  // ⚠️ Below nothing it is not 0: more went out than was written, and nobody knows how much there is.
+  if (i.unidad === null || (l.real !== null && l.real < 0)) return ES.insumos.porContar;
   if (l.cantidad !== null) return cantidadTexto(l.cantidad, i.unidad);
   return l.antes === null ? ES.insumos.porContar : ES.insumos.antesHabia(cantidadTexto(l.antes, i.unidad));
 }

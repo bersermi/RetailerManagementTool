@@ -67,6 +67,8 @@ export interface Cajas {
   readonly cajas: readonly Caja[];
   /** Cash charged that day with no till open, or `null` where the database did not say. */
   readonly sinCaja: number | null;
+  /** `0146`: the same, of each place; `null` where the database did not say. */
+  readonly sinCajaPorLugar: Readonly<Record<string, number>> | null;
 }
 
 // ---- what is asked ----
@@ -213,7 +215,7 @@ export function cajasFrom(v: unknown): Cajas | undefined {
   return leido(() => {
     const o = objeto(v);
     exige(typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day));
-    return { dia: o.day, seOfrece: siono(o.offered), aCiegas: siono(o.blind), cajas: lista(o.tills).map(caja), sinCaja: siLoDice(o.outside) };
+    return { dia: o.day, seOfrece: siono(o.offered), aCiegas: siono(o.blind), cajas: lista(o.tills).map(caja), sinCaja: siLoDice(o.outside), sinCajaPorLugar: o.outside_by_place === undefined ? null : Object.fromEntries(Object.entries(objeto(o.outside_by_place)).map(([lugar, x]) => [lugar, dinero(x)])) };
   });
 }
 
@@ -261,8 +263,16 @@ export interface SalesArgs {
   readonly p_workspace_id: string;
   readonly p_from: string;
   readonly p_to: string;
+  /** `0146`. */
+  readonly p_location_id?: string;
 }
-export const salesArgs = (kitchenId: string, desde: string, hasta: string): SalesArgs => ({ p_workspace_id: kitchenId, p_from: desde, p_to: hasta });
+/** ⚠️ Of every place, it names none: a database from before `0146` has no such argument. */
+export const salesArgs = (kitchenId: string, desde: string, hasta: string, lugar: string | null): SalesArgs => ({
+  p_workspace_id: kitchenId,
+  p_from: desde,
+  p_to: hasta,
+  ...(lugar === null ? null : { p_location_id: lugar }),
+});
 
 /** What one person charged, of one origin and in one way. Centavos; the tips apart, and what was given back beside it. */
 export interface Venta {
@@ -277,9 +287,19 @@ export interface Venta {
   readonly propinasDevueltas: number;
 }
 
+/** What one place charged, what was given back off. Centavos; the tips apart. */
+export interface VentaDeLugar {
+  readonly lugar: string;
+  readonly cobros: number;
+  readonly cobrado: number;
+  readonly propinas: number;
+}
+
 export interface Ventas {
   /** ⚠️ `null` to a manager the owner does not let see the numbers: she reads the tills alone. */
   readonly ventas: readonly Venta[] | null;
+  /** `0146`: the most first. */
+  readonly lugares: readonly VentaDeLugar[];
   /** Those closed in those days, the latest first. */
   readonly cajas: readonly Caja[];
 }
@@ -301,6 +321,7 @@ export function ventasFrom(v: unknown): Ventas | undefined {
           propinasDevueltas: dinero(s.refunded_tips),
         };
       }),
+      lugares: (o.places == null ? [] : lista(o.places)).map(objeto).map((p) => ({ lugar: texto(p.location_id), cobros: entero(p.payments), cobrado: dinero(p.charged), propinas: dinero(p.tips) })),
       cajas: lista(o.tills).map(caja),
     };
   });
@@ -345,7 +366,7 @@ export function detalleDeVentasFrom(v: unknown): DetalleDeVentas | undefined {
 }
 
 /** ⚠️ Not under `CAJA_KEY`: read each time, as `ventasKey`. */
-export const detalleDeVentasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'detalle-de-ventas', userId, kitchenId, desde, hasta] as const;
+export const detalleDeVentasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, lugar: string | null) => ['cocina', 'detalle-de-ventas', userId, kitchenId, desde, hasta, lugar] as const;
 
 export const TILL_SHEET = 'till_sheet';
 
@@ -391,15 +412,24 @@ export function hojaDeCajaFrom(v: unknown): HojaDeCaja | undefined {
 export const hojaDeCajaKey = (userId: string | null, kitchenId: string | null, caja: string) => ['cocina', 'hoja-de-caja', userId, kitchenId, caja] as const;
 
 /** ⚠️ Not under `CAJA_KEY`, which the phone keeps: this names people. */
-export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string) => ['cocina', 'ventas', userId, kitchenId, desde, hasta] as const;
+export const ventasKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, lugar: string | null) => ['cocina', 'ventas', userId, kitchenId, desde, hasta, lugar] as const;
 
 export const CAJA_KEY = ['cocina', 'caja'] as const;
+
+/** As the database says them to whoever neither works a till nor may see what should be in it: which they are, and no money. */
+export const soloCuales = (cajas: Cajas): Cajas => ({
+  ...cajas,
+  sinCaja: null,
+  sinCajaPorLugar: null,
+  cajas: cajas.cajas.map((c) => ({ ...c, fondo: null, abrio: null, movimientos: [], conteos: [], debe: null })),
+});
 
 /** Card 151: what whoever ran the kitchen could see of them, put away when she leaves the kitchen's device. The next read says it again to who may. */
 export function sinLoQueDebe(cajas: Cajas): Cajas {
   return {
     ...cajas,
     sinCaja: null,
+    sinCajaPorLugar: null,
     cajas: cajas.cajas.map((c) => ({ ...c, debe: null, conteos: c.conteos.map((k) => ({ ...k, debia: null, diferencia: null, tarde: null })) })),
   };
 }

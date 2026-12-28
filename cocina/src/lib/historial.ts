@@ -1,5 +1,6 @@
 import type { Hecho } from '@/api/historial';
 import type { Rol } from '@/api/equipo';
+import { llevaSuLugar, type Poderes } from '@/api/poderes';
 import type { LoQueUsa } from '@/api/servicios';
 import { formatMXN } from '@/format/mxn';
 import { diferenciaTexto, usaCaja } from '@/lib/caja';
@@ -16,8 +17,8 @@ export const PLAZOS = ['hoy', 'ayer', 'semana', 'mes'] as const;
 export type Plazo = (typeof PLAZOS)[number];
 
 /** Its door: whoever runs the kitchen, once there is something it could tell her. ⚠️ The database refuses anybody else. */
-export function tieneHistorial(rol: Rol | null | undefined, loQueUsa: LoQueUsa | undefined): boolean {
-  return (rol === 'owner' || rol === 'manager') && (usaPedidos(loQueUsa) || usaCaja(loQueUsa));
+export function tieneHistorial(rol: Rol | null | undefined, loQueUsa: LoQueUsa | undefined, poderes: Poderes | undefined): boolean {
+  return llevaSuLugar(rol, poderes, 'historial') && (usaPedidos(loQueUsa) || usaCaja(loQueUsa));
 }
 
 /** From one day to another, both counted. */

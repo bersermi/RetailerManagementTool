@@ -145,6 +145,8 @@ export interface Pedido {
   readonly promo?: PromoDePedido | null;
   /** The people of a table it hangs from (`0134`); a database before it does not say. */
   readonly sentada?: string | null;
+  /** Which of her places it is of (card 226). */
+  readonly lugar?: string;
   readonly renglones: readonly RenglonDePedido[];
 }
 
@@ -218,6 +220,8 @@ export interface PedidoNuevo {
   readonly promo?: { readonly id: string; readonly nombre: string; readonly regla: Regla };
   /** The table it is for (card 197). ⚠️ Its people go with it: it may arrive before the tap that seated them. */
   readonly mesa?: MesaDePedido;
+  /** Which of her places it was taken at, when she has several (card 226): written there however late it arrives. */
+  readonly lugar?: string;
 }
 
 export interface MesaDePedido {
@@ -243,6 +247,7 @@ export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs 
     p_workspace_id: kitchenId,
     p_order: {
       id: n.id,
+      ...(n.lugar === undefined ? null : { location_id: n.lugar }),
       ...(n.folio === null ? null : { folio: n.folio }),
       channel: n.canal,
       eat: n.comer,
@@ -543,6 +548,7 @@ export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
         renglones,
         ...(n.promo === undefined ? null : { promo: promoNueva(n.promo) }),
         ...(n.mesa === undefined ? null : { mesa: mesaNueva(n.mesa) }),
+        ...(typeof n.lugar === 'string' ? { lugar: n.lugar } : null),
       };
     }) ?? null
   );
@@ -649,6 +655,7 @@ function pedido(v: unknown): Pedido {
     canal: texto(o.channel),
     comer: texto(o.eat),
     sentada: oNada(o.sitting_id ?? null, texto),
+    ...(typeof o.location_id === 'string' ? { lugar: o.location_id } : null),
     nombre: oNada(o.label, texto),
     nota: oNada(o.note, texto),
     estado: estadoDe(o.state),

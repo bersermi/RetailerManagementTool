@@ -105,6 +105,7 @@ export function pedidoTomado(n: PedidoNuevo): Pedido {
     canal: n.canal,
     comer: n.comer,
     sentada: n.mesa?.sentada ?? null,
+    ...(n.lugar === undefined ? null : { lugar: n.lugar }),
     nombre: n.nombre,
     nota: n.nota,
     estado: 'tomado',

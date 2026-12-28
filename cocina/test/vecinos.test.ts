@@ -337,7 +337,7 @@ describe('where the two previews open, and how they differ from Itacate’s page
     const lo = cocina('lib/useLoQueVen.ts');
     expect(lo).toMatch(/useAjustes\(kitchenId\)/);
     expect(lo).toMatch(/estrellas: estrellasDe\(calificaciones\.data \?\? null\)/);
-    expect(lo).toMatch(/tomadosDe\(apartados\.data\.reservas\)/);
+    expect(lo).toMatch(/tomadosDe\(apartados\.data\.todas\)/);
     // ⚠️ `10.9g-iii`: her promotions a neighbour sees — read only while she uses them, as *Publicar* reads them.
     expect(lo).toMatch(/const usa = seLeen\(servicios\.data\);\s*const promociones = usePromociones\(kitchenId, \{ activa: usa \}\);/);
     // A query switched off still hands its last answer: once she stops using them, none.

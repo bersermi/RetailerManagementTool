@@ -341,7 +341,7 @@ describe('Sí pasó, on the phone as in the database', () => {
     expect(vecinosConCola(vecinos, [siPaso('b')], []).b.pulgar).toEqual(tarde);
     expect(vecinosConCola(vecinos, [siPaso('z')], [])).toEqual(vecinos);
     // ⚠️ `10.5b-iv-b`: while it waits (`useApartados`), and once it landed, into the cached read (`@/api/llegada`).
-    expect(code('api/hooks.ts')).toMatch(/vecinos: vecinosConCola\(vecinos\.data, porEnviar, reservas\)/);
+    expect(code('api/hooks.ts')).toMatch(/vecinos: vecinosConCola\(vecinos\.data, porEnviar, todas\)/);
     expect(code('api/llegada.ts')).toMatch(/const dibujado = vecinosConCola\(vecinos, \[envio\], reservas\);/);
   });
 });
@@ -583,7 +583,7 @@ describe('the tab — read again every minute, and its count', () => {
       ['b', null],
     ]);
     expect(unir([reserva('a')], []).map((r) => r.id)).toEqual(['a']);
-    expect(code('api/hooks.ts')).toMatch(/const reservas = reservasConCola\(unir\(antes\.data, hoy\.data\), porEnviar\);/);
+    expect(code('api/hooks.ts')).toMatch(/const todas = reservasConCola\(unir\(antes\.data, hoy\.data\), porEnviar\);/);
   });
 
   it('⚠️ after midnight no day falls between them: today’s read reaches back to the day the history was read, and a list read on another day is asked again (the review of `10.5b-iv-b`)', () => {

@@ -27,15 +27,19 @@ import { apartadosKey, type Pulgar, type Reserva, type SobreElVecino } from '@/a
 import { comandasKey, conComanda, type Comandas } from '@/api/comandas';
 import type { Comanda } from '@/lib/comandas';
 import { conSentada, mesasConCola, mesasKey, type MesaGuardada, type Mesas } from '@/api/mesas';
-import { cajaKey, type CajaGuardada, type Cajas } from '@/api/caja';
+import { cajaKey, sinLoQueDebe, type CajaGuardada, type Cajas } from '@/api/caja';
 import { deQuePedido, esDeCaja, esDeTarjeta, reservasConCola, vecinosConCola, type Envio } from '@/api/cola';
-import { insumosKey, type Insumo, type Insumos } from '@/api/insumos';
+import { COMPRAS_KEY, comprasDe, sinMontos, type Compra } from '@/api/compras';
+import { MERMA_KEY, mermaDe, type Merma } from '@/api/merma';
+import { INSUMOS_KEY, insumosKey, type Insumo, type Insumos } from '@/api/insumos';
 import { PEDIDOS_DE_UN_DIA_KEY, pedidosKey, type Pedido, type Pedidos } from '@/api/pedidos';
 import { platillosKey, type NoHay, type Platillos } from '@/api/platillos';
 import { conNoHay } from '@/lib/agotados';
 import { unir } from '@/lib/apartados';
 import { conCaja } from '@/lib/caja';
-import { conInsumo } from '@/lib/insumos';
+import { conCompra, type ComprasLeidas } from '@/lib/compras';
+import { conInsumo, insumosConCola } from '@/lib/insumos';
+import { conMerma, type MermaLeida } from '@/lib/merma';
 import { conPedido } from '@/lib/pedidos';
 
 /** `rateNeighbour`'s answer, read by `@/api/calls` into a `Pulgar`. */
@@ -43,7 +47,8 @@ function esPulgar(value: unknown): value is Pulgar {
   return typeof value === 'object' && value !== null && typeof (value as Pulgar).arriba === 'boolean' && (value as Pulgar).dadoEn instanceof Date;
 }
 
-export async function dibujarLlegada(client: QueryClient, envio: Envio, respuesta: unknown): Promise<void> {
+/** `deOtra`: whoever did it is not who is at the device now: ⚠️ what she alone is told is not drawn, and is read again right after. */
+export async function dibujarLlegada(client: QueryClient, envio: Envio, respuesta: unknown, deOtra = false): Promise<void> {
   // ⚠️ `10.9e-ii`: a card's scan is about no order — the drain's end reads her card again (`@/lib/ColaProvider`).
   if (esDeTarjeta(envio)) return;
   if (envio.tipo === 'agotado') {
@@ -51,7 +56,7 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     await client.cancelQueries({ queryKey: key });
     // ⚠️ The day the database kept, not this tap's: a later one from another phone wins.
     const noHay = (respuesta as NoHay | null)?.noHay ?? null;
-    client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay)), {
+    client.setQueryData<Platillos>(key, (menu) => (menu === undefined ? undefined : conNoHay(menu, envio.que, envio.cosa, noHay, envio.lugar ?? null)), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;
@@ -72,6 +77,25 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     });
     return;
   }
+  // Taken off, it is read again as the database keeps it: struck through, or never there.
+  if (envio.tipo === 'quita') {
+    void client.invalidateQueries({ queryKey: envio.que === 'compra' ? COMPRAS_KEY : MERMA_KEY });
+    void client.invalidateQueries({ queryKey: INSUMOS_KEY });
+    return;
+  }
+  if (envio.tipo === 'compra' || envio.tipo === 'merma') {
+    for (const suyas of envio.tipo === 'compra' ? comprasDe(envio.usuario, envio.cocina, envio.compra.lugar) : mermaDe(envio.usuario, envio.cocina, envio.merma.lugar)) {
+      await client.cancelQueries({ queryKey: suyas });
+      const alDia = { updatedAt: client.getQueryState(suyas)?.dataUpdatedAt };
+      if (envio.tipo === 'compra') client.setQueryData<ComprasLeidas>(suyas, (leidas) => (leidas === undefined ? undefined : conCompra(leidas, deOtra && leidas.pages[0]?.montos !== true ? sinMontos(respuesta as Compra) : (respuesta as Compra))), alDia);
+      else client.setQueryData<MermaLeida>(suyas, (leidas) => (leidas === undefined ? undefined : conMerma(leidas, respuesta as Merma)), alDia);
+    }
+    // What came in or went out, as her list drew it while it waited: the database's own is read right after.
+    const key = insumosKey(envio.usuario, envio.cocina);
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Insumos>(key, (leidos) => (leidos === undefined ? undefined : insumosConCola(leidos, [envio])), { updatedAt: client.getQueryState(key)?.dataUpdatedAt });
+    return;
+  }
   if (envio.tipo === 'insumo') {
     const key = insumosKey(envio.usuario, envio.cocina);
     await client.cancelQueries({ queryKey: key });
@@ -84,7 +108,7 @@ export async function dibujarLlegada(client: QueryClient, envio: Envio, respuest
     const key = cajaKey(envio.usuario, envio.cocina);
     await client.cancelQueries({ queryKey: key });
     // ⚠️ The till as the database keeps it, whether this was written or it had been closed first.
-    client.setQueryData<Cajas>(key, (leidas) => (leidas === undefined ? undefined : conCaja(leidas, (respuesta as CajaGuardada).caja)), {
+    client.setQueryData<Cajas>(key, (leidas) => (leidas === undefined ? undefined : deOtra && leidas.aCiegas ? sinLoQueDebe(conCaja(leidas, (respuesta as CajaGuardada).caja)) : conCaja(leidas, (respuesta as CajaGuardada).caja)), {
       updatedAt: client.getQueryState(key)?.dataUpdatedAt,
     });
     return;

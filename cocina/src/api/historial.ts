@@ -32,6 +32,8 @@ export interface Hecho {
   readonly permitio: string | null;
   readonly pedido: { readonly id: string; readonly folio: string; readonly dia: string } | null;
   readonly deApartado: boolean;
+  /** Where it was done. */
+  readonly lugar: string | null;
 }
 
 /** Where a page was left: the database's own words of its last row, sent back as they came. */
@@ -56,15 +58,17 @@ export interface HistoryArgs {
   readonly p_to: string;
   readonly p_person?: string;
   readonly p_after?: HastaDonde;
+  /** `0146`. */
+  readonly p_location_id?: string;
 }
-export function historyArgs(kitchenId: string, desde: string, hasta: string, persona: string | null, sigue: HastaDonde | null): HistoryArgs {
-  return { p_workspace_id: kitchenId, p_from: desde, p_to: hasta, ...(persona === null ? null : { p_person: persona }), ...(sigue === null ? null : { p_after: sigue }) };
+export function historyArgs(kitchenId: string, desde: string, hasta: string, persona: string | null, sigue: HastaDonde | null, lugar: string | null): HistoryArgs {
+  return { p_workspace_id: kitchenId, p_from: desde, p_to: hasta, ...(persona === null ? null : { p_person: persona }), ...(sigue === null ? null : { p_after: sigue }), ...(lugar === null ? null : { p_location_id: lugar }) };
 }
 
 export const HISTORIAL_KEY = ['cocina', 'quien-hizo-que'] as const;
 /** Its key: `null` for everybody. */
-export const historialKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, persona: string | null) =>
-  [...HISTORIAL_KEY, userId, kitchenId, desde, hasta, persona] as const;
+export const historialKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, persona: string | null, lugar: string | null) =>
+  [...HISTORIAL_KEY, userId, kitchenId, desde, hasta, persona, lugar] as const;
 
 // ---- what is answered ----
 
@@ -111,6 +115,7 @@ function hecho(v: unknown): Hecho | null {
     permitio: dicho(h.allowed_by),
     pedido: h.order_id === null ? null : { id: texto(h.order_id), folio: texto(h.folio), dia: texto(h.day) },
     deApartado: dicho(h.reservation_id) !== null,
+    lugar: dicho(h.location_id),
   };
 }
 

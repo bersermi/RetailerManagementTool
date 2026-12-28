@@ -12,6 +12,7 @@ import { SIN_TURNOS, escribirTurnos, leerTurnos, mudados, nuncaEntra, porCerrar,
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
 import { newId } from '@/lib/ids';
+import { ponerDeQuienEs } from '@/lib/persona';
 
 let estado: Turnos | null = null;
 let dentro: string | null = null;
@@ -42,6 +43,13 @@ export function releerTurnos(): void {
 
 /** Whoever is inside now, or `null`. */
 export const turnoAhora = (): Turno | null => (dentro === null ? null : (actual().turnos.find((t) => t.id === dentro) ?? null));
+
+/** Whether what waits here was done by somebody else than whoever is inside. ⚠️ With nobody inside, or not known whose, it is another's. */
+export function esDeOtra(suTurno: string | null | undefined): boolean {
+  const ahora = turnoAhora();
+  if (suTurno === null || suTurno === undefined) return ahora !== null;
+  return ahora === null || (suTurno !== ahora.id && actual().turnos.find((t) => t.id === suTurno)?.persona !== ahora.persona);
+}
 
 function suscribir(lector: () => void): () => void {
   lectores.add(lector);
@@ -79,6 +87,8 @@ function entrar(turno: Turno): void {
   salir();
   dentro = turno.id;
   tocado();
+  // ⚠️ First: what is drawn anew reads what she had left, not the last one's.
+  ponerDeQuienEs(turno.persona);
   escribir({ ...actual(), turnos: [...actual().turnos, turno] });
 }
 

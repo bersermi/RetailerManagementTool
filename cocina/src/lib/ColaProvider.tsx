@@ -6,7 +6,10 @@ import { COMANDAS_KEY } from '@/api/comandas';
 import { MESAS_KEY } from '@/api/mesas';
 import { CAJA_KEY } from '@/api/caja';
 import { deQuePedido } from '@/api/cola';
+import { COMPRAS_KEY } from '@/api/compras';
+import { COSTOS_KEY } from '@/api/costos';
 import { ANOTADO_KEY, INSUMOS_KEY } from '@/api/insumos';
+import { MERMA_KEY } from '@/api/merma';
 import { NUMEROS_KEY } from '@/api/numeros';
 import { PEDIDOS_DE_UN_DIA_KEY, PEDIDOS_KEY } from '@/api/pedidos';
 import { PLATILLOS_KEY } from '@/api/platillos';
@@ -16,6 +19,7 @@ import { guardarYa } from '@/api/persist';
 import { useAuth } from '@/auth/AuthProvider';
 import { drenarCola, setAlLlegar, setAlRechazar, setUsuarioDeCola } from '@/lib/cola';
 import { onDrain, queued, start } from '@/lib/connectivityMonitor';
+import { esDeOtra } from '@/lib/turno';
 
 // ============================================================================
 // THE SIGNAL AND THE QUEUE, STARTED FOR THE APP'S LIFE. Plan task `10.5b-iv-b`.
@@ -43,7 +47,7 @@ export function ColaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // ⚠️ Drawn (a read in flight cancelled first, each read's age kept — `@/api/llegada`), then SAVED, then removed.
     setAlLlegar(async (envio, respuesta) => {
-      await dibujarLlegada(client, envio, respuesta);
+      await dibujarLlegada(client, envio, respuesta, esDeOtra(envio.turno));
       guardarYa();
     });
     // ⚠️ An order refused something is read again before the refusal is drawn, so nobody charges the total from before it. A read
@@ -76,6 +80,9 @@ export function ColaProvider({ children }: { children: ReactNode }) {
         // Card 203: and her supplies.
         void client.invalidateQueries({ queryKey: INSUMOS_KEY });
         void client.invalidateQueries({ queryKey: ANOTADO_KEY });
+        void client.invalidateQueries({ queryKey: COMPRAS_KEY });
+        void client.invalidateQueries({ queryKey: MERMA_KEY });
+        void client.invalidateQueries({ queryKey: COSTOS_KEY });
       }
     });
     const parar = start(async () => {

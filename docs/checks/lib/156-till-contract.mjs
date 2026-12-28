@@ -112,10 +112,10 @@ const ajena = await rpc(C.COUNT_TILL, C.countTillArgs(kitchen, randomUUID(), cie
 ajena.body?.code === '42501' && new RegExp(final).test(ajena.body?.message ?? '') ? ok('a till not at her kitchens is refused with the words the queue takes as final') : fail(`a till not hers answered ${JSON.stringify(ajena.body)}, the queue reads 42501 /${final}/`);
 
 const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1)), token);
+const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1), null), token);
 const suyas = read(C.KITCHEN_SALES, await ventas(), C.ventasFrom);
 if (suyas) same([suyas.ventas, suyas.cajas.map((c) => [c.id, c.conteos.find((x) => x.cierra)?.diferencia])], [[{ quien: 'fonda', canal: 'mostrador', metodo: 'efectivo', cobros: 3, cobrado: 11500, propinas: 0, devuelto: 0, propinasDevueltas: 0 }], [[nueva.id, 0]]]) ? ok('what was charged those days, by whom, from where and how; and the till closed in them, not the one still open') : fail(`what was charged read ${JSON.stringify(suyas)}`);
-const detalle = async (token = fonda) => rpc(C.KITCHEN_SALES_DETAIL, C.salesArgs(kitchen, dia(-2), dia(1)), token);
+const detalle = async (token = fonda) => rpc(C.KITCHEN_SALES_DETAIL, C.salesArgs(kitchen, dia(-2), dia(1), null), token);
 const numeros = read(C.KITCHEN_SALES_DETAIL, await detalle(), C.detalleDeVentasFrom);
 const sumadas = (l) => l.reduce((n, x) => n + x.cobrado, 0);
 if (numeros) same([numeros.ventas, sumadas(numeros.dias), sumadas(numeros.horas)], [3, 11500, 11500]) && numeros.platillos.length > 0 ? ok('by day and by hour it comes to the same, in three sales, and says what was sold') : fail(`the numbers of those days read ${JSON.stringify(numeros)}`);

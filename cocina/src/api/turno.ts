@@ -85,14 +85,14 @@ export function cerrarTurnoArgs(t: Turno, ahora: Date): CloseTurnArgs {
 
 // ---- what is answered ----
 
-export type Entrada = { readonly si: true } | { readonly si: false; readonly porQue: 'pin' | 'cerrado' | 'sin_pin'; readonly quedan: number | null };
+export type Entrada = { readonly si: true } | { readonly si: false; readonly porQue: 'pin' | 'cerrado' | 'sin_pin' | 'otra_sucursal'; readonly quedan: number | null };
 
 export function entradaFrom(data: unknown): Entrada | undefined {
   if (typeof data !== 'object' || data === null) return undefined;
   const r = data as { entered?: unknown; why?: unknown; tries_left?: unknown };
   if (r.entered === true) return { si: true };
   if (r.entered !== false) return undefined;
-  return { si: false, porQue: r.why === 'cerrado' || r.why === 'sin_pin' ? r.why : 'pin', quedan: typeof r.tries_left === 'number' ? r.tries_left : null };
+  return { si: false, porQue: r.why === 'cerrado' || r.why === 'sin_pin' || r.why === 'otra_sucursal' ? r.why : 'pin', quedan: typeof r.tries_left === 'number' ? r.tries_left : null };
 }
 
 /** The database read the turn and will never take it: what was done in it is signed by the device. ⚠️ Never a dead link, nor a device just closed. */

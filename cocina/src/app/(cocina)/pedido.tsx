@@ -28,7 +28,8 @@ export default function UnPedido() {
   const { id, dia, desde } = useLocalSearchParams<{ id: string; dia?: string; desde?: string }>();
   const kitchen = useKitchen();
   const kitchenId = kitchen?.id ?? null;
-  const pedidos = usePedidos(kitchenId, { activa: true, dia: dia ?? null });
+  // ⚠️ By its id, whichever of her places it is of: *Quién hizo qué* opens those of all.
+  const pedidos = usePedidos(kitchenId, { activa: true, dia: dia ?? null, deTodas: true });
   const ahora = useAhora(60_000);
   useEnVivo(kitchenId);
   const leidos = pedidos.data;

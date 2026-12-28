@@ -85,6 +85,7 @@ export const PASOS_DE: Readonly<Record<ConAsiFunciona, readonly [IconoDeServicio
   comandas: ['view-list', 'fire', 'check-circle-outline'],
   menu: ['pencil-outline', 'silverware-fork-knife', 'check-circle-outline'],
   equipo: ['account-plus-outline', 'account-group-outline', 'lock-outline'],
+  compras: ['cash', 'view-list', 'chart-bar'],
   ventas: ['cash', 'chart-bar', 'calendar-blank-outline'],
 };
 
@@ -93,8 +94,8 @@ type IconoDeServicio = NombreIcono;
 /** A feature she can pick: every one but the menu, which is *Próximamente* until its own session. */
 export type Elegible = Exclude<Servicio, 'menu'>;
 
-/** What has an *Así funciona*: every feature, and three rooms that start empty and are no feature of *Lo que usas*. */
-export type ConAsiFunciona = Servicio | 'equipo' | 'ventas';
+/** What has an *Así funciona*: every feature, and four rooms that start empty and are no feature of *Lo que usas*. */
+export type ConAsiFunciona = Servicio | 'equipo' | 'ventas' | 'compras';
 
 /** A screen per feature built here. */
 export type Pantallas = Readonly<Partial<Record<Elegible, Href>>>;

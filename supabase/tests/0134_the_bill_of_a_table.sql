@@ -384,6 +384,8 @@ select public.chk('6.1 one asked for at the counter sits down; the later tap sta
 select public._pasa(:mari, 'fuera', :'ws', 90, null) as t62 \gset
 select public.chk('6.2 and off any table', :'t62' = 'ok' and public._body('fuera') -> 'sitting_id' = 'null' and (public._s(9)).freed_at is null);
 delete from public.member_location ml using public.workspace_member m where m.id = ml.member_id and m.user_id = :cook;
+-- (What she did there before she left is written for a week: `0144`.)
+delete from servicio.place_left;
 select concat_ws(' ', public._cuenta(:cook, 'x', :'ws', 1), public._cuenta(:tendera, 'x', :'ws', 1), public._pasa(:cook, 'x', :'ws', 90, null)) as t63 \gset
 select public.chk('6.3 one whole is read only where she works', :'t63' = '42501 42501 42501', :'t63');
 

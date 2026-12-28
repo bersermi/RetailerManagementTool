@@ -11,6 +11,7 @@ import type { Platillo, Platillos } from '@/api/platillos';
 import type { LoQueUsa } from '@/api/servicios';
 import { anotadoTexto, aqui, cuantoDice, cuantoTexto, cuantosFaltan, debiaTexto, enUnidad, enVentasTexto, insumosConCola, insumosEnVivo, listaParaMandar, loLlevan, loLlevanTexto, nombresDe, paraAgregar, rechazoTexto, usaInsumos } from '@/lib/insumos';
 import type { DeviceStore } from '@/lib/store';
+import { ES } from '@/strings';
 
 const las = (h: number, min = 0) => new Date(2026, 11, 27, h, min);
 const NADA = { state: null, at: null, by: null };
@@ -89,8 +90,10 @@ describe('what waits', () => {
     const de = (...nuevos: Nuevo[]) => aqui(uno(tras(leidos(), ...nuevos), 'i2'), 'l1');
     expect(de(dice('i2', 'a', cuanto('salida', 1500, 'g')))).toMatchObject({ cantidad: 2, estado: 'poco', faltaContar: false });
     expect(de(dice('i2', 'a', cuanto('salida', 5)))).toMatchObject({ cantidad: 0, real: -1.5, estado: 'no_hay', faltaContar: true });
-    // ⚠️ Something that came in and was not written: the next one starts from what it really came to.
-    expect(de(dice('i2', 'a', cuanto('salida', 5)), dice('i2', 'b', cuanto('entrada', 2)))).toMatchObject({ cantidad: 0.5, real: 0.5, faltaContar: false });
+    // ⚠️ Below nothing there was something not written: what comes in then is all there, never less.
+    expect(de(dice('i2', 'a', cuanto('salida', 5)), dice('i2', 'b', cuanto('entrada', 2)))).toMatchObject({ cantidad: 2, real: 2, faltaContar: false });
+    const corto = uno(tras(leidos(), dice('i2', 'a', cuanto('salida', 5))), 'i2');
+    expect([cuantoTexto(corto, aqui(corto, 'l1')), ES.insumos.bajoCero('1.5 kg')]).toEqual([ES.insumos.porContar, 'Se vendió o salió 1.5 kg más de lo que había anotado. Cuéntalo para saber cuánto queda.']);
     // Said by eye after a count: how much there is is no longer known, and what there was stays said.
     expect(de(dice('i2', 'a', { que: 'estado', estado: 'poco' }))).toMatchObject({ estado: 'poco', cantidad: null, faltaContar: true, antes: 3.5 });
     expect(de(dice('i2', 'a', { que: 'estado', estado: 'poco' }), dice('i2', 'b', cuanto('entrada', 1)))).toMatchObject({ estado: 'poco', cantidad: null });

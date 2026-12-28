@@ -1,9 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PALETTE, SIZE } from '@/theme/palette';
+import { alPie } from '@/lib/teclado';
 import { useAncha } from '@/theme/useAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { CAJA_ANCHO, EL_RESTO } from '@/theme/ventanaAncha';
 import { Formulario } from '@/ui/Formulario';
 
@@ -48,8 +50,21 @@ export function Cuarto({
     if (era.current !== ancha) Keyboard.dismiss();
     era.current = ancha;
   }, [ancha]);
+  // ⚠️ Beside a list the button stands at the window's foot, and a tablet's keyboard covers it: it goes up with it.
+  const cuarto = useRef<View>(null);
+  const grande = useLetraGrande();
+  const [tapa, setTapa] = useState(0);
+  useEffect(() => {
+    const sube = Keyboard.addListener('keyboardDidShow', (e) => cuarto.current?.measureInWindow((_x, y, _w, alto) => setTapa(alPie(y, alto, e.endCoordinates.screenY))));
+    const baja = Keyboard.addListener('keyboardDidHide', () => setTapa(0));
+    return () => {
+      sube.remove();
+      baja.remove();
+    };
+  }, []);
+  const libre = Math.max(bottom + SIZE.rowGap, SIZE.space * 1.5);
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: ancha ? SIZE.space * 1.5 : 0 }}>
+    <View ref={cuarto} collapsable={false} style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: ancha ? SIZE.space * 1.5 : 0 }}>
       {ancha ? banda : null}
       <View style={ancha ? { flex: 1, flexDirection: 'row', gap: SIZE.space * 1.5, paddingHorizontal: SIZE.space * 1.5 } : { flex: 1 }}>
         {ancha ? (
@@ -63,7 +78,7 @@ export function Cuarto({
           key="paso"
           style={
             ancha
-              ? { width: CAJA_ANCHO, flexShrink: 0, gap: SIZE.space, paddingBottom: Math.max(bottom + SIZE.rowGap, SIZE.space * 1.5) }
+              ? { width: CAJA_ANCHO, flexShrink: 0, gap: SIZE.space, paddingBottom: tapa > 0 && !grande ? Math.max(libre, tapa + SIZE.rowGap) : libre }
               : abierto
                 ? { flex: 1 }
                 : { display: 'none' }

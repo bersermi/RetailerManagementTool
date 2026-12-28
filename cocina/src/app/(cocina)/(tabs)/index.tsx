@@ -83,6 +83,8 @@ import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
 import { NoEntro } from '@/ui/NoEntro';
 import { PorAutorizar } from '@/ui/PorAutorizar';
+import { EstasEn } from '@/ui/EligeSucursal';
+import { NoQuedo } from '@/ui/NoQuedo';
 import { SinSenal } from '@/ui/SinSenal';
 import { Text } from '@/ui/Texto';
 
@@ -271,7 +273,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const cuentas =
     apartados.data === undefined || ordenes === null
       ? null
-      : { tomados: tomadosDe(apartados.data.reservas), entregados: entregadosHoy(ordenes, ahora) };
+      : { tomados: tomadosDe(apartados.data.todas), entregados: entregadosHoy(ordenes, ahora) };
   const sigue = ordenes === null ? null : loQueSigue(ordenes, ahora);
 
   // ⚠️ `10.9a-iii`: the nudges — each waits for the reads it counts.
@@ -347,7 +349,9 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
       <Banda titulo={kitchen.displayName} antetitulo={ayudante ? ES.ayudante.antetitulo : (trade ?? ES.cocina.antetitulo)} />
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 8, gap: SIZE.space * 1.5 }}>
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
+        <EstasEn kitchenId={kitchen.id} />
         <NoEntro kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
+        <NoQuedo kitchenId={kitchen.id} pedidos={pedidosLeidos.data?.pedidos} insumos={insumosLeidos.data} ahora={ahora} />
         <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
         <View style={ancha ? { flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space * 1.5 } : null}>
         <View style={ancha ? { ...EL_RESTO, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
