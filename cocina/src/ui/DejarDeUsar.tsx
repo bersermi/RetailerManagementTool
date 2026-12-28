@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useElegirServicios } from '@/api/hooks';
-import type { Elegible } from '@/lib/loQueUsas';
+import { conMosaico, type Elegible } from '@/lib/loQueUsas';
 import { useNota } from '@/lib/NotaProvider';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -21,8 +21,9 @@ export function DejarDeUsar({ kitchenId, servicio }: { kitchenId: string; servic
     setProblema(null);
     const fallo = await elegir({ [servicio]: 'off' });
     if (fallo !== null) return setProblema(fallo);
-    router.dismissTo('/');
-    avisar(t.dejado(nombre), () => elegir({ [servicio]: 'on' }), { hecho: t.volvio(nombre), fallo: t.noVolvio });
+    const enHoy = conMosaico(servicio);
+    router.dismissTo(enHoy ? '/' : '/mi-cocina');
+    avisar(enHoy ? t.dejado(nombre) : t.dejadoSinMosaico(nombre), () => elegir({ [servicio]: 'on' }), { hecho: enHoy ? t.volvio(nombre) : t.volvioSinMosaico(nombre), fallo: t.noVolvio });
   }
   return (
     <View style={{ alignItems: 'flex-start' }}>

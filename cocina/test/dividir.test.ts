@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { pagosNuevosOf, payOrderArgs, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import { entreCuantos, loElegido, parteIgual, porPagar, valorDe } from '@/lib/dividir';
-import { conCambio, conDescuento, conPagos, pedidoTomado, quitarDe } from '@/lib/pedidos';
+import { conCambio, conDescuento, conEnvioDicho, conPagos, pedidoTomado, quitarDe } from '@/lib/pedidos';
 import { repartir } from '@/lib/vender';
 
 // Card 198: a table's bill, split in equal parts or by dish.
@@ -150,5 +150,17 @@ describe('198.3 · what is sent, and what waits on the phone', () => {
   it('sent twice, it covers once', () => {
     const p = conPagos(conPagos(orden('1', [renglon('mole', 6_000, 4)]), [suyo]), [suyo]);
     expect([p.debe, p.renglones[0]?.cubiertos]).toEqual([12_000, 2]);
+  });
+});
+
+describe('212 · what it costs to deliver is no dish of anybody', () => {
+  it('⚠️ a dish is worth its price, and whoever pays the last pays the delivery', () => {
+    const p = conEnvioDicho(orden('1', [renglon('mole', 6_000), renglon('sopa', 4_000)]), { costo: 3_000, zona: null });
+    expect(p.debe).toBe(13_000);
+    const uno = paga([p], { mole: 1 });
+    expect(uno.monto).toBe(6_000);
+    const dos = paga(uno.quedan, { sopa: 1 });
+    expect(dos.monto).toBe(7_000);
+    expect(deben(dos.quedan)).toBe(0);
   });
 });

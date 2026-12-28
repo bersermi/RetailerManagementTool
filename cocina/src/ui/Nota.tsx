@@ -67,7 +67,8 @@ export function Nota({
 
   return (
     <Animated.View
-      pointerEvents="box-none"
+      // With nothing to undo it takes no tap: what it covers is still there to touch.
+      pointerEvents={conDeshacer ? 'box-none' : 'none'}
       style={[
         ancha
           ? { position: 'absolute', left: MENU_ANCHO, right: 0, bottom: SIZE.space * 2, alignItems: 'center' }

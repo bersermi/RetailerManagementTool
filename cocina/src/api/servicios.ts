@@ -35,10 +35,10 @@ export const SET_KITCHEN_FEATURES = 'set_kitchen_features';
 export const SEND_MENU_REQUEST = 'send_menu_request';
 
 /** The features, in the family-shell page's fixed order — the order of *Hoy*'s tiles. */
-export const SERVICIOS = ['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'] as const;
+export const SERVICIOS = ['tarjeta', 'promociones', 'numeros', 'menu', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas', 'domicilio'] as const;
 
 /** ⚠️ With no orders there is nothing at a table nor in the kitchen's screen: offered once she uses that, and gone with it, kept as she left it. */
-export const NECESITA: Readonly<Partial<Record<(typeof SERVICIOS)[number], (typeof SERVICIOS)[number]>>> = { mesas: 'pedidos', comandas: 'pedidos' };
+export const NECESITA: Readonly<Partial<Record<(typeof SERVICIOS)[number], (typeof SERVICIOS)[number]>>> = { mesas: 'pedidos', comandas: 'pedidos', domicilio: 'pedidos' };
 export type Servicio = (typeof SERVICIOS)[number];
 
 /** What she said of each: she uses it, she does not, or *Me interesa*. */

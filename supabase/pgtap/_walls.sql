@@ -218,6 +218,8 @@ signed_in (proname) as (values
   -- the counter's computer (`0139`, card wera-mx/pendientes#50): the first two keyed on the
   -- computer's own id; the other three ask `has_role(…, 'manager')`
   ('ask_counter_number'), ('my_counter'), ('open_counter'), ('counters_of'), ('close_counter'),
+  -- what it costs to deliver (`0152`): any member reads it and says an order's, as her post may; how it charges is of whoever runs the kitchen
+  ('kitchen_delivery'), ('set_order_delivery'), ('save_delivery'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

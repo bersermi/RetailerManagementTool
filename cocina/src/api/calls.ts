@@ -27,7 +27,9 @@ import type { FunctionRegion } from '@supabase/supabase-js';
 
 import { CLOSE_TURN, OPEN_TURN, abrirTurnoArgs, cerrarTurnoArgs, entradaFrom, type Entrada, type Turno } from '@/api/turno';
 import { KITCHEN_TICKETS, MARK_LINES, SAVE_STATIONS, comandaFrom, comandasFrom, estacionesFrom, estacionesPayload, type Comandas, type MarkLinesArgs } from '@/api/comandas';
+import { KITCHEN_DELIVERY, SAVE_DELIVERY, domicilioGuardadoFrom, domicilioPayload, domiciliosFrom, type DomicilioGuardado, type Domicilios } from '@/api/domicilio';
 import type { Comanda, Estacion } from '@/lib/comandas';
+import type { Domicilio } from '@/lib/domicilio';
 import {
   ASK_COUNTER_NUMBER,
   CLOSE_COUNTER,
@@ -140,6 +142,7 @@ import {
   DISCOUNT_ORDER,
   PAY_ORDER,
   REFUND_PAYMENT,
+  SET_ORDER_DELIVERY,
   SET_ORDER_STATE,
   TAKE_ORDER,
   kitchenOrdersArgs,
@@ -153,6 +156,7 @@ import {
   type DiscountOrderArgs,
   type PayOrderArgs,
   type RefundPaymentArgs,
+  type SetOrderDeliveryArgs,
   type SetOrderStateArgs,
   type TakeOrderArgs,
 } from '@/api/pedidos';
@@ -886,6 +890,8 @@ export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(
 /** Cards 136 and 142: its lines changed, an amount off, money given back. */
 export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
 export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
+/** Card 214: what an order is charged for delivering it. */
+export const setOrderDelivery = (args: SetOrderDeliveryArgs): Promise<Pedido> => pedidoDe(SET_ORDER_DELIVERY, args);
 export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
 
 /** Card E3-12: an order's promotion taken off it (`0127`). */
@@ -1261,6 +1267,23 @@ export async function saveStations(kitchenId: string, estaciones: readonly Estac
   const guardadas = estacionesFrom((data as { stations?: unknown } | null)?.stations);
   if (guardadas === undefined) throw new TypeError(`${SAVE_STATIONS}: an answer this build cannot read`);
   return guardadas;
+}
+
+/** Card 213: what she charges to deliver, place by place (`kitchen_delivery`, `0152`) — any member. */
+export async function kitchenDelivery(kitchenId: string): Promise<Domicilios> {
+  const { data, error } = await supabase.rpc(KITCHEN_DELIVERY, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const todos = domiciliosFrom(data);
+  if (todos === undefined) throw new TypeError(`${KITCHEN_DELIVERY}: an answer this build cannot read`);
+  return todos;
+}
+
+export async function saveDelivery(kitchenId: string, domicilio: Domicilio): Promise<DomicilioGuardado> {
+  const { data, error } = await supabase.rpc(SAVE_DELIVERY, await deTurno({ p_workspace_id: kitchenId, p_delivery: domicilioPayload(domicilio) }));
+  if (error) throw error;
+  const guardado = domicilioGuardadoFrom(data);
+  if (guardado === undefined) throw new TypeError(`${SAVE_DELIVERY}: an answer this build cannot read`);
+  return guardado;
 }
 
 /** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — whose post works with the orders (`0151`). */

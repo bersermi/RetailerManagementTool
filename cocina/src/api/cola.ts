@@ -96,6 +96,8 @@ import {
   changeOrderArgs,
   descuentoNuevoOf,
   devolucionNuevaOf,
+  envioNuevoOf,
+  setOrderDeliveryArgs,
   discountOrderArgs,
   pagosNuevosOf,
   payOrderArgs,
@@ -109,11 +111,13 @@ import {
   type DescuentoNuevo,
   type DevolucionNueva,
   type DiscountOrderArgs,
+  type EnvioNuevo,
   type EstadoDePedido,
   type PagoNuevo,
   type PayOrderArgs,
   type PedidoNuevo,
   type RefundPaymentArgs,
+  type SetOrderDeliveryArgs,
   type SetOrderStateArgs,
   type TakeOrderArgs,
 } from '@/api/pedidos';
@@ -286,8 +290,14 @@ export interface DevuelveEnCola extends EnvioBase {
   readonly devolucion: DevolucionNueva;
   readonly caja?: string;
 }
+/** Card 214: what an order is charged for delivering it, said or said again. */
+export interface DomicilioEnCola extends EnvioBase {
+  readonly tipo: 'domicilio';
+  readonly pedido: string;
+  readonly envio: EnvioNuevo;
+}
 /** ⚠️ Their `reserva` starts with the order's id and `:`, so a refusal is drawn on the order (`rechazoDePedido`). */
-export type DeUnPedido = PedidoEnCola | TomaEnCola | CobroEnCola | CancelaEnCola | CambiaEnCola | DescuentaEnCola | DevuelveEnCola;
+export type DeUnPedido = PedidoEnCola | TomaEnCola | CobroEnCola | CancelaEnCola | CambiaEnCola | DescuentaEnCola | DevuelveEnCola | DomicilioEnCola;
 
 /**
  * Cards 156 and 157: a till opened, money moved in or out of it, and one counted. ⚠️ ALWAYS through here, so it is opened
@@ -507,6 +517,7 @@ type LoNuevo =
   | { readonly tipo: 'cambia'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly cambio: CambioDePedido }
   | { readonly tipo: 'descuenta'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly descuento: DescuentoNuevo }
   | { readonly tipo: 'devuelve'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly devolucion: DevolucionNueva; readonly caja?: string }
+  | { readonly tipo: 'domicilio'; readonly usuario: string; readonly cocina: string; readonly reserva: string; readonly en: Date; readonly pedido: string; readonly envio: EnvioNuevo }
   | {
       readonly tipo: 'pedido';
       readonly usuario: string;
@@ -590,7 +601,7 @@ export function encolar(estado: EstadoDeCola, nuevo: Nuevo): EstadoDeCola {
     const suyo = estado.envios.find((e) => e.tipo === 'descuenta' && e.pidePin === true && e.usuario === nuevo.usuario && e.descuento.id === nuevo.descuento.id);
     if (suyo !== undefined) return { envios: estado.envios.filter((e) => e !== suyo), rechazos };
   }
-  if (nuevo.tipo === 'toma' || nuevo.tipo === 'cobro' || nuevo.tipo === 'cancela' || nuevo.tipo === 'cambia' || nuevo.tipo === 'descuenta' || nuevo.tipo === 'devuelve') {
+  if (nuevo.tipo === 'toma' || nuevo.tipo === 'cobro' || nuevo.tipo === 'cancela' || nuevo.tipo === 'cambia' || nuevo.tipo === 'descuenta' || nuevo.tipo === 'devuelve' || nuevo.tipo === 'domicilio') {
     // Each of these is made once: the same one again is the one that waits.
     // ⚠️ What was refused on the same order is no longer drawn: she saw it, and is acting on it again.
     const pedido = nuevo.tipo === 'toma' ? nuevo.nuevo.id : nuevo.pedido;
@@ -725,6 +736,7 @@ export type Llamada =
   | { readonly tipo: 'descuenta'; readonly args: DiscountOrderArgs }
   | { readonly tipo: 'sinPromo'; readonly args: PromoOnOrderArgs }
   | { readonly tipo: 'devuelve'; readonly args: RefundPaymentArgs }
+  | { readonly tipo: 'domicilio'; readonly args: SetOrderDeliveryArgs }
   | { readonly tipo: 'abre'; readonly args: OpenTillArgs }
   | { readonly tipo: 'mueve'; readonly args: MoveTillArgs }
   | { readonly tipo: 'cuenta'; readonly args: CountTillArgs }
@@ -765,6 +777,7 @@ function loQueLlama(envio: Envio, ahora: Date): Llamada {
   if (envio.tipo === 'descuenta' && envio.descuento.promo === true) return { tipo: 'sinPromo', args: sinPromoArgs(envio.cocina, envio.pedido) };
   if (envio.tipo === 'descuenta') return { tipo: 'descuenta', args: discountOrderArgs(envio.cocina, envio.pedido, envio.descuento, at) };
   if (envio.tipo === 'devuelve') return { tipo: 'devuelve', args: refundPaymentArgs(envio.cocina, envio.devolucion, at, envio.caja) };
+  if (envio.tipo === 'domicilio') return { tipo: 'domicilio', args: setOrderDeliveryArgs(envio.cocina, envio.pedido, envio.envio, at) };
   if (envio.tipo === 'abre') return { tipo: 'abre', args: openTillArgs(envio.cocina, envio.nueva, at, esReciente(at, ahora)) };
   if (envio.tipo === 'mueve') return { tipo: 'mueve', args: moveTillArgs(envio.cocina, envio.caja, envio.movimiento, at) };
   if (envio.tipo === 'cuenta') return { tipo: 'cuenta', args: countTillArgs(envio.cocina, envio.caja, envio.conteo, at) };
@@ -1202,6 +1215,10 @@ function envioSinMarca(v: unknown): Envio | null {
     const devolucion = devolucionNuevaOf(e.devolucion);
     return devolucion === null ? null : { tipo: 'devuelve', ...base, pedido: e.pedido, devolucion, ...caja };
   }
+  if (e.tipo === 'domicilio' && texto(e.pedido)) {
+    const envio = envioNuevoOf(e.envio);
+    return envio === null ? null : { tipo: 'domicilio', ...base, pedido: e.pedido, envio };
+  }
   if (e.tipo === 'abre') {
     const nueva = cajaNuevaOf(e.nueva);
     return nueva === null ? null : { tipo: 'abre', ...base, nueva };
@@ -1234,7 +1251,7 @@ function envioSinMarca(v: unknown): Envio | null {
   return null;
 }
 
-const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'abre', 'mueve', 'cuenta', 'insumo', 'compra', 'merma', 'quita', 'mesa', 'comanda'];
+const TIPOS: readonly Envio['tipo'][] = ['entrega', 'pulgar', 'sello', 'premio', 'agotado', 'pedido', 'toma', 'cobro', 'cancela', 'cambia', 'descuenta', 'devuelve', 'domicilio', 'abre', 'mueve', 'cuenta', 'insumo', 'compra', 'merma', 'quita', 'mesa', 'comanda'];
 const FALLAS: readonly Falla[] = ['sesion', 'cambio', 'yaNoSeCalifica', 'sinSenal', 'otra'];
 
 /** A refusal's SQLSTATE and message, as strings, when it has them. */

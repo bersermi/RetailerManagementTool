@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { deLaCocina, noEntroDe, pedidosEnCola, sigueAqui } from '@/api/cola';
-import { useDondeEsta, useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePoderes, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
+import { delLugar } from '@/api/domicilio';
+import { useDomicilio, useDondeEsta, useKitchen, useMoverPedido, usePedidos, useMenuParaVender, usePoderes, usePromos, useSala, useServicios, useVender } from '@/api/hooks';
 import { PLATAFORMA, type MesaDePedido, type PagoNuevo, type Pedido, type RenglonNuevo } from '@/api/pedidos';
 import type { Platillo, Platillos } from '@/api/platillos';
 import { sePuede } from '@/api/poderes';
@@ -14,7 +15,7 @@ import { useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { conDescuento, pedidoTomado, usaComandas, usaPedidos } from '@/lib/pedidos';
+import { conDescuento, pedidoTomado, usaComandas, usaDomicilio, usaPedidos } from '@/lib/pedidos';
 import { partesDe, precioTexto } from '@/lib/platillos';
 import { nombresDeSentadas } from '@/lib/sala';
 import { useAhora } from '@/lib/useAhora';
@@ -35,6 +36,7 @@ import {
   seVendeDeUnToque,
   sumar,
   cuentasDe,
+  esDeLejos,
   enPromo,
   type Carro,
   type ComoVa,
@@ -130,6 +132,9 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const platillos = useMenuParaVender(kitchenId);
   const pedidos = usePedidos(kitchenId, { activa: usa });
   const promos = usePromos(kitchenId, { activa: usa });
+  // Card 214: she delivers, and each place charges its own.
+  const lleva = para === null && sentada === null && usaDomicilio(servicios);
+  const tarifa = delLugar(useDomicilio(lleva ? kitchenId : null).data, useDondeEsta(kitchenId).donde);
   const vender = useVender(kitchenId);
   const mover = useMoverPedido(kitchenId);
   const ahora = useAhora(30_000);
@@ -184,7 +189,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
   const menu = platillos.data;
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   // More for an order already taken: what comes off it is that order's.
-  const cuentas = cuentasDe(carro, como, para === null ? (promos.data?.promos ?? []) : [], ahora);
+  const cuentas = cuentasDe(carro, como, para === null ? (promos.data?.promos ?? []) : [], ahora, tarifa);
   const { total } = cuentas;
   const titulo = para !== null ? ES.vender.masPara(para.folio) : sentada !== null ? (mesa?.dicha ?? ES.sala.titulo) : ES.vender.titulo;
   const van = cuantosVan(carro);
@@ -209,7 +214,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
 
   function tomar(v: NonNullable<typeof vender>, { cuentas: c, en }: Vista): string {
     usado();
-    return v.tomar(carro, como, c.promo === null ? null : { promo: c.promo.promo, en, descuento: c.descuento }, mesa?.suya ?? null);
+    return v.tomar(carro, como, c.promo === null ? null : { promo: c.promo.promo, en, descuento: c.descuento }, mesa?.suya ?? null, c.envio);
   }
 
   function anotar() {
@@ -299,7 +304,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     if (donde.k === 'descuento') {
       return (
         <PonerDescuento
-          subtotal={cuentas.total + cuentas.descuento}
+          subtotal={cuentas.platillos + cuentas.descuento}
           onAtras={() => setDonde({ k: 'cuenta' })}
           onListo={(descuento) => {
             ponComo({ ...como, descuento });
@@ -333,6 +338,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
         onDescuento={(quita) => (quita ? ponComo({ ...como, descuento: null }) : setDonde({ k: 'descuento' }))}
         alPedido={para === null ? null : { texto: alPedidoTexto, onPress: alPedido }}
         enMesa={sentada !== null}
+        lleva={lleva ? { tarifa } : null}
         onAtras={ancha ? null : alosPlatillos}
         marco={marco}
       />
@@ -441,7 +447,7 @@ function Mostrador({ cual, para, sentada }: { cual: string; para: { readonly id:
     </PantallaConPie>
   );
 
-  const soloSeAnota = como.tipo === 'telefono' || como.tipo === 'app';
+  const soloSeAnota = esDeLejos(como.tipo) || como.tipo === 'app';
   const verla = (total_: boolean) => (
     <BotonLleno
       variante={soloSeAnota || grande ? 'principal' : 'suave'}

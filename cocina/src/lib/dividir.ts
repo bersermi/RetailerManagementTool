@@ -1,5 +1,5 @@
 import type { LineaCubierta, Pedido, RenglonDePedido } from '@/api/pedidos';
-import { subtotalDe } from '@/lib/pedidos';
+import { platillosDe, subtotalDe } from '@/lib/pedidos';
 
 // ============================================================================
 // SPLITTING WHAT A TABLE OWES: in equal parts, or by who had what. Card 198 of the board, on `0134`.
@@ -42,7 +42,7 @@ export function entreCuantos(debe: number, total: number, personas: number | nul
   return Math.max(1, Math.min(todos, Math.round((debe * todos) / total)));
 }
 
-/** What each line is worth once the order's discounts are spread. The parts are the whole. */
+/** What each line is worth once the order's discounts are spread. The parts are all its dishes; ⚠️ what it costs to deliver is no dish's, and whoever pays the last pays it. */
 function valores(p: Pedido): ReadonlyMap<string, number> {
   const subtotal = subtotalDe(p);
   let van = 0;
@@ -52,7 +52,7 @@ function valores(p: Pedido): ReadonlyMap<string, number> {
       .filter((r) => !r.cancelado)
       .map((r) => {
         van += r.total;
-        const hasta = subtotal === 0 ? 0 : Math.round((van * p.total) / subtotal);
+        const hasta = subtotal === 0 ? 0 : Math.round((van * platillosDe(p)) / subtotal);
         const suyo = hasta - antes;
         antes = hasta;
         return [r.id, suyo] as const;

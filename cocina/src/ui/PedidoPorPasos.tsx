@@ -3,16 +3,17 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { noEntroDe, rechazoDePedido } from '@/api/cola';
-import { usePoderes, useSala, useVender } from '@/api/hooks';
+import { useDomicilio, usePoderes, useSala, useServicios, useVender } from '@/api/hooks';
 import { YA_LE_DESCONTARON, type EstadoDePedido, type Pedido } from '@/api/pedidos';
+import { deEseLugar } from '@/api/domicilio';
 import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { colaAhora, useCola } from '@/lib/cola';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
-import { devolucionesDe, loYaPedido, metodosDe, porDevolver, quitarDe, yaDescontado } from '@/lib/pedidos';
-import { nombresDeSentadas } from '@/lib/sala';
+import { devolucionesDe, loYaPedido, metodosDe, platillosDe, porDevolver, quitarDe, seLleva, usaDomicilio, yaDescontado } from '@/lib/pedidos';
+import { mesaDePedido, nombresDeSentadas } from '@/lib/sala';
 import { cobradoTexto, descuentoDe } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -23,6 +24,7 @@ import { Cobro } from '@/ui/Cobro';
 import { CompartirTicket } from '@/ui/CompartirTicket';
 import { NoEntro } from '@/ui/NoEntro';
 import { DetalleDePedido, PasoDePedido } from '@/ui/DetalleDePedido';
+import { PonerEnvio } from '@/ui/EnvioDelPedido';
 import { Enlace, useAtras, type Marco } from '@/ui/Paso';
 import { PorAutorizar } from '@/ui/PorAutorizar';
 import { Text } from '@/ui/Texto';
@@ -33,7 +35,7 @@ import { Text } from '@/ui/Texto';
 // Cards 136, 137 and 141 to 143 of the board. A phone gives each the screen (`/pedido`), a wide window the box beside the list.
 // ============================================================================
 
-type Donde = 'pedido' | 'cobrar' | 'cancelar' | 'quitar' | 'descuento' | 'devolver';
+type Donde = 'pedido' | 'cobrar' | 'cancelar' | 'quitar' | 'descuento' | 'devolver' | 'envio';
 
 export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { kitchenId: string; pedido: Pedido; hoy: string; onEstado?: (estado: EstadoDePedido) => void; marco: Marco }) {
   const [donde, setDonde] = useState<Donde>('pedido');
@@ -48,12 +50,16 @@ export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { ki
   const p: Pedido = sinTomar ? { ...pedido, pagos: [], debe: null } : pedido;
   const debe = p.debe ?? 0;
   const sala = useSala(kitchenId, { activa: p.sentada != null }).data;
-  const mesa = p.sentada == null ? null : (nombresDeSentadas(sala).get(p.sentada) ?? null);
+  const mesa = mesaDePedido(p, nombresDeSentadas(sala));
   const poderes = usePoderes(kitchenId);
   // Off an order with money in it, taking something off is giving back.
   const pagado = p.total > debe;
   const seQuita = sePuede(poderes, 'pedir') && (!pagado || sePuede(poderes, 'devolver'));
   const rechazo = rechazoDePedido(cola, userId, p.id, new Date());
+  // Card 214: what it is charged for delivering it, said now or said again.
+  const servicios = useServicios(kitchenId).data;
+  const conEnvio = seLleva(p) && (usaDomicilio(servicios) || p.envio != null);
+  const tarifas = useDomicilio(conEnvio ? kitchenId : null);
   const vivo = p.estado !== 'cancelado' && p.estado !== 'otro';
   // ⚠️ An answer older than `0117` says nothing of the money, and then nothing here moves it.
   const seCambia = vivo && p.debe !== null;
@@ -103,15 +109,30 @@ export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { ki
       />
     );
   }
-  if (donde === 'descuento' && seCambia && !ya.descuento && p.total > 0) {
+  if (donde === 'descuento' && seCambia && !ya.descuento && platillosDe(p) > 0) {
     return (
       <PonerDescuento
-        subtotal={p.total}
+        subtotal={platillosDe(p)}
         onAtras={alPedido}
         onListo={(d) => {
           // Another screen asked for one meanwhile: this one takes its place (`encolar`), and she is told.
           if (loYaPedido(p, colaAhora().envios).descuento) avisar(ES.permiso.enLugar);
-          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(p.total, d), porque: d.porque, quita: false, visto: yaDescontado(p) });
+          vender?.descontar(p.id, { id: newId(), monto: descuentoDe(platillosDe(p), d), porque: d.porque, quita: false, visto: yaDescontado(p) });
+          setDonde('pedido');
+        }}
+        marco={marco}
+      />
+    );
+  }
+  if (donde === 'envio' && seCambia && conEnvio) {
+    return (
+      <PonerEnvio
+        tarifa={deEseLugar(tarifas.data, pedido.lugar)}
+        envio={p.envio ?? null}
+        platillos={platillosDe(p)}
+        onAtras={alPedido}
+        onListo={(envio) => {
+          vender?.llevar(p.id, envio);
           setDonde('pedido');
         }}
         marco={marco}
@@ -150,6 +171,7 @@ export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { ki
         {seCambia && !ya.cancelar && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space * 2 }}>
             {sePuede(poderes, 'pedir') && <Enlace texto={ES.pedidos.agregar} onPress={() => router.push({ pathname: '/vender', params: { pedido: p.id, folio: p.folio } })} />}
+            {conEnvio && sePuede(poderes, 'pedir') && <Enlace texto={p.envio?.costo == null ? ES.domicilio.enPedido.poner : ES.domicilio.enPedido.cambiar} onPress={() => setDonde('envio')} />}
             {seQuita && !ya.quitar && <Enlace texto={ES.pedidos.quitar} onPress={() => setDonde('quitar')} />}
             {p.promo != null && p.promo.quita > 0 && <Enlace texto={ES.pedidos.quitarPromo(p.promo.nombre)} onPress={() => p.promo != null && vender?.descontar(p.id, { promo: true, id: p.promo.id, monto: p.promo.quita, porque: p.promo.nombre, quita: true })} />}
             {descuentos.length > 0 ? (
@@ -160,7 +182,7 @@ export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { ki
                 }}
               />
             ) : (
-              p.total > 0 &&
+              platillosDe(p) > 0 &&
               !ya.descuento &&
               sePuede(poderes, 'descuento') && <Enlace texto={ES.pedidos.descuento} onPress={() => setDonde('descuento')} />
             )}
