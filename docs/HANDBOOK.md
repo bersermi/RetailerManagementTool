@@ -311,6 +311,30 @@ receiving anyone's data, so a name in a line would mean changing the notice firs
 was, open the Supabase dashboard → *Authentication* → *Users* (newest first), or run
 *Seeing how much each shop uses Wera*. Your own test accounts and the store reviewers' count too.
 
+### What each app is used for, each on its own channel
+
+Since `0147`, once you give them a webhook, two more channels, one per app:
+
+- **Wera (vecinos):** somebody reserves, cancels, taps *Ya lo tengo*, follows a kitchen or rates one.
+- **Wera Cocina:** a kitchen opens (this line leaves the general channel), publishes an offer, hands a
+  plate over, or makes its first loyalty card, promotion or menu.
+- **Each night at 21:00, on each:** the last 24 hours in counts, and how many of the last 14 days' have done
+  nothing for three. It arrives on a day of zeros too.
+
+A line says *Cocina Demo*, *una cocina de prueba* (*Prueba* is in its name) or *una cocina*, which is how you
+tell the testers from everybody else. It names no person and no kitchen. What Cocina Demo publishes by itself is
+not counted.
+
+⚠️ **They cannot tell you that somebody opened the app and did nothing.** For installs and opens, Play Console.
+
+To turn one on: in Discord, make the channel, then its ⚙️ → *Integrations* → *Webhooks* → *New Webhook* →
+*Copy Webhook URL*. From the repository folder, `bash docs/runbooks/set-discord-webhook.sh vecinos` (or `cocina`)
+and paste it: the app's last 24 hours arrive at once. To turn it off, delete the webhook in Discord — for Wera
+Cocina, a new kitchen is then told nowhere until the secret `discord_uso_cocina_webhook` is deleted too
+(Supabase dashboard → *Vault*).
+
+### The general channel
+
 - **Move the alerts to another channel, or after deleting the webhook:** in Discord, the
   channel's ⚙️ → *Integrations* → *Webhooks* → *New Webhook* → *Copy Webhook URL*. Then, from the
   repository folder: `bash docs/runbooks/set-discord-webhook.sh` and paste it. It sends a test
