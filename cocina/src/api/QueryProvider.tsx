@@ -3,7 +3,7 @@
 // Plan tasks `10.4b-iii-a` and `10.5b-iv-b` (the handover with no signal).
 //
 // ⚠️ WERA'S CLIENT (`app/src/api/QueryProvider.tsx`): the same retry policy —
-// twice, and never a read that ran out of time, which would otherwise wait
+// twice, and never one refused to her post nor a read that ran out of time, which would otherwise wait
 // minutes to say so (`@/lib/plazo`); a read renewed when the app comes back to
 // the front; and since `10.5b-iv-b` THE SIGNAL handed to the library
 // (`onlineManager`, from `@/lib/connectivityMonitor` — the app's one signal), so
@@ -21,7 +21,7 @@
 // ⚠️ ONE CLIENT PER MOUNT, held in state and never at module scope, as Wera's.
 // ============================================================================
 
-import { QueryClient, QueryClientProvider, dehydrate, focusManager, hydrate, onlineManager, type DehydratedState } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider, dehydrate, focusManager, hydrate, onlineManager, type DehydratedState } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
@@ -35,15 +35,22 @@ import {
   setSaveNow,
   shouldPersistQuery,
 } from '@/api/persist';
+import { PODERES_KEY, noEsDeSuPuesto } from '@/api/poderes';
 import { online, subscribe } from '@/lib/connectivityMonitor';
 import { isTimedOut } from '@/lib/plazo';
 import { almacenDeLecturas } from '@/lib/lecturas';
 
 function buildClient(): QueryClient {
-  const client = new QueryClient({
+  const client: QueryClient = new QueryClient({
+    // ⚠️ Card 235: a read refused to her post (`TD040`) means her post changed since it was read. Asked again, what is open and not hers goes.
+    queryCache: new QueryCache({
+      onError: (error) => {
+        if (noEsDeSuPuesto(error)) void client.invalidateQueries({ queryKey: PODERES_KEY });
+      },
+    }),
     defaultOptions: {
       queries: {
-        retry: (failures, error) => failures < 2 && !isTimedOut(error),
+        retry: (failures, error) => failures < 2 && !isTimedOut(error) && !noEsDeSuPuesto(error),
         staleTime: 60_000,
         refetchOnWindowFocus: true,
       },

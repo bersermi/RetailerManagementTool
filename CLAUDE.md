@@ -76,7 +76,8 @@ Two sessions can share this checkout.
 - **The owner's Discord alerts need their webhook set by hand** (`0070`: a line when somebody
   makes an account or opens a shop — or a kitchen, since `0072`). It lives only in the hosted Vault as
   `discord_avisos_webhook`; `db push` does not carry it, and nothing fails without it:
-  `bash docs/runbooks/set-discord-webhook.sh`. **A message names nobody** — a name is an aviso
+  `bash docs/runbooks/set-discord-webhook.sh` — and with `vecinos` or `cocina`, that app's own channel of what it
+  is used for (`0153`). **A message names nobody** — a name is an aviso
   change first.
 - **Expo's push security is ON** (since `10.5b-v-iii`, on the `wera-app` account): Expo refuses
   every push without that account's access token, which lives only in the hosted Vault as
@@ -92,7 +93,7 @@ Two sessions can share this checkout.
   into the two stores' consoles, and the mark. `store/README.md` ties each store answer to what backs it.
 - **Migrations are append-only once applied.** Fix forward with a new numbered migration;
   numbering is fixed in [`supabase/README.md`](supabase/README.md). The newest is
-  `ls supabase/migrations/*.sql | tail -1`. `0006` and `0007` are permanent holes, so never
+  `ls supabase/migrations/*.sql | tail -1`. `0006`, `0007` and `0150` are permanent holes, so never
   infer the count from the highest number. Every migration has a row in that README's table
   (nothing checks it) — match the backticked filename anywhere in the line, because two rows
   are wrapped in links.

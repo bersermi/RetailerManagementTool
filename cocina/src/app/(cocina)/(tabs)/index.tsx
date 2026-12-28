@@ -449,6 +449,10 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
         </Llega>
         )}
 
+        {ayudante && apartados.sinSenal && !publica && conMenu.length === 0 && (
+          <Text style={quiet}>{ES.ayudante.nadaSinSenal}</Text>
+        )}
+
         {conMenu.length > 0 && (
           <Llega i={3}>
             <Mosaicos mosaicos={conMenu} />

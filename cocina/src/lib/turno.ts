@@ -6,8 +6,9 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { closeTurn, openTurn, ponerTurno } from '@/api/calls';
+import { closeTurn, myPowers, openTurn, ponerTurno } from '@/api/calls';
 import type { Envio } from '@/api/cola';
+import type { Poderes } from '@/api/poderes';
 import { SIN_TURNOS, escribirTurnos, leerTurnos, mudados, nuncaEntra, porCerrar, seBloquea, sinSobras, type Entrada, type Quien, type Turno, type Turnos } from '@/api/turno';
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
@@ -95,12 +96,23 @@ function entrar(turno: Turno): void {
 type Quienes = { readonly usuario: string; readonly cocina: string; readonly quien: Quien };
 const nuevo = ({ usuario, cocina, quien }: Quienes): Omit<Turno, 'llego' | 'como'> => ({ id: newId(), usuario, cocina, persona: quien.id, nombre: quien.nombre, en: new Date().toISOString(), cerro: null });
 
-/** With her PIN, which the database checks. Throws what the link throws. */
-export async function entrarConPin(de: Quienes, pin: string): Promise<Entrada> {
+/**
+ * With her PIN, which the database checks. Throws what the link throws.
+ * ⚠️ WHAT SHE MAY DO IS READ BEFORE SHE IS INSIDE (`guardar` keeps it): read after, the screen was drawn for the device's own posts, with
+ * what the tables owe, until the answer came. Not read, she is not in, and the question offers what it offers with no signal.
+ */
+export async function entrarConPin(de: Quienes, pin: string, guardar: (turno: Turno, poderes: Poderes) => void): Promise<Entrada> {
   // ⚠️ Another id each time: a turn whose answer was lost would let the next PIN in, right or wrong.
   const turno: Turno = { ...nuevo(de), llego: true, como: 'pin' };
   const entrada = await openTurn(turno, pin);
-  if (entrada.si) entrar(turno);
+  if (!entrada.si) return entrada;
+  try {
+    guardar(turno, await myPowers(de.cocina, turno.id));
+  } catch (thrown) {
+    void closeTurn(turno).catch(() => undefined);
+    throw thrown;
+  }
+  entrar(turno);
   return entrada;
 }
 

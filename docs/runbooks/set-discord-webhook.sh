@@ -10,6 +10,14 @@
 #   bash docs/runbooks/set-discord-webhook.sh            # asks for the URL
 #   bash docs/runbooks/set-discord-webhook.sh < file     # reads it from a file
 #
+# ⚠️ SINCE `0153` THERE ARE THREE CHANNELS. With no word it is the general one, above.
+# With one it is the channel for what an app is used for, each with its own webhook:
+#
+#   bash docs/runbooks/set-discord-webhook.sh vecinos    # Wera (vecinos): discord_uso_vecinos_webhook
+#   bash docs/runbooks/set-discord-webhook.sh cocina     # Wera Cocina:    discord_uso_cocina_webhook
+#
+# Its test line is the last 24 hours of that app, the message it will send each night.
+#
 # The URL: Discord → the channel's ⚙️ → Integrations → Webhooks → Copy Webhook
 # URL. To move the alerts to another channel, make a webhook there and run this
 # again. To stop them, delete the webhook in Discord.
@@ -23,6 +31,16 @@
 # line and prints Discord's answer. 204 means delivered.
 # ============================================================================
 set -euo pipefail
+
+case "${1:-}" in
+  '')
+    name='discord_avisos_webhook'; needs='avisar_a_wera'; migration='0070'
+    test_line="select servicio.avisar_a_wera('✅ Wera está conectada a este canal. Aquí te aviso cuando alguien crea una cuenta o abre una tienda.')" ;;
+  vecinos|cocina)
+    name="discord_uso_$1_webhook"; needs='avisar_uso'; migration='0153'
+    test_line="select servicio.avisar_uso('$1', servicio.resumen_de_uso('$1'))" ;;
+  *) echo "usage: bash docs/runbooks/set-discord-webhook.sh [vecinos|cocina]   (the URL is asked for, never an argument)" >&2; exit 2 ;;
+esac
 
 if [[ -t 0 ]]; then
   read -r -s -p 'Paste the Discord webhook URL and press Enter: ' url || true
@@ -49,8 +67,8 @@ q() { # one statement → its last CSV line
   printf '%s\n' "$out" | tail -1
 }
 
-if [[ "$(q "select count(*) from pg_proc where proname = 'avisar_a_wera'")" != "1" ]]; then
-  echo "NOTHING CHANGED: the hosted project does not have 0070 yet. Run 'supabase db push' first." >&2
+if [[ "$(q "select count(*) from pg_proc where proname = '$needs'")" != "1" ]]; then
+  echo "NOTHING CHANGED: the hosted project does not have $migration yet. Run 'supabase db push' first." >&2
   exit 1
 fi
 
@@ -59,10 +77,10 @@ template="$(cat <<'SQL'
 do $$
 declare v_id uuid;
 begin
-  select id into v_id from vault.secrets where name = 'discord_avisos_webhook';
+  select id into v_id from vault.secrets where name = '__NAME__';
   if v_id is null then
-    perform vault.create_secret('__URL__', 'discord_avisos_webhook',
-      'Discord webhook for Wera''s alerts to its owner (0070, plan 5P-f)');
+    perform vault.create_secret('__URL__', '__NAME__',
+      'Discord webhook for Wera''s alerts to its owner');
   else
     perform vault.update_secret(v_id, '__URL__');
   end if;
@@ -70,20 +88,21 @@ end
 $$;
 SQL
 )"
+template="${template//__NAME__/$name}"
 printf '%s\n' "${template//__URL__/$url}" > "$sql"
 supabase db query --linked -f "$sql" >/dev/null 2>"$err" || { cat "$err" >&2; exit 1; }
 
 # Compared by hash, so the URL never travels as an argument.
 hash="$(printf '%s' "$url" | shasum -a 256 | cut -d' ' -f1)"
-stored="$(q "select count(*) from vault.decrypted_secrets where name = 'discord_avisos_webhook' and encode(sha256(convert_to(decrypted_secret, 'UTF8')), 'hex') = '$hash'")"
+stored="$(q "select count(*) from vault.decrypted_secrets where name = '$name' and encode(sha256(convert_to(decrypted_secret, 'UTF8')), 'hex') = '$hash'")"
 if [[ "$stored" != "1" ]]; then
   echo "UNEXPECTED: the Vault does not hold exactly that webhook (found $stored). Nothing is confirmed." >&2
   exit 1
 fi
-echo "Stored in the hosted Vault as discord_avisos_webhook."
+echo "Stored in the hosted Vault as $name."
 
 before="$(q "select coalesce(max(id), 0) from net._http_response")"
-q "select servicio.avisar_a_wera('✅ Wera está conectada a este canal. Aquí te aviso cuando alguien crea una cuenta o abre una tienda.')" >/dev/null
+q "$test_line" >/dev/null
 
 answer=''
 for _ in 1 2 3 4 5 6 7 8 9 10; do
