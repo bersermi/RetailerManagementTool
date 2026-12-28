@@ -24,7 +24,7 @@
 // that landed would look stuck for as long as that read takes (Wera, `8g`).
 // ============================================================================
 
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { AJUSTES_KEY, ajustesCon, ajustesKey, type Ajustes, type AjustesPatch } from '@/api/ajustes';
@@ -2567,11 +2567,7 @@ export function usePoderes(kitchenId: string | null): Poderes | undefined {
   const duena = rol === 'owner' && turno === null;
   const { data } = useQuery<Poderes>({
     queryKey: poderesKey(userId, kitchenId, turno),
-    queryFn: async () => {
-      const suyos = await myPowers(kitchenId as string);
-      if (dentro !== null) queries.setQueryData(poderesDePersonaKey(userId, kitchenId, dentro.persona), suyos);
-      return suyos;
-    },
+    queryFn: () => leerPoderes(queries, userId, kitchenId as string, dentro),
     // With no signal a turn just opened has none read yet.
     placeholderData: () =>
       dentro === null
@@ -2594,12 +2590,31 @@ export function useGuardarPoderes(): (turno: Turno, poderes: Poderes) => void {
   );
 }
 
-/** Her role and her post, asked again: what is kept may be from before the owner changed them. */
-export function useReleerPuesto(): () => Promise<void> {
+/** `my_powers`, and what it said of whoever is inside the kitchen's own device kept by person too. */
+async function leerPoderes(queries: QueryClient, userId: string | null, kitchenId: string, dentro: Turno | null): Promise<Poderes> {
+  const suyos = await myPowers(kitchenId);
+  if (dentro !== null) queries.setQueryData(poderesDePersonaKey(userId, kitchenId, dentro.persona), suyos);
+  return suyos;
+}
+
+/**
+ * Her role and her post, asked again: what is kept may be from before the owner changed them. ⚠️ IT ANSWERS WHAT IT READ, and asks by itself:
+ * the queries of the screen that asks may not be listening yet, just opened, so telling them to read again told nobody (seen on Android).
+ */
+export function useReleerPuesto(kitchenId: string | null): () => Promise<{ readonly rol: Rol | null; readonly poderes: Poderes | undefined }> {
+  const { session } = useAuth();
   const queries = useQueryClient();
+  const userId = session?.user.id ?? null;
+  const dentro = useTurno(kitchenId);
   return useCallback(async () => {
-    await Promise.all([ROL_KEY, PODERES_KEY].map((queryKey) => queries.refetchQueries({ queryKey, type: 'active' })));
-  }, [queries]);
+    if (kitchenId === null) throw new Error('no kitchen');
+    const deNuevo = { staleTime: 0, retry: false } as const;
+    const rol = await queries.fetchQuery<Rol | null>({ queryKey: rolKey(userId, kitchenId), queryFn: () => myRole(kitchenId), ...deNuevo });
+    if (rol === null) return { rol, poderes: undefined };
+    if (rol === 'owner' && dentro === null) return { rol, poderes: TODO_SI };
+    const poderes = await queries.fetchQuery<Poderes>({ queryKey: poderesKey(userId, kitchenId, dentro?.id ?? null), queryFn: () => leerPoderes(queries, userId, kitchenId, dentro), ...deNuevo });
+    return { rol, poderes };
+  }, [queries, userId, kitchenId, dentro]);
 }
 
 /** What only whoever runs the kitchen reads, and is read each time. */

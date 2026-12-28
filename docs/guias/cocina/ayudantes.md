@@ -49,7 +49,8 @@ The coordinator's list of 2026-12-27, to be shown to the owner: each post sees w
 - ⚠️ An address typed on a computer opens any route: `@/lib/cuartos` says which are not hers, for the root's stack (`@/ui/SoloLoSuyo`). A new room of the
   owner's, or one that says what orders owe, goes on its lists.
 - ⚠️ **What is kept of her post gets old** (card wera-mx/pendientes#235). A read refused with `TD040` asks `my_powers` again (`QueryProvider`), so a list
-  open when the post was taken away goes, within the minute it is read each time. And nobody is sent away on what was kept: `SoloLoSuyo` asks once more first.
+  open when the post was taken away goes, within the minute it is read each time. And nobody is sent away on what was kept: `SoloLoSuyo` asks once more first, by itself
+  (`useReleerPuesto`), and decides on the answer: just opened by an address, no query is listening yet (a phone's width shows it, a computer's menu hides it).
 - ⚠️ **On the shared device her powers are read before she is inside** (`entrarConPin`): read after, *Hoy* was drawn for the device, with what the tables owe.
   By her name alone, with no signal: the device's, without what was last read as not hers (`mientrasSeLeen`).
 - A `42501` a function says itself is *Solo quien lleva la cocina…*, not a session gone (`@/api/errors`).
