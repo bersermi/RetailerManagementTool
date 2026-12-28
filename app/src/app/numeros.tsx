@@ -1013,7 +1013,8 @@ function Barras({
   const { scale } = useDensity();
   // With the largest letters fourteen days do not fit under their bars: every other label is drawn,
   // counted from the picked one so it always is, and each takes the room of the ones beside it.
-  const apretadas = bars.length > 6 && esLetraEnorme(scale, useWindowDimensions().fontScale);
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
+  const apretadas = letraEnorme && bars.length > 6;
   const elegida = Math.max(0, bars.findIndex((bar) => bar.start === picked));
   const height = scale.space * PLOT_ROWS;
   return (
