@@ -3004,6 +3004,7 @@ export const ES = {
       sessionEnded: 'Tu sesión se cerró. Entra de nuevo.',
       offline: 'Sin conexión a internet. Intenta de nuevo en un momento.',
       ownerOnly: 'Solo la dueña o el dueño de la cocina puede cambiarlo.',
+      noEsSuyo: 'Solo quien lleva la cocina puede cambiar esto.',
       /**
        * `22023`, a value the database would not take (`10.4b-iv-a`). The forms check
        * what the database checks, so this is time passing or a clock that is off.

@@ -12,9 +12,9 @@
 // ⚠️ THIS FILE IMPORTS NOTHING, so `docs/checks/137-orders-contract.sh` runs it as it is.
 // ============================================================================
 
-/** `0114`'s read: today's and every one still not delivered, or one day's alone — any member. */
+/** `0114`'s read: today's and every one still not delivered, or one day's alone — whose post works with them (`0151`). */
 export const KITCHEN_ORDERS = 'kitchen_orders';
-/** `0118`'s: every order not squared, of any day — any member. */
+/** `0118`'s: every order not squared, of any day — whose post works with them (`0151`). */
 export const KITCHEN_ORDERS_OWED = 'kitchen_orders_owed';
 /** `0114`'s how far along — any member; the later tap wins. */
 export const SET_ORDER_STATE = 'set_order_state';
