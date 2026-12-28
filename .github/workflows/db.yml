@@ -2838,6 +2838,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - name: Install Supabase CLI
@@ -2873,6 +2876,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -2918,6 +2924,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -2957,6 +2966,9 @@ jobs:
     timeout-minutes: 45
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -3007,6 +3019,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -3068,6 +3083,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Keep the database's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
