@@ -313,7 +313,7 @@ was, open the Supabase dashboard → *Authentication* → *Users* (newest first)
 
 ### What each app is used for, each on its own channel
 
-Since `0150`, once you give them a webhook, two more channels, one per app:
+Since `0153`, once you give them a webhook, two more channels, one per app:
 
 - **Wera (vecinos):** somebody reserves, cancels, taps *Ya lo tengo*, follows a kitchen or rates one.
 - **Wera Cocina:** a kitchen opens (this line leaves the general channel), publishes an offer, hands a
@@ -557,6 +557,13 @@ bash docs/runbooks/weekly-counts.sh --leave-out their@email.com
 From then on read those counts only with `bash docs/runbooks/weekly-counts.sh`, which leaves out everybody on that
 list. The list is a file on this Mac (`~/.wera/fuera-de-conteos.txt`, account ids only). The taps on notifications are
 theirs to stop: *Tú → Notificaciones*.
+
+**And out of the use counts and their Discord lines** (`0153`; the same email usually asks for both). What they do,
+and what the kitchens they own do, is told and counted no more:
+
+```
+supabase db query --linked "select servicio.no_contar_uso('their@email.com')"
+```
 
 ---
 

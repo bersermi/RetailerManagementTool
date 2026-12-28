@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0150 — WHAT EACH APP IS USED FOR, ON ITS OWN DISCORD CHANNEL
+-- 0153 — WHAT EACH APP IS USED FOR, ON ITS OWN DISCORD CHANNEL
 -- ============================================================================
 -- The owner's request of 2026-12-27: separate notifications about the use of Wera
 -- (vecinos) and of Wera Cocina, on Discord, while the closed tests run.
@@ -29,7 +29,11 @@
 -- ⚠️ COCINA DEMO'S OWN OFFERS ARE NOT USE: a robot publishes them every day
 -- (`docs/runbooks/cocina-demo.mjs`). What neighbours do there counts.
 --
--- ⚠️ THE HOSTED PROJECT MAY TAKE THIS FILE BEFORE `0113`–`0149`, so it names nothing they
+-- ⚠️ WHOEVER SAYS NO IS NOT COUNTED, as the aviso offers: `servicio.fuera_de_uso`, written
+-- by the owner with `select servicio.no_contar_uso('<email>')`. No line, and in no count:
+-- what she does as a neighbour, and the kitchens she owns.
+--
+-- ⚠️ THE HOSTED PROJECT MAY TAKE THIS FILE BEFORE `0113`–`0152`, so it names nothing they
 -- made, and nothing they made is rewritten here.
 --
 -- As `0070`: pg_net only queues, after the commit; every function swallows its own error
@@ -81,7 +85,7 @@ $$;
 comment on function servicio.avisar_uso(text, text) is
   'Queues one Discord message about the use of one app — vecinos or cocina — to its own '
   'channel (vault secrets discord_uso_vecinos_webhook, discord_uso_cocina_webhook). False, '
-  'and nothing sent, without the secret; never raises. 0150.';
+  'and nothing sent, without the secret; never raises. 0153.';
 
 
 -- ----------------------------------------------------------------------------
@@ -102,7 +106,57 @@ $$;
 
 comment on function servicio.clase_de_cocina(uuid) is
   'demo (Cocina Demo, Wera''s own), prueba (a word of its name starts with Prueba, as the '
-  'testers are asked) or otra. By name, so only as good as the name. 0150.';
+  'testers are asked) or otra. By name, so only as good as the name. 0153.';
+
+
+-- ----------------------------------------------------------------------------
+-- 2b. Whoever asked not to be counted
+-- ----------------------------------------------------------------------------
+create table servicio.fuera_de_uso (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  since   timestamptz not null default now()
+);
+revoke all on table servicio.fuera_de_uso from public, anon, authenticated;
+
+comment on table servicio.fuera_de_uso is
+  'Accounts that asked not to be counted in what the apps are used for (the siblings'' aviso): '
+  'no line and no count of what they do, nor of the kitchens they own. Written by '
+  'no_contar_uso; goes with the account. 0153.';
+
+create function servicio.no_contar_uso(p_correo text)
+returns text
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  select u.id into v_id from auth.users u where lower(u.email) = lower(btrim(p_correo));
+  if v_id is null then
+    return 'NADA CAMBIÓ: ninguna cuenta tiene ese correo.';
+  end if;
+  insert into servicio.fuera_de_uso (user_id) values (v_id) on conflict do nothing;
+  return 'Listo: esa cuenta ya no se cuenta, ni sus cocinas.';
+end;
+$$;
+
+comment on function servicio.no_contar_uso(text) is
+  'Run by the owner when somebody writes to privacidad@ to say no: that account is left out '
+  'of the use notices and their counts. Granted to nobody. 0153.';
+
+create function servicio.cocina_fuera_de_uso(p_workspace uuid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (select 1 from public.workspace_member m
+                   join servicio.fuera_de_uso f on f.user_id = m.user_id
+                  where m.workspace_id = p_workspace and m.role = 'owner' and m.is_active)
+$$;
+
+comment on function servicio.cocina_fuera_de_uso(uuid) is
+  'Whether an owner of a kitchen asked not to be counted (fuera_de_uso). 0153.';
 
 
 -- ----------------------------------------------------------------------------
@@ -116,14 +170,38 @@ set search_path = ''
 as $$
 declare
   v_cocina uuid;
+  v_vecino uuid;
   v_clase  text;
   v_donde  text;
 begin
   if tg_table_name = 'kitchen_rating' then
-    select r.workspace_id into v_cocina
+    select r.workspace_id, r.buyer_id into v_cocina, v_vecino
       from public.reservation r where r.id = new.reservation_id;
   else
     v_cocina := new.workspace_id;
+    if tg_table_name = 'reservation' then
+      v_vecino := new.buyer_id;
+    elsif tg_table_name = 'follow' then
+      v_vecino := new.user_id;
+    end if;
+  end if;
+
+  -- The kitchen's half of a reservation is told whoever the neighbour is, and hers
+  -- whoever the kitchen is: each is asked about itself.
+  if tg_table_name = 'reservation' and tg_op = 'UPDATE' then
+    if old.handed_over_at is null and new.handed_over_at is not null
+       and not servicio.cocina_fuera_de_uso(v_cocina) then
+      v_clase := servicio.clase_de_cocina(v_cocina);
+      perform servicio.avisar_uso('cocina', '🤝 ' || case v_clase when 'demo' then 'Cocina Demo'
+        when 'prueba' then 'Una cocina de prueba' else 'Una cocina' end || ' entregó un apartado.');
+    end if;
+  end if;
+  if tg_table_name in ('reservation', 'follow', 'kitchen_rating') then
+    if exists (select 1 from servicio.fuera_de_uso f where f.user_id = v_vecino) then
+      return null;
+    end if;
+  elsif servicio.cocina_fuera_de_uso(v_cocina) then
+    return null;
   end if;
 
   v_clase := servicio.clase_de_cocina(v_cocina);
@@ -141,9 +219,6 @@ begin
     end if;
     if old.picked_up_at is null and new.picked_up_at is not null then
       perform servicio.avisar_uso('vecinos', '✅ Un vecino marcó «Ya lo tengo» en ' || v_donde || '.');
-    end if;
-    if old.handed_over_at is null and new.handed_over_at is not null then
-      perform servicio.avisar_uso('cocina', '🤝 ' || upper(left(v_donde, 1)) || substr(v_donde, 2) || ' entregó un apartado.');
     end if;
 
   elsif tg_table_name = 'follow' then
@@ -182,7 +257,7 @@ $$;
 
 comment on function servicio.aviso_de_uso() is
   'Trigger: one line on the channel of the app it was done in, naming no person and no '
-  'business. 0150.';
+  'business. 0153.';
 
 create trigger wera_avisa_uso_apartado
   after insert or update of cancelled_at, picked_up_at, handed_over_at on public.reservation
@@ -220,6 +295,11 @@ as $$
 declare
   v_total bigint;
 begin
+  -- Her membership is written after this row: who is opening it is the caller.
+  if exists (select 1 from servicio.fuera_de_uso f where f.user_id = auth.uid()) then
+    return null;
+  end if;
+
   select count(*) into v_total
     from public.workspace w
    where w.is_active and w.kind = new.kind;
@@ -246,7 +326,7 @@ comment on function servicio.aviso_tienda_nueva() is
   'Trigger on public.workspace: tells the owner''s Discord that a business opened — a shop '
   '(Wera Tienda), or a kitchen (Wera Cocina) on that app''s own channel once it has one — '
   'with the count of its kind, naming nobody. 0070; the kind 0072; Wera Tienda 0098; the '
-  'channel 0150.';
+  'channel 0153.';
 
 
 -- ----------------------------------------------------------------------------
@@ -296,13 +376,15 @@ as $$
         from servicio.kitchen_menu k
     ) as m (app, quien, que, cuando, cocina)
    where m.cuando >= p_desde
+     and not (m.app = 'vecinos' and exists (select 1 from servicio.fuera_de_uso f where f.user_id = m.quien))
+     and not (m.app = 'cocina' and servicio.cocina_fuera_de_uso(m.cocina))
      and not (m.app = 'cocina' and servicio.clase_de_cocina(m.cocina) = 'demo')
 $$;
 
 comment on function servicio.movimientos_de_uso(timestamptz) is
   'What was done in Wera (vecinos) and Wera Cocina since a moment, one row each, without '
   'Cocina Demo''s own offers. quien is only to count each once. Read by resumen_de_uso; '
-  'granted to nobody. 0150.';
+  'granted to nobody. 0153.';
 
 create function servicio.resumen_de_uso(p_app text)
 returns text
@@ -337,7 +419,8 @@ begin
 
   if p_app = 'vecinos' then
     select count(*) into v_alta from auth.users a
-     where not a.is_anonymous and a.created_at >= now() - interval '24 hours';
+     where not a.is_anonymous and a.created_at >= now() - interval '24 hours'
+       and not exists (select 1 from servicio.fuera_de_uso f where f.user_id = a.id);
     return format(E'📊 **Wera (vecinos), últimas 24 horas**\n'
                   'Vecinos que hicieron algo: **%s**\n'
                   'Apartados: %s (%s en Cocina Demo o de prueba) · cancelados: %s · «Ya lo tengo»: %s\n'
@@ -362,7 +445,7 @@ $$;
 
 comment on function servicio.resumen_de_uso(text) is
   'The last 24 hours of one app, vecinos or cocina, in counts, and how many of the last 14 '
-  'days'' have done nothing for three. Names nobody. Granted to nobody. 0150.';
+  'days'' have done nothing for three. Names nobody. Granted to nobody. 0153.';
 
 create function servicio.avisar_resumenes_de_uso()
 returns void
@@ -378,13 +461,15 @@ $$;
 
 comment on function servicio.avisar_resumenes_de_uso() is
   'Run each night by pg_cron (the job resumenes-de-uso): each app''s day to its own '
-  'channel. 0150.';
+  'channel. 0153.';
 
 -- 03:00 UTC is 21:00 in Mexico City, all year.
 select cron.schedule('resumenes-de-uso', '0 3 * * *', 'select servicio.avisar_resumenes_de_uso()');
 
 revoke all on function servicio.avisar_uso(text, text)            from public, anon, authenticated;
 revoke all on function servicio.clase_de_cocina(uuid)             from public, anon, authenticated;
+revoke all on function servicio.no_contar_uso(text)               from public, anon, authenticated;
+revoke all on function servicio.cocina_fuera_de_uso(uuid)         from public, anon, authenticated;
 revoke all on function servicio.aviso_de_uso()                    from public, anon, authenticated;
 revoke all on function servicio.aviso_tienda_nueva()              from public, anon, authenticated;
 revoke all on function servicio.movimientos_de_uso(timestamptz)   from public, anon, authenticated;
