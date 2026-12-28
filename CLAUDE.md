@@ -76,7 +76,8 @@ Two sessions can share this checkout.
 - **The owner's Discord alerts need their webhook set by hand** (`0070`: a line when somebody
   makes an account or opens a shop — or a kitchen, since `0072`). It lives only in the hosted Vault as
   `discord_avisos_webhook`; `db push` does not carry it, and nothing fails without it:
-  `bash docs/runbooks/set-discord-webhook.sh`. **A message names nobody** — a name is an aviso
+  `bash docs/runbooks/set-discord-webhook.sh` — and with `vecinos` or `cocina`, that app's own channel of what it
+  is used for (`0153`). **A message names nobody** — a name is an aviso
   change first.
 - **Expo's push security is ON** (since `10.5b-v-iii`, on the `wera-app` account): Expo refuses
   every push without that account's access token, which lives only in the hosted Vault as
