@@ -53,6 +53,8 @@ export function queTexto(h: Hecho): string {
       return ES.historial.devolvio(de);
     case 'descuento':
       return ES.historial.desconto(de);
+    case 'envio':
+      return h.detalle === 'quitado' ? ES.historial.quitoEnvio(de) : ES.historial.bajoEnvio(de);
     case 'entrada':
       return ES.historial.metio(caja);
     case 'retiro':

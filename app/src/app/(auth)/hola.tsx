@@ -18,7 +18,7 @@ import {
   settledScale,
 } from '@/theme/apertura';
 import { useDensity } from '@/theme/DensityProvider';
-import { LETRA_MAX } from '@/theme/density';
+import { esLetraEnorme, letraHasta } from '@/theme/density';
 import { TITULO } from '@/theme/letra';
 import { OXIDO_DE_LA_VACA, PALETTE } from '@/theme/palette';
 import { HOJA_ANCHO } from '@/theme/ventana';
@@ -59,7 +59,8 @@ const VACA_CREMA = require('@/marca/vaca-crema.png') as number;
 export default function Hola() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const letraEnorme = esLetraEnorme(scale, fontScale);
 
   // ⚠️ ASKED ONCE PER MOUNT: `firstTime` writes as it answers.
   const [plays] = useState(() => firstTime(deviceStore(), OPENING_KEY));
@@ -90,7 +91,10 @@ export default function Hola() {
 
   // The logo settles at the density's seal size, a third of the way down.
   const settled = scale.selloSize;
-  const restY = insets.top + height * 0.24;
+  // ⚠️ With the largest letters it settles higher and the doors are wider: on a short phone the
+  // green door covered the name (the board's 234).
+  const alto = height * 0.24;
+  const restY = insets.top + (letraEnorme ? Math.min(alto, settled / 2 + Math.max(scale.space, alto - settled / 2 - scale.space * 4)) : alto);
   const climb = restY - height / 2;
 
   useEffect(() => {
@@ -226,11 +230,14 @@ export default function Hola() {
 
       <Animated.Text
         accessibilityRole="header"
-        maxFontSizeMultiplier={LETRA_MAX}
+        // On one line and smaller where it does not fit: on two, the first door covered the second.
+        maxFontSizeMultiplier={letraHasta(scale)}
+        numberOfLines={1}
+        adjustsFontSizeToFit
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
+          left: scale.space,
+          right: scale.space,
           top: restY + settled / 2 + scale.space,
           textAlign: 'center',
           fontSize: scale.titleSize + scale.space,
@@ -246,9 +253,9 @@ export default function Hola() {
       <Animated.View
         style={{
           position: 'absolute',
-          left: step * 1.5,
-          right: step * 1.5,
-          bottom: insets.bottom + step * 2,
+          left: letraEnorme ? scale.space : step * 1.5,
+          right: letraEnorme ? scale.space : step * 1.5,
+          bottom: insets.bottom + (letraEnorme ? step : step * 2),
           opacity: doors,
           transform: [{ translateY: doors.interpolate({ inputRange: [0, 1], outputRange: [step, 0] }) }],
         }}

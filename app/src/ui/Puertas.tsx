@@ -16,7 +16,7 @@ import { Pressable, View } from 'react-native';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA, LETRA_MAX } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 export function Puertas({
   onAbrir,
@@ -44,6 +44,7 @@ export function Puertas({
         alignItems: 'center',
         gap: scale.space,
         paddingHorizontal: scale.space + scale.rowGap,
+        paddingVertical: scale.rowGap / 2,
         borderRadius: ESQUINA.boton,
         borderWidth: 1.5,
         borderColor: PALETTE.accion,
@@ -53,7 +54,7 @@ export function Puertas({
     >
       <Icono name={icon} size={scale.iconSize} color={lleno ? PALETTE.superficie : PALETTE.accion} />
       <Text
-        maxFontSizeMultiplier={LETRA_MAX}
+        maxFontSizeMultiplier={letraHasta(scale)}
         style={{
           flex: 1,
           fontSize: scale.bodySize + scale.rowGap / 4,
@@ -83,11 +84,11 @@ export function Puertas({
           style={{ minHeight: scale.tapTarget, alignItems: 'center', justifyContent: 'center' }}
         >
           <Text
-            maxFontSizeMultiplier={LETRA_MAX}
+            maxFontSizeMultiplier={letraHasta(scale)}
             style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada, textAlign: 'center' }}
           >
             {`${ES.hola.yaTengo} `}
-            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
+            <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
           </Text>
         </Pressable>
       )}

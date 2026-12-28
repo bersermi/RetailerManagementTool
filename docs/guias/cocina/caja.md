@@ -50,6 +50,7 @@ while Wera's switch `caja` is off.
 What was cancelled, taken off, given back, discounted, moved in a till, counted with a difference or done by who it was not for; who,
 when and why. Card 154 of the board, on `0125`.
 Since `0149`, too, who published, who took an offer down and who changed the menu, with the first dishes. ⚠️ Kept only while the team is on; a − or + of how many are left is not listed.
+Since `0154`, a delivery said again for less than it was, or taken off (*Bajó el envío*, *Quitó el envío*), by how much; and a cancelled order counts its delivery.
 
 - **Its door is one row in *Mi cocina*** (`tieneHistorial`), the owner's and her manager's, once she uses *Pedidos* or *Caja* ⚠️ **and somebody else works
   there** (`trabajanVarios`, whether Wera offers the team or not). Alone, or after her only helper left, it is reached from the foot of *Ventas y cortes*,
