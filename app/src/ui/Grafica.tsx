@@ -33,12 +33,13 @@
 // ============================================================================
 
 import { useRef, useState } from 'react';
-import { type LayoutChangeEvent, PanResponder, View, Text } from 'react-native';
+import { type LayoutChangeEvent, PanResponder, View } from 'react-native';
 
 import type { Plot } from '@/api/costs';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
 
 /** How tall the plot is, before density. ⚠️ `scale.space` multiples, never a literal (`R6`). */
 const PLOT_ROWS = 8;

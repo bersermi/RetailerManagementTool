@@ -24,10 +24,10 @@
 // the half no instrument here can see** (`R9`, §2.11).
 // ============================================================================
 
-import { Text } from 'react-native';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { Texto as Text } from '@/ui/Texto';
 
 /**
  * One centred sentence.

@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
+import { FlatList, Pressable, ScrollView, View, type TextInput } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
 import { useCatalog } from '@/api/hooks';
@@ -32,6 +32,7 @@ import { Pasillos } from '@/ui/Pasillos';
 import { Retrato } from '@/ui/Retrato';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 
 export function Letreros({

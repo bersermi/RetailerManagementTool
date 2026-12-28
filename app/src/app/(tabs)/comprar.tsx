@@ -9,7 +9,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
   useWindowDimensions,
@@ -106,6 +105,7 @@ import { Separador } from '@/ui/Separador';
 import { TotalCarrito } from '@/ui/TotalCarrito';
 import { Vacio } from '@/ui/Vacio';
 import { Corrigiendo } from '@/ui/Corrigiendo';
+import { Texto as Text } from '@/ui/Texto';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
@@ -1889,10 +1889,10 @@ function Barra({
           </View>
         </View>
 
-        <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
+        <View style={{ flexShrink: 1, alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. */}
-          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text importe maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
         </View>
@@ -2186,7 +2186,7 @@ function Renglon({
         >
           {row.name ?? ES.counter.cart.goneName}
         </Text>
-        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text importe maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {row.centavos === null ? ES.catalog.noPrice : formatMXN(row.centavos)}
         </Text>
       </View>

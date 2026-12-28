@@ -8,7 +8,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -46,6 +45,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CampoFoto } from '@/ui/CampoFoto';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
@@ -356,6 +356,7 @@ export default function NuevoProducto() {
             <Campo label={ES.catalog.create.nameLabel}>
               <Caja>
                 <TextInput
+                  maxFontSizeMultiplier={letraHasta(scale)}
                   value={name}
                   onChangeText={setName}
                   placeholder={ES.catalog.create.nameHint}
@@ -437,6 +438,7 @@ export default function NuevoProducto() {
               <Caja>
                 <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>$</Text>
                 <TextInput
+                  maxFontSizeMultiplier={letraHasta(scale)}
                   value={pricePesos}
                   onChangeText={(text) => {
                     setPricePesos(text);
@@ -607,7 +609,6 @@ function Banda() {
     >
       <Text
         numberOfLines={2}
-        maxFontSizeMultiplier={letraHasta(scale)}
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {ES.catalog.create.title}
@@ -622,7 +623,7 @@ function Banda() {
           alignItems: 'flex-end',
         }}
       >
-        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.catalog.create.cancel}
         </Text>
       </Pressable>
@@ -779,6 +780,7 @@ function Buscar({
       <Caja>
         <Icono name="magnify" size={scale.iconSize} color={PALETTE.tintaApagada} />
         <TextInput
+          maxFontSizeMultiplier={letraHasta(scale)}
           value={query}
           onChangeText={onQuery}
           placeholder={ES.catalog.create.familySearch}

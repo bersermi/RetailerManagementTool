@@ -10,7 +10,7 @@
 // ============================================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { catalogLine, type CatalogEntry, type UnitFactors } from '@/api/catalog';
 import type { Online } from '@/api/connectivity';
@@ -47,6 +47,7 @@ import { PALETTE } from '@/theme/palette';
 import { NOTA_LADO, cabeLaFotoEnNota } from '@/theme/ventana';
 import { Buscador } from '@/ui/Buscador';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 
 /** Suppliers one press away; the rest are behind *Más proveedores*. */

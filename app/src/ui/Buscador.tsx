@@ -39,8 +39,9 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
+import { Texto as Text } from '@/ui/Texto';
 import { useState, type RefObject } from 'react';
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, TextInput, View } from 'react-native';
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';

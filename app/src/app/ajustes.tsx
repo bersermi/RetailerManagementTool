@@ -2,7 +2,7 @@ import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Pressable, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -53,7 +53,7 @@ import { DIBUJOS } from '@/marca/dibujos';
 import { useBackStaysHere } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
-import { DENSITIES, DENSITY_MODES, ESQUINA, LETRA_ENORME } from '@/theme/density';
+import { DENSITIES, DENSITY_MODES, ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme, letraHasta } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo, TITULO } from '@/theme/letra';
@@ -62,6 +62,7 @@ import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Direccion } from '@/ui/Direccion';
 import { NegociosQueSeBorran } from '@/ui/NegociosQueSeBorran';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // AJUSTES — THE APP'S FIRST NON-TAB SURFACE, AND ITS FIRST COLOURED SCREEN.
@@ -509,6 +510,7 @@ interface Cuadrado {
  */
 function Cuadro({ square, onPress }: { square: Cuadrado; onPress: () => void }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const title = ES.settings.menu[square.key];
   return (
     <Pressable
@@ -530,7 +532,7 @@ function Cuadro({ square, onPress }: { square: Cuadrado; onPress: () => void }) 
         color={square.key === 'salir' ? PALETTE.tintaApagada : PALETTE.accion}
       />
       <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{title}</Text>
-      <Text numberOfLines={2} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+      <Text numberOfLines={letraEnorme ? 4 : 2} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
         {square.value}
       </Text>
       {square.badge !== undefined && square.badge > 0 ? (
@@ -879,6 +881,7 @@ function MiNombre({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         <View style={{ gap: scale.rowGap }}>
           <Campo label={ES.myName.label}>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={typed}
               onChangeText={setTyped}
               placeholder={ES.myName.placeholder}
@@ -982,8 +985,10 @@ function Compartir({ shopName, code }: { shopName: string; code: string }) {
  */
 function Letra() {
   const { mode, scale, setMode } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
-    <View style={{ flexDirection: 'row', gap: scale.rowGap }}>
+    // With the largest letters neither name fits in half the page: one goes under the other.
+    <View style={{ flexDirection: letraEnorme ? 'column' : 'row', gap: scale.rowGap }}>
       {DENSITY_MODES.map((candidate) => {
         const chosen = candidate === mode;
         return (
@@ -993,7 +998,7 @@ function Letra() {
             accessibilityState={{ selected: chosen }}
             onPress={() => setMode(candidate)}
             style={{
-              flex: 1,
+              flex: letraEnorme ? undefined : 1,
               minHeight: scale.rowHeight * 1.5,
               alignItems: 'center',
               justifyContent: 'center',
@@ -1008,7 +1013,7 @@ function Letra() {
             {/* ⚠️ EACH OPTION IS DRAWN AT ITS OWN MODE'S SIZE, not at the one in
                 force — an *Aa* small and an *Aa* large. Choosing a text size from
                 two that look alike is choosing blind. */}
-            <Text style={{ fontSize: DENSITIES[candidate].bodySize * 1.5, fontWeight: '700', color: PALETTE.tinta }}>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: DENSITIES[candidate].bodySize * 1.5, fontWeight: '700', color: PALETTE.tinta }}>
               Aa
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 2 }}>
@@ -1149,6 +1154,7 @@ function Cuenta() {
 
               <Campo label={ES.account.typeShopName(workspace.displayName)}>
                 <TextInput
+                  maxFontSizeMultiplier={letraHasta(scale)}
                   value={typed[deletion.shop.id] ?? ''}
                   onChangeText={(text) => typeName(deletion.shop.id, text)}
                   autoCapitalize="none"

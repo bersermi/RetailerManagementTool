@@ -27,7 +27,7 @@
 // ============================================================================
 
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ES } from '@/strings';
@@ -38,6 +38,7 @@ import { useAncha } from '@/theme/useAncha';
 import { CARRITO_ANCHO } from '@/theme/ventana';
 import { Velo } from '@/ui/Velo';
 import { ESQUINA, LETRA_ENORME, LETRA_MAX } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
 
 export function HojaCarrito({
   open,

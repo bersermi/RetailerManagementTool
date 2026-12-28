@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // ⚠️ SCAFFOLDING. AN EMPTY ROOM WITH THE RIGHT NAME ON THE DOOR.

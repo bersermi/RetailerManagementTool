@@ -13,7 +13,7 @@
 // ============================================================================
 
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePilotReadings } from '@/api/hooks';
@@ -24,6 +24,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { Interruptor } from '@/ui/Interruptor';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA } from '@/theme/density';
 
 type Period = 'hoy' | 'semana';

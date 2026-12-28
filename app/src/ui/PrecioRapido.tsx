@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isoDay, type CatalogEntry } from '@/api/catalog';
@@ -13,12 +13,13 @@ import { newWriteId, nowIso } from '@/lib/ids';
 import { ES } from '@/strings';
 import type { Picture } from '@/api/photos';
 import { useDensity } from '@/theme/DensityProvider';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Retrato } from '@/ui/Retrato';
+import { Texto as Text } from '@/ui/Texto';
 import { Velo } from '@/ui/Velo';
 
 // ============================================================================
@@ -274,6 +275,7 @@ function HojaPrecio({
           >
             <Text style={{ fontSize: scale.titleSize, fontWeight: '700', color: PALETTE.tinta }}>$</Text>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={value}
               onChangeText={onChange}
               returnKeyType="done"

@@ -13,13 +13,14 @@
 // are one object in two places and the lines above still sum to it (§2.5 rule 5).
 // ============================================================================
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatMXN } from '@/format/mxn';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { LETRA_MAX } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
+import { Texto as Text } from '@/ui/Texto';
 
 export function TotalCarrito({ centavos, note = null }: { centavos: number; note?: string | null }) {
   const { scale } = useDensity();
@@ -27,7 +28,7 @@ export function TotalCarrito({ centavos, note = null }: { centavos: number; note
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
       <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.counter.total}</Text>
       <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
-        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text importe maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {formatMXN(centavos)}
         </Text>
         {note === null ? null : (

@@ -8,13 +8,14 @@
 // in by, then the title. It sits under the status bar, so nothing she scrolls
 // runs under the clock (the walk found Tu tienda's text there).
 // ============================================================================
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { Rotulo } from '@/ui/Rotulo';
+import { Texto as Text } from '@/ui/Texto';
 
 export function Banda({
   titulo,

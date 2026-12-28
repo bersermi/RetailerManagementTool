@@ -1,6 +1,7 @@
 import { Icono } from '@/ui/Icono';
+import { Texto as Text } from '@/ui/Texto';
 import { Tabs } from 'expo-router/js-tabs';
-import { Image, Text, View, useWindowDimensions, type ColorValue } from 'react-native';
+import { Image, View, useWindowDimensions, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { emblemaDe } from '@/api/emblema';

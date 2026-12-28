@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalog, useEditProduct, useMyRole, useProductPhotoSave, useWorkspace } from '@/api/hooks';
@@ -31,10 +31,11 @@ import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { RetiroProducto } from '@/ui/RetiroProducto';
+import { Texto as Text } from '@/ui/Texto';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // ⚠️⚠️ `8g`, THE OWNER'S RULINGS OF 2026-10-17, AND THIS HEADER PREDATES THEM:
@@ -375,6 +376,7 @@ export default function EditarProducto() {
                   </Text>
                 ) : (
                 <TextInput
+                  maxFontSizeMultiplier={letraHasta(scale)}
                   value={name}
                   onChangeText={setTypedName}
                   placeholder={ES.catalog.edit.nameHint}
@@ -559,14 +561,15 @@ function Banda({ subtitle }: { subtitle: string }) {
     >
       <View style={{ flex: 1 }}>
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={{ ...letraTitulo(scale), color: PALETTE.tinta }}
         >
           {ES.catalog.edit.title}
         </Text>
         {subtitle === '' ? null : (
           <Text
-            numberOfLines={1}
+            unRenglon
+            maxFontSizeMultiplier={letraHasta(scale)}
             style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}
           >
             {subtitle}

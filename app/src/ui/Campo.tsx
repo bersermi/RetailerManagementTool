@@ -15,14 +15,15 @@
 // *Mostrar* / *Ocultar* (`mostrable`), the dots by default.
 // ============================================================================
 import { Icono } from '@/ui/Icono';
+import { Texto as Text } from '@/ui/Texto';
 import { useState, type Ref } from 'react';
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { letraNumero } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA, LETRA_MAX } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 export function Campo({
   label,
@@ -51,6 +52,7 @@ export function Campo({
       </Text>
       <View style={{ justifyContent: 'center' }}>
         <TextInput
+          maxFontSizeMultiplier={letraHasta(scale)}
           ref={ref}
           accessibilityLabel={label}
           placeholderTextColor={PALETTE.tintaApagada}
@@ -59,8 +61,6 @@ export function Campo({
           inputAccessoryViewButtonLabel={ES.counter.done}
           {...input}
           secureTextEntry={secret}
-          // The six digits stay whole in the box at a phone's largest letters.
-          maxFontSizeMultiplier={cifra ? LETRA_MAX : undefined}
           style={{
             fontSize: scale.bodySize,
             minHeight: scale.tapTarget,

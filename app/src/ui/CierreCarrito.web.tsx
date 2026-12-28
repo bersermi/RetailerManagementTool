@@ -10,12 +10,13 @@
 // ============================================================================
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Texto as Text } from '@/ui/Texto';
 
 export function CierreCarrito({
   onEmpty,

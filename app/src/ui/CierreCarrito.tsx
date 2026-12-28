@@ -25,8 +25,9 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
+import { Texto as Text } from '@/ui/Texto';
 import { useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
 
 import { releaseCommits, releaseTaps } from '@/cart/commit';
 import { ES } from '@/strings';
