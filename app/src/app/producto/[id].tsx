@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalog, useEditProduct, useMyRole, useProductPhotoSave, useWorkspace } from '@/api/hooks';
@@ -31,6 +31,7 @@ import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { RetiroProducto } from '@/ui/RetiroProducto';
+import { Texto as Text } from '@/ui/Texto';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
@@ -375,6 +376,7 @@ export default function EditarProducto() {
                   </Text>
                 ) : (
                 <TextInput
+                  maxFontSizeMultiplier={letraHasta(scale)}
                   value={name}
                   onChangeText={setTypedName}
                   placeholder={ES.catalog.edit.nameHint}
@@ -560,14 +562,13 @@ function Banda({ subtitle }: { subtitle: string }) {
       <View style={{ flex: 1 }}>
         <Text
           numberOfLines={2}
-          maxFontSizeMultiplier={letraHasta(scale)}
           style={{ ...letraTitulo(scale), color: PALETTE.tinta }}
         >
           {ES.catalog.edit.title}
         </Text>
         {subtitle === '' ? null : (
           <Text
-            numberOfLines={1}
+            unRenglon
             maxFontSizeMultiplier={letraHasta(scale)}
             style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}
           >
@@ -585,7 +586,7 @@ function Banda({ subtitle }: { subtitle: string }) {
           alignItems: 'flex-end',
         }}
       >
-        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.catalog.edit.cancel}
         </Text>
       </Pressable>

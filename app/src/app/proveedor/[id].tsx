@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Keyboard, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shownAmount } from '@/api/documents';
@@ -51,7 +51,8 @@ import { TecladoListo } from '@/ui/TecladoListo';
 import { Pregunta } from '@/ui/Pregunta';
 import { Velo } from '@/ui/Velo';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // ONE SUPPLIER — WHAT WE KNOW ABOUT HER, AND THE TWO THINGS THAT CHANGE IT.
@@ -454,7 +455,7 @@ function Ficha({
         </View>
       )}
       {call === null && chat === null && !mayWrite ? null : (
-        <View style={{ flexDirection: 'row', gap: scale.rowGap }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale.rowGap }}>
           {call === null ? null : (
             <Boton label={ES.providers.page.call} tone={PALETTE.accion} lleno inRow onPress={() => void Linking.openURL(call)} />
           )}
@@ -509,10 +510,10 @@ function Ficha({
               }}
             >
               <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
-                <Text numberOfLines={1} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+                <Text unRenglon style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
                   {one.name}
                 </Text>
-                <Text numberOfLines={1} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+                <Text unRenglon style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
                   {ES.providers.page.broughtLast(shownAmount(one.last), ES.numbers.descubre.perUnit(one.priceUnit))}
                 </Text>
               </View>
@@ -578,14 +579,14 @@ function Banda({
     >
       <View style={{ flex: 1 }}>
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ ...letraTitulo(scale), color: PALETTE.tinta }}
         >
           {title}
         </Text>
         {subtitle === '' ? null : (
           <Text
-            numberOfLines={1}
+            unRenglon
             style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}
           >
             {subtitle}
@@ -660,6 +661,7 @@ function Dato({
         <>
           <Caja>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={value}
               onChangeText={onChange}
               placeholder={hint}

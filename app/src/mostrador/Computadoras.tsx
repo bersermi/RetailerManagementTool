@@ -5,7 +5,7 @@
 // ============================================================================
 
 import { useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { groupedNumber, onlyDigits, openerOf, type CounterRow } from '@/api/counter';
 import { useCounterDoor, useCounters, useLocations } from '@/api/hooks';
@@ -16,6 +16,7 @@ import { ESQUINA, LETRA_ENORME } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Texto as Text } from '@/ui/Texto';
 
 const WORDS = ES.members.computadoras;
 

@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -49,9 +49,10 @@ import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
 import { DibujoVacio } from '@/ui/DibujoVacio';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 import { Velo } from '@/ui/Velo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, esLetraEnorme } from '@/theme/density';
 
 // ============================================================================
 // LO ÚLTIMO — WHAT THE SHOP BOUGHT AND SOLD LATELY. Plan task `5h-ii-a`, and
@@ -401,7 +402,7 @@ function Banda() {
       }}
     >
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {ES.documents.title}
@@ -552,8 +553,14 @@ function Fila({
   onAsk: (document: ShopDocument, how: Correction) => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const { title, subtitle } = rowTitle(document);
   const tone = KIND_TONE[document.kind];
+  // With the largest letters it goes under the name, which has no room beside it.
+  const importe =
+    document.amount === null ? null : (
+      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{document.amount}</Text>
+    );
   return (
     <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: PALETTE.linea }}>
       <Pressable
@@ -572,26 +579,23 @@ function Fila({
           paddingHorizontal: scale.space,
         }}
       >
-        <Text style={{ width: scale.tapTarget, fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+        <Text style={{ minWidth: scale.tapTarget, fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
           {clockOf(document.at)}
         </Text>
         <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
-          <Text numberOfLines={1} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+          <Text unRenglon style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {title}
           </Text>
           {subtitle === null ? null : (
-            <Text numberOfLines={1} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+            <Text unRenglon style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
               {subtitle}
             </Text>
           )}
+          {letraEnorme ? importe : null}
         </View>
         {/* ⚠️ A WRITE-OFF CARRIES NO PESO FIGURE (the area-9 ruling of
             2026-09-14): the slot is absent, not empty. */}
-        {document.amount === null ? null : (
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
-            {document.amount}
-          </Text>
-        )}
+        {letraEnorme ? null : importe}
         <Icono
           name={open ? 'chevron-up' : 'chevron-down'}
           size={scale.iconSize}
@@ -604,7 +608,7 @@ function Fila({
           style={{
             gap: scale.rowGap,
             paddingBottom: scale.space,
-            paddingLeft: scale.space + scale.tapTarget + scale.rowGap,
+            paddingLeft: letraEnorme ? scale.space : scale.space + scale.tapTarget + scale.rowGap,
             paddingRight: scale.space,
           }}
         >
@@ -612,9 +616,9 @@ function Fila({
           {document.lines.map((line) => (
             <View
               key={line.id}
-              style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: scale.rowGap }}
+              style={{ flexDirection: 'row', flexWrap: letraEnorme ? 'wrap' : 'nowrap', alignItems: 'baseline', justifyContent: 'space-between', gap: scale.rowGap }}
             >
-              <Text numberOfLines={1} style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>
+              <Text unRenglon style={{ ...(letraEnorme ? { width: '100%' as const } : { flex: 1 }), fontSize: scale.bodySize, color: PALETTE.tinta }}>
                 {line.name}
               </Text>
               <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>{line.quantity}</Text>
@@ -631,7 +635,7 @@ function Fila({
           {/* ⚠️⚠️ `CORRECTABLE` IS *IS IT BUILT* AND `canCorrect` IS *MAY SHE* —
               two reasons a control is absent, kept as two conditions. */}
           {CORRECTABLE[document.kind] && canCorrect ? (
-            <View style={{ flexDirection: 'row', gap: scale.rowGap, marginTop: scale.rowGap / 2 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale.rowGap, marginTop: scale.rowGap / 2 }}>
               <Boton inRow label={ES.documents.correct} tone={tone.ink} onPress={() => onAsk(document, 'corregir')} />
               <Boton inRow label={ES.documents.remove} tone={PALETTE.error} onPress={() => onAsk(document, 'eliminar')} />
             </View>

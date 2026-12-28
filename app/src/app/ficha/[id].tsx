@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PACK_WORDS, catalogLine, type CatalogEntry, type PackWord } from '@/api/catalog';
@@ -34,7 +34,8 @@ import { RetiroProducto } from '@/ui/RetiroProducto';
 import { Foto } from '@/ui/Foto';
 import { Vacio } from '@/ui/Vacio';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
+import { ESQUINA, esLetraEnorme } from '@/theme/density';
 
 // ============================================================================
 // LA FICHA — ONE PRODUCT, OPENED. Plan task `8g`, the owner's rulings of
@@ -370,7 +371,8 @@ function Tarjeta({ title, ink, ground, figure, line }: { title: string; ink: str
 
 function Vecino({ entry }: { entry: CatalogEntry }) {
   const { scale } = useDensity();
-  const side = scale.tapTarget * 1.9;
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
+  const side = scale.tapTarget * (letraEnorme ? 2.6 : 1.9);
   return (
     <Pressable
       accessibilityRole="button"
@@ -387,7 +389,7 @@ function Vecino({ entry }: { entry: CatalogEntry }) {
         <Foto picture={entry.picture} fit="contain" />
       </View>
       <View style={{ padding: scale.rowGap / 2, gap: scale.rowGap / 4 }}>
-        <Text numberOfLines={1} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.tinta }}>{entry.name}</Text>
+        <Text unRenglon style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.tinta }}>{entry.name}</Text>
         <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tinta }}>{entry.price}</Text>
       </View>
     </Pressable>

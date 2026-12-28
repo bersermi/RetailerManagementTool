@@ -16,11 +16,12 @@
 // its file, so the square never shows anything but one of the two.
 // ============================================================================
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { initials } from '@/api/catalog';
 import type { Picture } from '@/api/photos';
 import { Foto } from '@/ui/Foto';
+import { Texto as Text } from '@/ui/Texto';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { ESQUINA, LETRA_MAX } from '@/theme/density';

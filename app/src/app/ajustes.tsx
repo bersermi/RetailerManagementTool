@@ -2,7 +2,7 @@ import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Pressable, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -62,6 +62,7 @@ import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Direccion } from '@/ui/Direccion';
 import { NegociosQueSeBorran } from '@/ui/NegociosQueSeBorran';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // AJUSTES — THE APP'S FIRST NON-TAB SURFACE, AND ITS FIRST COLOURED SCREEN.
@@ -509,6 +510,7 @@ interface Cuadrado {
  */
 function Cuadro({ square, onPress }: { square: Cuadrado; onPress: () => void }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const title = ES.settings.menu[square.key];
   return (
     <Pressable
@@ -530,7 +532,7 @@ function Cuadro({ square, onPress }: { square: Cuadrado; onPress: () => void }) 
         color={square.key === 'salir' ? PALETTE.tintaApagada : PALETTE.accion}
       />
       <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{title}</Text>
-      <Text numberOfLines={2} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+      <Text numberOfLines={letraEnorme ? 4 : 2} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
         {square.value}
       </Text>
       {square.badge !== undefined && square.badge > 0 ? (
@@ -879,6 +881,7 @@ function MiNombre({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         <View style={{ gap: scale.rowGap }}>
           <Campo label={ES.myName.label}>
             <TextInput
+              maxFontSizeMultiplier={letraHasta(scale)}
               value={typed}
               onChangeText={setTyped}
               placeholder={ES.myName.placeholder}
@@ -1017,7 +1020,7 @@ function Letra() {
               {chosen ? (
                 <Icono name="check-circle" size={scale.iconSize * 0.8} color={PALETTE.accion} />
               ) : null}
-              <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: chosen ? '700' : '600', color: chosen ? PALETTE.accion : PALETTE.tintaApagada }}>
+              <Text style={{ fontSize: scale.bodySize, fontWeight: chosen ? '700' : '600', color: chosen ? PALETTE.accion : PALETTE.tintaApagada }}>
                 {ES.density[candidate]}
               </Text>
             </View>
@@ -1151,6 +1154,7 @@ function Cuenta() {
 
               <Campo label={ES.account.typeShopName(workspace.displayName)}>
                 <TextInput
+                  maxFontSizeMultiplier={letraHasta(scale)}
                   value={typed[deletion.shop.id] ?? ''}
                   onChangeText={(text) => typeName(deletion.shop.id, text)}
                   autoCapitalize="none"

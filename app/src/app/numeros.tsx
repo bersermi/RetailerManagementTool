@@ -5,8 +5,8 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -80,8 +80,9 @@ import { Boton } from '@/ui/Boton';
 import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA, LETRA_MAX } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
@@ -544,7 +545,9 @@ function Bloque({
           // ⚠️ `11.6`: the month's three figures in the number's face, its figures in
           // columns, at today's size — three of them, so not the one big number's.
           <Text
-            maxFontSizeMultiplier={LETRA_MAX}
+            maxFontSizeMultiplier={letraHasta(scale)}
+            numberOfLines={1}
+            adjustsFontSizeToFit
             style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}
           >
             {amount}
@@ -753,7 +756,7 @@ function Subio({ rises }: { rises: Rises }) {
           onPress={() => open(rise.variantId)}
           style={{ minHeight: scale.tapTarget, flexDirection: 'row', alignItems: 'center', gap: scale.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}
         >
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>{rise.name}</Text>
+          <Text unRenglon style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>{rise.name}</Text>
           <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.numbers.descubre.risesMore(shownAmount(rise.to - rise.from), per(rise.priceUnit))}
           </Text>
@@ -775,6 +778,7 @@ function Subio({ rises }: { rises: Rises }) {
  */
 function Cuadritos({ year }: { year: Year }) {
   const { scale } = useDensity();
+  const { fontScale } = useWindowDimensions();
   const width = useCardWidth() - scale.space * 2;
   const gap = Math.max(1, Math.floor(scale.rowGap / 4));
   const columns = year.weeks.length;
@@ -782,7 +786,7 @@ function Cuadritos({ year }: { year: Year }) {
   const shade = [0, 0.3, 0.55, 0.8, 1];
   return (
     <Hallazgo title={ES.numbers.descubre.yearTitle} big={ES.numbers.descubre.yearBig} tip={ES.numbers.descubre.yearTip}>
-      <View style={{ height: scale.smallSize * 1.4 }}>
+      <View style={{ height: scale.smallSize * 1.4 * Math.max(1, Math.min(fontScale, letraHasta(scale))) }}>
         {year.months.map((m) => (
           <Text
             key={`${m.column}-${m.name}`}
@@ -1229,7 +1233,7 @@ function Descarga({ month }: { month: string }) {
       <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
         {ES.monthExport.subtitle}
       </Text>
-      <View style={{ flexDirection: 'row', gap: scale.rowGap }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale.rowGap }}>
         <Boton
           inRow
           label={busy === 'csv' ? ES.monthExport.preparing : ES.monthExport.csv}

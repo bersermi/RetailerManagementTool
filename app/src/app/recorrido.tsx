@@ -6,7 +6,6 @@ import {
   Image,
   PanResponder,
   Pressable,
-  Text,
   View,
   type ImageSourcePropType,
   type LayoutChangeEvent,
@@ -27,6 +26,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { useAnchoDeColumna } from '@/theme/useAncha';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // CONOCE WERA — the tutorial, as a story like *Tu semana*. Plan task `8g`, the

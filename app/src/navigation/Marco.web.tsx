@@ -10,7 +10,7 @@ import '@/lib/lectores.web';
 
 import { router, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 
 import { openerOf, type CounterState } from '@/api/counter';
 import { useMembership, useMyCounter, useMyRole, useWorkspace } from '@/api/hooks';
@@ -31,6 +31,7 @@ import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { MENU_ANCHO, columnaDe, columnaSinMenu } from '@/theme/ventana';
 import { Icono } from '@/ui/Icono';
+import { Texto as Text } from '@/ui/Texto';
 
 const VACA = require('@/marca/vaca-oxido.png') as number;
 const TRAZO = require('@/marca/mostrador/trazo-pestana.png') as number;

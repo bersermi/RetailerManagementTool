@@ -5,7 +5,7 @@
 
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Role } from '@/api/members';
 import { MAS_RAPIDO, enDosLados, veTodoElInicio, type InicioBlock } from '@/navigation/inicio';
@@ -16,6 +16,7 @@ import { PALETTE } from '@/theme/palette';
 import { LADO_DE_INICIO } from '@/theme/ventana';
 import { Icono } from '@/ui/Icono';
 import { Rotulo } from '@/ui/Rotulo';
+import { Texto as Text } from '@/ui/Texto';
 
 export function InicioAncho({ role, bloque }: { role: Role | null; bloque: (block: InicioBlock) => ReactNode }) {
   const { scale } = useDensity();

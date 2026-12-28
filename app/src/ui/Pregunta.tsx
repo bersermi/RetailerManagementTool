@@ -17,7 +17,7 @@
 // question with no way to answer it holds the whole app (seen 2026-12-27).
 // ============================================================================
 
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDensity } from '@/theme/DensityProvider';
@@ -27,6 +27,7 @@ import { HOJA_ANCHO } from '@/theme/ventana';
 import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Frase } from '@/ui/Frase';
+import { Texto as Text } from '@/ui/Texto';
 import { Velo } from '@/ui/Velo';
 import { ESQUINA } from '@/theme/density';
 

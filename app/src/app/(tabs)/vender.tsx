@@ -8,7 +8,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
   useWindowDimensions,
@@ -75,6 +74,7 @@ import { ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme } from '@/theme/density
 import { letraNumero } from '@/theme/letra';
 import { useAncha, useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
+import { Texto as Text } from '@/ui/Texto';
 import { Vitrina } from '@/ui/Vitrina';
 
 // ============================================================================

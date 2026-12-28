@@ -21,7 +21,7 @@
 
 import { Icono } from '@/ui/Icono';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CatalogEntry } from '@/api/catalog';
@@ -34,6 +34,7 @@ import { PALETTE } from '@/theme/palette';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Retrato } from '@/ui/Retrato';
+import { Texto as Text } from '@/ui/Texto';
 import { Velo } from '@/ui/Velo';
 
 export function Bascula({

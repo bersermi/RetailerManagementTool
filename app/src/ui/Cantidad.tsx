@@ -49,8 +49,9 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
+import { Texto as Text } from '@/ui/Texto';
 import { useRef, useState } from 'react';
-import { Keyboard, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 
 import type { CatalogEntry, UnitFactors } from '@/api/catalog';
 import { pasaDelTope } from '@/cart/captura';

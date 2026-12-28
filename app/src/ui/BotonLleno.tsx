@@ -35,7 +35,8 @@
 
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { Texto as Text } from '@/ui/Texto';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
@@ -89,6 +90,7 @@ export function BotonLleno({
         justifyContent: 'center',
         gap: scale.rowGap,
         paddingHorizontal: scale.space,
+        paddingVertical: scale.rowGap / 2,
         borderRadius: ESQUINA.boton,
         borderWidth: 1,
         borderColor: edge,

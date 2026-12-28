@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isoDay } from '@/api/catalog';
@@ -24,6 +24,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { TITULO } from '@/theme/letra';
 import { Rotulo } from '@/ui/Rotulo';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA } from '@/theme/density';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 

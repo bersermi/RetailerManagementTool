@@ -28,7 +28,7 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   giroChoices,
@@ -40,6 +40,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { Casilla } from '@/ui/Casilla';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA } from '@/theme/density';
 
 export function SelectorCatalogo({

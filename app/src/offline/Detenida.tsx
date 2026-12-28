@@ -9,7 +9,7 @@
 // ============================================================================
 
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { onDrain, queued } from '@/lib/connectivityMonitor';
 import { EN_PESTANA } from '@/lib/navegador';
@@ -22,6 +22,7 @@ import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { HOJA_ANCHO } from '@/theme/ventana';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Texto as Text } from '@/ui/Texto';
 import { Velo } from '@/ui/Velo';
 
 /** Why nothing may be recorded now, or `null`. */

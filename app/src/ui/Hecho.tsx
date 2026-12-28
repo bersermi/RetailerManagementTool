@@ -33,7 +33,7 @@
 // ============================================================================
 
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 
 import { recorrer, useReduceMotion } from '@/lib/movimiento';
 import { useDensity } from '@/theme/DensityProvider';
@@ -42,6 +42,7 @@ import { letraEncabezado } from '@/theme/letra';
 import { OBJETOS, SELLO, puntosDe, valoresDe } from '@/theme/mostrador';
 import { PALETTE } from '@/theme/palette';
 import { DONE_HOLD_MS, DONE_NOTE_HOLD_MS, DONE_OUT_MS } from '@/theme/pulse';
+import { Texto as Text } from '@/ui/Texto';
 
 /** The specks over the stamp — `brand/mostrador/png/motas.png`, byte for byte. */
 const MOTAS = require('@/marca/mostrador/motas.png') as number;
