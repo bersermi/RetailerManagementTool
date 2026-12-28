@@ -82,7 +82,7 @@ import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
 import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA, letraHasta } from '@/theme/density';
+import { ESQUINA, esLetraEnorme, letraHasta } from '@/theme/density';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
@@ -1011,10 +1011,14 @@ function Barras({
   onPick: (start: string) => void;
 }) {
   const { scale } = useDensity();
+  // With the largest letters fourteen days do not fit under their bars: every other label is drawn,
+  // counted from the picked one so it always is, and each takes the room of the ones beside it.
+  const apretadas = bars.length > 6 && esLetraEnorme(scale, useWindowDimensions().fontScale);
+  const elegida = Math.max(0, bars.findIndex((bar) => bar.start === picked));
   const height = scale.space * PLOT_ROWS;
   return (
     <View style={{ flexDirection: 'row', gap: scale.rowGap / 2, alignItems: 'flex-end' }}>
-      {bars.map((bar) => {
+      {bars.map((bar, i) => {
         const on = bar.start === picked;
         return (
           <Pressable
@@ -1038,15 +1042,16 @@ function Barras({
               />
             </View>
             <Text
-              numberOfLines={1}
+              numberOfLines={apretadas ? undefined : 1}
               style={{
+                ...(apretadas ? { alignSelf: 'center' as const, width: scale.tabLabelSize * 5 } : null),
                 fontSize: scale.tabLabelSize,
                 textAlign: 'center',
                 fontWeight: on ? '700' : '400',
                 color: on ? PALETTE.accion : PALETTE.tintaApagada,
               }}
             >
-              {bar.label}
+              {apretadas && (i - elegida) % 2 !== 0 ? ' ' : bar.label}
             </Text>
           </Pressable>
         );
@@ -1082,12 +1087,12 @@ function Tabla({
         {title}
       </Text>
       <View
-        style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: scale.rowGap, justifyContent: 'space-between', alignItems: 'baseline' }}
       >
         <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
           {ES.numbers.total}
         </Text>
-        <Text importe style={{ flexShrink: 1, fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text importe style={{ marginLeft: 'auto', fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {report.total}
         </Text>
       </View>
