@@ -62,6 +62,7 @@ import {
   type ComputadoraRow,
   type EstadoMostrador,
 } from '@/api/computadoras';
+import type { Turno } from '@/api/turno';
 import { CALIFICACIONES_FRESCAS_MS, calificacionesKey } from '@/api/calificaciones';
 import { HISTORIAL_KEY, historialKey, historyArgs, type HastaDonde, type Pagina } from '@/api/historial';
 import {
@@ -92,7 +93,7 @@ import {
   type Regla,
   type Reglas,
 } from '@/api/personas';
-import { TODO_SI, llevaDe, permisoErrorMessage, poderesKey, sePuede, veLosPedidos, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
+import { PODERES_KEY, TODO_SI, llevaDe, mientrasSeLeen, permisoErrorMessage, poderesDePersonaKey, poderesKey, sePuede, veLosPedidos, type Lleva, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
 import { codigoErrorMessage, codigoKey, esRechazoDelCodigo } from '@/api/invitar';
 import { ELECCIONES_KEY, eleccionesKey, type Elecciones } from '@/api/guisados';
 import { NO_SE_OFRECE, SERVICIOS_KEY, serviciosKey, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
@@ -2559,18 +2560,46 @@ export function usePoderes(kitchenId: string | null): Poderes | undefined {
   const { session, ready } = useAuth();
   const queries = useQueryClient();
   // Card 151: on the kitchen's own device, of whoever is inside.
-  const turno = useTurno(kitchenId)?.id ?? null;
+  const dentro = useTurno(kitchenId);
+  const turno = dentro?.id ?? null;
   const userId = session?.user.id ?? null;
   const rol = useSuRol(kitchenId).data;
   const duena = rol === 'owner' && turno === null;
   const { data } = useQuery<Poderes>({
     queryKey: poderesKey(userId, kitchenId, turno),
-    queryFn: () => myPowers(kitchenId as string),
-    // With no signal a turn just opened has none read yet: what the device does by itself.
-    placeholderData: () => (turno === null ? undefined : queries.getQueryData<Poderes>(poderesKey(userId, kitchenId, null))),
+    queryFn: async () => {
+      const suyos = await myPowers(kitchenId as string);
+      if (dentro !== null) queries.setQueryData(poderesDePersonaKey(userId, kitchenId, dentro.persona), suyos);
+      return suyos;
+    },
+    // With no signal a turn just opened has none read yet.
+    placeholderData: () =>
+      dentro === null
+        ? undefined
+        : mientrasSeLeen(queries.getQueryData<Poderes>(poderesDePersonaKey(userId, kitchenId, dentro.persona)), queries.getQueryData<Poderes>(poderesKey(userId, kitchenId, null))),
     enabled: ready && userId !== null && kitchenId !== null && rol !== undefined && rol !== null && !duena,
   });
   return duena ? TODO_SI : data;
+}
+
+/** What was read of somebody about to go in with her PIN, kept before she is inside (`@/lib/turno`'s `entrarConPin`). */
+export function useGuardarPoderes(): (turno: Turno, poderes: Poderes) => void {
+  const queries = useQueryClient();
+  return useCallback(
+    (turno, poderes) => {
+      queries.setQueryData(poderesKey(turno.usuario, turno.cocina, turno.id), poderes);
+      queries.setQueryData(poderesDePersonaKey(turno.usuario, turno.cocina, turno.persona), poderes);
+    },
+    [queries],
+  );
+}
+
+/** Her role and her post, asked again: what is kept may be from before the owner changed them. */
+export function useReleerPuesto(): () => Promise<void> {
+  const queries = useQueryClient();
+  return useCallback(async () => {
+    await Promise.all([ROL_KEY, PODERES_KEY].map((queryKey) => queries.refetchQueries({ queryKey, type: 'active' })));
+  }, [queries]);
 }
 
 /** What only whoever runs the kitchen reads, and is read each time. */

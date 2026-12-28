@@ -1317,9 +1317,10 @@ export async function setManagerRule(kitchenId: string, regla: Regla, puede: boo
   return reglas;
 }
 
-/** Card 153: what the post of who signs may do (`my_powers`, `0121`) — any member. */
-export async function myPowers(kitchenId: string): Promise<Poderes> {
-  const { data, error } = await supabase.rpc(MY_POWERS, await deTurno({ p_workspace_id: kitchenId }));
+/** Card 153: what the post of who signs may do (`my_powers`, `0121`) — any member. `turno`: of one about to go in, whom nobody has let in yet. */
+export async function myPowers(kitchenId: string, turno?: string): Promise<Poderes> {
+  const suyos = turno === undefined ? await deTurno({ p_workspace_id: kitchenId }) : { p_workspace_id: kitchenId, p_turn: turno };
+  const { data, error } = await supabase.rpc(MY_POWERS, suyos);
   if (error) throw error;
   const poderes = poderesFrom(data);
   if (poderes === undefined) throw new TypeError(`${MY_POWERS}: an answer this build cannot read`);
