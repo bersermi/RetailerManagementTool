@@ -53,7 +53,7 @@ import { DIBUJOS } from '@/marca/dibujos';
 import { useBackStaysHere } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
-import { DENSITIES, DENSITY_MODES, ESQUINA, LETRA_ENORME } from '@/theme/density';
+import { DENSITIES, DENSITY_MODES, ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme, letraHasta } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo, TITULO } from '@/theme/letra';
@@ -982,8 +982,10 @@ function Compartir({ shopName, code }: { shopName: string; code: string }) {
  */
 function Letra() {
   const { mode, scale, setMode } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
-    <View style={{ flexDirection: 'row', gap: scale.rowGap }}>
+    // With the largest letters neither name fits in half the page: one goes under the other.
+    <View style={{ flexDirection: letraEnorme ? 'column' : 'row', gap: scale.rowGap }}>
       {DENSITY_MODES.map((candidate) => {
         const chosen = candidate === mode;
         return (
@@ -993,7 +995,7 @@ function Letra() {
             accessibilityState={{ selected: chosen }}
             onPress={() => setMode(candidate)}
             style={{
-              flex: 1,
+              flex: letraEnorme ? undefined : 1,
               minHeight: scale.rowHeight * 1.5,
               alignItems: 'center',
               justifyContent: 'center',
@@ -1008,14 +1010,14 @@ function Letra() {
             {/* ⚠️ EACH OPTION IS DRAWN AT ITS OWN MODE'S SIZE, not at the one in
                 force — an *Aa* small and an *Aa* large. Choosing a text size from
                 two that look alike is choosing blind. */}
-            <Text style={{ fontSize: DENSITIES[candidate].bodySize * 1.5, fontWeight: '700', color: PALETTE.tinta }}>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: DENSITIES[candidate].bodySize * 1.5, fontWeight: '700', color: PALETTE.tinta }}>
               Aa
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 2 }}>
               {chosen ? (
                 <Icono name="check-circle" size={scale.iconSize * 0.8} color={PALETTE.accion} />
               ) : null}
-              <Text style={{ fontSize: scale.bodySize, fontWeight: chosen ? '700' : '600', color: chosen ? PALETTE.accion : PALETTE.tintaApagada }}>
+              <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: chosen ? '700' : '600', color: chosen ? PALETTE.accion : PALETTE.tintaApagada }}>
                 {ES.density[candidate]}
               </Text>
             </View>

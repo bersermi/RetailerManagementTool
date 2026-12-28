@@ -22,7 +22,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Casilla } from '@/ui/Casilla';
 import { Formulario } from '@/ui/Formulario';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // THE WAY IN THAT NEEDS NO DEEP LINK (C1.4). Plan task 5a-iii-a, and the screen
@@ -267,7 +267,8 @@ export default function Entrar() {
         >
           {/* `11.10-i`: Google's own G, in its colours, on the white — its rules (`brand/marcas/README.md`). */}
           <Image source={require('@/marca/google/g.png')} style={{ width: scale.tapTarget / 2, height: scale.tapTarget / 2 }} accessibilityIgnoresInvertColors />
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.auth.google}</Text>
+          {/* It gives way before the G does: with the largest letters the words pushed it out of the button. */}
+          <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ flexShrink: 1, fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.auth.google}</Text>
         </Pressable>
 
         {/* 5R-k. Under the other provider and as tall as it, on a phone that

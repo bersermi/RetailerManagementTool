@@ -34,7 +34,7 @@ import { RetiroProducto } from '@/ui/RetiroProducto';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // ⚠️⚠️ `8g`, THE OWNER'S RULINGS OF 2026-10-17, AND THIS HEADER PREDATES THEM:
@@ -559,7 +559,8 @@ function Banda({ subtitle }: { subtitle: string }) {
     >
       <View style={{ flex: 1 }}>
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
+          maxFontSizeMultiplier={letraHasta(scale)}
           style={{ ...letraTitulo(scale), color: PALETTE.tinta }}
         >
           {ES.catalog.edit.title}
@@ -567,6 +568,7 @@ function Banda({ subtitle }: { subtitle: string }) {
         {subtitle === '' ? null : (
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={letraHasta(scale)}
             style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}
           >
             {subtitle}
@@ -583,7 +585,7 @@ function Banda({ subtitle }: { subtitle: string }) {
           alignItems: 'flex-end',
         }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.catalog.edit.cancel}
         </Text>
       </Pressable>
