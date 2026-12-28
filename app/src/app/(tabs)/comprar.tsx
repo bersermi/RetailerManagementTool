@@ -1724,7 +1724,15 @@ function Casilla({
     >
       {/* ⚠️ IT GIVES WAY ONLY WHEN NOTHING IS BESIDE IT — half the pad's width,
           *Trae cada caja* beside *Llegaron* (`14.5`), wraps instead of spilling. */}
-      <View style={{ flexShrink: side === null ? 1 : 0, gap: scale.rowGap / 8 }}>
+      <View
+        style={[
+          { flexShrink: side === null ? 1 : 0, gap: scale.rowGap / 8 },
+          // The label beside the figure, where it fits: the pad's keys leave the boxes little height.
+          letraEnorme && nota === null
+            ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: scale.rowGap }
+            : null,
+        ]}
+      >
         <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: PALETTE.tintaApagada }}>
           {label}
         </Text>
