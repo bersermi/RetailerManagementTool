@@ -41,11 +41,15 @@ describe('what stays under the screen she sees', () => {
   });
 });
 
-describe('the slide that charges is never «back»', () => {
+describe('a slide that does something else is never «back»', () => {
   const layout = readFileSync(join(__dirname, '../src/app/_layout.tsx'), 'utf8');
 
   it('the shop takes no back gesture, and the guard is asked what stays', () => {
     expect(layout).toMatch(/<Stack\.Screen name="\(tabs\)" options=\{\{ gestureEnabled: false \}\} \/>/);
     expect(layout).toMatch(/= paginasQueSeQuedan[<(]/);
+  });
+
+  it('the cost chart, read by sliding a finger, goes back from the edge only', () => {
+    expect(layout).toMatch(/<Stack\.Screen name="costos\/\[id\]" options=\{\{ fullScreenGestureEnabled: false \}\} \/>/);
   });
 });
