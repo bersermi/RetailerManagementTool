@@ -108,7 +108,8 @@ returns text language plpgsql as $$
 declare v_hoy date := (now() at time zone servicio.kitchen_zone(p_ws))::date;
 begin
   if public._as(p_who, 'h', format('select public.kitchen_history(%L, %L, %L)', p_ws, v_hoy - 1, v_hoy)) <> 'ok' then return 'no'; end if;
-  return coalesce((select string_agg(concat_ws(' ', r ->> 'what', r ->> 'folio', r ->> 'amount', r ->> 'detail'), ', ' order by r ->> 'folio', r ->> 'at')
+  -- ⚠️ Which order by its own id, never its number: an hour ago may be yesterday, and each day counts from 1.
+  return coalesce((select string_agg(concat_ws(' ', r ->> 'what', right(r ->> 'order_id', 1), r ->> 'amount', r ->> 'detail'), ', ' order by r ->> 'order_id', r ->> 'at')
                      from jsonb_array_elements(public._body('h') -> 'rows') r), '');
 end;
 $$;
@@ -143,8 +144,8 @@ select public.chk('2.2 left to be quoted again and then nothing, told once',
 -- ---- 3. whose it is ----
 select public.chk('3.1 who did it, the owner reading',
   public._deliver(:mari, :'ws', 3, 10, '20') = 'ok' and public._costs(:cook, :'ws', 3, 11, '5', 10) = 'ok' and public._told(:mari, :'ws') like '%envio 3 15.00%'
-  and (select r ->> 'by' like 'cook%' or r ->> 'account' like 'cook%' from jsonb_array_elements(public._body('h') -> 'rows') r where r ->> 'folio' = '3'),
-  (select r::text from jsonb_array_elements(public._body('h') -> 'rows') r where r ->> 'folio' = '3'));
+  and (select r ->> 'by' like 'cook%' or r ->> 'account' like 'cook%' from jsonb_array_elements(public._body('h') -> 'rows') r where right(r ->> 'order_id', 1) = '3'),
+  (select r::text from jsonb_array_elements(public._body('h') -> 'rows') r where right(r ->> 'order_id', 1) = '3'));
 select public.chk('3.2 a helper does not read it, nor does another kitchen', public._told(:cook, :'ws') = 'no' and public._told(:tere, :'ws') = 'no');
 select public.chk('3.3 and hers has none of it', public._told(:tere, :'casa') = '');
 
