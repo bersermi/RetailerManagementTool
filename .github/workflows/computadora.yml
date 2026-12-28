@@ -44,6 +44,10 @@ jobs:
       matrix:
         app: [app, cocina]
     steps:
+      - name: Keep the database's ports free
+        # As every job of db.yml that starts the database: the reason is said once, there.
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
