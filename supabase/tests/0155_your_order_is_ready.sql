@@ -75,6 +75,10 @@ select u::uuid, n || '.0155@example.mx', jsonb_build_object('full_name', n || ' 
 select public._as(:mari, $$select onboard_workspace(p_display_name => 'Fonda 0155', p_kind => 'cocina')$$) as ws \gset
 select public._as(:tere, $$select onboard_workspace(p_display_name => 'Otra 0155', p_kind => 'cocina')$$) as ws2 \gset
 select id as loc from public.location where workspace_id = :'ws' \gset
+-- ⚠️ THE KITCHEN IS WHERE IT IS PAST SEVEN IN THE MORNING NOW: the same day at any hour of the run, and until when is said with one digit.
+select ((7 - extract(hour from now() at time zone 'UTC')::int + 36) % 24) - 12 as off \gset
+select case when :off >= 0 then 'Etc/GMT-' || :off else 'Etc/GMT+' || (- :off) end as zona \gset
+update public.location set timezone = :'zona' where workspace_id = :'ws';
 insert into public.location (workspace_id, name) values (:'ws', 'Sucursal 0155') returning id as loc2 \gset
 insert into public.workspace_member (workspace_id, user_id, role, display_name) values
   (:'ws', :cook, 'staff', 'Cook 0155'), (:'ws', :otro, 'staff', 'Otro 0155');
@@ -119,11 +123,15 @@ select public.chk('2.2 for a minute nobody is told, her ticket neither', public.
 select public._ready(:mari, 1);
 select servicio.send_due_notices(now() + interval '61 seconds');
 select servicio.send_due_notices(now() + interval '2 minutes');
-select public.chk('2.3 then she is told once: the kitchen, the dish and until when, and nobody''s name',
+select public.chk('2.3 then she is told once: the kitchen, the dish and until when — the hour as her ticket writes it (`0156`) —, and nobody''s name',
   public._told('ana') = 'Tu pedido está listo|Fonda 0155 · Mole con arroz · Te lo guardan hasta '
-     || servicio.push_when(now() + interval '2 hours', 'America/Mexico_City') || '|apartados|apartados', public._told('ana'));
+     || 'las ' || to_char((now() + interval '2 hours') at time zone :'zona', 'FMHH24:MI') || '|apartados|apartados', public._told('ana'));
 update servicio.apartado_ready set ready_at = now() - interval '5 minutes' where id = public._r(1);
 select public.chk('2.4 and her ticket says since when', (public._ticket(:ana, 1) ->> 'ready_at')::timestamptz = now() - interval '5 minutes');
+update servicio.notification_kind set is_on = false where kind = 'listo';
+select public.chk('2.6 switched off after that, her ticket no longer says it, as the kitchen''s list (`0156`)',
+  public._ticket(:ana, 1) ? 'ready_at' and public._ticket(:ana, 1) ->> 'ready_at' is null and not (public._list(:mari, :'ws') ->> 'offered')::boolean);
+update servicio.notification_kind set is_on = true where kind = 'listo';
 select public.chk('2.5 after the minute it is not taken back', public._ready(:cook, 1, false)::jsonb ->> 'by' = 'Cook 0155'
   and exists (select 1 from servicio.apartado_ready where id = public._r(1)));
 
@@ -176,8 +184,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 16 then
-    raise exception 'expected 16 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 17 then
+    raise exception 'expected 17 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

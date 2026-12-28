@@ -26,6 +26,7 @@ import {
   tomado,
   type Estado,
   type Pulgar,
+  type Falla,
   type Reserva,
   type SobreElVecino,
   type Vecino,
@@ -491,4 +492,18 @@ export function firmaDeHoy(reservas: readonly Reserva[], now: Date): string {
     .map((r) => `${r.id}:${estadoDe(r, now)}`)
     .sort()
     .join(',');
+}
+
+/**
+ * What *Ya está listo* says went wrong (card 145), as it stands now. ⚠️ A failure is not left on an order it no longer
+ * describes: a mark that failed and is there after all says nothing, and an undo that failed says *El aviso ya salió*
+ * once its minute is over, never *Intenta de nuevo* with nothing left to press.
+ */
+export function avisoDeListo(
+  falla: { readonly alMarcar: boolean; readonly porque: Falla | 'yaSalio' } | null,
+  marcado: boolean,
+  seDeshace: boolean,
+): Falla | 'yaSalio' | null {
+  if (falla === null || falla.alMarcar === marcado) return null;
+  return !falla.alMarcar && !seDeshace ? 'yaSalio' : falla.porque;
 }

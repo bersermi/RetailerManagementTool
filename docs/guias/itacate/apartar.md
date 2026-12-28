@@ -61,7 +61,7 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
 ## Her kitchen says it is ready (card `wera-mx/pendientes#145`, `0155`)
 
 Off until `servicio.notification_kind`'s `listo` is on (Wera Cocina's `docs/guias/cocina/apartados.md`, *Ya está listo*).
-`my_reservations` answers `ready_at` once the kitchen's minute to take it back passed: her ticket then says *ya está lista* beside her hour
+`my_reservations` answers `ready_at`, while it is on (`0156`), once the kitchen's minute to take it back passed: her ticket then says *ya está lista* beside her hour
 and *Tu pedido está listo desde las 14:20. La cocina lo guarda hasta las 16:00.* under it (`notaTexto`). The message arrives on the
 channel of her reminders (`apartados`, *Tus apartados*), reads her reservations again and opens them; its switch appears in
 *Notificaciones* by itself. ⚠️ Her reminder 15 minutes before her hour stays as it is: it is her phone's own.
