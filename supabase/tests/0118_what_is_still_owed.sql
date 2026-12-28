@@ -226,7 +226,7 @@ select public.chk('3.1 another place''s is neither seen nor described, nor anoth
   and public._describe(:tere, 'no', :'ws', 20, '{"label": "x"}') = '42501' and public._describe(:tere, 'no', :'casa', 20, '{"label": "x"}') = '42501');
 select public.chk('3.2 both execute for the signed-in alone',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.kitchen_orders_owed(uuid)', 'public.describe_order(uuid, uuid, jsonb, uuid)']::regprocedure[]) f));
+     from unnest(array['public.kitchen_orders_owed(uuid, uuid)', 'public.describe_order(uuid, uuid, jsonb, uuid)']::regprocedure[]) f));
 
 
 -- ---- the report ------------------------------------------------------------------------

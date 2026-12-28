@@ -12,13 +12,14 @@
 // shop open there, and the export).
 // ============================================================================
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { typedLabel, type Business, type Typed } from '@/api/account';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { Campo } from '@/ui/Campo';
+import { Texto as Text } from '@/ui/Texto';
 
 export function NegociosQueSeBorran({
   businesses,

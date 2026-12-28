@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { initials } from '@/api/catalog';
@@ -25,6 +25,7 @@ import { letraTitulo } from '@/theme/letra';
 import { Buscador } from '@/ui/Buscador';
 import { Destello } from '@/ui/Destello';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 import { ESQUINA } from '@/theme/density';
 
@@ -228,7 +229,7 @@ function Banda() {
       }}
     >
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{
           flex: 1,
           ...letraTitulo(scale),
@@ -317,7 +318,7 @@ function Fila({
 
         <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
           <Text
-            numberOfLines={1}
+            unRenglon
             style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}
           >
             {name}
@@ -326,7 +327,7 @@ function Fila({
               generic row with no visit yet, what it is for. */}
           {second === '' ? null : (
             <Text
-              numberOfLines={1}
+              unRenglon
               style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}
             >
               {second}
@@ -430,13 +431,13 @@ function Crear({ name }: { name: string }) {
 
       <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}
         >
           {name}
         </Text>
         <Text
-          numberOfLines={1}
+          unRenglon
           style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}
         >
           {ES.providers.create.row}

@@ -1,7 +1,7 @@
 import { Icono } from '@/ui/Icono';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatSlot, nextPickup, minutesUntil, rescued, untilLabel } from '@/api/collection';
@@ -47,7 +47,8 @@ import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Hecho } from '@/ui/Hecho';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
+import { ESQUINA, letraHasta } from '@/theme/density';
 import { OBJETOS, RECIBO, RODILLO, puntosDe, retrasoDeRueda, valoresDe } from '@/theme/mostrador';
 
 // ============================================================================
@@ -301,18 +302,21 @@ function weekdayOf(day: string): string {
 function Rodillo({ text, reduce }: { text: string; reduce: boolean }) {
   const { scale } = useDensity();
   const { lineHeight: line, ...face } = letraNumero(scale);
+  // ⚠️ THE WHEEL IS AS TALL AS THE LETTER THE PHONE DRAWS: at its larger letters a wheel of the
+  // written height showed the total cut in half.
+  const alto = line * Math.max(1, Math.min(useWindowDimensions().fontScale, letraHasta(scale)));
   const chars = [...text];
   // How many digits sit to the right of each character — its place on the register.
   let digitsToTheRight = chars.filter((ch) => /[0-9]/.test(ch)).length;
   return (
-    <View style={{ flexDirection: 'row', height: line, overflow: 'hidden' }} accessibilityLabel={text}>
+    <View style={{ flexDirection: 'row', height: alto, overflow: 'hidden' }} accessibilityLabel={text}>
       {chars.map((ch, i) => {
         const fromRight = chars.length - i;
         if (/[0-9]/.test(ch)) digitsToTheRight -= 1;
         return /[0-9]/.test(ch) ? (
-          <Digito key={`d${fromRight}`} digit={Number(ch)} line={line} place={digitsToTheRight} reduce={reduce} />
+          <Digito key={`d${fromRight}`} digit={Number(ch)} line={line} alto={alto} place={digitsToTheRight} reduce={reduce} />
         ) : (
-          <Text key={`c${fromRight}`} style={{ ...face, lineHeight: line, height: line, color: PALETTE.tinta }}>
+          <Text key={`c${fromRight}`} style={{ ...face, lineHeight: line, height: alto, color: PALETTE.tinta }}>
             {ch}
           </Text>
         );
@@ -323,19 +327,19 @@ function Rodillo({ text, reduce }: { text: string; reduce: boolean }) {
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
-function Digito({ digit, line, place, reduce }: { digit: number; line: number; place: number; reduce: boolean }) {
+function Digito({ digit, line, alto, place, reduce }: { digit: number; line: number; alto: number; place: number; reduce: boolean }) {
   const { scale } = useDensity();
   const { lineHeight: _line, ...face } = letraNumero(scale);
-  const y = useRef(new Animated.Value(-digit * line)).current;
+  const y = useRef(new Animated.Value(-digit * alto)).current;
   // ⚠️ STARTED IN AN EFFECT, NEVER IN A HANDLER — on the native driver that is
   // motion versus silence (`8g`'s Hecho learned it).
   useEffect(() => {
     if (reduce) {
-      y.setValue(-digit * line);
+      y.setValue(-digit * alto);
       return;
     }
     const run = Animated.timing(y, {
-      toValue: -digit * line,
+      toValue: -digit * alto,
       duration: RODILLO.duracion,
       delay: retrasoDeRueda(place),
       easing: Easing.bezier(RODILLO.curva[0], RODILLO.curva[1], RODILLO.curva[2], RODILLO.curva[3]),
@@ -343,14 +347,14 @@ function Digito({ digit, line, place, reduce }: { digit: number; line: number; p
     });
     run.start();
     return () => run.stop();
-  }, [digit, line, place, reduce, y]);
+  }, [digit, alto, place, reduce, y]);
   return (
-    <View style={{ height: line, overflow: 'hidden' }}>
+    <View style={{ height: alto, overflow: 'hidden' }}>
       <Animated.View style={{ transform: [{ translateY: y }] }}>
         {DIGITS.map((d) => (
           <Text
             key={d}
-            style={{ ...face, lineHeight: line, height: line, color: PALETTE.tinta }}
+            style={{ ...face, lineHeight: line, height: alto, color: PALETTE.tinta }}
           >
             {d}
           </Text>
@@ -854,11 +858,11 @@ function Renglon({ row, first }: { row: FeedRow; first: boolean }) {
         borderTopColor: PALETTE.linea,
       }}
     >
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>
+      <Text unRenglon style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>
         <Text style={{ color: PALETTE.tintaApagada }}>{`${row.time}  `}</Text>
         {row.title}
       </Text>
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+      <Text importe style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
         {row.grossCentavos === null ? ES.home.noFigure : formatMXN(row.grossCentavos)}
       </Text>
     </View>
@@ -924,7 +928,7 @@ function Ahorros({ focused }: { focused: boolean }) {
       {showSaved ? (
         <View style={{ flex: 1, gap: scale.rowGap / 4, padding: scale.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.compraSuave }}>
           <Rotulo text={ES.home.savings.title} ink={PALETTE.compra} />
-          <Text style={{ fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.compra }}>{formatMXN(saved)}</Text>
+          <Text importe style={{ fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.compra }}>{formatMXN(saved)}</Text>
           <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.home.savings.line}</Text>
         </View>
       ) : null}
@@ -961,7 +965,7 @@ function Rescatado({ paid, focused }: { paid: number; focused: boolean }) {
     >
       <Rotulo text={ES.home.rescued.title} ink={PALETTE.desperdicio} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: scale.rowGap }}>
-        <Text style={{ flexShrink: 1, fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.desperdicio }}>{formatMXN(paid)}</Text>
+        <Text importe style={{ flexShrink: 1, fontSize: scale.moneySize * 0.8, fontWeight: '700', color: PALETTE.desperdicio }}>{formatMXN(paid)}</Text>
         <View style={{ width: jarWidth, height: jarHeight }} importantForAccessibility="no-hide-descendants">
           <View
             style={{

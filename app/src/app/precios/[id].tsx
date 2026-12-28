@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalog, usePrices } from '@/api/hooks';
@@ -19,6 +19,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE, serieColour } from '@/theme/palette';
 import { letraTitulo } from '@/theme/letra';
 import { Grafica } from '@/ui/Grafica';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 import { ESQUINA } from '@/theme/density';
 
@@ -101,7 +102,7 @@ function Banda({ title }: { title: string }) {
       }}
     >
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}
@@ -175,11 +176,11 @@ function Cuerpo({ prices }: { prices: ReturnType<typeof usePrices> }) {
           lowLabel={prices.lowLabel}
         />
         {prices.fromLabel === '' ? null : (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: scale.rowGap }}>
             <Text style={{ fontSize: scale.tabLabelSize, color: PALETTE.tintaApagada }}>
               {ES.prices.from(prices.fromLabel)}
             </Text>
-            <Text style={{ fontSize: scale.tabLabelSize, color: PALETTE.tintaApagada }}>
+            <Text style={{ marginLeft: 'auto', fontSize: scale.tabLabelSize, color: PALETTE.tintaApagada }}>
               {ES.prices.to(prices.toLabel)}
             </Text>
           </View>

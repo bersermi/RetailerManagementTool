@@ -4,7 +4,7 @@
 // there is no list here (the owner's ruling of 2026-10-14), and *Agregar del catálogo* has it.
 // ============================================================================
 
-import { SectionList, Text, View } from 'react-native';
+import { SectionList, View } from 'react-native';
 
 import type { FamilyGroup } from '@/api/starterCatalog';
 import { ES } from '@/strings';
@@ -13,6 +13,7 @@ import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { Casilla } from '@/ui/Casilla';
 import { Rotulo } from '@/ui/Rotulo';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 
 export function TusProductos({

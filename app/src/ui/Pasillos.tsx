@@ -15,7 +15,7 @@
 // ============================================================================
 
 import type { RefObject } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 
 import type { Aisle } from '@/api/productPage';
 import { ES } from '@/strings';
@@ -23,6 +23,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
+import { Texto as Text } from '@/ui/Texto';
 
 export function Pasillos({
   aisles,

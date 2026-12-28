@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isoDay, priceLabel } from '@/api/catalog';
@@ -38,6 +38,7 @@ import { letraTitulo } from '@/theme/letra';
 import { Grafica } from '@/ui/Grafica';
 import { Separador } from '@/ui/Separador';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
 import { ESQUINA } from '@/theme/density';
 
@@ -194,7 +195,7 @@ function Banda({ title }: { title: string }) {
           named, and a heading saying *Costos* over a chart of tomato prices is a
           label where a name belongs. The module word is the fallback. */}
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}
@@ -482,7 +483,7 @@ function Escoger({
         />
       )}
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{
           flexShrink: 1,
           fontSize: scale.bodySize,
@@ -602,7 +603,7 @@ function Leyenda({
             }}
           />
           <Text
-            numberOfLines={1}
+            unRenglon
             style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta, fontWeight: '600' }}
           >
             {one.name}
@@ -721,7 +722,7 @@ function Celda({ text, head = false }: { text: string; head?: boolean }) {
       }}
     >
       <Text
-        numberOfLines={1}
+        unRenglon
         style={{
           fontSize: scale.bodySize,
           fontWeight: head ? '600' : '400',

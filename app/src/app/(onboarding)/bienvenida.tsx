@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { confirmWords, deleteArgs, deletionFrom, namesReady, type Typed } from '@/api/account';
@@ -34,6 +34,7 @@ import { Formulario } from '@/ui/Formulario';
 import { NegociosQueSeBorran } from '@/ui/NegociosQueSeBorran';
 import { Puertas } from '@/ui/Puertas';
 import { SelectorCatalogo } from '@/ui/SelectorCatalogo';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA } from '@/theme/density';
 
 const NOTHING_EXCLUDED: ReadonlySet<string> = new Set();

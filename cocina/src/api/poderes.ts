@@ -99,6 +99,11 @@ export function leToca(poderes: Poderes | undefined, que: Servicio | 'ofertas', 
   }
 }
 
+/** Whether her post works with the orders, and so reads what each one owes (`0151`'s `must_read_orders`). ⚠️ Unread, the database decides. */
+export function veLosPedidos(poderes: Poderes | undefined): boolean {
+  return sePuede(poderes, 'pedir') || sePuede(poderes, 'cobrar', true) || sePuede(poderes, 'comandas');
+}
+
 // ----------------------------------------------------------------------------
 // What is the owner's, and what she lets her manager do
 // ----------------------------------------------------------------------------

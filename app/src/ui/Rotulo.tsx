@@ -17,12 +17,12 @@
 // Merma's chips' headings and the product page's cards draw this one too since `11.6`.
 // ============================================================================
 
-import { Text } from 'react-native';
 
 import { enOracion } from '@/format/oracion';
 import { useDensity } from '@/theme/DensityProvider';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
+import { Texto as Text } from '@/ui/Texto';
 
 export function Rotulo({
   text,

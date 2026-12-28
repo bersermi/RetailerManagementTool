@@ -1,6 +1,6 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useMyRole, useUnitFactors } from '@/api/hooks';
 import { formatMXN } from '@/format/mxn';
@@ -18,6 +18,7 @@ import { ES } from '@/strings';
 import { PALETTE } from '@/theme/palette';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
+import { Texto as Text } from '@/ui/Texto';
 
 // ============================================================================
 // C11.9 — THE LEAST INVASIVE THING THAT WORKS, AND IT IS A BANNER AND NOT A

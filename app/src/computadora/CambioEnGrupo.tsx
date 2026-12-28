@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
 import { cuantoSeMueve, moverTodos, soloCifras, type Cambios, type Medida, type Sentido } from '@/api/priceTable';
@@ -12,6 +12,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
+import { Texto as Text } from '@/ui/Texto';
 
 export function CambioEnGrupo({
   filas,

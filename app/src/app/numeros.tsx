@@ -5,8 +5,8 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -80,8 +80,9 @@ import { Boton } from '@/ui/Boton';
 import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
+import { Texto as Text } from '@/ui/Texto';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA, LETRA_MAX } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
@@ -544,7 +545,9 @@ function Bloque({
           // ⚠️ `11.6`: the month's three figures in the number's face, its figures in
           // columns, at today's size — three of them, so not the one big number's.
           <Text
-            maxFontSizeMultiplier={LETRA_MAX}
+            maxFontSizeMultiplier={letraHasta(scale)}
+            numberOfLines={1}
+            adjustsFontSizeToFit
             style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}
           >
             {amount}
@@ -696,10 +699,10 @@ function Cliente({ ticket }: { ticket: Ticket }) {
       {rows.map((row) => (
         <View key={row.label} style={{ gap: scale.rowGap / 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: scale.rowGap }}>
-            <Text style={{ fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
+            <Text style={{ flex: 1, fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
               {row.label}
             </Text>
-            <Text style={{ fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
+            <Text importe style={{ fontSize: scale.smallSize, color: row.on ? PALETTE.tinta : PALETTE.tintaApagada, fontWeight: row.on ? '700' : '400' }}>
               {shownAmount(row.centavos)}
             </Text>
           </View>
@@ -753,7 +756,7 @@ function Subio({ rises }: { rises: Rises }) {
           onPress={() => open(rise.variantId)}
           style={{ minHeight: scale.tapTarget, flexDirection: 'row', alignItems: 'center', gap: scale.rowGap, borderTopWidth: 1, borderTopColor: PALETTE.linea }}
         >
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>{rise.name}</Text>
+          <Text unRenglon style={{ flex: 1, fontSize: scale.bodySize, color: PALETTE.tinta }}>{rise.name}</Text>
           <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.numbers.descubre.risesMore(shownAmount(rise.to - rise.from), per(rise.priceUnit))}
           </Text>
@@ -775,6 +778,7 @@ function Subio({ rises }: { rises: Rises }) {
  */
 function Cuadritos({ year }: { year: Year }) {
   const { scale } = useDensity();
+  const { fontScale } = useWindowDimensions();
   const width = useCardWidth() - scale.space * 2;
   const gap = Math.max(1, Math.floor(scale.rowGap / 4));
   const columns = year.weeks.length;
@@ -782,7 +786,7 @@ function Cuadritos({ year }: { year: Year }) {
   const shade = [0, 0.3, 0.55, 0.8, 1];
   return (
     <Hallazgo title={ES.numbers.descubre.yearTitle} big={ES.numbers.descubre.yearBig} tip={ES.numbers.descubre.yearTip}>
-      <View style={{ height: scale.smallSize * 1.4 }}>
+      <View style={{ height: scale.smallSize * 1.4 * Math.max(1, Math.min(fontScale, letraHasta(scale))) }}>
         {year.months.map((m) => (
           <Text
             key={`${m.column}-${m.name}`}
@@ -871,13 +875,15 @@ function Columnas({
       {axis === undefined ? (
         <View style={{ flexDirection: 'row', gap: scale.rowGap / 4 }}>
           {values.map((v) => (
-            <Text
-              key={v.key}
-              numberOfLines={1}
-              style={{ flex: 1, textAlign: 'center', fontSize: scale.tabLabelSize, color: v.on ? PALETTE.accion : PALETTE.tintaApagada, fontWeight: v.on ? '700' : '400' }}
-            >
-              {v.label}
-            </Text>
+            // ⚠️ The word is wider than its column when a day has many hours: it takes the room of the
+            // hours beside it, which carry none, or *12* reads *1.* at the largest letters.
+            <View key={v.key} style={{ flex: 1, alignItems: 'center' }}>
+              <Text
+                style={{ width: scale.tabLabelSize * 4, textAlign: 'center', fontSize: scale.tabLabelSize, color: v.on ? PALETTE.accion : PALETTE.tintaApagada, fontWeight: v.on ? '700' : '400' }}
+              >
+                {v.label}
+              </Text>
+            </View>
           ))}
         </View>
       ) : (
@@ -1081,7 +1087,7 @@ function Tabla({
         <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
           {ES.numbers.total}
         </Text>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text importe style={{ flexShrink: 1, fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {report.total}
         </Text>
       </View>
@@ -1144,7 +1150,7 @@ function Fila({ row, opens }: { row: ReportRow; opens: boolean }) {
           {row.quantity}
         </Text>
       </View>
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+      <Text importe style={{ flexShrink: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
         {row.amount}
       </Text>
       {opens ? (
@@ -1229,7 +1235,7 @@ function Descarga({ month }: { month: string }) {
       <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
         {ES.monthExport.subtitle}
       </Text>
-      <View style={{ flexDirection: 'row', gap: scale.rowGap }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale.rowGap }}>
         <Boton
           inRow
           label={busy === 'csv' ? ES.monthExport.preparing : ES.monthExport.csv}

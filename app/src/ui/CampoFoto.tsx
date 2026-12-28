@@ -16,7 +16,7 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { initials } from '@/api/catalog';
 import type { Picture } from '@/api/photos';
@@ -24,6 +24,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { Foto } from '@/ui/Foto';
+import { Texto as Text } from '@/ui/Texto';
 import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 
 export function CampoFoto({

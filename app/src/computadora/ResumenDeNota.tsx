@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import type { Provider } from '@/api/providers';
 import type { Subio } from '@/cart/nota';
@@ -17,6 +17,7 @@ import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CierreCarrito } from '@/ui/CierreCarrito';
+import { Texto as Text } from '@/ui/Texto';
 
 /** The note just recorded. */
 export interface Registrada {

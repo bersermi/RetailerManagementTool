@@ -34,7 +34,7 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 
 import type { CatalogEntry } from '@/api/catalog';
 import { formatMXN } from '@/format/mxn';
@@ -43,6 +43,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA, letraHasta } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { Foto } from '@/ui/Foto';
+import { Texto as Text } from '@/ui/Texto';
 
 /** The tag on a tile: a figure per unit, or `null` for none yet (Vender's *Sin precio*). */
 interface EtiquetaDeBaldosa {
