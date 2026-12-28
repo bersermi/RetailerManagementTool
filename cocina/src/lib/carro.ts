@@ -1,5 +1,6 @@
 import { APPS_DE_REPARTO, renglonesNuevosOf } from '@/api/pedidos';
 import { guardarAMedias, leerAMedias } from '@/lib/aMedias';
+import type { Llevar } from '@/lib/domicilio';
 import type { DeviceStore } from '@/lib/store';
 import { COMO_VA, TIPOS_DE_VENTA, type Carro, type ComoVa, type Descuento } from '@/lib/vender';
 
@@ -38,6 +39,7 @@ function enCursoOf(v: unknown, ahora: Date): EnCurso | null {
       paraLas: paraLas !== null && paraLas.getTime() > ahora.getTime() ? paraLas : null,
       descuento: descuentoOf(como.descuento),
       ...(como.promo === null || typeof como.promo === 'string' ? { promo: como.promo } : null),
+      ...llevarOf(como.llevar),
     },
   };
 }
@@ -47,4 +49,10 @@ function descuentoOf(v: unknown): Descuento | null {
   if (typeof porque !== 'string') return null;
   if (Number.isSafeInteger(cuanto?.porciento)) return { cuanto: { porciento: cuanto?.porciento as number }, porque };
   return Number.isSafeInteger(cuanto?.centavos) ? { cuanto: { centavos: cuanto?.centavos as number }, porque } : null;
+}
+
+function llevarOf(v: unknown): { readonly llevar: Llevar } | null {
+  const { zona, otra, costo } = (v ?? {}) as { zona?: unknown; otra?: unknown; costo?: unknown };
+  const dicho = (x: unknown): x is string | null => x === null || typeof x === 'string';
+  return dicho(zona) && dicho(costo) && typeof otra === 'string' ? { llevar: { zona, otra, costo } } : null;
 }

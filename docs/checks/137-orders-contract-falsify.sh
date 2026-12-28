@@ -69,9 +69,11 @@ echo "C14 ⚠️ what a payment covers sent under another name"
 run C14 red "pay_order answered 400" "s/quantity: l\\.cantidad }/cantidad: l.cantidad }/"
 echo "C15 what is covered read from another key"
 run C15 red "what it covers was read" "s/cubiertos: l\\.covered }/cubiertos: 0 }/"
+echo "C16 where it is delivered read from another key"
+run C16 red "a delivery was read" "s/dicho(e\\.area)/dicho(e.zone)/"
 
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 16 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 16."; exit 1; }
+(( pass + fail == 17 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 17."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the orders' contract check can still fail, and fails for the stated reason."

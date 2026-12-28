@@ -104,7 +104,7 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'poderes'],
       // Card 197: her tables and who is at them, so they are opened and freed with no signal after a restart.
       ['cocina', 'mesas'], ['cocina', 'comandas'],
-      ['cocina', 'sucursales'],
+      ['cocina', 'sucursales'], ['cocina', 'domicilio'],
     ]);
     expect(shouldPersistKey(pedidosKey('u1', 'k1'))).toBe(true);
     expect(shouldPersistKey(pedidosKey('u1', 'k1', '2026-12-26'))).toBe(false);

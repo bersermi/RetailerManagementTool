@@ -279,6 +279,12 @@ export function nombresDeSentadas(mesas: Mesas | undefined): ReadonlyMap<string,
   return dichas;
 }
 
+/** Whose table an order is: where they sit now, or where they sat once they left. */
+export function mesaDePedido(p: Pick<Pedido, 'sentada' | 'mesas'>, sentadas: ReadonlyMap<string, string>): string | null {
+  if (p.sentada == null) return null;
+  return sentadas.get(p.sentada) ?? (p.mesas === undefined || p.mesas.length === 0 ? null : nombresDe(p.mesas.map((nombre) => ({ nombre }))));
+}
+
 /** Those at a table that is no longer on the plan: ⚠️ never lost, they still owe. */
 export function sinLugar(plano: Plano, grupos: readonly Grupo[]): readonly Grupo[] {
   const mesas = plano.zonas.flatMap((z) => z.mesas).map((m) => m.id);
@@ -300,7 +306,7 @@ export function tiempoTexto(minutos: number): string {
 }
 
 /** *Mesa 4*, *Mesa 4 y Mesa 5*: their tables, as she calls them. */
-export function nombresDe(mesas: readonly Mesa[]): string {
+export function nombresDe(mesas: readonly Pick<Mesa, 'nombre'>[]): string {
   const dichas = mesas.map((m) => mesaDicha(m.nombre));
   return dichas.length === 0 ? ES.sala.sinLugar : dichas.length === 1 ? dichas[0] : `${dichas.slice(0, -1).join(', ')}${ES.sala.y}${dichas[dichas.length - 1]}`;
 }

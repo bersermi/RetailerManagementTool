@@ -207,7 +207,7 @@ select public._toma('cook2', :cook, :'ws', :'loc'), public._toma('jefa2', :jefa,
 select public.chk('2.3 who helps at the first reads every single thing as before, and that hers is not the only one', public._cambio('cook', 'cook2') = 'kitchen_places'
   and (select (f.todo #> '{kitchen_places,0,several}') = 'false' and (h.todo #> '{kitchen_places,0}') = (f.todo #> '{kitchen_places,0}') || '{"several": true}' from public._foto f, public._foto h where f.que = 'cook' and h.que = 'cook2'), public._cambio('cook', 'cook2'));
 select public.chk('2.4 for the owner and her manager one more place is there, and nothing else is another',
-  public._cambio('jefa', 'jefa2') = 'kitchen_places kitchen_supplies kitchen_tables month_statement' and public._cambio('mari', 'mari2') = 'kitchen_places kitchen_supplies kitchen_tables month_statement', public._cambio('jefa', 'jefa2') || ' / ' || public._cambio('mari', 'mari2'));
+  public._cambio('jefa', 'jefa2') = 'kitchen_delivery kitchen_places kitchen_supplies kitchen_tables month_statement' and public._cambio('mari', 'mari2') = 'kitchen_delivery kitchen_places kitchen_supplies kitchen_tables month_statement', public._cambio('jefa', 'jefa2') || ' / ' || public._cambio('mari', 'mari2'));
 select public._place(:mari, 'igual', :'ws', jsonb_build_object('id', public._id('x', 3), 'name', 'CENTRO')) as t25 \gset
 select public.chk('2.5 a name another has is said', :'t25' = 'ok' and public._body('igual') = '{"saved": false, "why": "nombre"}', :'t25');
 

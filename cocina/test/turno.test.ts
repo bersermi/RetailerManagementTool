@@ -210,13 +210,13 @@ describe('what is done carries it', () => {
       throw new Error(constante);
     };
     const deLaCola = [...leer('lib/cola.ts').matchAll(/return (\w+)\(llamada\.args\)/g)].map((m) => m[1]).filter((f) => !['rateNeighbour', 'giveStamp', 'giveReward'].includes(f));
-    expect(deLaCola.length).toBe(21);
+    expect(deLaCola.length).toBe(22);
     const suyas = deLaCola.map((f) => {
       const cuerpo = calls.slice(calls.search(new RegExp(`export (?:const|async function) ${f}\\b`)));
       return nombre(cuerpo.match(/\b([A-Z]+(?:_[A-Z]+)+)\b/)![1]);
     });
     const directas = [...calls.matchAll(/rpc\((\w+), (?:await deTurno|suyos)|deTurno\([^)]*\)?\)\.then\(\(suyos\) => \w+\((\w+)/g)].map((m) => nombre(m[1] ?? m[2]));
-    expect(directas.length).toBe(36);
+    expect(directas.length).toBe(37);
     for (const fn of [...suyas, ...directas]) expect(toma(fn), fn).toBe(true);
   });
 });

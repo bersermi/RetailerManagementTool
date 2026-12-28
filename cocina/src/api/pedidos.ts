@@ -31,6 +31,8 @@ export const CHANGE_ORDER = 'change_order';
 /** `0117`'s: money given back, and an amount off an order — any member. */
 export const REFUND_PAYMENT = 'refund_payment';
 export const DISCOUNT_ORDER = 'discount_order';
+/** `0152`'s: what an order is charged for delivering it — any member; the latest counts. */
+export const SET_ORDER_DELIVERY = 'set_order_delivery';
 
 /** How it was paid. ⚠️ Never an account, a card's number nor a proof of transfer. */
 export const METODOS = ['efectivo', 'tarjeta', 'transferencia'] as const;
@@ -113,6 +115,14 @@ export interface Regla {
   readonly valor: number | null;
 }
 
+/** What an order is charged for delivering it. ⚠️ `null` is still to be said, `0` is for nothing. */
+export interface EnvioDePedido {
+  /** Centavos. */
+  readonly costo: number | null;
+  /** The neighbourhood or the distance she chose. ⚠️ For her team alone: never on a ticket nor anything she sends. */
+  readonly zona: string | null;
+}
+
 export interface Pedido {
   readonly id: string;
   /** Her kitchen's day it was taken, `YYYY-MM-DD`. */
@@ -143,8 +153,12 @@ export interface Pedido {
   readonly pagos: readonly PagoDePedido[];
   readonly descuentos: readonly DescuentoDePedido[];
   readonly promo?: PromoDePedido | null;
+  /** ⚠️ Counted in `total`, never in what its dishes come to (`0152`). `null`: nobody has said one. */
+  readonly envio?: EnvioDePedido | null;
   /** The people of a table it hangs from (`0134`); a database before it does not say. */
   readonly sentada?: string | null;
+  /** The names of its tables, theirs even once they left (`0152`). */
+  readonly mesas?: readonly string[];
   /** Which of her places it is of (card 226). */
   readonly lugar?: string;
   readonly renglones: readonly RenglonDePedido[];
@@ -222,6 +236,12 @@ export interface PedidoNuevo {
   readonly mesa?: MesaDePedido;
   /** Which of her places it was taken at, when she has several (card 226): written there however late it arrives. */
   readonly lugar?: string;
+  /** What it is charged for delivering it, as she saw it. */
+  readonly envio?: EnvioNuevo;
+}
+
+export interface EnvioNuevo extends EnvioDePedido {
+  readonly id: string;
 }
 
 export interface MesaDePedido {
@@ -258,9 +278,23 @@ export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs 
       even_if_out: true,
       ...(n.promo === undefined ? null : { promo_id: n.promo.id }),
       ...(n.mesa === undefined ? null : { sitting: { id: n.mesa.sentada, table_id: n.mesa.mesa, opened_at: n.mesa.desde } }),
+      ...(n.envio === undefined ? null : { delivery: envioDicho(n.envio, n.en) }),
       lines: n.renglones.map(lineaDe),
     },
   };
+}
+
+/** ⚠️ The one place where the area leaves the phone. */
+const envioDicho = (e: EnvioNuevo, at: string) => ({ id: e.id, fee: e.costo === null ? null : pesos(e.costo), area: e.zona, at });
+
+export interface SetOrderDeliveryArgs {
+  readonly p_workspace_id: string;
+  readonly p_order_id: string;
+  readonly p_delivery: Readonly<Record<string, unknown>>;
+}
+
+export function setOrderDeliveryArgs(kitchenId: string, pedido: string, e: EnvioNuevo, cuando: Date): SetOrderDeliveryArgs {
+  return { p_workspace_id: kitchenId, p_order_id: pedido, p_delivery: envioDicho(e, cuando.toISOString()) };
 }
 
 function lineaDe(r: RenglonNuevo) {
@@ -431,6 +465,12 @@ export function descuentoNuevoOf(v: unknown): DescuentoNuevo | null {
   );
 }
 
+const envioNuevo = (v: unknown): EnvioNuevo => {
+  const e = objeto(v);
+  return { id: texto(e.id), costo: oNada(e.costo, entero), zona: suelto(e.zona) };
+};
+export const envioNuevoOf = (v: unknown): EnvioNuevo | null => leido(() => envioNuevo(v)) ?? null;
+
 export function devolucionNuevaOf(v: unknown): DevolucionNueva | null {
   return (
     leido(() => {
@@ -548,6 +588,7 @@ export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
         renglones,
         ...(n.promo === undefined ? null : { promo: promoNueva(n.promo) }),
         ...(n.mesa === undefined ? null : { mesa: mesaNueva(n.mesa) }),
+        ...(n.envio === undefined ? null : { envio: envioNuevo(n.envio) }),
         ...(typeof n.lugar === 'string' ? { lugar: n.lugar } : null),
       };
     }) ?? null
@@ -646,6 +687,13 @@ function promoDe(v: unknown): PromoDePedido | null {
   return { id: texto(p.id), nombre: texto(p.name), quita: dinero(p.off), regla: tipo === undefined ? null : { tipo, valor: valor === null || tipo === 'pesos' ? valor : Math.round(valor / 100) } };
 }
 
+/** ⚠️ `0152`'s: absent from an answer older than it. */
+function envioLeido(v: unknown): EnvioDePedido | null {
+  if (v === undefined || v === null) return null;
+  const e = objeto(v);
+  return { costo: oNada(e.fee, dinero), zona: dicho(e.area) };
+}
+
 function pedido(v: unknown): Pedido {
   const o = objeto(v);
   return {
@@ -655,6 +703,8 @@ function pedido(v: unknown): Pedido {
     canal: texto(o.channel),
     comer: texto(o.eat),
     sentada: oNada(o.sitting_id ?? null, texto),
+    // ⚠️ Absent from an answer older than `0152`.
+    mesas: o.sitting_tables === undefined || o.sitting_tables === null ? [] : lista(o.sitting_tables).map(texto),
     ...(typeof o.location_id === 'string' ? { lugar: o.location_id } : null),
     nombre: oNada(o.label, texto),
     nota: oNada(o.note, texto),
@@ -679,6 +729,7 @@ function pedido(v: unknown): Pedido {
       return { id: texto(d.id), monto: dinero(d.amount), porque: texto(d.reason), quitado: typeof d.cancelled_at === 'string' };
     }),
     promo: promoDe(o.promo),
+    envio: envioLeido(o.delivery),
     renglones: lista(o.lines).map(renglon),
   };
 }

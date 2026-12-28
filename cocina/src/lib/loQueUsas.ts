@@ -44,10 +44,18 @@ import { ES } from '@/strings';
  * since `10.9e-ii`; her numbers' since `10.9f`; promotions' since `10.9g-ii`. Never the menu, which
  * is *Próximamente* until its own session.
  */
-export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas' };
+export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas', domicilio: '/domicilio' };
 
-/** A feature's setup, opened by *Activar* before *Listo* — only the card has one (`10.9e-ii`). */
-export const PREPARAR: Pantallas = { tarjeta: '/preparar-tarjeta' };
+/** A feature's setup, opened by *Activar* before *Listo*: the card's (`10.9e-ii`), and what she charges to deliver (card 213). */
+export const PREPARAR: Pantallas = { tarjeta: '/preparar-tarjeta', domicilio: '/domicilio' };
+
+/**
+ * ⚠️ A FEATURE WITH NO DAY OF ITS OWN: said once in *Mi cocina* and used inside her orders. It has no tile on *Hoy*, no
+ * row in the wide window's menu and no *Así funciona*.
+ */
+export type SinMosaico = 'domicilio';
+export type ConMosaico = Exclude<Elegible, SinMosaico>;
+export const conMosaico = (s: Servicio): s is ConMosaico => s !== 'menu' && s !== 'domicilio';
 
 /**
  * Each feature's picture — its row in *Lo que usas*, its *Activar*, *Cuéntanos*' line, its tile on *Hoy*
@@ -64,6 +72,7 @@ export const ICONO_DE: Readonly<Record<Servicio, NombreIcono>> = {
   insumos: 'shopping-outline',
   mesas: 'view-grid-outline',
   comandas: 'fire',
+  domicilio: 'truck-delivery-outline',
 };
 
 /** ⚠️ They came after her dishes (cards 137, 156, 203, 197 and 210), so they stand under them, in the menu and on *Hoy*: what was there keeps its place. */
@@ -95,7 +104,7 @@ type IconoDeServicio = NombreIcono;
 export type Elegible = Exclude<Servicio, 'menu'>;
 
 /** What has an *Así funciona*: every feature, and four rooms that start empty and are no feature of *Lo que usas*. */
-export type ConAsiFunciona = Servicio | 'equipo' | 'ventas' | 'compras';
+export type ConAsiFunciona = Exclude<Servicio, 'domicilio'> | 'equipo' | 'ventas' | 'compras';
 
 /** A screen per feature built here. */
 export type Pantallas = Readonly<Partial<Record<Elegible, Href>>>;
@@ -171,7 +180,7 @@ export interface EnVivo {
 }
 
 /** One tile on *Hoy*: its feature, the one screen it opens, and its live words — `null` while not set up. */
-export interface Mosaico<S extends Servicio = Elegible> {
+export interface Mosaico<S extends Servicio = ConMosaico> {
   readonly servicio: S;
   readonly abre: Href;
   readonly vivo: EnVivo | null;
@@ -194,7 +203,7 @@ export function mosaicosDe(
 ): Mosaico[] {
   if (loQueUsa === undefined) return [];
   const usados = enUso(loQueUsa);
-  return SERVICIOS.filter(esElegible)
+  return SERVICIOS.filter(conMosaico)
     .filter((servicio) => usados.includes(servicio) || ademas.includes(servicio))
     .flatMap((servicio) => {
       const abre = pantallas[servicio];
@@ -216,7 +225,8 @@ export function hayLoQueUsas(loQueUsa: LoQueUsa, pantallas: Pantallas = PANTALLA
 
 /** What a row says under the feature's name: *En tu Hoy*, or *No la usas* in its gender. */
 export function detalleDe(fila: FilaDeServicio): string {
-  return fila.usa ? ES.loQueUsas.enTuHoy : ES.loQueUsas.noUsas[fila.servicio];
+  if (!fila.usa) return ES.loQueUsas.noUsas[fila.servicio];
+  return conMosaico(fila.servicio) ? ES.loQueUsas.enTuHoy : ES.loQueUsas.sinMosaico[fila.servicio as SinMosaico];
 }
 
 /**

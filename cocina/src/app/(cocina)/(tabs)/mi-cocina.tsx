@@ -26,7 +26,7 @@ import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { colorOf } from '@/api/pagina';
 import { hayEquipo, llevaElEquipo, trabajanVarios } from '@/api/personas';
 import { addressComplete, addressLine } from '@/api/place';
-import { sePuede } from '@/api/poderes';
+import { llevaSuLugar, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL } from '@/auth/aviso';
 import { cuentaDe } from '@/auth/quien';
@@ -39,7 +39,7 @@ import { estadoDe, faltanDe } from '@/lib/hoy';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { useRecordatorio } from '@/lib/RecordatorioProvider';
 import { cuandoTexto } from '@/lib/recordatorio';
-import { usaPedidos } from '@/lib/pedidos';
+import { usaDomicilio, usaPedidos } from '@/lib/pedidos';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { useTurno } from '@/lib/turno';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
@@ -460,6 +460,10 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
               <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data, undefined, sePuede(poderes, 'publicar'))} />
               <SusAvisos />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
+              {/* The owner's is in *Lo que usas*. */}
+              {llevaSuLugar(rol, poderes, 'menu') && usaDomicilio(servicios.data) && (
+                <Fila icono="truck-delivery-outline" titulo={ES.domicilio.titulo} detalle={ES.domicilio.detalle} onPress={() => router.push('/domicilio')} />
+              )}
               <FilaDeSucursales kitchenId={kitchen.id} />
               {tieneHistorial(rol, servicios.data, poderes) && (
                 <>

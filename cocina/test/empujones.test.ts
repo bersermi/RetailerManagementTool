@@ -377,6 +377,7 @@ describe('a feature she did not pick — off Hoy two weeks, then one line each, 
       insumos: '¿Se te acaban las cosas sin darte cuenta? Prueba Insumos',
       mesas: '¿Sirves en mesas? Lleva la cuenta de cada una',
       comandas: '¿Alguien más cocina? Que vea los pedidos en su pantalla',
+      domicilio: '¿Llevas a domicilio? Di cuánto cobras por el envío',
     });
     const x = entrada({ ahora: nov(30, 18), listings: [oferta('a', 30)], loQueUsa: ofrece(), hechos });
     expect(verHoy({ ...MEMORIA_VACIA, desde: '2026-11-01' }, x).linea).toEqual({ kind: 'servicio', servicio: 'tarjeta', abre: '/activar/tarjeta' });

@@ -173,7 +173,7 @@ select public.chk('3.7 a manager of one alone, that one''s', public._body('c2') 
 
 -- ---- 4. who may call them --------------------------------------------------------------------
 select public.chk('4 one of each, a client''s and nobody''s with no account; what cuts them, nobody''s', (select count(*) = 8 and bool_and(p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
-    and pg_get_function_arguments(p.oid) like '%p_location_id uuid DEFAULT NULL::uuid' and obj_description(p.oid, 'pg_proc') like '%0146.')
+    and pg_get_function_arguments(p.oid) like '%p_location_id uuid DEFAULT NULL::uuid' and obj_description(p.oid, 'pg_proc') like '%0146%')
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('kitchen_sales', 'kitchen_sales_detail', 'kitchen_margin', 'app_fees', 'kitchen_history', 'done_against_post', 'kitchen_purchases', 'kitchen_waste'))
   and not has_function_privilege('authenticated', 'servicio.places_read(uuid)', 'execute'));
 

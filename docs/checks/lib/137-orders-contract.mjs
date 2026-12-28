@@ -43,7 +43,7 @@ const move = async (kitchen, id, estado, at, token) => read(`${P.SET_ORDER_STATE
 if (step === 'off') {
   const { fonda, kitchen, id } = JSON.parse(state);
   const hers = await orders(kitchen, null, fonda);
-  if (hers) hers.seOfrecen === false && hers.pedidos.length === 5 ? ok("Wera's switch off: she still reads hers, told they are not offered") : fail(`hers with the switch off: ${JSON.stringify(hers).slice(0, 200)}`);
+  if (hers) hers.seOfrecen === false && hers.pedidos.length === 6 ? ok("Wera's switch off: she still reads hers, told they are not offered") : fail(`hers with the switch off: ${JSON.stringify(hers).slice(0, 200)}`);
   const dado = await move(kitchen, id, 'entregado', new Date(), fonda);
   if (dado) dado.estado === 'entregado' ? ok('and still hands one over') : fail(`handed over with the switch off: ${dado.estado}`);
   process.exit(fails ? 1 : 0);
@@ -76,7 +76,7 @@ const hers = await orders(kitchen, null, fonda);
 if (!hers) process.exit(1);
 const [a, b] = hers.pedidos;
 const sinFolio = ({ folio, ...rest }) => rest;
-const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, sentada: null, lugar: place, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, renglones: rest.renglones });
+const want = (o, rest) => ({ id: o.id, dia: hers.hoy, canal: o.channel, comer: o.eat, sentada: null, mesas: [], lugar: place, nombre: o.label ?? null, nota: o.note ?? null, estado: 'tomado', paraLas: o.due_at ?? null, tomadoEn: o.taken_at, listoEn: null, entregadoEn: null, tomadoPor: 'fonda', canceladoEn: null, canceladoPor: null, porque: null, total: rest.total, debe: rest.total, pagos: [], descuentos: [], promo: null, envio: null, renglones: rest.renglones });
 const con = [
   ['with every field', a, want(todo, { total: 20500, renglones: [{ id: todo.lines[0].id, platillo: null, tamanoId: null, nombre: 'Chilaquiles', tamano: 'Grande', precio: 9000, cantidad: 2, nota: 'Sin cebolla', total: 20500, cancelado: false, cambiado: false, porque: null, elecciones: [{ opcion: null, grupo: 'Salsa', nombre: 'Verdes', extra: 0 }, { opcion: null, grupo: 'Extras', nombre: 'Huevo', extra: 1250 }], cubiertos: 0 }] })],
   ['with a dish alone', b, want(simple, { total: 2000, renglones: [{ id: simple.lines[0].id, platillo: null, tamanoId: null, nombre: 'Café', tamano: null, precio: 2000, cantidad: 1, nota: null, total: 2000, cancelado: false, cambiado: false, porque: null, elecciones: [], cubiertos: 0 }] })],
@@ -147,6 +147,13 @@ const entera = await dos(P.DISCOUNT_ORDER, P.discountOrderArgs(kitchen, venta.id
 if (entera) entera.total === 7550 && entera.descuentos[0]?.quitado === true ? ok('and a discount taken back counts for nothing') : fail(`a discount taken back read ${JSON.stringify([entera.total, entera.descuentos])}`);
 const demas = await rpc(P.REFUND_PAYMENT, P.refundPaymentArgs(kitchen, { ...devuelta, id: randomUUID(), monto: 9000 }, new Date()), fonda);
 demas.body?.code === 'TD037' ? ok('more than is left of a payment is refused, TD037') : fail(`more than is left answered ${JSON.stringify(demas.body)}`);
+
+// Card 214: what it costs to take it to her door, said when it is taken and again after, by the app's own calls.
+const lejos = nuevo({ canal: 'telefono', comer: 'domicilio', envio: { id: randomUUID(), costo: 3550, zona: 'Centro' } });
+const porLlevar = await dos(P.TAKE_ORDER, P.takeOrderArgs(kitchen, lejos));
+if (porLlevar) same([porLlevar.total, porLlevar.debe, porLlevar.envio], [15100 + 3550, 15100 + 3550, { costo: 3550, zona: 'Centro' }]) ? ok('delivering it is charged once, apart, with its area') : fail(`a delivery was read ${JSON.stringify([porLlevar.total, porLlevar.debe, porLlevar.envio])}`);
+const porVer = await dos(P.SET_ORDER_DELIVERY, P.setOrderDeliveryArgs(kitchen, lejos.id, { id: randomUUID(), costo: null, zona: null }, new Date()));
+if (porVer) same([porVer.total, porVer.envio], [15100, { costo: null, zona: null }]) ? ok('and said again, not known yet is never free') : fail(`a delivery said again read ${JSON.stringify([porVer.total, porVer.envio])}`);
 
 const ayer = new Date(Date.parse(`${hers.hoy}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 const deAyer = await orders(kitchen, ayer, fonda);
