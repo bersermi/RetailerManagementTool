@@ -54,6 +54,8 @@ describe('in words', () => {
     expect(dice({ what: 'devuelto', detail: 'efectivo' })).toBe('Devolvió dinero del pedido 12');
     expect(dice({ what: 'devuelto', order_id: null, folio: null, day: null, reservation_id: 'r1' })).toBe('Devolvió dinero de un apartado');
     expect(dice({ what: 'descuento' })).toBe('Descontó en el pedido 12');
+    expect(dice({ what: 'envio' })).toBe('Bajó el envío del pedido 12');
+    expect(dice({ what: 'envio', detail: 'quitado' })).toBe('Quitó el envío del pedido 12');
     expect(dice({ ...deCaja, what: 'entrada', detail: 'Caja' })).toBe('Metió dinero a la caja');
     expect(dice({ ...deCaja, what: 'retiro', detail: 'Barra' })).toBe('Sacó dinero de la caja Barra');
     expect(dice({ ...deCaja, what: 'corte', detail: 'Caja' })).toBe('Contó la caja');

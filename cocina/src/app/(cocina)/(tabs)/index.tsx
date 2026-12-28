@@ -449,8 +449,9 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
         </Llega>
         )}
 
-        {ayudante && apartados.sinSenal && !publica && conMenu.length === 0 && (
-          <Text style={quiet}>{ES.ayudante.nadaSinSenal}</Text>
+        {/* ⚠️ Never empty with no words: with no signal, or with one and no answer. */}
+        {ayudante && !publica && conMenu.length === 0 && (apartados.sinSenal || apartados.isError || servicios.isError) && (
+          <Text style={quiet}>{apartados.sinSenal ? ES.ayudante.nadaSinSenal : ES.cocina.sinLeer}</Text>
         )}
 
         {conMenu.length > 0 && (
