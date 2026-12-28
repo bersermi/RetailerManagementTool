@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack, router, usePathname, useSegments } from 'expo-router';
+import { Stack, router, useNavigationContainerRef, usePathname, useSegments } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -18,6 +18,7 @@ import {
   restoreTarget,
   routeMemory,
 } from '@/navigation/lastScreen';
+import { paginasQueSeQuedan } from '@/navigation/debajo';
 import { cerradaAlEmpleado } from '@/navigation/inicio';
 import { start as startConnectivity } from '@/lib/connectivityMonitor';
 import { EN_NAVEGADOR } from '@/lib/navegador';
@@ -77,6 +78,7 @@ export default function RootLayout() {
         <QueryProvider>
           <DensityProvider>
             <Gate />
+            <Debajo />
             <Drain />
             {/* ⚠️ THE STACK IS WRAPPED SO THE OFFLINE SURFACES CAN SIT OVER IT
                 (5c-iv-a). They are absolutely positioned and `box-none`, so they
@@ -100,6 +102,9 @@ export default function RootLayout() {
               <StatusBar style="dark" />
               <Marco>
                 <Stack screenOptions={{ headerShown: false }}>
+                  {/* ⚠️⚠️ THE SHOP TAKES NO «BACK» GESTURE: it is the same slide as *Cobrar*,
+                      *Registrar* and *Tirar*, and the iPhone won (`@/navigation/debajo`). */}
+                  <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
                   <Stack.Screen name="ajustes" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="solicitudes" options={{ presentation: 'modal' }} />
                   {/* ⚠️ `5R-t`: *Conoce Wera* moves by swiping, so the iPhone's swipe
@@ -239,6 +244,30 @@ function Gate() {
 
     rememberLastScreen(routeMemory(), pathname);
   }, [ready, session, membership, segments, pathname, role, readRole, workspace]);
+
+  return null;
+}
+
+/**
+ * After every move, takes out what should not be under the screen she sees — `@/navigation/debajo`
+ * has the rule and why. ⚠️ THE PAGE SHE SEES KEEPS ITS KEY, so it is not drawn again: emptying the
+ * stack before the guard's `replace` would have shown the welcome on the way.
+ */
+function Debajo() {
+  const navigation = useNavigationContainerRef();
+  const segments = useSegments();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (!navigation.isReady()) return;
+    // Expo Router hangs the app's own stack from a root of one page.
+    const root = navigation.getRootState();
+    const stack = root?.routes[root.index]?.state;
+    if (stack === undefined || stack.type !== 'stack' || stack.key === undefined) return;
+    const routes = paginasQueSeQuedan<{ readonly name: string }>(stack.routes);
+    if (routes === null) return;
+    navigation.dispatch({ type: 'RESET', target: stack.key, payload: { ...stack, index: routes.length - 1, routes } });
+  }, [navigation, segments, pathname]);
 
   return null;
 }
