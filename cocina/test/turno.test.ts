@@ -192,7 +192,10 @@ describe('what is done carries it', () => {
   it('⚠️ every function it goes to takes it, as the last migration writes it', () => {
     const carpeta = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
     const sql = readdirSync(carpeta).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(`${carpeta}${f}`, 'utf8')).join('\n');
+    const de0151 = readFileSync(`${carpeta}0151_who_reads_the_orders.sql`, 'utf8');
     const toma = (fn: string): boolean => {
+      // `0151` adds it to every one it names.
+      if (new RegExp(`^ *\\('${fn}', `, 'm').test(de0151)) return true;
       const veces = [...sql.matchAll(new RegExp(`create (?:or replace )?function public\\.${fn}\\(([^;]*?)\\)\\s*returns`, 'gi'))];
       // `0149` adds it to those it names, each with a `true` at its end.
       if (new RegExp(`^ *\\('public', '${fn}',.*, true\\),?$`, 'm').test(sql)) return true;
@@ -213,7 +216,7 @@ describe('what is done carries it', () => {
       return nombre(cuerpo.match(/\b([A-Z]+(?:_[A-Z]+)+)\b/)![1]);
     });
     const directas = [...calls.matchAll(/rpc\((\w+), (?:await deTurno|suyos)|deTurno\([^)]*\)?\)\.then\(\(suyos\) => \w+\((\w+)/g)].map((m) => nombre(m[1] ?? m[2]));
-    expect(directas.length).toBe(33);
+    expect(directas.length).toBe(36);
     for (const fn of [...suyas, ...directas]) expect(toma(fn), fn).toBe(true);
   });
 });

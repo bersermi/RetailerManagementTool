@@ -830,16 +830,16 @@ export async function setDishOut(args: SetDishOutArgs): Promise<NoHay> {
 
 /** Card 137: today's orders and what is still not delivered, or `dia`'s alone (`0114`) — any member. */
 export async function kitchenOrders(kitchenId: string, dia: string | null): Promise<Pedidos> {
-  const { data, error } = await supabase.rpc(KITCHEN_ORDERS, kitchenOrdersArgs(kitchenId, dia));
+  const { data, error } = await supabase.rpc(KITCHEN_ORDERS, await deTurno(kitchenOrdersArgs(kitchenId, dia)));
   if (error) throw error;
   const pedidos = pedidosFrom(data);
   if (pedidos === undefined) throw new TypeError(`${KITCHEN_ORDERS}: an answer this build cannot read`);
   return pedidos;
 }
 
-/** Card 141: every order still to charge or to give back, of any day (`0118`) — any member. */
+/** Card 141: every order still to charge or to give back, of any day (`0118`) — whose post works with them (`0151`). */
 export async function kitchenOrdersOwed(kitchenId: string, hoy: string): Promise<Pedidos> {
-  const { data, error } = await supabase.rpc(KITCHEN_ORDERS_OWED, { p_workspace_id: kitchenId });
+  const { data, error } = await supabase.rpc(KITCHEN_ORDERS_OWED, await deTurno({ p_workspace_id: kitchenId }));
   if (error) throw error;
   const pedidos = porCobrarFrom(data, hoy);
   if (pedidos === undefined) throw new TypeError(`${KITCHEN_ORDERS_OWED}: an answer this build cannot read`);
@@ -1263,9 +1263,9 @@ export async function saveStations(kitchenId: string, estaciones: readonly Estac
   return guardadas;
 }
 
-/** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — any member. */
+/** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — whose post works with the orders (`0151`). */
 export async function kitchenTables(kitchenId: string): Promise<Mesas> {
-  const { data, error } = await supabase.rpc(KITCHEN_TABLES, { p_workspace_id: kitchenId });
+  const { data, error } = await supabase.rpc(KITCHEN_TABLES, await deTurno({ p_workspace_id: kitchenId }));
   if (error) throw error;
   const mesas = mesasFrom(data);
   if (mesas === undefined) throw new TypeError(`${KITCHEN_TABLES}: an answer this build cannot read`);

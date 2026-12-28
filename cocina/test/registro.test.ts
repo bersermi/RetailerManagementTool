@@ -347,6 +347,11 @@ describe('what she is told when a call fails', () => {
     expect(apiErrorKey(new TypeError('Network request failed'))).toBe('offline');
     expect(apiErrorKey({ name: 'AuthRetryableFetchError' })).toBe('offline');
     expect(apiErrorKey({ code: '42501' })).toBe('sessionEnded');
+    // Card 232: a function's own refusal is not a session gone.
+    expect(apiErrorKey({ code: '42501', message: 'permission denied for function set_kitchen_menu' })).toBe('sessionEnded');
+    expect(apiErrorKey({ code: '42501', message: 'set_kitchen_menu requires an authenticated caller' })).toBe('sessionEnded');
+    expect(apiErrorKey({ code: '42501', message: 'set_kitchen_menu: only the owner or a manager changes the menu' })).toBe('noEsSuyo');
+    expect(apiErrorKey({ code: 'TD040' })).toBe('noEsSuyo');
     expect(apiErrorKey({ code: 'TD012' })).toBe('ownerOnly');
     expect(apiErrorKey({ code: 'PGRST116' })).toBe('ownerOnly');
     // ⚠️ `10.4b-iv-a`: a value the database would not take has its own sentence

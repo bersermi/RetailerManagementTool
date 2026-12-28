@@ -276,7 +276,7 @@ select public.chk('5.2 nor gives back, nor hands over, another''s',
   public._devuelve(:otro, 'no', :'ws', 1, 9, '1') = '42501' and public._devuelve(:tere, 'no', :'ws', 1, 9, '1') = '42501'
   and public._devuelve(:tere, 'no', :'casa', 1, 9, '1') = '42501' and public._hand(:tere, 'no', 3) = '42501' and public._hand(:otro, 'no', 3) = '42501');
 select public.chk('5.3 executes for the signed-in alone, and no helper for a client',
-  has_function_privilege('authenticated', 'public.kitchen_day(uuid, date)', 'execute') and not has_function_privilege('anon', 'public.kitchen_day(uuid, date)', 'execute')
+  has_function_privilege('authenticated', 'public.kitchen_day(uuid, date, uuid)', 'execute') and not has_function_privilege('anon', 'public.kitchen_day(uuid, date, uuid)', 'execute')
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio' and (p.proname like 'apartado\_%' or p.proname = 'kitchen_uses')
                      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))));

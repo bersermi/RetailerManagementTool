@@ -44,6 +44,11 @@ The coordinator's list of 2026-12-27, to be shown to the owner: each post sees w
 - `publicar` is the post *Ofertas*' and `insumos` the cook's and the buyer's (`0149`): publishing, taking off, changing how many, marking supplies and writing waste are
   refused by the database too (`servicio.must`). The owner lets a cook publish by giving her *Ofertas* as well. Selling was refused already.
 - ⚠️ A repeated send of what was kept is answered before the post is asked, so taking a post away loses nothing that waits on a phone.
+- **Who reads the orders** (`0151`): who takes, charges, delivers or cooks. Offers and purchases are refused, `TD040`, by `kitchen_orders`, what is owed,
+  the day, the tables and a sitting; `veLosPedidos` asks the same in the app. `kitchen_tickets` has no price and stays everybody's.
+- ⚠️ An address typed on a computer opens any route: `@/lib/cuartos` says which are not hers, for the root's stack (`@/ui/SoloLoSuyo`). A new room of the
+  owner's, or one that says what orders owe, goes on its lists.
+- A `42501` a function says itself is *Solo quien lleva la cocina…*, not a session gone (`@/api/errors`).
 - A room a post has no use for sends her to *Hoy*, however she reached it. A database that does not name the two new powers yet is read as a yes (`NUEVAS`).
 
 ## Joining — a helper's code (`10.9b-iii`)

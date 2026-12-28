@@ -26,6 +26,8 @@ const BY_CODE: Readonly<Record<string, ApiMessageKey>> = {
   // mal*, she would tap again; told who may, she stops.
   TD012: 'ownerOnly',
   PGRST116: 'ownerOnly',
+  // Card 232: her post does not do that (`0121`).
+  TD040: 'noEsSuyo',
   // ⚠️ `10.4b-iv-a`: A VALUE THE DATABASE WOULD NOT TAKE — `publish_listing`'s
   // window or a line, the pin's numbers. The forms check what the database
   // checks, so this is time passing while a form stayed open, or a phone's clock
@@ -41,11 +43,12 @@ export function apiErrorMessage(error: unknown): string {
 /** The key chosen for an error. Takes `unknown`: a dead link throws a `TypeError`. */
 export function apiErrorKey(error: unknown): ApiMessageKey {
   if (typeof error !== 'object' || error === null) return 'unknown';
-  const code = (error as { code?: unknown }).code;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  // ⚠️ `42501` IS TWO THINGS: a session gone, which Postgres says in its own words, and a function's own *not yours*, with her session well.
+  if (code === '42501' && typeof message === 'string' && !/permission denied|authenticated caller/.test(message)) return 'noEsSuyo';
   if (typeof code === 'string' && code in BY_CODE) return BY_CODE[code];
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'offline';
-  const message = (error as { message?: unknown }).message;
   if (esSinSenal(message)) return 'offline';
   return 'unknown';
 }
