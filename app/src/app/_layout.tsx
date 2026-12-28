@@ -111,6 +111,9 @@ export default function RootLayout() {
                       from the left edge must not close it instead of going back a
                       card. *Saltar* and Android's back still close it. */}
                   <Stack.Screen name="recorrido" options={{ gestureEnabled: false }} />
+                  {/* ⚠️ A finger read the cost chart and the iPhone went back (wera-mx/pendientes#236):
+                      here «back» starts at the left edge only, as before iOS 26. */}
+                  <Stack.Screen name="costos/[id]" options={{ fullScreenGestureEnabled: false }} />
                 </Stack>
               </Marco>
               <OfflineSurfaces />
