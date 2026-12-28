@@ -109,7 +109,7 @@ import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
-import { ESQUINA, LETRA_ENORME } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 import { NotaAncha } from '@/computadora/NotaAncha';
 import { useColumnas, useHojaAncha, useLugarDelCarrito, useNotaEnTabla } from '@/theme/useAncha';
 
@@ -297,6 +297,7 @@ import { useColumnas, useHojaAncha, useLugarDelCarrito, useNotaEnTabla } from '@
 
 export default function Comprar() {
   const { scale, mode } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const insets = useSafeAreaInsets();
   // ⚠️ `8g`, 2026-10-22: on Android 15+ the keyboard's room counts from where this counter starts (`@/lib/useDesfaseTeclado`).
   const desfase = useDesfaseTeclado(scale.tabBarHeight + insets.bottom);
@@ -634,6 +635,11 @@ export default function Comprar() {
     alGuardar(done.write.id, () => setRecorded(true));
   }, [basketful, clear, pilot, tomar]);
 
+  // With the largest letters the supplier's card and the bar leave the tiles no room, so the card scrolls with them.
+  const proveedor = (
+    <Proveedor provider={provider} loading={providersOut} waiting={pickLine} onChange={() => setPicking(true)} />
+  );
+
   return (
     <KeyboardAvoidingView
       onTouchStart={pilot.onTouchStart}
@@ -676,12 +682,7 @@ export default function Comprar() {
         />
       ) : (
         <>
-          <Proveedor
-            provider={provider}
-            loading={providersOut}
-            waiting={pickLine}
-            onChange={() => setPicking(true)}
-          />
+          {letraEnorme ? null : proveedor}
           <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
           <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.compra} />
 
@@ -691,6 +692,8 @@ export default function Comprar() {
               columnas={columns}
               grid={grid}
               vacio={catalogLine(loading, typed, failed, online)}
+              // A search is for the tiles: the card stands aside until it is emptied.
+              encabezado={letraEnorme && typed === '' ? proveedor : null}
               baldosa={(item) => (
                 <BaldosaCompra
                   entry={item}
@@ -714,7 +717,8 @@ export default function Comprar() {
               onCommit={commit}
               onEmpty={() => setAsking(true)}
               canBuy={basketful !== null && canCommit(basketful)}
-              onIgual={ultima === null ? null : repetir}
+              // As the supplier's card: with the largest letters it leaves a search its room.
+              onIgual={ultima === null || (letraEnorme && typed !== '') ? null : repetir}
             />
           )}
 
@@ -846,6 +850,7 @@ function Proveedor({
   onChange: () => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const unknown = provider === null;
   return (
     <View
@@ -868,7 +873,7 @@ function Proveedor({
       <View
         style={{
           flexGrow: 1,
-          flexBasis: scale.tapTarget * 3.5,
+          flexBasis: scale.tapTarget * (letraEnorme ? 5.5 : 3.5),
           flexDirection: 'row',
           alignItems: 'center',
           gap: scale.rowGap,
@@ -886,18 +891,19 @@ function Proveedor({
             backgroundColor: PALETTE.compraSuave,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '800', color: PALETTE.compra }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '800', color: PALETTE.compra }}>
             {unknown ? '' : initials(provider.name)}
           </Text>
         </View>
 
         <View style={{ flex: 1 }}>
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{ fontSize: scale.smallSize * 0.8, fontWeight: '700', color: PALETTE.superficie, opacity: 0.8 }}
           >
             {ES.buy.supplier.label}
           </Text>
-          <Text numberOfLines={1} style={{ fontSize: scale.titleSize * 0.9, ...TITULO, color: PALETTE.superficie }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} numberOfLines={letraEnorme ? 2 : 1} style={{ fontSize: scale.titleSize * 0.9, ...TITULO, color: PALETTE.superficie }}>
             {unknown ? waiting : provider.name}
           </Text>
         </View>
@@ -919,7 +925,7 @@ function Proveedor({
             borderColor: PALETTE.superficie,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.superficie }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.superficie }}>
             {ES.buy.supplier.change}
           </Text>
         </Pressable>
@@ -1008,6 +1014,7 @@ function Proveedores({
         }}
       >
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}
         >
           {opening ? ES.buy.pickFirst : ES.buy.pickProvider}
@@ -1023,6 +1030,7 @@ function Proveedores({
             style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
           >
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}
             >
               {ES.buy.pickClose}
@@ -1033,7 +1041,7 @@ function Proveedores({
       {/* ⚠️ IT SAYS WHY IT IS IN THE WAY, and only on the way in: a window
           she opened herself needs no explanation. */}
       {opening ? (
-        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
           {ES.buy.pickWhy}
         </Text>
       ) : null}
@@ -1097,6 +1105,7 @@ function Proveedores({
                   >
                     <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
                       <Text
+                        maxFontSizeMultiplier={LETRA_MAX}
                         numberOfLines={letraEnorme ? undefined : 1}
                         style={{
                           fontSize: scale.bodySize,
@@ -1108,6 +1117,7 @@ function Proveedores({
                       </Text>
                       {item.isGeneric ? (
                         <Text
+                          maxFontSizeMultiplier={LETRA_MAX}
                           style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}
                         >
                           {ES.buy.genericHint}
@@ -1312,6 +1322,7 @@ function BasculaCompra({
   bare?: boolean;
 }) {
   const { scale, mode: density } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const base = useCartStore((state) => {
     for (const line of state.carts.buy) if (line.variantId === entry.id) return line.base;
     return 0;
@@ -1464,7 +1475,8 @@ function BasculaCompra({
       detalle={
         detail === '' ? null : (
           <Text
-            numberOfLines={2}
+            maxFontSizeMultiplier={LETRA_MAX}
+            numberOfLines={letraEnorme ? 3 : 2}
             style={{
               fontSize: scale.smallSize,
               fontWeight: first ? '600' : '400',
@@ -1571,6 +1583,7 @@ function BasculaCompra({
         side={
           costLine === null ? null : (
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               numberOfLines={2}
               style={{
                 flexShrink: 1,
@@ -1587,14 +1600,14 @@ function BasculaCompra({
         onPress={() => elegir('costo')}
       />
       {entra === null ? null : (
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
           {ES.buy.pad.enters(entra.cantidad, word, formatMXN(entra.centavos), priceWord)}
         </Text>
       )}
       {margin === null ? null : <Margen margin={margin} entry={entry} />}
       {/* ⚠️ `R11`: the amber never travels alone — it is a sentence. */}
       {big === '' ? null : (
-        <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
       )}
     </Bascula>
   );
@@ -1644,6 +1657,7 @@ function Modos({
             }}
           >
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               numberOfLines={1}
               style={{ fontSize: scale.bodySize, fontWeight: on ? '700' : '600', color: on ? PALETTE.superficie : PALETTE.tinta }}
             >
@@ -1685,6 +1699,7 @@ function Casilla({
   onPress: () => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
     <Pressable
       accessibilityRole="button"
@@ -1693,6 +1708,8 @@ function Casilla({
       onPress={onPress}
       style={{
         flexDirection: 'row',
+        // The largest letters put what stands beside the figure under it.
+        flexWrap: letraEnorme ? 'wrap' : 'nowrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: scale.rowGap,
@@ -1708,11 +1725,12 @@ function Casilla({
       {/* ⚠️ IT GIVES WAY ONLY WHEN NOTHING IS BESIDE IT — half the pad's width,
           *Trae cada caja* beside *Llegaron* (`14.5`), wraps instead of spilling. */}
       <View style={{ flexShrink: side === null ? 1 : 0, gap: scale.rowGap / 8 }}>
-        <Text style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: PALETTE.tintaApagada }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: PALETTE.tintaApagada }}>
           {label}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap / 2 }}>
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{
               fontSize: scale.moneySize,
               fontWeight: '700',
@@ -1722,10 +1740,10 @@ function Casilla({
           >
             {figure}
           </Text>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{unit}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{unit}</Text>
         </View>
         {nota === null ? null : (
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{nota}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{nota}</Text>
         )}
       </View>
       {side}
@@ -1766,6 +1784,7 @@ function Margen({ margin, entry }: { margin: number | 'no-sale-price'; entry: Ca
       }}
     >
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           fontSize: scale.smallSize,
           fontWeight: '700',
@@ -1829,17 +1848,19 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
         <View style={{ gap: scale.rowGap / 4 }}>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.counter.total}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: live ? '600' : '400',
@@ -1863,7 +1884,7 @@ function Barra({
         <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. */}
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
         </View>
@@ -1883,7 +1904,7 @@ function Barra({
         </View>
       ) : onIgual === null ? null : (
         <View style={{ paddingHorizontal: scale.space, paddingBottom: scale.space }}>
-          <BotonLleno label={ES.nota.igual} icon="repeat" variante="discreto" onPress={onIgual} />
+          <BotonLleno label={ES.nota.igual} icon="repeat" variante="discreto" onPress={onIgual} letraHasta={LETRA_MAX} />
         </View>
       )}
     </View>
@@ -1927,6 +1948,7 @@ function Bloqueo({ missing }: { missing: number }) {
           el costo de 1 pro…* beside *Vaciar carrito* (seen on the Simulator) —
           the sentence is the only thing saying why the slide is gone. */}
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         numberOfLines={2}
         style={{ textAlign: 'center', fontSize: scale.bodySize * 0.9, fontWeight: '700', color: PALETTE.atencion }}
       >
@@ -2104,6 +2126,7 @@ function Renglon({
   onPad: (entry: CatalogEntry, campo: Campo) => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const remove = useCartStore((state) => state.remove);
   const stored = useCartStore((state) => (entry === undefined ? undefined : state.typed.buy[entry.id]));
   const llegada = useLlegadas((state) => state.llegadas[row.variantId]);
@@ -2142,11 +2165,12 @@ function Renglon({
         backgroundColor: alarm ? PALETTE.atencionSuave : PALETTE.superficie,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.space }}>
+      <View style={{ flexDirection: letraEnorme ? 'column' : 'row', alignItems: letraEnorme ? 'stretch' : 'baseline', gap: letraEnorme ? 0 : scale.space }}>
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={2}
           style={{
-            flex: 1,
+            flex: letraEnorme ? undefined : 1,
             fontSize: scale.bodySize,
             fontWeight: '600',
             color: gone ? PALETTE.tintaApagada : PALETTE.tinta,
@@ -2154,12 +2178,12 @@ function Renglon({
         >
           {row.name ?? ES.counter.cart.goneName}
         </Text>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {row.centavos === null ? ES.catalog.noPrice : formatMXN(row.centavos)}
         </Text>
       </View>
       {porCaja === null ? null : (
-        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{porCaja.linea}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{porCaja.linea}</Text>
       )}
 
       {/* ⚠️ `R11`: the state never travels as a colour alone. THE MISSING COST
@@ -2167,7 +2191,7 @@ function Renglon({
           and §2.8 makes the magnitude warning advisory. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scale.rowGap }}>
         {gone || entry === undefined ? (
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.cart.gone}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.cart.gone}</Text>
         ) : (
           <CostoLinea
             entry={entry}
@@ -2179,17 +2203,17 @@ function Renglon({
           />
         )}
         {alarm ? (
-          <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
             {ES.buy.costMissing}
           </Text>
         ) : big === '' ? null : (
-          <Text numberOfLines={2} style={{ flex: 1, fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} numberOfLines={2} style={{ flex: 1, fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
             {big}
           </Text>
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         {gone || entry === undefined ? (
           <View />
         ) : (
@@ -2211,7 +2235,7 @@ function Renglon({
           onPress={() => remove('buy', row.variantId)}
           style={{ minHeight: scale.tapTarget, justifyContent: 'center', paddingHorizontal: scale.rowGap }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
             {ES.counter.cart.remove}
           </Text>
         </Pressable>
@@ -2266,7 +2290,7 @@ function CostoLinea({
         backgroundColor: alarm ? PALETTE.atencionSuave : PALETTE.compraSuave,
       }}
     >
-      <Text style={{ fontSize: scale.smallSize, fontWeight: centavos === null ? '600' : '400', color: PALETTE.tinta }}>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: centavos === null ? '600' : '400', color: PALETTE.tinta }}>
         {centavos === null ? ES.buy.pad.ask : `${formatMXN(centavos)} ${ES.sell.per(unit)}`}
       </Text>
       <Icono name="pencil-outline" size={scale.smallSize} color={PALETTE.compra} />

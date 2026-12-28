@@ -16,6 +16,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -142,7 +143,7 @@ import { Pregunta as Salir } from '@/ui/Pregunta';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 import { useAncha, useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
@@ -645,8 +646,8 @@ function Puerta({
         <Icono name={icon} size={scale.iconSize} color={ink} />
       </View>
       <View style={{ flex: 1, gap: scale.rowGap / 2 }}>
-        <Text style={{ ...letraTitulo(scale), color: ink }}>{title}</Text>
-        {hint === undefined ? null : <Text style={{ fontSize: scale.smallSize, color: sub }}>{hint}</Text>}
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraTitulo(scale), color: ink }}>{title}</Text>
+        {hint === undefined ? null : <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: sub }}>{hint}</Text>}
         {tag === undefined ? null : (
           <View
             style={{
@@ -658,6 +659,7 @@ function Puerta({
             }}
           >
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: '600',
@@ -1082,7 +1084,7 @@ function Motivos({
                 borderBottomColor: PALETTE.linea,
               }}
             >
-              <Text style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
                 {ES.waste.pickReason}
               </Text>
               <Pressable
@@ -1091,7 +1093,7 @@ function Motivos({
                 onPress={onClose}
                 style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
               >
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+                <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
                   {ES.waste.pickClose}
                 </Text>
               </Pressable>
@@ -1121,13 +1123,14 @@ function Motivos({
                   >
                     <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
                       <Text
-                        numberOfLines={1}
+                        maxFontSizeMultiplier={LETRA_MAX}
+                        numberOfLines={2}
                         style={{ fontSize: scale.bodySize, fontWeight: here ? '700' : '600', color: PALETTE.tinta }}
                       >
                         {reasonLabel(item)}
                       </Text>
                       {hint === '' ? null : (
-                        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{hint}</Text>
+                        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{hint}</Text>
                       )}
                     </View>
                     {/* ⚠️ `R11`: the chosen row is filled AND ticked AND bolder. */}
@@ -1293,7 +1296,7 @@ function BasculaTirar({
       entry={entry}
       retrato={{ ground: PALETTE.desperdicioSuave, ink: PALETTE.desperdicio }}
       detalle={
-        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
           {`${reasonLabel(reason)} · ${dayLabel(day)}`}
         </Text>
       }
@@ -1337,13 +1340,13 @@ function BasculaTirar({
           borderBottomColor: PALETTE.linea,
         }}
       >
-        <Text style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
       </View>
 
       {/* ⚠️ `R11`: the amber never travels alone — it is a sentence. */}
       {big === '' ? null : (
-        <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
       )}
     </Bascula>
   );
@@ -1386,16 +1389,18 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
           {ES.waste.counted}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 2 }}>
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{
               fontSize: scale.bodySize,
               fontWeight: live ? '700' : '400',
@@ -1445,7 +1450,7 @@ function PuertasPronto({ onTirar }: { onTirar: () => void }) {
   const { scale } = useDensity();
   return (
     <ScrollView contentContainerStyle={{ padding: scale.space, gap: scale.space }}>
-      <Text style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
         {ES.waste.doors.question}
       </Text>
       <Puerta
@@ -1673,6 +1678,7 @@ function Renglon({
   onPad: (entry: CatalogEntry) => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const remove = useCartStore((state) => state.remove);
   const expiry = useCartStore((state) => state.expiries[row.variantId] ?? null);
   const setExpiry = useCartStore((state) => state.setExpiry);
@@ -1692,7 +1698,8 @@ function Renglon({
     >
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap }}>
         <Text
-          numberOfLines={1}
+          maxFontSizeMultiplier={LETRA_MAX}
+          numberOfLines={letraEnorme ? 2 : 1}
           style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '600', color: gone ? PALETTE.tintaApagada : PALETTE.tinta }}
         >
           {row.name ?? ES.counter.cart.goneName}
@@ -1703,7 +1710,7 @@ function Renglon({
           onPress={() => remove('waste', row.variantId)}
           style={{ minHeight: scale.tapTarget, justifyContent: 'center', paddingHorizontal: scale.rowGap }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
             {ES.counter.cart.remove}
           </Text>
         </Pressable>
@@ -1711,7 +1718,8 @@ function Renglon({
 
       {gone || big !== '' ? (
         <Text
-          numberOfLines={1}
+          maxFontSizeMultiplier={LETRA_MAX}
+          numberOfLines={letraEnorme ? 2 : 1}
           style={{
             fontSize: scale.smallSize,
             fontWeight: big === '' ? '400' : '600',
@@ -2687,7 +2695,7 @@ function Pregunta({ title, children }: { title: string; children: ReactNode }) {
   const ancha = useAncha();
   return (
     <View style={{ gap: scale.rowGap / 2 }}>
-      {ancha ? <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}>{title}</Text> : <Rotulo text={title} />}
+      {ancha ? <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}>{title}</Text> : <Rotulo text={title} letraHasta={LETRA_MAX} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: ancha ? scale.rowGap * 0.75 : scale.rowGap }}>{children}</View>
     </View>
   );
@@ -2740,6 +2748,7 @@ function Opcion({
       }}
     >
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         numberOfLines={1}
         style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: on ? PALETTE.superficie : PALETTE.tinta }}
       >
@@ -2768,7 +2777,7 @@ function Etiqueta({ text }: { text: string }) {
         backgroundColor: PALETTE.desperdicioSuave,
       }}
     >
-      <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.desperdicio }}>{text}</Text>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.desperdicio }}>{text}</Text>
     </View>
   );
 }
@@ -2830,14 +2839,14 @@ function Calendario({
                 borderBottomColor: PALETTE.linea,
               }}
             >
-              <Text style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{title}</Text>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{title}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ES.collection.close}
                 onPress={onClose}
                 style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
               >
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+                <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
                   {ES.collection.close}
                 </Text>
               </Pressable>
@@ -2845,6 +2854,7 @@ function Calendario({
             <View style={{ flexDirection: 'row', paddingHorizontal: scale.space, paddingTop: scale.rowGap }}>
               {heads.map((h, i) => (
                 <Text
+                  maxFontSizeMultiplier={LETRA_MAX}
                   key={`${h}${i}`}
                   style={{ flex: 1, textAlign: 'center', fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}
                 >
@@ -2895,6 +2905,7 @@ function Calendario({
                               }}
                             >
                               <Text
+                                maxFontSizeMultiplier={LETRA_MAX}
                                 style={{
                                   fontSize: scale.bodySize,
                                   fontWeight: d === chosen || d === today ? '700' : '400',

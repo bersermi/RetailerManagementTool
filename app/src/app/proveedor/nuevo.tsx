@@ -24,7 +24,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { TecladoListo } from '@/ui/TecladoListo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // NUEVO PROVEEDOR — the form behind the create row on Proveedores. Plan task
@@ -355,7 +355,8 @@ function Banda() {
       }}
     >
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
+        maxFontSizeMultiplier={letraHasta(scale)}
         style={{
           flex: 1,
           ...letraTitulo(scale),
@@ -374,7 +375,7 @@ function Banda() {
           alignItems: 'flex-end',
         }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.providers.create.cancel}
         </Text>
       </Pressable>

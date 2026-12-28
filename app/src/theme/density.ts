@@ -214,3 +214,19 @@ export const LETRA_MAX = 1.5;
 
 /** Past an ordinary phone's largest letters, in its accessibility sizes: what stood side by side goes one under the other. */
 export const LETRA_ENORME = 1.5;
+
+/**
+ * How far a word in a narrow place grows, so it never breaks in the middle: to the size `LETRA_MAX`
+ * gives it at `Normal`. `Letra grande` starts nearer to it, and stops at the same letter.
+ */
+export function letraHasta(scale: DensityScale): number {
+  return (LETRA_MAX * DENSITIES.normal.bodySize) / scale.bodySize;
+}
+
+/**
+ * Do the letters, as they are drawn, no longer leave room side by side? ⚠️ Measured on the drawn
+ * letter: `Letra grande` with a phone's larger letters gets there before `LETRA_ENORME` does.
+ */
+export function esLetraEnorme(scale: DensityScale, fontScale: number): boolean {
+  return fontScale * scale.bodySize > DENSITIES.normal.bodySize * LETRA_ENORME;
+}

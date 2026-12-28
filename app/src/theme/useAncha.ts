@@ -1,7 +1,7 @@
 import { useWindowDimensions, type ViewStyle } from 'react-native';
 
 import { columnasDe } from '@/cart/vitrina';
-import type { DensityMode } from '@/theme/density';
+import { LETRA_ENORME, type DensityMode } from '@/theme/density';
 
 // ============================================================================
 // The phone's half of the wide window (`@/theme/ventana`): no menu at the left, a sheet
@@ -23,9 +23,10 @@ export function useLugarDelCarrito(): ViewStyle | null {
   return null;
 }
 
-/** Tiles across in Vender, Comprar and Merma. */
+/** Tiles across in Vender, Comprar and Merma: at a phone's largest letters two, or a price and a name do not fit in one. */
 export function useColumnas(mode: DensityMode): number {
-  return columnasDe(mode);
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
+  return letraEnorme ? Math.min(2, columnasDe(mode)) : columnasDe(mode);
 }
 
 /** How wide the screen in view is drawn. */
