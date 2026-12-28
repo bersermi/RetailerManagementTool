@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PALETTE, SIZE } from '@/theme/palette';
-import { alPie } from '@/lib/teclado';
+import { useTapaElTeclado } from '@/lib/useTapaElTeclado';
 import { useAncha } from '@/theme/useAncha';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { CAJA_ANCHO, EL_RESTO } from '@/theme/ventanaAncha';
@@ -53,15 +53,7 @@ export function Cuarto({
   // ⚠️ Beside a list the button stands at the window's foot, and a tablet's keyboard covers it: it goes up with it.
   const cuarto = useRef<View>(null);
   const grande = useLetraGrande();
-  const [tapa, setTapa] = useState(0);
-  useEffect(() => {
-    const sube = Keyboard.addListener('keyboardDidShow', (e) => cuarto.current?.measureInWindow((_x, y, _w, alto) => setTapa(alPie(y, alto, e.endCoordinates.screenY))));
-    const baja = Keyboard.addListener('keyboardDidHide', () => setTapa(0));
-    return () => {
-      sube.remove();
-      baja.remove();
-    };
-  }, []);
+  const tapa = useTapaElTeclado(cuarto);
   const libre = Math.max(bottom + SIZE.rowGap, SIZE.space * 1.5);
   return (
     <View ref={cuarto} collapsable={false} style={{ flex: 1, backgroundColor: PALETTE.fondo, gap: ancha ? SIZE.space * 1.5 : 0 }}>

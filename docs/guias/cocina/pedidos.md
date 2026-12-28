@@ -9,7 +9,7 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   *Terminados*, the latest first. An order never handed over stays in *Hoy* on the days after, with its day. ⚠️ *Hoy · Ayer* and the
   channels are drawn only when there is something to sort (more than five orders; the day also when today has none), and only the
   channels the day has, the delivery apps together. One order opens `/pedido` on a phone and beside the list in a wide window
-  (`@/ui/DetalleDePedido`), with one button: its next step.
+  (`@/ui/DetalleDePedido`), with one button: its next step (with no *Comandas*, *Ya lo entregué* at once: preparing and ready are the kitchen screen's).
 - ⚠️ **A step always goes through the queue** (`@/api/cola`'s `pedido`): on the phone at once, never asked twice, *Deshacer* takes it
   back. Its identity is the order AND the state, so two steps tapped with no signal are both sent, each with its moment; the database
   keeps the later tap. `usePedidos` lays what waits over every read (`conEstado`, the twin of `set_order_state`: change both or
@@ -49,6 +49,9 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
+- **Handed over as it is charged** (`seEntregaAlCobrar`): with no *Comandas*, what *Vender* charges whole to take away or eat there is *Entregado* by
+  itself, and *Todavía no lo entrego* puts it back until the next dish. ⚠️ Not by telephone, by an app, for a table, to charge later, nor with a name
+  written: whoever charges first and cooks after needs *Por entregar*.
 - **By a delivery's app** (card E2-12): *App de reparto* asks which one and has one button, *Anotar el pedido*: the order goes in with the app's
   channel and a payment `plataforma` for all of it, so nothing is owed and none of it is cash. Her promotions do not go on it, and the account says so when one would (`sinPromo`). Only such an order offers *App de reparto* to charge
   or to give back (`metodosDe`). What the app keeps for itself is estimated in *Ventas y cortes* (`caja.md`).
@@ -58,7 +61,7 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   pesos. By dish, each payment says the lines it covers (`lines` of `pay_order`). ⚠️ **That is a note and never a check**: what is owed is the
   order's `due`. A dish is worth its part of what its order comes to, so a discount falls on each alike, and whoever pays the last dishes pays
   the `due`. ⚠️ One payment for several orders goes as one `pay_order` each, the oldest first, the tip and the change with the last
-  (`repartir`). Not offered by dish on an answer with no `covered` (older than `0134`), whose `pay_order` would refuse the lines.
+  (`repartir`). ⚠️ What is left after this one is said UNDER the dishes: over them it moved the next one from under her finger. Not offered by dish on an answer with no `covered` (older than `0134`), whose `pay_order` would refuse the lines.
   ⚠️ There is no field for an account, a card's number or a proof, and none is added. An answer with no `due` (older than `0117`) draws
   nothing of what is owed.
 - **An order put right** (cards 136 and 142, `@/ui/CambiosDePedido`; pure in `@/lib/pedidos`): dishes added (`/vender?pedido=…`, an
@@ -98,8 +101,9 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
 - ⚠️⚠️ **An order refused something is read again before the refusal is drawn** (`setAlRechazar` in `@/lib/ColaProvider`): two phones discount
   at once, the second is refused, and the total from before would be charged. A drain that only refused reads again as one that landed.
 - ⚠️ **What the database will never take as it is does not wait as if it were the signal** (`NUNCA` in `@/api/cola`: `22…`, `23502`, `23514`). An
-  order or a charge is kept and marked (`noEntra`), is not drawn as charged, is asked again only when the app opens or she says so, and
+  order or a charge is kept and marked (`noEntra`), is not drawn as charged (`noEntroDe`: *Vender* leaves it to the notice, and the order's screen shows only what it held), is asked again only when the app opens or she says so, and
   `@/ui/NoEntro` says it with a way to put it right. Anything else is refused for good.
 - **Each amount goes up to `LO_MAS`**, the tip and what she was handed too (`noSeCobra`); more is charged in parts. A new money box asks the same.
+- **On a phone, seating a table leaves its sheet open**, with *Tomar pedido* as its next tap; with no orders to take it closes as before (`@/ui/SalaDelDia`).
 - **The sale just made says when it is still on the phone** (`sigueAqui`): at once with no signal, and with it once it takes longer than a send, as when the
   database refuses it for something that clears by itself.

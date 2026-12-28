@@ -42,6 +42,7 @@ import { TITULO, letraEncabezado } from '@/theme/letra';
 import { ENTREGAR } from '@/theme/movimiento';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { CualCaja, useFaltaCualCaja } from '@/ui/AvisoDeCaja';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CalificarVecino } from '@/ui/CalificarVecino';
 import { HojaOfertas } from '@/ui/HojaOfertas';
@@ -311,6 +312,7 @@ export function CajaDeEntrega({
         <Llega i={0} style={{ gap: SIZE.space }}>
           {deOtra !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>{ES.sucursales.deOtra(deOtra)}</Text>}
           <Encontrada
+            kitchenId={kitchen?.id ?? ''}
             orden={orden}
             vecino={vecino}
             ahora={ahora}
@@ -395,6 +397,7 @@ export function CajaDeEntrega({
  * neighbour with her score.
  */
 function Encontrada({
+  kitchenId,
   orden,
   vecino,
   ahora,
@@ -406,6 +409,7 @@ function Encontrada({
   falla,
   onEntregar,
 }: {
+  kitchenId: string;
   orden: Orden;
   vecino: Orden['vecino'];
   ahora: Date;
@@ -424,6 +428,8 @@ function Encontrada({
   // ⚠️ HANDED OVER BY THE COUNTER, not "collected": a neighbour who swiped *Ya lo tengo* first still has
   // to be charged and handed her plate (the review of `10.5b-iv-a`).
   const recogida = orden.entregadaEn !== null;
+  // Its cash goes into a till, as a sale's: with two open and none said, asked where the button is, once on this phone.
+  const sinCaja = useFaltaCualCaja(kitchenId) && orden.pago === 'efectivo';
   const colores = coloresDe(marcaDe(orden, ahora));
   const revisadoAqui = revisada && (
     <View style={{ flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: ESQUINA.chip, backgroundColor: PALETTE.accionSuave }}>
@@ -539,7 +545,7 @@ function Encontrada({
             {falla !== null && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.error }}>{ES.apartados.fallas[falla]}</Text>}
           </View>
         }
-        talon={recogida ? null : boton}
+        talon={recogida ? null : sinCaja ? <CualCaja kitchenId={kitchenId} /> : boton}
       />
     </View>
   );

@@ -58,7 +58,7 @@ describe('a till closed, as a sheet', () => {
   const caja = (parte: Partial<Caja> = {}): Caja => ({
     id: 'c', lugar: 'l', nombre: 'Caja', abiertaEn: las(9), cerradaEn: las(18), fondo: 50000, abrio: 'Mari', debe: null,
     movimientos: [{ id: 'm', que: 'retiro', monto: 12000, porque: 'Compras', en: las(12), quien: null }, { id: 'n', que: 'entrada', monto: 2000, porque: 'Más cambio', en: las(13), quien: null }],
-    conteos: [{ id: 'k', cierra: true, contado: 108000, nota: 'Falta un vale', en: las(18), quien: 'Beto', debia: 110000, diferencia: -2000, tarde: 0 }], ...parte,
+    conteos: [{ id: 'k', cierra: true, contado: 108000, nota: 'Falta un vale', en: las(18), quien: 'Beto', debia: 110000, diferencia: -2000, tarde: 0, cerroLaOtra: false }], juntas: [], ...parte,
   });
   const pago = (cobrado: number, propinas = 0, devuelto = 0) => ({ cobrado, propinas, devuelto });
   const HOJA: HojaDeCaja = { efectivo: pago(65000, 5000), otras: [], sinCaja: 0, compartida: false, personas: [{ quien: 'Mari', ...pago(65000, 5000) }] };
@@ -80,9 +80,18 @@ describe('a till closed, as a sheet', () => {
     expect(suma(personas)).toBe(70000 + suma(otras));
     expect(restoDelCorte({ ...HOJA, sinCaja: 9000 }).otras).toEqual([{ texto: 'Efectivo que no entró a una caja', monto: 9000 }]);
   });
+  it('⚠️ two joined say so, by whom and when, and the count that no longer closes it stays (card 211)', () => {
+    const junta = caja({
+      juntas: [{ id: 'j', caja: 'd', nombre: 'Caja', abiertaEn: las(10), abrio: 'Luis', fondo: 50000, en: las(17), quien: 'Doña Mari', seSepara: true }],
+      conteos: [...caja().conteos, { id: 'o', cierra: false, contado: 60000, nota: null, en: las(16), quien: 'Luis', debia: 100000, diferencia: -40000, tarde: 0, cerroLaOtra: true }],
+    });
+    const hoja = dice(junta) ?? [];
+    expect(hoja.slice(4, 6)).toEqual(['Se abrió dos veces: también Luis, a las 10:05, con $500.', 'Las juntó Doña Mari, a las 17:05.']);
+    expect(hoja).toContain('Cierre de la otra caja, 16:05 $600');
+  });
   it('one closed past midnight says both days', () => expect(dice(caja({ abiertaEn: las(18, 26) }))?.[2]).toBe('26 de diciembre de 2026, 18:05 a 27 de diciembre de 2026, 18:05'));
   it('⚠️ to who was not told what there should have been, there is no sheet', () => {
-    expect(corteDe('K', caja({ conteos: [{ id: 'k', cierra: true, contado: 1, nota: null, en: las(18), quien: null, debia: null, diferencia: null, tarde: null }] }), HOJA)).toBeNull();
+    expect(corteDe('K', caja({ conteos: [{ id: 'k', cierra: true, contado: 1, nota: null, en: las(18), quien: null, debia: null, diferencia: null, tarde: null, cerroLaOtra: false }] }), HOJA)).toBeNull();
     expect(corteDe('K', caja({ conteos: [] }), HOJA)).toBeNull();
     const renglones = (sucursal: string | null) => (corteDe('K', caja(), HOJA, sucursal) ?? []).filter((r) => 'texto' in r && r.texto === 'Norte').length;
     expect([renglones('Norte'), renglones(null)]).toEqual([1, 0]);
@@ -117,7 +126,7 @@ describe('the numbers of those days', () => {
     expect([diasEntre('2026-12-27', '2026-12-27'), diasEntre('2026-11-28', '2026-12-27')]).toEqual([1, 30]);
   });
   it('⚠️ a till open past midnight says its two days; one of a single day says nothing', () => {
-    const caja = (dia: number): Caja => ({ id: 'c', lugar: 'l', nombre: 'Caja', abiertaEn: new Date(2026, 11, 19, 20), cerradaEn: new Date(2026, 11, dia, 23), fondo: 0, abrio: null, debe: null, movimientos: [], conteos: [] });
+    const caja = (dia: number): Caja => ({ id: 'c', lugar: 'l', nombre: 'Caja', abiertaEn: new Date(2026, 11, 19, 20), cerradaEn: new Date(2026, 11, dia, 23), fondo: 0, abrio: null, debe: null, movimientos: [], conteos: [], juntas: [] });
     expect(cruzoDeDia(caja(20))).toBe('Abrió Sáb 19 y cerró Dom 20. Arriba, cada cobro está en el día en que se hizo.');
     expect(cruzoDeDia(caja(19))).toBeNull();
   });

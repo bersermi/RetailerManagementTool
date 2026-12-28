@@ -86,7 +86,7 @@ const vende = async (monto, caja) => {
 await vende(7000);
 const conteo = { id: randomUUID(), contado: 64000, cierra: false, nota: 'Falta un vale' };
 const contada = await dos(C.COUNT_TILL, C.countTillArgs(kitchen, nueva.id, conteo, t3));
-if (contada) same([contada.hecho, contada.caja.cerradaEn, contada.caja.conteos], [true, null, [{ id: conteo.id, cierra: false, contado: 64000, nota: 'Falta un vale', en: t3, quien: 'fonda', debia: 65000, diferencia: -1000, tarde: 0 }]]) ? ok('a count along the day says what should have been there, a sale in cash with it, and what is missing') : fail(`a count read ${JSON.stringify(contada.caja)}`);
+if (contada) same([contada.hecho, contada.caja.cerradaEn, contada.caja.conteos], [true, null, [{ id: conteo.id, cierra: false, contado: 64000, nota: 'Falta un vale', en: t3, quien: 'fonda', debia: 65000, diferencia: -1000, tarde: 0, cerroLaOtra: false }]]) ? ok('a count along the day says what should have been there, a sale in cash with it, and what is missing') : fail(`a count read ${JSON.stringify(contada.caja)}`);
 
 const otra = { id: randomUUID(), lugar: place, nombre: 'Barra', fondo: 0 };
 await dos(C.OPEN_TILL, C.openTillArgs(kitchen, otra, t0));
@@ -110,6 +110,20 @@ largo.body?.code === '22023' ? ok('a reason with a card number is refused, as th
 
 const ajena = await rpc(C.COUNT_TILL, C.countTillArgs(kitchen, randomUUID(), cierre, new Date()), fonda);
 ajena.body?.code === '42501' && new RegExp(final).test(ajena.body?.message ?? '') ? ok('a till not at her kitchens is refused with the words the queue takes as final') : fail(`a till not hers answered ${JSON.stringify(ajena.body)}, the queue reads 42501 /${final}/`);
+
+// Card 211: two phones opened one drawer. Seen first, joined, and taken apart, each as the app asks for it and reads it.
+const [ana, luis] = [randomUUID(), randomUUID()];
+await dos(C.OPEN_TILL, C.openTillArgs(kitchen, { id: ana, lugar: place, nombre: 'Doble', fondo: 50000 }, hace(9)));
+await dos(C.OPEN_TILL, C.openTillArgs(kitchen, { id: luis, lugar: place, nombre: 'Doble', fondo: 50000 }, hace(8)));
+const junta = { id: randomUUID(), una: ana, otra: luis, fondo: 50000 };
+const ver = read(C.JOIN_TILLS, await rpc(C.JOIN_TILLS, C.joinTillsArgs(kitchen, junta, true), fonda), C.juntadasFrom);
+if (ver) same([ver.k, ver.antes?.map((c) => c.debe), ver.caja?.debe, ver.dosConteos, (await tills())?.cajas.filter((c) => c.nombre === 'Doble').length], ['ver', [50000, 50000], 50000, false, 2]) ? ok('what two would come to joined is told, and nothing is written') : fail(`joined to see read ${JSON.stringify(ver)}`);
+const juntas = read(C.JOIN_TILLS, await rpc(C.JOIN_TILLS, C.joinTillsArgs(kitchen, junta), fonda), C.juntadasFrom);
+if (juntas) same([juntas.k, juntas.caja?.id, juntas.caja?.juntas.map((j) => [j.id, j.caja, j.fondo, j.quien, j.seSepara])], ['juntas', ana, [[junta.id, luis, 50000, 'fonda', true]]]) ? ok('two joined are one, which says the other, by whom and that it can be taken apart') : fail(`joined read ${JSON.stringify(juntas)}`);
+const separadas = read(C.SPLIT_TILLS, await rpc(C.SPLIT_TILLS, C.splitTillsArgs(kitchen, junta.id), fonda), C.separadasFrom);
+if (separadas) same([separadas.hecho, separadas.cajas.map((c) => c.debe)], [true, [50000, 50000]]) ? ok('taken apart, each is as it was') : fail(`taken apart read ${JSON.stringify(separadas)}`);
+const nunca = read(C.JOIN_TILLS, await rpc(C.JOIN_TILLS, C.joinTillsArgs(kitchen, { ...junta, id: randomUUID(), una: nueva.id }), fonda), C.juntadasFrom);
+if (nunca) same(nunca, { k: 'no', porque: 'no_a_la_vez' }) ? ok('two that were never open at once are not joined, and it says why') : fail(`never open at once read ${JSON.stringify(nunca)}`);
 
 const dia = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const ventas = async (token = fonda) => rpc(C.KITCHEN_SALES, C.salesArgs(kitchen, dia(-2), dia(1), null), token);

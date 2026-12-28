@@ -454,11 +454,11 @@ select public.chk('7.1 a kitchen''s owner deletes her account: the kitchen, its 
 select public.chk('8.1 the four doors answer a signed-in person and nobody signed out',
   has_function_privilege('authenticated', 'public.kitchen_giros()', 'execute')
   and has_function_privilege('authenticated', 'public.set_store_pin(uuid, numeric, numeric, text)', 'execute')
-  and has_function_privilege('authenticated', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid)', 'execute')
-  and has_function_privilege('authenticated', 'public.withdraw_listing(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid, uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.withdraw_listing(uuid, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.set_store_pin(uuid, numeric, numeric, text)', 'execute')
-  and not has_function_privilege('anon', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.withdraw_listing(uuid)', 'execute'));
+  and not has_function_privilege('anon', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.withdraw_listing(uuid, uuid)', 'execute'));
 select public.chk('8.2 the two trigger functions are executable by no client',
   not has_function_privilege('authenticated', 'public.workspace_kind_never_changes()', 'execute')
   and not has_function_privilege('anon', 'public.workspace_kind_never_changes()', 'execute')

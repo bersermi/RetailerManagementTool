@@ -132,7 +132,7 @@ select public.chk('1.1 no client role holds any right on the six tables',
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.2 the four functions execute for the signed-in alone, and no helper of theirs for a client',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.kitchen_dishes(uuid)', 'public.save_dishes(uuid, jsonb)', 'public.dishes_of(uuid)',
+     from unnest(array['public.kitchen_dishes(uuid)', 'public.save_dishes(uuid, jsonb, uuid)', 'public.dishes_of(uuid)',
                        'public.set_dish_out(uuid, text, uuid, boolean, timestamptz, uuid, uuid)']::regprocedure[]) f)
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio'

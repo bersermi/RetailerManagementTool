@@ -13,22 +13,25 @@
 #   4. ⚠️ A supply measured otherwise since then says so.
 #   5. ⚠️ Sold with it, `insumos.ts` (card 207) reads what sales took, apart from what was made and cancelled, what is made with a
 #      supply, and, of a later count, what sales had taken before it.
-#   6. What left her menu is refused by the code the app knows; a measure that is not the supply's, a neighbour and a signed-out
+#   6. ⚠️ An offer says which dish of her menu each line is (`ofertaDelMenu.ts`, card 208, `0148`), and what a neighbour sets aside takes it off.
+#   7. What left her menu is refused by the code the app knows; a measure that is not the supply's, a neighbour and a signed-out
 #      caller are refused.
 #
 # ⚠️ WHAT IT DOES NOT ASSERT: every case of what a sale takes off (`supabase/tests/0137_…`).
 # ⚠️ IT TURNS WERA'S SWITCHES `insumos`, `platillos` AND `pedidos` ON, and back to what they were. ⚠️ TWO ACCOUNTS A RUN.
 #
 # Run:  supabase start && supabase db reset && bash docs/checks/206-recipes-contract.sh
-# With: $1 another `recetas.ts` — how the falsifier points it at a broken copy; $2 another `insumos.ts`.
+# With: $1 another `recetas.ts` — how the falsifier points it at a broken copy; $2 another `insumos.ts`; $3 another
+#       `ofertaDelMenu.ts`.
 # Exit: 0 every assertion holds; 1 otherwise.
 
 set -uo pipefail
 
 FILE="${1:-cocina/src/api/recetas.ts}"
 SUPPLIES="${2:-cocina/src/api/insumos.ts}"
+OFFER="${3:-cocina/src/api/ofertaDelMenu.ts}"
 BODY="docs/checks/lib/206-recipes-contract.mjs"
-for f in "$FILE" "$SUPPLIES" "$BODY"; do
+for f in "$FILE" "$SUPPLIES" "$OFFER" "$BODY"; do
   [[ -r "$f" ]] || { echo "FAIL: cannot read $f (run this from the repository root)"; exit 1; }
 done
 
@@ -49,7 +52,7 @@ back() {
 trap back EXIT
 [[ "$(sql "with t as (update servicio.feature_switch set is_on = true where name in ('insumos', 'platillos', 'pedidos') returning is_on) select count(*) from t")" == 3 ]] || { echo "FAIL: could not turn Wera's switches on"; exit 1; }
 
-if ! node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$SUPPLIES" "$API_URL" "$KEY" 2>&1; then
+if ! node --no-warnings --experimental-strip-types "$BODY" "$FILE" "$SUPPLIES" "$OFFER" "$API_URL" "$KEY" 2>&1; then
   echo; echo "FAIL: what each dish takes is not written and read by the names the database answers."; exit 1
 fi
 echo

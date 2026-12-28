@@ -54,7 +54,8 @@ export function AsiFuncionaVacia({ kitchenId, servicio, vacia }: { kitchenId: st
   return visible && vacia === true ? <AsiFunciona servicio={servicio} onCerrar={cerrar} /> : null;
 }
 
-export function AsiFunciona({ servicio, onCerrar }: { servicio: ConAsiFunciona; onCerrar: () => void }) {
+/** `onCerrar` `null`: read again where she looked for it (`@/ui/ComoSeUsa`), under the feature's own name and with nothing to close. */
+export function AsiFunciona({ servicio, titulo = ES.asiFunciona.titulo, onCerrar }: { servicio: ConAsiFunciona; titulo?: string; onCerrar: (() => void) | null }) {
   const pasos = ES.asiFunciona.pasos[servicio];
   return (
     <View
@@ -67,17 +68,19 @@ export function AsiFunciona({ servicio, onCerrar }: { servicio: ConAsiFunciona; 
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ ...letraEncabezado(SIZE), flex: 1, color: PALETTE.accion }} maxFontSizeMultiplier={TITULO_HASTA}>
-          {ES.asiFunciona.titulo}
+          {titulo}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${ES.asiFunciona.cerrar}: ${ES.asiFunciona.titulo}`}
-          onPress={onCerrar}
-          hitSlop={SIZE.rowGap}
-          style={{ width: SIZE.tapTarget - 12, height: SIZE.tapTarget - 12, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icono name="close" size={16} color={PALETTE.tintaApagada} />
-        </Pressable>
+        {onCerrar !== null && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${ES.asiFunciona.cerrar}: ${ES.asiFunciona.titulo}`}
+            onPress={onCerrar}
+            hitSlop={SIZE.rowGap}
+            style={{ width: SIZE.tapTarget - 12, height: SIZE.tapTarget - 12, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icono name="close" size={16} color={PALETTE.tintaApagada} />
+          </Pressable>
+        )}
       </View>
       {pasos.map((texto, n) => (
         <View key={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>

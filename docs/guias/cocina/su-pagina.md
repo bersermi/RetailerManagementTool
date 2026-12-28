@@ -54,7 +54,8 @@ Moved word for word from `cocina/CLAUDE.md` on 2026-12-25; that file says when t
   the button scroll with the rest, and what was side by side stacks; a title grows to 1.6 at most. *Chico* and *Grande* come written, and
   *¿Salir sin guardar?* gives the green button to staying (`HojaConfirmar`'s `quedarse`).
   Its tile on *Hoy* and its row in the computer's menu appear with her first dish; until then the way in is *Tu página*, whose *Tu menú*
-  opens the dishes while they are offered, with her written menu one row below them.
+  opens the dishes while they are offered, with her written menu one row below them
+  only until she sells a dish: from then neighbours see her dishes, and the screen says so.
 - **Options and extras** (card 130): a list (*Guisado*: mole, tinga) written once and ticked in as many dishes as she wants
   (`@/ui/SusOpciones` inside *Más*, `@/ui/HojaDeOpciones`, pure in `@/lib/opciones`, `test/opciones.test.ts`). ⚠️ The sheet saves by
   itself, apart from the dish under it, and says in how many dishes the list is before she touches it. ⚠️ Taking a list off moves the

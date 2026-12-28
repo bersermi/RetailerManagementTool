@@ -72,10 +72,7 @@ export function AvisoDeCaja({ kitchenId, ahora }: { kitchenId: string; ahora: Da
   }, [sale, kitchenId, hoy]);
   const iguales = usa && cajas !== undefined ? repetidas(cajas) : [];
   const [vistas, setVistas] = useState('');
-  const falta = useFaltaCualCaja(kitchenId);
   const estas = iguales.map((c) => c.id).join();
-  // ⚠️ With more than one open and none said, what it charges in cash would be of none: asked here, over the sale.
-  if (falta) return <CualCaja kitchenId={kitchenId} />;
   if (iguales.length > 0 && estas !== vistas) {
     return (
       <View accessibilityLiveRegion="polite" style={{ gap: 2, padding: SIZE.space, paddingBottom: SIZE.rowGap, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>

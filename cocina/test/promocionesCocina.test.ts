@@ -484,7 +484,7 @@ describe('the wiring, read as text', () => {
     const publicar = code('app/(cocina)/publicar.tsx');
     expect(publicar).toContain('const ofrecidas = activasEl(promociones.data ?? null, hoyDe(ventana.start), minutosDe(ventana));');
     expect(publicar).toContain('const promoElegida = ofrecidas.some((p) => p.id === promo) ? promo : null;');
-    expect(publicar).toContain('publishBody(placeId, lines, ventana, ajustes, promoElegida, choicesDe(lines))');
+    expect(publicar).toContain('publishBody(placeId, conSuPlatillo(lines, delMenu.menu), ventana, ajustes, promoElegida, choicesDe(lines))');
     expect(publicar).toContain('{ofrecidas.length > 0 && (');
     // `TD031` is said in words, and her promotions are read again.
     expect(code('api/hooks.ts')).toMatch(/if \(noSeUne\(thrown\)\) \{\s+void queries\.invalidateQueries\(\{ queryKey: PROMOCIONES_KEY \}\);\s+return promocionErrorMessage\(thrown\);/);

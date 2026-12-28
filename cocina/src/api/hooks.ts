@@ -24,7 +24,7 @@
 // that landed would look stuck for as long as that read takes (Wera, `8g`).
 // ============================================================================
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { AJUSTES_KEY, ajustesCon, ajustesKey, type Ajustes, type AjustesPatch } from '@/api/ajustes';
@@ -117,7 +117,7 @@ import { COMPRAS_KEY, YA_HAY_PROVEEDOR, cancelPurchaseArgs, comprasDe, comprasKe
 import { COSTOS_KEY, NO_VE_LOS_NUMEROS, kitchenMarginArgs, margenKey, preciosKey } from '@/api/costos';
 import { cancelWasteArgs, kitchenWasteArgs, MERMA_KEY, mermaDe, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
 import { ANOTADO_KEY, INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
-import { CAJA_KEY, cajaKey, hojaDeCajaKey, salesArgs, sheetArgs, sinLoQueDebe, soloCuales, ventasKey, detalleDeVentasKey, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
+import { CAJA_KEY, cajaKey, hojaDeCajaKey, joinTillsArgs, juntasKey, splitTillsArgs, salesArgs, sheetArgs, sinLoQueDebe, soloCuales, ventasKey, detalleDeVentasKey, type Caja, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
 import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type PrecioDeLugar, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
@@ -200,6 +200,9 @@ import {
   kitchenSales,
   kitchenSalesDetail,
   tillSheet,
+  offerDishes,
+  joinTills,
+  splitTills,
   appFees,
   correctAppFee,
   endPromo,
@@ -300,9 +303,10 @@ import { releaseStep } from '@/auth/apple';
 import { firmaDeHoy, unir, vivo } from '@/lib/apartados';
 import { menuConCola, menuDeAqui, menuParaVender } from '@/lib/agotados';
 import { comprasConCola, conCompra, type ComprasLeidas } from '@/lib/compras';
-import { deInsumos, insumosConCola } from '@/lib/insumos';
+import { deInsumos, insumosConCola, usaInsumos } from '@/lib/insumos';
 import { conMerma, mermaConCola, type MermaLeida } from '@/lib/merma';
-import { cajasConCola, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
+import { DEL_MENU_KEY, delMenuKey, type PlatilloDeOferta } from '@/api/ofertaDelMenu';
+import { cajasConCola, conCaja, deAqui, guardarDeAqui, paraCobrar } from '@/lib/caja';
 import { fecha, pedidosConCola } from '@/lib/pedidos';
 import { online } from '@/lib/connectivityMonitor';
 import { folioSinSenal } from '@/lib/folio';
@@ -620,6 +624,7 @@ export function usePublish(kitchenId: string | null) {
     onSettled: () => {
       void queries.invalidateQueries({ queryKey: LISTINGS_KEY });
       void queries.invalidateQueries({ queryKey: ELECCIONES_KEY });
+      void queries.invalidateQueries({ queryKey: DEL_MENU_KEY });
     },
   });
 
@@ -799,6 +804,24 @@ export function useElecciones(kitchenId: string | null) {
   // database from before there were dishes is an answer: she uses none.
   const nadieUsa = (sinMenu as { code?: unknown } | null)?.code === 'PGRST202';
   return { activa, porLeer: menu === undefined && !nadieUsa, noSeLeyo: sinMenu !== null, elecciones: data, menu, isError };
+}
+
+/**
+ * Card 208: her menu to say which dish an offer is, and which her last ones were. ⚠️ ONLY WHILE SHE KEEPS SUPPLIES and has dishes: `menu` is
+ * `null` to anybody else, nothing is drawn, and no call is made. `porLeer`: which they were is on its way.
+ */
+export function useDelMenu(kitchenId: string | null): { readonly menu: Platillos | null; readonly dichos: readonly PlatilloDeOferta[] | undefined; readonly porLeer: boolean } {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const lleva = usaInsumos(useServicios(kitchenId).data);
+  const { data: menu, isLoading: sinMenu } = usePlatillos(lleva ? kitchenId : null);
+  const activa = lleva && usaPlatillos(menu);
+  const { data, isLoading } = useQuery({
+    queryKey: delMenuKey(userId, kitchenId),
+    queryFn: () => offerDishes(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && activa,
+  });
+  return { menu: activa && menu !== undefined ? menu : null, dichos: data, porLeer: sinMenu || isLoading };
 }
 
 /** Card 131: *Hoy ya no hay* of one thing, or that there is again — on the phone before this returns, then sent. */
@@ -1340,6 +1363,68 @@ export function useHojaDeCaja(kitchenId: string | null, caja: string, { activa }
     enabled: ready && userId !== null && kitchenId !== null && activa,
     staleTime: 0,
   });
+}
+
+/** Card 211: what two tills would come to joined, for what the drawer started with. ⚠️ Read each time: anything charged meanwhile moves it. */
+export function useVerJuntas(kitchenId: string | null, una: string, otra: string, fondo: number) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery({
+    queryKey: juntasKey(userId, kitchenId, una, otra, fondo),
+    queryFn: () => joinTills(joinTillsArgs(kitchenId as string, { id: newId(), una, otra, fondo }, true)),
+    enabled: ready && userId !== null && kitchenId !== null && una !== '' && otra !== '',
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** Card 211: two tills joined, and taken apart. ⚠️ With signal only: what it moves is worked out over what every phone has sent. */
+export function useJuntarCajas(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = cajaKey(session?.user.id ?? null, kitchenId);
+  async function quedan(cajas: readonly Caja[]): Promise<void> {
+    // A read that had started before it would write them back as they were.
+    await queries.cancelQueries({ queryKey: key });
+    queries.setQueryData<Cajas>(key, (leidas) => (leidas === undefined ? leidas : cajas.reduce(conCaja, leidas)));
+    for (const queryKey of [key, ['cocina', 'ventas'], ['cocina', 'hoja-de-caja']]) void queries.invalidateQueries({ queryKey });
+  }
+  const mutation = useMutation({
+    mutationFn: async (j: { readonly id: string; readonly una: string; readonly otra: string; readonly fondo: number }) => {
+      const queda = await joinTills(joinTillsArgs(kitchenId as string, j));
+      if (queda.k === 'juntas') await quedan([queda.caja]);
+      return queda;
+    },
+  });
+  const aparte = useMutation({
+    mutationFn: async (junta: string) => {
+      const queda = await splitTills(splitTillsArgs(kitchenId as string, junta));
+      await quedan(queda.cajas);
+      return queda.hecho;
+    },
+  });
+  return {
+    busy: mutation.isPending || aparte.isPending,
+    /** `null`: joined; or why not. */
+    async juntar(j: { readonly id: string; readonly una: string; readonly otra: string; readonly fondo: number }): Promise<string | null> {
+      if (kitchenId === null) return apiErrorMessage(null);
+      try {
+        const queda = await mutation.mutateAsync(j);
+        return queda.k === 'juntas' ? null : ES.caja.juntar.porque[queda.k === 'no' ? (queda.porque ?? 'no') : 'no'];
+      } catch (thrown) {
+        return servicioErrorMessage(thrown);
+      }
+    },
+    async separar(junta: string): Promise<string | null> {
+      if (kitchenId === null) return apiErrorMessage(null);
+      try {
+        return (await aparte.mutateAsync(junta)) ? null : ES.caja.juntar.yaNoSeSepara;
+      } catch (thrown) {
+        return servicioErrorMessage(thrown);
+      }
+    },
+  };
 }
 
 /** The till this phone charges to, asked when she taps: one only while more than one is open and she chose it (`paraCobrar`). */
@@ -2486,7 +2571,7 @@ export function usePoderes(kitchenId: string | null): Poderes | undefined {
 }
 
 /** What only whoever runs the kitchen reads, and is read each time. */
-const SOLO_SUYO: readonly (readonly string[])[] = [['cocina', 'ventas'], ['cocina', 'detalle-de-ventas'], ['cocina', 'hoja-de-caja'], HISTORIAL_KEY, COMISIONES_KEY, RECETAS_KEY, ANOTADO_KEY, COMPRAS_KEY, MERMA_KEY, COSTOS_KEY];
+const SOLO_SUYO: readonly (readonly string[])[] = [['cocina', 'ventas'], ['cocina', 'detalle-de-ventas'], ['cocina', 'hoja-de-caja'], ['cocina', 'juntar-cajas'], HISTORIAL_KEY, COMISIONES_KEY, RECETAS_KEY, ANOTADO_KEY, COMPRAS_KEY, MERMA_KEY, COSTOS_KEY];
 
 /** Card 151: another person at the kitchen's own device, or nobody: ⚠️ what the last one could see is not the next one's to find. */
 export function useRelevo(cocina: string | null, turno: string | null): void {

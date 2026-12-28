@@ -10,11 +10,11 @@ import { conEnter } from '@/lib/conEnter';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
 import { Enlace, type Marco } from '@/ui/Paso';
@@ -160,15 +160,18 @@ export function MoverDinero({ que, onListo, onAtras, marco }: { que: QueMueve; o
   return marco({ titulo, cuerpo, pie, atras: onAtras });
 }
 
-/** `cual`: whose count and of which till, to find it again half done (`@/lib/aMedias`). */
-export function ContarCaja({ cual, onListo, onAtras, marco }: { cual: string; onListo: (c: Omit<ConteoNuevo, 'id'>) => void; onAtras: () => void; marco: Marco }) {
+/**
+ * `cual`: whose count and of which till, to find it again half done (`@/lib/aMedias`). `porTotal`: it opens on the one box for what there
+ * is, and piece by piece is a tap away; who works alone counts as she always did.
+ */
+export function ContarCaja({ cual, porTotal, onListo, onAtras, marco }: { cual: string; porTotal: boolean; onListo: (c: Omit<ConteoNuevo, 'id'>) => void; onAtras: () => void; marco: Marco }) {
   const grande = useLetraGrande();
   const [estaba, setEstaba] = useState(() => {
     const suyo = leerAMedias(`conteo:${cual}`, new Date());
     const contando = contandoOf(suyo?.que);
     return suyo === null || contando === null ? null : { contando, en: suyo.en };
   });
-  const [{ piezas, total, nota }, setContando] = useState(estaba?.contando ?? SIN_CONTAR);
+  const [{ piezas, total, nota }, setContando] = useState(estaba?.contando ?? (porTotal ? { ...SIN_CONTAR, total: '' } : SIN_CONTAR));
   const poner = (parte: Partial<Contando>) => {
     // Written as she types, not when it is drawn: the phone may close the app at any moment.
     const queda = { piezas, total, nota, ...parte };
@@ -205,7 +208,7 @@ export function ContarCaja({ cual, onListo, onAtras, marco }: { cual: string; on
             <Enlace
               texto={ES.caja.deNuevo}
               onPress={() => {
-                poner(SIN_CONTAR);
+                poner(porTotal ? { ...SIN_CONTAR, total: '' } : SIN_CONTAR);
                 setEstaba(null);
                 setProblema(null);
               }}
@@ -272,7 +275,7 @@ export function ContarCaja({ cual, onListo, onAtras, marco }: { cual: string; on
       {contado !== null && total === null && (
         <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: SIZE.space, borderRadius: ESQUINA.hoja }}>
           <Text style={quieto}>{ES.caja.van}</Text>
-          <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(contado)}</Text>
+          <Cifra texto={formatMXN(contado)} color={PALETTE.tinta} />
         </View>
       )}
       <BotonLleno variante="principal" label={contado === null ? ES.caja.contar : ES.caja.cerrar(formatMXN(contado))} onPress={() => listo(true)} />

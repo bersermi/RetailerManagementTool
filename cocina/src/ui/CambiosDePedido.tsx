@@ -9,11 +9,11 @@ import { comoSeDevuelve, pideTexto, porDevolver, type ComoSeDevuelve } from '@/l
 import { DESCUENTOS, descuentoDe, type Descuento } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { CualCaja, useFaltaCualCaja } from '@/ui/AvisoDeCaja';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Cuantos } from '@/ui/ElegirPlatillo';
 import { Ficha } from '@/ui/Ficha';
 import { Motivos } from '@/ui/Motivos';
@@ -241,7 +241,7 @@ export function Devolver({ kitchenId, pedido, onDevolver, onAtras, marco }: { ki
     <View style={{ gap: SIZE.space * 1.5 }}>
       <View accessible style={{ gap: 2 }}>
         <Text style={quieto}>{ES.pedidos.aDevolver}</Text>
-        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{formatMXN(total)}</Text>
+        <Cifra texto={formatMXN(total)} color={PALETTE.tinta} />
       </View>
       <Parte titulo={ES.pedidos.devolverComo}>
         <Fichas etiqueta={ES.pedidos.devolverComo}>

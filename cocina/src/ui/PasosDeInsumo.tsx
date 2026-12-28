@@ -12,10 +12,10 @@ import { LAS_UNIDADES, anotadoTexto, cantidadTexto, cuantoDice, cuantoTexto, deb
 import { momentOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
 import { Grupo } from '@/ui/Grupo';
@@ -157,7 +157,7 @@ export function UnInsumo({
   const cuerpo = (
     <View style={{ gap: SIZE.space * 1.25 }}>
       <View accessible accessibilityLiveRegion="polite" style={{ gap: 4, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie }}>
-        {i.porCantidad && <Text style={{ ...(l.cantidad === null || (l.real !== null && l.real < 0) ? { ...texto, fontWeight: '700' } : letraNumero(SIZE)), color: PALETTE.tinta }}>{cuantoTexto(i, l)}</Text>}
+        {i.porCantidad && (l.cantidad === null || (l.real !== null && l.real < 0) ? <Text style={{ ...texto, fontWeight: '700', color: PALETTE.tinta }}>{cuantoTexto(i, l)}</Text> : <Cifra texto={cuantoTexto(i, l)} color={PALETTE.tinta} />)}
         {i.porCantidad && i.unidad !== null && l.real !== null && l.real < 0 && <Text style={{ ...texto, color: PALETTE.marca }}>{ES.insumos.bajoCero(cantidadTexto(-l.real, i.unidad))}</Text>}
         {l.estado !== null && <Text style={{ ...texto, fontWeight: '700', color: COLOR[l.estado].tinta }}>{ES.insumos.estado[l.estado]}</Text>}
         <Text style={quieto}>{dicho ?? ES.insumos.sinDecir}</Text>

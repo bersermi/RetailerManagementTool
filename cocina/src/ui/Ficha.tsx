@@ -1,5 +1,6 @@
 import { Pressable } from 'react-native';
 
+import { ANCHO_DE_LETRA, hastaDondeCabe } from '@/theme/cabe';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Text } from '@/ui/Texto';
@@ -45,7 +46,7 @@ export function Ficha({
         backgroundColor: on ? colores.fondo : PALETTE.superficie,
       }}
     >
-      <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: on ? '700' : '600', color: on ? colores.tinta : PALETTE.tinta }}>{texto}</Text>
+      <Text maxFontSizeMultiplier={hastaDondeCabe(texto, SIZE.bodySize - 1, ANCHO_DE_LETRA)} style={{ fontSize: SIZE.bodySize - 1, fontWeight: on ? '700' : '600', color: on ? colores.tinta : PALETTE.tinta }}>{texto}</Text>
     </Pressable>
   );
 }

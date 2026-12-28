@@ -60,8 +60,12 @@ echo "C10 ⚠️ a till whole read under another key"
 run C10 red "till_sheet: the app cannot read" "s/lista(o\\.people)/lista(o.who)/"
 echo "C11 ⚠️ what was sold read under another key"
 run C11 red "kitchen_sales_detail: the app cannot read" "s/lista(o\\.dishes)/lista(o.sold)/"
+echo "C12 ⚠️ asked only to see, and joined"
+run C12 red "joined to see read" "s/, \.\.\.(soloVer ? { preview: true as const } : null)//"
+echo "C13 what it is joined with read under another key: a kitchen would not know they are two"
+run C13 red "joined read" "s/t\.joined === undefined ? \[\] : lista(t\.joined)/t.others === undefined ? [] : lista(t.others)/"
 echo
 echo "$pass passed, $fail failed."
-(( pass + fail == 12 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 12."; exit 1; }
+(( pass + fail == 14 )) || { echo "FAIL: only $((pass + fail)) fixtures ran, expected 14."; exit 1; }
 (( fail == 0 )) || exit 1
 echo "the till's contract check can still fail, and fails for the stated reason."
