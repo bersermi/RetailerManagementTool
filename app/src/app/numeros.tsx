@@ -1013,8 +1013,10 @@ function Barras({
   const { scale } = useDensity();
   // With the largest letters fourteen days do not fit under their bars: every other label is drawn,
   // counted from the picked one so it always is, and each takes the room of the ones beside it.
+  // A week's label says two things, *28 dic*, and an iPhone cut it to «28…»: the month goes under the
+  // day, on every bar, so all of them keep one height and fit at any size of letter.
   const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
-  const apretadas = letraEnorme && bars.length > 6;
+  const apretadas = letraEnorme && bars.length > 8;
   const elegida = Math.max(0, bars.findIndex((bar) => bar.start === picked));
   const height = scale.space * PLOT_ROWS;
   return (
@@ -1043,7 +1045,7 @@ function Barras({
               />
             </View>
             <Text
-              numberOfLines={apretadas ? undefined : 1}
+              numberOfLines={apretadas ? undefined : bar.label.includes(' ') ? 2 : 1}
               style={{
                 ...(apretadas ? { alignSelf: 'center' as const, width: scale.tabLabelSize * 5 } : null),
                 fontSize: scale.tabLabelSize,
@@ -1052,7 +1054,7 @@ function Barras({
                 color: on ? PALETTE.accion : PALETTE.tintaApagada,
               }}
             >
-              {apretadas && (i - elegida) % 2 !== 0 ? ' ' : bar.label}
+              {apretadas && (i - elegida) % 2 !== 0 ? ' ' : bar.label.replace(' ', '\n')}
             </Text>
           </Pressable>
         );
