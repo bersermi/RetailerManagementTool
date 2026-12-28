@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useKitchen, useListings, usePage, usePlace } from '@/api/hooks';
+import { useElecciones, useKitchen, useListings, usePage, usePlace } from '@/api/hooks';
 import { cocinaComoLaVen } from '@/lib/comoLaVen';
+import { eligenTexto } from '@/lib/guisados';
 import { useAhora } from '@/lib/useAhora';
 import { useLoQueVen } from '@/lib/useLoQueVen';
 import { ES, VECINOS } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BarraVista } from '@/ui/BarraVista';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 import { lineaDe, parametro, platilloDe } from '@/vecinos/paginas';
 import { PaginaDePlatillo } from '@/vecinos/ui/PaginaDePlatillo';
 import { PaginaVacia } from '@/vecinos/ui/PaginaVacia';
@@ -38,6 +40,7 @@ export default function AsiLaVen() {
   const listings = useListings(kitchen?.id ?? null);
   // `10.5b-iv-c`: her settings, her stars and what is taken — the door's defaults until read.
   const loQueVen = useLoQueVen(kitchen?.id ?? null);
+  const { elecciones } = useElecciones(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MINUTO);
 
   const cerrar = () => (router.canGoBack() ? router.back() : router.replace('/ofertas'));
@@ -90,6 +93,7 @@ export default function AsiLaVen() {
             ahora={ahora}
             onCocina={() => {}}
             atras={false}
+            eligen={eligenTexto(elecciones, estado.oferta.id, estado.platillo.lineNo)}
           />
         )}
       </SafeAreaInsetsContext.Provider>

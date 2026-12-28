@@ -19,7 +19,7 @@ this page is the bug** — the same rule `docs/PLAN.md` carries.
 | You want | Read |
 |---|---|
 | Why the client is shaped this way | [`ADR-035 §2.11`](adr/ADR-035-target-architecture-postgres-react-native.md) |
-| What is being built next | [`docs/PLAN.md`](PLAN.md) |
+| What is being built next | The board (root `CLAUDE.md`, *The board*) |
 | The repository's non-negotiables (migrations, evidence, RLS) | [`CLAUDE.md`](../CLAUDE.md) |
 | The tooling and the working loop | [`docs/HANDBOOK.md`](HANDBOOK.md) |
 | **How to write the file in front of you** | here |
@@ -260,7 +260,7 @@ screen would have to choose between them.
 ### R7 — Four environment variables, all `EXPO_PUBLIC_`, spelled out in full
 
 `process.env` is read in `src/lib/supabase.ts` — two member expressions written
-out in full — in `src/lib/pilotFlag.ts`, which reads ONE: `EXPO_PUBLIC_PILOT`, and
+out in full, and the same two in its computer's half, `supabase.web.ts` — in `src/lib/pilotFlag.ts`, which reads ONE: `EXPO_PUBLIC_PILOT`, and
 in `src/lib/supportWhatsapp.ts`, which reads ONE: `EXPO_PUBLIC_SUPPORT_WHATSAPP`.
 Nowhere else.
 

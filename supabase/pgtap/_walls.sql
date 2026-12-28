@@ -135,6 +135,89 @@ signed_in (proname) as (values
   -- per day since a date, one json value — security invoker, so what it reads is
   -- `sale_line`'s policy's: a cashier her own stores', nobody another shop's
   ('daily_sales'),
+  -- a shop's month added up for its statement (`0112`): security invoker, and NULL to
+  -- anyone below manager — `transaction_export`'s fence
+  ('month_statement'),
+  -- a kitchen's menu (`0111`): read by every member and written by its owner or a manager;
+  -- a neighbour reads one kitchen's as its page opens, while Wera has menus switched on
+  ('kitchen_menu'), ('set_kitchen_menu'), ('menu_of'),
+  -- a kitchen's dishes (`0113`): read and marked out by every member, saved by its owner or a
+  -- manager; a neighbour reads one kitchen's as its page opens, while Wera's switch `platillos` is on
+  ('kitchen_dishes'), ('save_dishes'), ('set_dish_out'), ('dishes_of'),
+  -- a kitchen's orders (`0114`): taken, moved and read by every member at the places she works at;
+  -- none is taken while Wera's switch `pedidos` is off
+  ('take_order'), ('set_order_state'), ('kitchen_orders'),
+  -- and changed or cancelled by them, never deleted (`0116`)
+  ('change_order'), ('cancel_order'),
+  -- and charged, given back and discounted by them (`0117`)
+  ('pay_order'), ('refund_payment'), ('discount_order'),
+  -- what is still owed of any day, and an order's name, note and hour (`0118`)
+  ('kitchen_orders_owed'), ('describe_order'),
+  -- orders and apartados in one list (`0119`)
+  ('kitchen_day'),
+  -- the people of a business (`0120`): read by every member, added and changed by its owner or a
+  -- manager (never a manager by a manager); a turn is opened by any member with that person's PIN
+  ('my_team'), ('save_person'), ('remove_person'), ('set_person_pin'), ('link_person'),
+  ('open_turn'), ('close_turn'),
+  -- what each post may do (`0121`): read by every member; the owner alone lets her manager; a
+  -- permission is given by any member's device with the PIN of whoever runs the kitchen
+  ('my_powers'), ('set_manager_rules'), ('allow_once'),
+  -- the sales that arrived already made by who may not make them: whoever runs the kitchen
+  ('done_against_post'),
+  -- what an Empleado reads of the shop (`0122`, card 51): the two sets her policies ask, both
+  -- keyed on her membership, and two answers in place of the rows she no longer reads — what a
+  -- supplier last charged, and what a product usually arrives as. `daily_sales` is security
+  -- definer since then: its order is the shop's, its pesos her own
+  ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
+  -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
+  -- in it is answered only to whoever runs the kitchen
+  ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
+  -- who did what with the money (`0125`): whoever runs the kitchen
+  ('kitchen_history'),
+  -- what was charged, by whom and how (`0126`): whoever may see what should be in a till
+  ('kitchen_sales'), ('till_sheet'),
+  -- and when, how many and what (`0130`)
+  ('kitchen_sales_detail'),
+  -- a kitchen's supplies (`0131`): any member reads and marks them where she works; the list and
+  -- what was said are whoever runs the kitchen's
+  ('kitchen_supplies'), ('save_supplies'), ('mark_supply'), ('supply_marks'),
+  -- what each dish takes of them (`0137`): whoever runs the kitchen
+  ('kitchen_recipes'), ('save_recipes'),
+  -- what a kitchen buys (`0141`): any member reads what was bought where she works, as her post may she
+  -- writes it, and the amounts are told to the numbers' readers and to who wrote it, that day
+  ('kitchen_purchases'), ('save_purchase'), ('cancel_purchase'), ('save_supplier'),
+  -- what a kitchen throws away (`0142`): any member writes it where she works and reads her own of that
+  -- day; whoever runs the kitchen, all of it
+  ('kitchen_waste'), ('save_waste'), ('cancel_waste'),
+  -- the places of a kitchen (`0144`): any member reads where she works; the owner alone makes and closes one
+  ('kitchen_places'), ('save_place'),
+  -- the menu of each place (`0145`): the owner and a manager put its prices
+  ('save_place_prices'),
+  -- what a dish costs and leaves (`0143`): the numbers' readers alone
+  ('supply_prices'), ('kitchen_margin'),
+  -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
+  -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
+  ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),
+  ('app_fees'), ('set_app_commission'), ('correct_app_fee'),
+  -- choosing when reserving (`0123`): any member publishes with choices and reads what was chosen at
+  -- her kitchen; a neighbour reads one offer's choices as she opens it, reserves with one, and reads her own
+  ('publish_listing_choosing'), ('kitchen_choices'), ('offer_choices'), ('reserve_plate_choosing'), ('my_choices'),
+  -- the tables (`0133`): any member reads and seats, as her post may; the plan is of whoever runs the kitchen
+  ('kitchen_tables'), ('open_sitting'), ('change_sitting'), ('save_tables'),
+  -- the bill of a table (`0134`): any member, as her post may
+  ('kitchen_sitting'), ('seat_order'),
+  -- the kitchen's screen (`0136`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
+  ('kitchen_tickets'), ('mark_lines'), ('save_stations'),
+  -- accounts with no data (`0138`, card wera-mx/pendientes#12): an anonymous sign-in IS a
+  -- signed-in person here, and every name on this list was read for what one may do with it
+  -- (that file's header) — refused inside `onboard_workspace` and `reserve_plate`, and by the
+  -- membership trigger for every other way into a business. Her three, keyed on her own id:
+  -- the wall's days, a one-time token of an account with no data, and that account joined
+  -- into the saved one that holds the token
+  ('my_wall'), ('make_join_token'), ('join_my_account'),
+  -- the counter's computer (`0139`, card wera-mx/pendientes#50): the first two keyed on the
+  -- computer's own id; the other three ask `has_role(…, 'manager')`
+  ('ask_counter_number'), ('my_counter'), ('open_counter'), ('counters_of'), ('close_counter'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),
   ('my_role'), ('my_workspaces'), ('normalize_name'), ('photo_folder_ok'),

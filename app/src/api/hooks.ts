@@ -19,8 +19,9 @@
 // in on this phone.
 // ============================================================================
 
+import { TAKEN_NAMES_KEY } from '@/api/suLista';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { apiErrorKey, apiErrorMessage, type ApiMessageKey } from '@/api/errors';
@@ -32,6 +33,7 @@ import {
   search,
   unitBasesFrom,
   unitFactorsFrom,
+  type UnitBases,
   type CatalogEntry,
   type UnitFactors,
 } from '@/api/catalog';
@@ -61,6 +63,7 @@ import {
   MAGNITUDE_KEY,
   NOTHING_TYPICAL,
   typicalFrom,
+  usualFrom,
   type Typicals,
 } from '@/api/magnitude';
 import {
@@ -93,8 +96,10 @@ import {
 import { supplierHeadsKey, supplierLinesKey, supplierSince, type SupplierLine } from '@/api/providerPage';
 import { monthShift } from '@/api/monthExport';
 import { salesFrom, salesKey, salesSince, type Sales } from '@/api/sales';
+import { thrownProducts, type ThrownProduct } from '@/api/semana';
 import { pricesFrom, pricesKey, type Prices } from '@/api/prices';
 import { canRead, pilotKey, pilotSince, type PilotRow } from '@/api/pilot';
+import { statementFrom, statementKey, type StatementRead } from '@/api/estado';
 import {
   canExport,
   exportFrom,
@@ -129,6 +134,7 @@ import {
   type SettingsPatch,
   type VariantSettingsRow,
 } from '@/api/catalogEdit';
+import { LAST_COST_COLUMNS, costsSince, lastCostsKey, ultimosCostos } from '@/api/priceTable';
 import { withWaitingPrices } from '@/api/shelfPrice';
 import {
   COLLECTION_KEY,
@@ -165,6 +171,8 @@ import {
   catalogVariants,
   createInvite,
   createProduct,
+  createProducts,
+  takenNames,
   createProvider,
   importCatalog,
   myAccessRequests,
@@ -176,6 +184,7 @@ import {
   pilotReadingsSince,
   providerDetail,
   providerMemory,
+  rememberedCosts,
   purchaseLinesSince,
   recentDocuments,
   redeemInvite,
@@ -183,11 +192,13 @@ import {
   setMyDisplayName,
   shopMagnitude,
   shopSales,
+  usualPurchases,
   documentsBetween,
   purchasePricesSince,
   supplierLines,
   reversalsSince,
   monthRows,
+  monthStatement,
   shopProviders,
   todaySales,
   variantCosts,
@@ -197,6 +208,11 @@ import {
   workspaceLocations,
   voidDocument,
   workspaceMembers,
+  askCounterNumber,
+  closeCounter,
+  countersOf,
+  myCounter,
+  openCounter,
 } from '@/api/calls';
 import {
   prefillOf,
@@ -212,6 +228,7 @@ import {
   type DeleteArgs,
 } from '@/api/account';
 import { releaseStep } from '@/auth/apple';
+import { ES } from '@/strings';
 import { nameErrorMessage } from '@/api/displayName';
 import {
   PENDING_REQUESTS_KEY,
@@ -272,6 +289,16 @@ import {
   type Template,
 } from '@/api/starterCatalog';
 import { TODAY_KEY, rowsOfToday, takingsFrom, type SaleRow, type Takings } from '@/api/today';
+import {
+  ABIERTA_MS,
+  COUNTERS_KEY,
+  ESPERA_MS,
+  MY_COUNTER_KEY,
+  tooManyNumbers,
+  withoutCounters,
+  type CounterRow,
+  type CounterState,
+} from '@/api/counter';
 import { photoBytes, type ProductPhoto, type TakenPhoto } from '@/capture/photo';
 import {
   SHOP_PHOTO_BUCKET,
@@ -756,6 +783,8 @@ export function useRoster(): {
     enabled: ready && session !== null && visible && shopId !== null,
   });
 
+  const counters = useCounters();
+
   return {
     visible,
     // ⚠️ THE MEMBER READ BEING OUT IS THE LOADING STATE, AND THE INVITE READ IS
@@ -764,11 +793,100 @@ export function useRoster(): {
     // never going to issue the second.
     loading: members.data === undefined || (visible && invites.data === undefined),
     entries: rosterFrom({
-      members: members.data,
+      members: withoutCounters(members.data, counters),
       invites: invites.data,
       selfUserId: session?.user.id ?? null,
     }),
   };
+}
+
+// ============================================================================
+// THE COUNTER'S COMPUTERS (`0139`, card wera-mx/pendientes#50). What each answer means is
+// `@/api/counter`'s.
+// ============================================================================
+
+const NO_COUNTERS: readonly CounterRow[] = [];
+/** While the list is on screen: what a computer has just sold is said without leaving and coming back. */
+const COUNTERS_EVERY_MS = 15_000;
+
+/** The shop's open computers, for whoever sees its people; `alDia` while they are looked at. A read that failed is none: the list of people still says them. */
+export function useCounters(alDia = false): readonly CounterRow[] {
+  const { session, ready } = useAuth();
+  const shopId = useShopId();
+  const visible = canSeeRoster(useMyRole());
+  const { data } = useQuery({
+    queryKey: shopKey(COUNTERS_KEY, shopId),
+    queryFn: () => countersOf(shopId as string),
+    enabled: ready && session !== null && visible && shopId !== null,
+    refetchInterval: alDia ? COUNTERS_EVERY_MS : false,
+  });
+  return data ?? NO_COUNTERS;
+}
+
+/** Opens or closes one. Both answer the sentence to show, or `null` when it is done. */
+export function useCounterDoor() {
+  const queries = useQueryClient();
+  const read = () =>
+    Promise.all([
+      queries.invalidateQueries({ queryKey: COUNTERS_KEY }),
+      queries.invalidateQueries({ queryKey: MEMBERS_KEY }),
+    ]);
+  const opening = useMutation({ mutationFn: (one: { locationId: string; typed: string }) => openCounter(one.locationId, one.typed) });
+  const closing = useMutation({ mutationFn: closeCounter });
+
+  async function open(locationId: string, typed: string): Promise<string | null> {
+    try {
+      if (!(await opening.mutateAsync({ locationId, typed }))) return ES.members.computadoras.noValido;
+      await read();
+      return null;
+    } catch (thrown) {
+      return tooManyNumbers(thrown) ? ES.members.computadoras.esperar : apiErrorMessage(thrown);
+    }
+  }
+
+  async function close(id: string): Promise<string | null> {
+    try {
+      await closing.mutateAsync(id);
+      await read();
+      return null;
+    } catch (thrown) {
+      return apiErrorMessage(thrown);
+    }
+  }
+
+  return { open, close, busy: opening.isPending || closing.isPending };
+}
+
+/**
+ * How this computer stands, asked every few seconds while its number waits and every minute
+ * while it is open. ⚠️ OPENED OR CLOSED, EVERYTHING IS READ AGAIN: the guard moves it by what
+ * the shop's own reads answer. `state` is `null` for a person's own session, and until the first answer.
+ */
+export function useMyCounter(): { readonly state: CounterState | null; readonly failed: string | null } {
+  const { session, ready } = useAuth();
+  const queries = useQueryClient();
+  const id = session?.user.is_anonymous === true ? session.user.id : null;
+  const { data, error } = useQuery({
+    queryKey: [...MY_COUNTER_KEY, id],
+    queryFn: async () => {
+      const now = await myCounter();
+      return now.state === 'ninguna' ? askCounterNumber() : now;
+    },
+    enabled: ready && id !== null,
+    refetchInterval: (query) => (query.state.data?.state === 'abierta' ? ABIERTA_MS : ESPERA_MS),
+    // ⚠️ The number is waited for on another screen: a window behind another still asks.
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+  const state = data?.state ?? null;
+  const before = useRef(state);
+  useEffect(() => {
+    if (before.current !== state && (state === 'abierta' || state === 'cerrada')) {
+      void queries.invalidateQueries({ queryKey: MY_WORKSPACES_KEY });
+    }
+    before.current = state;
+  }, [state, queries]);
+  return id === null ? { state: null, failed: null } : { state: data ?? null, failed: error === null ? null : apiErrorMessage(error) };
 }
 
 // ============================================================================
@@ -1749,6 +1867,9 @@ export function useProviders(providerId: string | null = null): {
   const shopId = useShopId();
   const enabled = ready && session !== null;
 
+  const role = useMyRole();
+  const empleado = role === 'staff';
+
   const list = useQuery({
     queryKey: shopKey(PROVIDERS_KEY, shopId),
     queryFn: () => shopProviders(shopId as string),
@@ -1756,9 +1877,15 @@ export function useProviders(providerId: string | null = null): {
     staleTime: 5 * 60_000,
   });
   const memory = useQuery({
-    queryKey: memoryKey(providerId),
-    queryFn: () => providerMemory(providerId as string),
-    enabled: enabled && providerId !== null && providerId !== '',
+    // ⚠️ AN EMPLEADO ASKS A FUNCTION AND NOT THE VIEW (`0122`): the deliveries are not hers to
+    // read. The role goes last in the key, so every sweep of `memoryKey(id)` still finds it, and
+    // the read waits for the role rather than caching her own few rows as the shop's memory.
+    queryKey: [...memoryKey(providerId), ...(empleado ? ['staff'] : [])],
+    queryFn: () =>
+      empleado
+        ? rememberedCosts(shopId as string, providerId as string)
+        : providerMemory(providerId as string),
+    enabled: enabled && role !== null && shopId !== null && providerId !== null && providerId !== '',
     staleTime: 60_000,
   });
 
@@ -2050,6 +2177,31 @@ export function useEditProduct(variantId: string | null) {
 // THE UNIT FACTORS, ON THEIR OWN. Plan task `5f-i`.
 // ============================================================================
 
+/** Her own list, on the computer (card wera-mx/pendientes#61): what it is checked against, and the send. */
+export function useSuLista() {
+  const queries = useQueryClient();
+  const shopId = useShopId();
+  const factors = useUnitFactors();
+  const bases = useUnitBases();
+  const taken = useQuery({
+    queryKey: shopKey(TAKEN_NAMES_KEY, shopId),
+    queryFn: () => takenNames(shopId as string),
+    enabled: shopId !== null,
+    staleTime: 0,
+  });
+  const crear = useMutation({ mutationFn: createProducts });
+  const refrescar = useCallback(
+    () => Promise.all([CATALOG_KEY, TAKEN_NAMES_KEY].map((queryKey) => queries.invalidateQueries({ queryKey }))),
+    [queries],
+  );
+  // ⚠️ THE CATALOG IS READ AGAIN AS THE SHEET OPENS: one up to five minutes old does not have what another phone just added, and a
+  // name written without its accent would make a second product the database takes.
+  useEffect(() => {
+    void queries.invalidateQueries({ queryKey: CATALOG_KEY });
+  }, [queries]);
+  return { shopId, factors, bases, taken: taken.data ?? null, failed: taken.error, crear: crear.mutateAsync, busy: crear.isPending, refrescar };
+}
+
 /**
  * `unit.factor_to_base` keyed by code — the map `@/offline/deadLetters` has
  * taken as an ARGUMENT since 2026-09-22 with nothing to hand it.
@@ -2082,6 +2234,18 @@ export function useUnitFactors(): UnitFactors {
     staleTime: Infinity,
   });
   return unitFactorsFrom(units.data);
+}
+
+/** What each unit is counted in (*kg* → *g*), off the same read as `useUnitFactors`. */
+function useUnitBases(): UnitBases {
+  const { session, ready } = useAuth();
+  const units = useQuery({
+    queryKey: UNITS_KEY,
+    queryFn: catalogUnits,
+    enabled: ready && session !== null,
+    staleTime: Infinity,
+  });
+  return unitBasesFrom(units.data);
 }
 
 // ============================================================================
@@ -2176,13 +2340,19 @@ export function useCosts(variantId: string | null): Costs & {
 export function useMagnitude(): Typicals {
   const { session, ready } = useAuth();
   const shopId = useShopId();
-  const rows = useQuery({
-    queryKey: shopKey(MAGNITUDE_KEY, shopId),
-    queryFn: () => shopMagnitude(shopId as string),
-    enabled: ready && session !== null && shopId !== null,
+  // An Empleado asks for the medians themselves, since the deliveries are not hers (`0122`).
+  const role = useMyRole();
+  const empleado = role === 'staff';
+  const typical = useQuery({
+    queryKey: shopKey(empleado ? [...MAGNITUDE_KEY, 'staff'] : MAGNITUDE_KEY, shopId),
+    queryFn: async () =>
+      empleado
+        ? usualFrom(await usualPurchases(shopId as string))
+        : typicalFrom(await shopMagnitude(shopId as string)),
+    enabled: ready && session !== null && shopId !== null && role !== null,
     staleTime: 5 * 60_000,
   });
-  return rows.data === undefined ? NOTHING_TYPICAL : typicalFrom(rows.data);
+  return typical.data ?? NOTHING_TYPICAL;
 }
 
 // ============================================================================
@@ -2203,6 +2373,8 @@ export function useMagnitude(): Typicals {
 export function useMonthReport(month: string): {
   readonly purchases: MonthPurchases | null;
   readonly waste: MonthWaste | null;
+  /** The same write-offs, product by product (`7c`); `null` until they are read. */
+  readonly products: readonly ThrownProduct[] | null;
   readonly purchasesFailed: ApiMessageKey | null;
   readonly wasteFailed: ApiMessageKey | null;
 } {
@@ -2212,6 +2384,8 @@ export function useMonthReport(month: string): {
   const shop = shopId as string;
   const { entries } = useCatalog();
   const { providers } = useProviders();
+  const factors = useUnitFactors();
+  const bases = useUnitBases();
   const from = dayStartOf(month);
   const to = dayStartOf(monthShift(month, 1));
   const bought = useQuery({
@@ -2241,7 +2415,8 @@ export function useMonthReport(month: string): {
   const baseOf = (id: string): string | null => entries.find((e) => e.id === id)?.baseUnit ?? null;
   return {
     purchases: bought.data ? monthPurchases(bought.data.rows, bought.data.reversals, nameOf) : null,
-    waste: thrown.data ? monthWaste(thrown.data.rows, thrown.data.reversals, baseOf) : null,
+    waste: thrown.data ? monthWaste(thrown.data.rows, thrown.data.reversals, baseOf, bases) : null,
+    products: thrown.data ? thrownProducts(thrown.data, entries, factors) : null,
     purchasesFailed: bought.error ? apiErrorKey(bought.error) : null,
     wasteFailed: thrown.error ? apiErrorKey(thrown.error) : null,
   };
@@ -2371,6 +2546,22 @@ export function usePurchasePrices(): {
   return { rows: rows.data ?? null, failed: rows.error ? apiErrorKey(rows.error) : null };
 }
 
+/** What each product cost at its last delivery, for the computer's table of prices (`@/api/priceTable`). */
+export function useLastCosts(): ReadonlyMap<string, number> {
+  const { session, ready } = useAuth();
+  const shopId = useShopId();
+  const { entries } = useCatalog();
+  const factors = useUnitFactors();
+  const since = costsSince(isoDay(new Date()));
+  const rows = useQuery({
+    queryKey: shopKey(lastCostsKey(since), shopId),
+    queryFn: () => purchasePricesSince(shopId as string, since, LAST_COST_COLUMNS),
+    enabled: ready && session !== null && shopId !== null,
+    staleTime: 60_000,
+  });
+  return ultimosCostos(rows.data, entries, factors);
+}
+
 /**
  * Six months of daily sales, parsed, with everything the screen needs to say
  * each quantity in its own unit.
@@ -2483,6 +2674,8 @@ export function useMonthExport(): {
   readonly allowed: boolean;
   readonly members: readonly MemberRow[] | null;
   readonly fetch: (month: string) => Promise<MonthExport & { readonly failed: ApiMessageKey | null }>;
+  /** The same month added up, for the PDF: one answer in place of a page per 500 lines. */
+  readonly fetchStatement: (month: string, today: string) => Promise<StatementRead & { readonly failed: ApiMessageKey | null }>;
 } {
   const queries = useQueryClient();
   const shopId = useShopId();
@@ -2511,6 +2704,20 @@ export function useMonthExport(): {
         return { ...exportFrom(rows), failed: null };
       } catch (error) {
         return { ...exportFrom(null), failed: apiErrorKey(error) };
+      }
+    },
+    fetchStatement: async (month: string, today: string) => {
+      try {
+        const answer = await queries.fetchQuery({
+          queryKey: shopKey(statementKey(month), shopId),
+          queryFn: () => (shopId === null ? Promise.reject(new Error('no shop open')) : monthStatement(shopId, month)),
+          staleTime: 60_000,
+          // ⚠️ `always`, the rows' reason above: a tap fails now, it does not wait for signal.
+          networkMode: 'always',
+        });
+        return { ...statementFrom(answer, month, today), failed: null };
+      } catch (error) {
+        return { state: 'unreadable', failed: apiErrorKey(error) };
       }
     },
   };

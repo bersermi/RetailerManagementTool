@@ -1,9 +1,8 @@
 import { Icono } from '@/ui/Icono';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Animated,
-  BackHandler,
   Easing,
   FlatList,
   Image,
@@ -17,6 +16,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -82,9 +82,10 @@ import { aislesOf } from '@/api/productPage';
 import { TECLAS, baseDe, fichasDe, teclear, tecladoDe, textoDe } from '@/cart/bascula';
 import { qtySent, reviewOf, stepOf, type Review, type ReviewRow } from '@/cart/cart';
 import { porOrden } from '@/cart/orden';
-import { qtyShown, shownUnitOf } from '@/cart/quantity';
+import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { columnasDe, conMenos, pasilloAlEscribir, toqueDeTirar, vitrinaDe, type Toque } from '@/cart/vitrina';
+import { leerCaptura, pasaDelTope, primeroElQueEmpieza } from '@/cart/captura';
+import { conMenos, pasilloAlEscribir, toqueDeTirar, vitrinaDe, type Toque } from '@/cart/vitrina';
 import { takePhoto } from '@/capture/photo';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { useCart, useCartStore, useCorrects, useExpiries, useReason, useWasteDay } from '@/cart/store';
@@ -96,7 +97,9 @@ import {
   formatExpiryDay,
   weekdayInitials,
 } from '@/format/date';
+import { useAtajos } from '@/lib/atajos';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
 import { comportamientoTeclado } from '@/lib/teclado';
@@ -114,6 +117,7 @@ import {
 import { setTabGuard } from '@/navigation/salida';
 import { comproFace, sendButton, type ComproFace } from '@/offline/teLoCompro';
 import { useOnline } from '@/offline/useOnline';
+import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { letraNumero, letraTitulo } from '@/theme/letra';
@@ -139,7 +143,8 @@ import { Pregunta as Salir } from '@/ui/Pregunta';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Rotulo } from '@/ui/Rotulo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
+import { useAncha, useColumnas, useHojaAncha, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
 
@@ -339,7 +344,9 @@ export default function Desperdicio() {
   // ⚠️ `5R-p` (2026-11-22): while paused, *Próximamente*'s doors for an owner or
   // an Encargado (`mermaPuertas`) — a role not yet read gets Tirar meanwhile.
   const puertas = mermaPuertas(PROXIMAMENTE, TE_LO_COMPRO, role);
-  const shown: Modo = puertas === null ? 'tirar' : modo;
+  // On a computer the doors that are not open yet would be one more press before every write-off.
+  const ancha = useAncha();
+  const shown: Modo = puertas === null || (ancha && puertas === 'proximamente') ? 'tirar' : modo;
 
   // ⚠️ `5R-p`, HIS LOOK OF 2026-11-22: *"gates when opening Merma"* — so every
   // time Merma is opened with nothing counted, it opens on *Próximamente*'s doors
@@ -378,7 +385,7 @@ export default function Desperdicio() {
   useFocusEffect(
     useCallback(() => {
       setTabGuard({ onLeave: leaveRequest });
-      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      const back = alVolver(() => {
         // ⚠️ `5R-p`: Android's back from Tirar is a step back to *Próximamente*'s
         // doors while nothing is counted; with lines it does what Vender's does.
         if (shown === 'tirar' && mermaVuelveAPuertas(puertas, lineasEnMerma())) {
@@ -639,8 +646,8 @@ function Puerta({
         <Icono name={icon} size={scale.iconSize} color={ink} />
       </View>
       <View style={{ flex: 1, gap: scale.rowGap / 2 }}>
-        <Text style={{ ...letraTitulo(scale), color: ink }}>{title}</Text>
-        {hint === undefined ? null : <Text style={{ fontSize: scale.smallSize, color: sub }}>{hint}</Text>}
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraTitulo(scale), color: ink }}>{title}</Text>
+        {hint === undefined ? null : <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: sub }}>{hint}</Text>}
         {tag === undefined ? null : (
           <View
             style={{
@@ -652,6 +659,7 @@ function Puerta({
             }}
           >
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: '600',
@@ -720,8 +728,15 @@ function Tirar() {
     [entries, orden],
   );
   const [aisle, setAisle] = useState<string | null>(null);
-  const shown = vitrinaDe(ordered, typed, aisle);
-  const columns = columnasDe(mode);
+  const ancha = useAncha();
+  // Card wera-mx/pendientes#68: `2*cilantro` and Enter, as in Vender.
+  const { cuanto, busca } = ancha ? leerCaptura(typed) : { cuanto: null, busca: typed };
+  const found = vitrinaDe(ordered, busca, aisle);
+  const shown = ancha ? primeroElQueEmpieza(found, busca) : found;
+  const demasiado = cuanto !== null && pasaDelTope(cuanto, busca.trim() === '' || shown.length === 0 ? '' : shownUnitOf(shown[0]));
+  const columns = useColumnas(mode);
+  // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
+  const lugar = useLugarDelCarrito();
   const grid = useRef<FlatList<CatalogEntry | null>>(null);
   const strip = useRef<ScrollView>(null);
   // ⚠️ CALL 13: SEARCHING AND BROWSING NEVER MIX — Vender's rule, word for word.
@@ -756,6 +771,7 @@ function Tirar() {
   const openReason = useCartStore((state) => state.openReason);
   const setWasteDay = useCartStore((state) => state.setWasteDay);
   const setLine = useCartStore((state) => state.setQty);
+  const bump = useCartStore((state) => state.step);
   const clear = useCartStore((state) => state.clear);
 
   // ⚠️ THE GUARD IS THE WHOLE POINT: `openShop(null)` on a restored store means
@@ -772,7 +788,8 @@ function Tirar() {
   const openPad = useCallback((entry: CatalogEntry) => setPesando(entry), []);
   const closePad = useCallback(() => setPesando(null), []);
 
-  const [cartOpen, setCartOpen] = useState(false);
+  const [opened, setCartOpen] = useState(false);
+  const cartOpen = opened && lugar === null;
   // ⚠️ `14.1`'s lesson: ANDROID'S BACK REACHES THE CARRITO'S `Modal`, NOT THE
   // SHEET DRAWN INSIDE IT — with the pad up over the Carrito, back closes the pad.
   const closeCart = useCallback(() => {
@@ -782,6 +799,8 @@ function Tirar() {
   const openCart = useCallback(() => setCartOpen(true), []);
 
   const [asking, setAsking] = useState(false);
+  // The cart's calendar or its causes are open over the counter.
+  const [encima, setEncima] = useState(false);
   const [emptied, setEmptied] = useState(false);
   const [recorded, setRecorded] = useState(false);
   // ⚠️ §5's readings (plan `5P-a`) — a no-op on any build made without
@@ -864,23 +883,59 @@ function Tirar() {
     // today's order drawn if it was set meanwhile.
     setTyped('');
     setAisle(null);
-    box.current?.blur();
+    if (ancha) box.current?.focus();
+    else box.current?.blur();
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
-    setRecorded(true);
-  }, [basketful, clear, openReason, setWasteDay, pilot, day, tomar]);
+    alGuardar(done.write.id, () => setRecorded(true));
+  }, [basketful, clear, openReason, setWasteDay, pilot, day, tomar, ancha]);
 
   const canRecord = basketful !== null && canCommit(basketful);
 
+  // The basket she has asked to record: a line, a cause or a day changed after that asks again.
+  const [pedido, setPedido] = useState<{ readonly cart: typeof cart; readonly reason: WasteReason; readonly day: WasteDay } | null>(null);
+  const confirmando = canRecord && pedido !== null && pedido.cart === cart && pedido.reason === reason && pedido.day === day;
+
+  function conEnter() {
+    const entry = busca.trim() === '' ? undefined : shown[0];
+    if (entry === undefined) return;
+    const unit = shownUnitOf(entry);
+    const base = cuanto === null ? null : baseFromShown(cuanto, unit, factors);
+    if (demasiado || (cuanto !== null && base === null)) return;
+    const by = stepOf(entry.priceUnit, factors);
+    if (base !== null) setLine('waste', entry.id, base);
+    else if (toqueDeTirar(unit) === 'pesar') {
+      openPad(entry);
+      box.current?.blur();
+    } else if (by !== null) bump('waste', entry.id, by, 1);
+    setTyped('');
+  }
+
+  useAtajos(ancha && pesando === null && !asking && !emptied && !encima, box, ({ key, donde, conTab }) => {
+    if (key === 'F12') {
+      if (canRecord) setPedido({ cart, reason, day });
+      return true;
+    }
+    if (!confirmando) return false;
+    if (key === 'Escape') {
+      setPedido(null);
+      box.current?.focus();
+      return true;
+    }
+    if (key !== 'Enter' || donde === 'otra' || conTab || (donde === 'buscador' && typed.trim() !== '')) return false;
+    commit();
+    return true;
+  });
+
   return (
-    <View style={{ flex: 1 }} onTouchStart={pilot.onTouchStart}>
+    <View style={[{ flex: 1 }, lugar]} onTouchStart={pilot.onTouchStart}>
       {corrects === null ? null : (
         <View style={{ paddingHorizontal: scale.space, paddingTop: scale.rowGap }}>
           <Corrigiendo line={correctingLine('waste', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
+      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} aviso={demasiado ? ES.counter.tooMany : null} />
       <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.desperdicio} />
 
       <Vitrina
@@ -893,15 +948,17 @@ function Tirar() {
         )}
       />
 
-      <Barra
-        lines={cart.length}
-        day={day}
-        reason={reason}
-        onOpen={openCart}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        canRecord={canRecord}
-      />
+      {lugar !== null ? null : (
+        <Barra
+          lines={cart.length}
+          day={day}
+          reason={reason}
+          onOpen={openCart}
+          onCommit={commit}
+          onEmpty={() => setAsking(true)}
+          canRecord={canRecord}
+        />
+      )}
 
       {/* ⚠️ OVER THE SCREEN ONLY WHILE THE CARRITO IS CLOSED; with it open the pad
           is drawn inside the Carrito's own `Modal` (`hoja`) — Vender's arrangement. */}
@@ -933,6 +990,8 @@ function Tirar() {
         onEmpty={() => setAsking(true)}
         correcting={correcting}
         canRecord={canRecord}
+        cobro={ancha ? { abierto: confirmando, onAbrir: () => setPedido({ cart, reason, day }), onRegresar: () => setPedido(null), confirmar: ES.waste.confirmar } : null}
+        onEncima={setEncima}
         asking={asking}
         emptied={emptied}
         bloom={bloom}
@@ -995,6 +1054,7 @@ function Motivos({
   onClose: () => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   return (
     <Modal visible={open} animationType="fade" transparent onRequestClose={onClose}>
       <View style={{ flex: 1 }}>
@@ -1005,6 +1065,7 @@ function Motivos({
           <View
             style={{
               width: '100%',
+              maxWidth: hoja?.maxWidth,
               maxHeight: '70%',
               borderRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,
@@ -1023,7 +1084,7 @@ function Motivos({
                 borderBottomColor: PALETTE.linea,
               }}
             >
-              <Text style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>
                 {ES.waste.pickReason}
               </Text>
               <Pressable
@@ -1032,7 +1093,7 @@ function Motivos({
                 onPress={onClose}
                 style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
               >
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+                <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
                   {ES.waste.pickClose}
                 </Text>
               </Pressable>
@@ -1062,13 +1123,14 @@ function Motivos({
                   >
                     <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
                       <Text
-                        numberOfLines={1}
+                        maxFontSizeMultiplier={LETRA_MAX}
+                        numberOfLines={2}
                         style={{ fontSize: scale.bodySize, fontWeight: here ? '700' : '600', color: PALETTE.tinta }}
                       >
                         {reasonLabel(item)}
                       </Text>
                       {hint === '' ? null : (
-                        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{hint}</Text>
+                        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{hint}</Text>
                       )}
                     </View>
                     {/* ⚠️ `R11`: the chosen row is filled AND ticked AND bolder. */}
@@ -1234,7 +1296,7 @@ function BasculaTirar({
       entry={entry}
       retrato={{ ground: PALETTE.desperdicioSuave, ink: PALETTE.desperdicio }}
       detalle={
-        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
           {`${reasonLabel(reason)} · ${dayLabel(day)}`}
         </Text>
       }
@@ -1278,13 +1340,13 @@ function BasculaTirar({
           borderBottomColor: PALETTE.linea,
         }}
       >
-        <Text style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
       </View>
 
       {/* ⚠️ `R11`: the amber never travels alone — it is a sentence. */}
       {big === '' ? null : (
-        <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
       )}
     </Bascula>
   );
@@ -1327,16 +1389,18 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
           {ES.waste.counted}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 2 }}>
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{
               fontSize: scale.bodySize,
               fontWeight: live ? '700' : '400',
@@ -1386,7 +1450,7 @@ function PuertasPronto({ onTirar }: { onTirar: () => void }) {
   const { scale } = useDensity();
   return (
     <ScrollView contentContainerStyle={{ padding: scale.space, gap: scale.space }}>
-      <Text style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
         {ES.waste.doors.question}
       </Text>
       <Puerta
@@ -1433,6 +1497,8 @@ function Carrito({
   onEmpty,
   correcting,
   canRecord,
+  cobro,
+  onEncima,
   asking,
   emptied,
   bloom,
@@ -1457,6 +1523,9 @@ function Carrito({
   /** `8g`: the document a correction re-keys, or `null` — the *Vaciar* box's words. */
   correcting: string | null;
   canRecord: boolean;
+  /** On a computer: the button in two steps, and every cause in sight. */
+  cobro: ComponentProps<typeof CierreCarrito>['cobro'];
+  onEncima: (encima: boolean) => void;
   asking: boolean;
   emptied: boolean;
   bloom: Animated.Value;
@@ -1471,12 +1540,16 @@ function Carrito({
   const rows = review === null ? [] : review.rows;
   // ⚠️ TWO CAUSES ON THE FOOT AND THE OTHER THREE BEHIND *OTRO* — the owner's
   // drawing. A cause chosen from the window shows its own name on that chip.
-  const elsewhere = !FOOT_REASONS.includes(reason);
+  const ancha = cobro !== null;
+  const causas = ancha ? WASTE_REASONS : FOOT_REASONS;
+  const elsewhere = !causas.includes(reason);
   const [dating, setDating] = useState<string | null>(null);
   // ⚠️ THE FIVE CAUSES OPEN FROM THIS SHEET'S FOOT, so their window is drawn
   // inside this sheet's `Modal` (`over`) — a sibling `Modal` is two iOS
   // presentations animating against each other (`HojaCarrito`'s header).
   const [picking, setPicking] = useState(false);
+  const encima = dating !== null || picking;
+  useEffect(() => onEncima(encima), [encima, onEncima]);
   const datingExpiry = useCartStore((state) => (dating === null ? null : (state.expiries[dating] ?? null)));
   const setExpiry = useCartStore((state) => state.setExpiry);
 
@@ -1494,15 +1567,17 @@ function Carrito({
               ))}
             </Pregunta>
             <Pregunta title={ES.waste.reasonTitle}>
-              {FOOT_REASONS.map((r) => (
+              {causas.map((r) => (
                 <Opcion key={r} label={reasonLabel(r)} on={r === reason} onPress={() => onReason(r)} />
               ))}
-              <Opcion
-                label={elsewhere ? reasonLabel(reason) : ES.waste.otherReason}
-                on={elsewhere}
-                drop
-                onPress={() => setPicking(true)}
-              />
+              {ancha ? null : (
+                <Opcion
+                  label={elsewhere ? reasonLabel(reason) : ES.waste.otherReason}
+                  on={elsewhere}
+                  drop
+                  onPress={() => setPicking(true)}
+                />
+              )}
             </Pregunta>
             <CierreCarrito
               onEmpty={onEmpty}
@@ -1510,6 +1585,7 @@ function Carrito({
               label={ES.waste.slide.labelInCart}
               onCommit={onCommit}
               canCommit={canRecord}
+              cobro={cobro}
               compact
             />
           </View>
@@ -1568,7 +1644,7 @@ function Carrito({
           />
         )}
         ItemSeparatorComponent={Separador}
-        ListEmptyComponent={<Vacio line={ES.counter.emptyCart} />}
+        ListEmptyComponent={<Vacio line={ancha ? ES.waste.vacio : ES.counter.emptyCart} />}
         keyboardShouldPersistTaps="handled"
       />
     </HojaCarrito>
@@ -1602,6 +1678,7 @@ function Renglon({
   onPad: (entry: CatalogEntry) => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const remove = useCartStore((state) => state.remove);
   const expiry = useCartStore((state) => state.expiries[row.variantId] ?? null);
   const setExpiry = useCartStore((state) => state.setExpiry);
@@ -1621,7 +1698,8 @@ function Renglon({
     >
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap }}>
         <Text
-          numberOfLines={1}
+          maxFontSizeMultiplier={LETRA_MAX}
+          numberOfLines={letraEnorme ? 2 : 1}
           style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '600', color: gone ? PALETTE.tintaApagada : PALETTE.tinta }}
         >
           {row.name ?? ES.counter.cart.goneName}
@@ -1632,7 +1710,7 @@ function Renglon({
           onPress={() => remove('waste', row.variantId)}
           style={{ minHeight: scale.tapTarget, justifyContent: 'center', paddingHorizontal: scale.rowGap }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
             {ES.counter.cart.remove}
           </Text>
         </Pressable>
@@ -1640,7 +1718,8 @@ function Renglon({
 
       {gone || big !== '' ? (
         <Text
-          numberOfLines={1}
+          maxFontSizeMultiplier={LETRA_MAX}
+          numberOfLines={letraEnorme ? 2 : 1}
           style={{
             fontSize: scale.smallSize,
             fontWeight: big === '' ? '400' : '600',
@@ -2613,10 +2692,11 @@ function Tarjeta({ children }: { children: ReactNode }) {
 /** A heading and its chips, wrapped. */
 function Pregunta({ title, children }: { title: string; children: ReactNode }) {
   const { scale } = useDensity();
+  const ancha = useAncha();
   return (
     <View style={{ gap: scale.rowGap / 2 }}>
-      <Rotulo text={title} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: scale.rowGap }}>{children}</View>
+      {ancha ? <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}>{title}</Text> : <Rotulo text={title} letraHasta={LETRA_MAX} />}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: ancha ? scale.rowGap * 0.75 : scale.rowGap }}>{children}</View>
     </View>
   );
 }
@@ -2642,6 +2722,8 @@ function Opcion({
   inert?: boolean;
 }) {
   const { scale } = useDensity();
+  // A mouse needs less than a thumb, and the cart keeps room for its lines.
+  const ancha = useAncha();
   return (
     <Pressable
       accessibilityRole="button"
@@ -2656,8 +2738,8 @@ function Opcion({
         alignItems: 'center',
         justifyContent: 'center',
         gap: scale.rowGap / 4,
-        minHeight: scale.tapTarget,
-        paddingHorizontal: grow ? scale.rowGap / 2 : scale.space,
+        minHeight: ancha ? scale.tapTarget * 0.75 : scale.tapTarget,
+        paddingHorizontal: grow ? scale.rowGap / 2 : ancha ? scale.rowGap : scale.space,
         borderRadius: ESQUINA.chip,
         borderWidth: on ? 2 : 1,
         borderColor: on ? PALETTE.desperdicio : PALETTE.linea,
@@ -2666,6 +2748,7 @@ function Opcion({
       }}
     >
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         numberOfLines={1}
         style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: on ? PALETTE.superficie : PALETTE.tinta }}
       >
@@ -2694,7 +2777,7 @@ function Etiqueta({ text }: { text: string }) {
         backgroundColor: PALETTE.desperdicioSuave,
       }}
     >
-      <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.desperdicio }}>{text}</Text>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.desperdicio }}>{text}</Text>
     </View>
   );
 }
@@ -2725,6 +2808,7 @@ function Calendario({
   onClose: () => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   const heads = weekdayInitials();
   // ⚠️ IT OPENS ON THE MONTH OF THE DAY CHOSEN, OR OF TODAY — measured on the
   // emulator: opened at the range's first month, *today* was two screens down.
@@ -2738,6 +2822,7 @@ function Calendario({
           <View
             style={{
               width: '100%',
+              maxWidth: hoja?.maxWidth,
               maxHeight: '80%',
               borderRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,
@@ -2754,14 +2839,14 @@ function Calendario({
                 borderBottomColor: PALETTE.linea,
               }}
             >
-              <Text style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{title}</Text>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}>{title}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ES.collection.close}
                 onPress={onClose}
                 style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
               >
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+                <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
                   {ES.collection.close}
                 </Text>
               </Pressable>
@@ -2769,6 +2854,7 @@ function Calendario({
             <View style={{ flexDirection: 'row', paddingHorizontal: scale.space, paddingTop: scale.rowGap }}>
               {heads.map((h, i) => (
                 <Text
+                  maxFontSizeMultiplier={LETRA_MAX}
                   key={`${h}${i}`}
                   style={{ flex: 1, textAlign: 'center', fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.tintaApagada }}
                 >
@@ -2819,6 +2905,7 @@ function Calendario({
                               }}
                             >
                               <Text
+                                maxFontSizeMultiplier={LETRA_MAX}
                                 style={{
                                   fontSize: scale.bodySize,
                                   fontWeight: d === chosen || d === today ? '700' : '400',

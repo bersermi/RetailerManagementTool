@@ -1,11 +1,12 @@
 import { Icono } from '@/ui/Icono';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import type { Envio } from '@/api/cola';
-import { porEnviarTexto, sinSenalTexto, todasFemeninas } from '@/lib/apartados';
+import { porEnviarSolos, type Envio } from '@/api/cola';
+import { cuantosPorEnviar, porEnviarTexto, sinSenalTexto, todasFemeninas } from '@/lib/apartados';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHAT THE COUNTER SAYS WHEN THE PHONE IS ALL SHE HAS. Plan task `10.5b-iv-b`. On
@@ -24,7 +25,7 @@ import { ESQUINA } from '@/theme/density';
 export function SinSenal({
   sinSenal,
   leidoEn,
-  porEnviar,
+  porEnviar: enCola,
   ahora,
   cola = true,
 }: {
@@ -35,6 +36,8 @@ export function SinSenal({
   /** Whether what waits is said here too. */
   cola?: boolean;
 }) {
+  // What waits for a PIN does not go by itself, and is said where it is asked for (`@/ui/PorAutorizar`).
+  const porEnviar = porEnviarSolos(enCola);
   const espera = cola ? porEnviarTexto(porEnviar) : null;
   if (!sinSenal && espera === null) return null;
   const quiet = { fontSize: SIZE.smallSize, lineHeight: 18, color: PALETTE.tintaApagada } as const;
@@ -56,7 +59,7 @@ export function SinSenal({
           <Icono name="cloud-upload-outline" size={18} color={PALETTE.tintaApagada} style={{ marginTop: 1 }} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ ...quiet, fontWeight: '600', color: PALETTE.tinta }}>{espera}</Text>
-            <Text style={quiet}>{ES.cola.seEnvian(porEnviar.length, todasFemeninas(porEnviar))}</Text>
+            <Text style={quiet}>{ES.cola.seEnvian(cuantosPorEnviar(porEnviar), todasFemeninas(porEnviar))}</Text>
           </View>
         </View>
       )}

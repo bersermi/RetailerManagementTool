@@ -38,7 +38,7 @@
 
 import { SCALE, parseDecimal } from '@tienda/money';
 
-import { isoDay, type UnitFactors } from '@/api/catalog';
+import { isoDay, type UnitBases, type UnitFactors } from '@/api/catalog';
 import type { Online } from '@/api/connectivity';
 import { shownAmount } from '@/api/documents';
 import type { ApiMessageKey } from '@/api/errors';
@@ -59,7 +59,7 @@ export const MONTH_PURCHASE_COLUMNS = 'id,provider_id,occurred_at,reversal_of,to
  * the view a cashier can read — `waste_line` itself is manager-only — and it
  * carries quantity and cause, never money.
  */
-export const MONTH_WASTE_COLUMNS = 'id,occurred_at,reversal_of,waste_reason_line(variant_id,reason,qty_base::text)';
+export const MONTH_WASTE_COLUMNS = 'id,occurred_at,reversal_of,waste_reason_line(variant_id,variant_name,reason,qty_base::text,qty_display_unit)';
 
 /** A sale's header, for the hour it happened. */
 export const SALE_TIME_COLUMNS = 'id,occurred_at,reversal_of,total_net::text,total_tax::text';
@@ -121,6 +121,10 @@ export interface SaleHead extends DocumentHead {
 
 export interface WasteLineRow {
   readonly variant_id: string;
+  /** ⚠️ Optional: a month this phone kept before the name was read has none. */
+  readonly variant_name?: string;
+  /** The unit it was typed in — says the quantity of a product the catalog no longer lists. */
+  readonly qty_display_unit?: string;
   readonly reason: string;
   readonly qty_base: string;
 }
@@ -290,10 +294,15 @@ export interface MonthWaste {
   readonly topReason: WasteReason | null;
 }
 
+/**
+ * ⚠️ A PRODUCT GIVEN DE BAJA STILL COUNTS: the catalog no longer lists it, so its
+ * dimension comes from the unit the line was typed in.
+ */
 export function monthWaste(
   rows: readonly WasteHead[] | null | undefined,
   reversals: readonly ReversalRow[] | null | undefined,
   baseOf: (variantId: string) => string | null,
+  bases: UnitBases = {},
 ): MonthWaste | null {
   if (rows === null || rows === undefined || reversals === null || reversals === undefined) return null;
   const kept = standing(rows, reversals);
@@ -309,7 +318,7 @@ export function monthWaste(
       } catch {
         continue;
       }
-      const base = baseOf(line.variant_id);
+      const base = baseOf(line.variant_id) ?? bases[line.qty_display_unit ?? ''] ?? null;
       if (base === 'g') grams += qty;
       else if (base === 'ml') ml += qty;
       else if (base !== null) pieces += qty;

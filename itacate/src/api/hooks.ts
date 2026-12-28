@@ -44,9 +44,12 @@ import {
   deleteMyAccount,
   giveMyYes,
   kitchenGiros,
+  dishesOf,
+  menuOf,
   myFollows,
   myReservationRows,
   myStanding,
+  offerChoices,
   onOfferNow,
   photoRequest,
   plateStillPending,
@@ -72,6 +75,7 @@ import {
   type Consentimiento,
 } from '@/api/push';
 import { apiErrorKey } from '@/api/errors';
+import { ELIGE_KEY, eligeKey, type SeElige } from '@/api/guisados';
 import { TARJETAS_KEY, tarjetasKey, type MyCardRow, type ScanRow } from '@/api/tarjeta';
 import { guardarLlave, leerLlave, type Llave } from '@/lib/llave';
 import { deviceStore } from '@/lib/store';
@@ -81,6 +85,8 @@ import { apartadosConCola, deLaUsuaria } from '@/api/cola';
 import { hayPendientes, pendientesDe } from '@/lib/apartados';
 import { guardarBoletos, leerBoletos } from '@/lib/boletos';
 import { encolarRecogi, useCola } from '@/lib/cola';
+import { menuKey, type Menu } from '@/api/menu';
+import { dishesKey, type MenuDePlatillos } from '@/api/platillos';
 import { NO_ES_COCINA, SIGUIENDO_KEY, siguiendoKey, type Cambio, type Siguiendo, type Switches } from '@/api/siguiendo';
 import { FILE_OF, isPicturePath, type PhotoSize } from '@/api/fotos';
 import { releaseStep } from '@/auth/apple';
@@ -120,6 +126,36 @@ export function useGiros() {
     queryFn: kitchenGiros,
     enabled: ready && userId !== null,
     staleTime: GIROS_STALE_MS,
+  });
+}
+
+/**
+ * Card 75: ONE KITCHEN'S MENU (`menu_of`, `0111`), asked as its page opens and never with the list.
+ * Keyed on the login and the kitchen, in memory only, as every read here. `null` is no menu;
+ * unread or failed, her page draws none — it is never what a neighbour came for.
+ */
+export function useMenu(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Menu | null>({
+    queryKey: menuKey(userId, kitchenId),
+    queryFn: () => menuOf(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/**
+ * Card 132: ONE KITCHEN'S DISHES (`dishes_of`, `0113`), as `useMenu` asks her text. ⚠️ `retry: false`: her page waits for
+ * this answer before it draws her text in its place, and a base without `0113` answers at once that it has none.
+ */
+export function usePlatillos(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<MenuDePlatillos>({
+    queryKey: dishesKey(userId, kitchenId),
+    queryFn: () => dishesOf(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+    retry: false,
   });
 }
 
@@ -298,6 +334,22 @@ export function usePosicion() {
 }
 
 /**
+ * Card 133: what the offer she is looking at asks her to choose (`offer_choices`), read as its page opens and every
+ * minute while it is there. ⚠️ NOT READ, SHE RESERVES AS ALWAYS and chooses at pickup: it never stands in her way.
+ */
+export function useSeElige(ofertaId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<SeElige[]>({
+    queryKey: eligeKey(userId, ofertaId),
+    queryFn: () => offerChoices(ofertaId as string),
+    enabled: ready && userId !== null && ofertaId !== null,
+    staleTime: 0,
+    refetchInterval: (q) => ((q.state.data?.length ?? 0) > 0 ? 60_000 : false),
+  });
+}
+
+/**
  * After any write of hers, what it moved is read again: her reservations, her standing,
  * and the door — a plate she takes or gives back moves the kitchen's *Quedan*.
  */
@@ -308,6 +360,7 @@ function useLeerOtraVez() {
       queries.invalidateQueries({ queryKey: APARTADOS_KEY }),
       queries.invalidateQueries({ queryKey: POSICION_KEY }),
       queries.invalidateQueries({ queryKey: COCINAS_KEY }),
+      queries.invalidateQueries({ queryKey: ELIGE_KEY }),
     ]).then(() => undefined);
 }
 

@@ -84,6 +84,15 @@ function bloque(text: string, inicio: string): string {
 /** Wera Cocina's copy (in `src/vecinos/`) → Itacate's file (in `itacate/src/`). */
 const ENTERAS: Readonly<Record<string, string>> = {
   'vecinos/paginas.ts': 'lib/paginas.ts',
+  // Card 75: her menu, read out of her text, and its section on her page.
+  'vecinos/menu.ts': 'lib/menu.ts',
+  'vecinos/ui/SeccionMenu.tsx': 'ui/SeccionMenu.tsx',
+  // Card 132: her menu as dishes — what is read, its words, and the three parts that draw it.
+  'vecinos/dishes.ts': 'api/platillos.ts',
+  'vecinos/platillos.ts': 'lib/platillos.ts',
+  'vecinos/ui/FilaDelMenu.tsx': 'ui/FilaDelMenu.tsx',
+  'vecinos/ui/SeccionPlatillos.tsx': 'ui/SeccionPlatillos.tsx',
+  'vecinos/ui/MenuCompleto.tsx': 'ui/MenuCompleto.tsx',
   'vecinos/ui/Atras.tsx': 'ui/Atras.tsx',
   'vecinos/ui/Circulo.tsx': 'ui/Circulo.tsx',
   'vecinos/ui/Enlace.tsx': 'ui/Enlace.tsx',
@@ -328,7 +337,7 @@ describe('where the two previews open, and how they differ from Itacate’s page
     const lo = cocina('lib/useLoQueVen.ts');
     expect(lo).toMatch(/useAjustes\(kitchenId\)/);
     expect(lo).toMatch(/estrellas: estrellasDe\(calificaciones\.data \?\? null\)/);
-    expect(lo).toMatch(/tomadosDe\(apartados\.data\.reservas\)/);
+    expect(lo).toMatch(/tomadosDe\(apartados\.data\.todas\)/);
     // ⚠️ `10.9g-iii`: her promotions a neighbour sees — read only while she uses them, as *Publicar* reads them.
     expect(lo).toMatch(/const usa = seLeen\(servicios\.data\);\s*const promociones = usePromociones\(kitchenId, \{ activa: usa \}\);/);
     // A query switched off still hands its last answer: once she stops using them, none.

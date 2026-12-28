@@ -13,6 +13,7 @@ import { pageKey } from '@/api/pagina';
 import { seguidoresKey } from '@/api/seguidores';
 import { serviciosKey } from '@/api/servicios';
 import { tarjetaKey } from '@/api/tarjeta';
+import { pedidosKey } from '@/api/pedidos';
 import { selloKey } from '@/api/sello';
 import {
   CACHE_GC_TIME,
@@ -74,6 +75,13 @@ const fila = {
 };
 
 describe('the reads kept — what a cold start with no signal needs at the counter, and nothing else', () => {
+  it('keeps what a neighbour chose, and that she chooses at pickup, for a counter with no signal (card 133)', () => {
+    const platos = [{ lineaDeOferta: 1, elegido: 'Mole' }, { lineaDeOferta: 2, elegido: null }, { lineaDeOferta: 3 }];
+    const back = deTexto<{ queries: { state: { data: unknown } }[] }>(aTexto({ queries: [{ state: { status: 'success', data: { platos } } }] }));
+    expect(back?.queries[0].state.data).toEqual({ platos });
+    expect(shouldPersistKey(apartadosKey('u', 'k', 'hoy'))).toBe(true);
+  });
+
   it('her kitchens, her offers, her reservations, her role at each, what she uses, her card and her kitchen’s sealing secrets; never her page, her place, the trades or her people', () => {
     expect(PERSISTED_KEYS).toEqual([
       ['cocina', 'mias'],
@@ -83,7 +91,23 @@ describe('the reads kept — what a cold start with no signal needs at the count
       ['cocina', 'servicios'],
       ['cocina', 'tarjeta'],
       ['cocina', 'sello'],
+      // Card 131: her dishes, so *Hoy ya no hay* is tapped with no signal after a restart.
+      ['cocina', 'platillos'],
+      // Card 137: today's orders. Another day's is never kept.
+      ['cocina', 'pedidos'],
+      // Card 156: her tills, so one is moved and counted with no signal.
+      ['cocina', 'caja'],
+      ['cocina', 'insumos'],
+      ['cocina', 'promos'],
+      // Card 153: what her post may do, and what the owner lets her manager do.
+      ['cocina', 'reglas'],
+      ['cocina', 'poderes'],
+      // Card 197: her tables and who is at them, so they are opened and freed with no signal after a restart.
+      ['cocina', 'mesas'], ['cocina', 'comandas'],
+      ['cocina', 'sucursales'],
     ]);
+    expect(shouldPersistKey(pedidosKey('u1', 'k1'))).toBe(true);
+    expect(shouldPersistKey(pedidosKey('u1', 'k1', '2026-12-26'))).toBe(false);
     // `10.9j-ii-b`: her kitchen's sealing secrets — her ticket checked at the counter with no signal (J2).
     expect(shouldPersistKey(selloKey('u1', 'k1'))).toBe(true);
     // `10.9b-ii`: her role, so a helper's Hoy with no signal never draws the owner's parts.
@@ -197,11 +221,15 @@ describe('forgotten on Cerrar sesión, and only there', () => {
   it('⚠️ from the sign-out, after the session is gone — never on `session === null`, which a failed renewal with no signal also is', () => {
     const provider = code('auth/AuthProvider.tsx');
     expect(provider).toMatch(/const signOut = useCallback\(async \(\) => \{[\s\S]*?forgetCache\(deviceStore\(\)\);\s*\}, \[\]\);/);
-    expect(provider.match(/forgetCache\(/g)).toHaveLength(1);
+    // And when the counter's computer is opened again (`0139`): that is another login.
+    expect(provider).toMatch(/signInAnonymously\(\);\s*if \(error\) return authErrorMessage\(error\);\s*forgetCache\(deviceStore\(\)\);/);
+    expect(provider.match(/forgetCache\(/g)).toHaveLength(2);
   });
 
   it('hydrated before the first frame, from the synchronous store', () => {
-    expect(code('api/QueryProvider.tsx')).toMatch(/const guardado = restaurar<DehydratedState>\(deviceStore\(\)\);\s*if \(guardado !== null\) hydrate\(client, guardado\);/);
+    expect(code('api/QueryProvider.tsx')).toMatch(/const guardado = restaurar<DehydratedState>\(almacenDeLecturas\(\)\);\s*if \(guardado !== null\) hydrate\(client, guardado\);/);
+    // A phone's is its own store; a computer's tab keeps none (the ruling of 2026-12-25).
+    expect(code('lib/lecturas.ts')).toMatch(/deviceStore as almacenDeLecturas/);
     expect(code('api/QueryProvider.tsx')).toMatch(/const \[client\] = useState\(buildClient\);/);
   });
 });

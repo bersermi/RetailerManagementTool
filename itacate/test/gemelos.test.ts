@@ -171,6 +171,8 @@ describe('the nine trades’ drawings — Wera Cocina’s pictures, by their byt
     ] as const) {
       expect(bloque(itacate(file), inicio), `${file} ${inicio}`).toBe(bloque(cocina(file), inicio));
     }
+    // The circle keeps its size at every text size, so its letters do too: at the largest, `DM` was cut to `D`.
+    expect(itacate('ui/Iniciales.tsx')).toMatch(/<Text allowFontScaling=\{false\}/);
   });
 });
 
@@ -385,6 +387,15 @@ describe('the wheel — Wera Cocina’s, code for code (`10.9o-iii`)', () => {
   });
 });
 
+describe('the line that stays whole at large letters — Wera Cocina’s, code for code (card 198)', () => {
+  const sinComentarios = (text: string) => fold(text.replace(/^\s*\/\/.*$/gm, ''));
+  for (const archivo of ['ui/Texto.tsx', 'theme/renglon.ts']) {
+    it(archivo, () => {
+      expect(sinComentarios(itacate(archivo))).toBe(sinComentarios(cocina(archivo)));
+    });
+  }
+});
+
 describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was shown (`10.9g-iii`)', () => {
   // ⚠️ *Así la verán en tu página* (`10.9g-ii`) is what her neighbour sees: the band's component code for code, the
   // words and kinds block for block, every word value for value, and the band's tint.
@@ -406,6 +417,11 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     'export function delMes(',
     'export function sonTodos(',
     'export function diasTexto(',
+    'export function cuandoTexto(',
+    'export function horasTexto(',
+    'export function tocaHoy(',
+    'function enMayuscula(',
+    'export function cuandoDe(',
     'export function marcaDe(',
     'export function enUnaLinea(',
     'export interface Banda {',
@@ -416,7 +432,7 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     });
   }
 
-  for (const inicio of ['export const TIPOS =', 'export type Tipo =', 'export const DIAS =', 'export type Dia =']) {
+  for (const inicio of ['export const TIPOS =', 'export type Tipo =', 'export const DIAS =', 'export type Dia =', 'export interface Horas {', 'export function horasDe(']) {
     it(`api/cocinas.ts ${inicio} is cocina/src/api/promociones.ts’`, () => {
       expect(bloque(itacate('api/cocinas.ts'), inicio)).toBe(bloque(cocina('api/promociones.ts'), inicio));
     });
@@ -428,6 +444,9 @@ describe('a promotion’s band and mark — Wera Cocina’s, what a fonda was sh
     expect(ES.promociones.todosLosDias).toBe(COCINA.promociones.todosLosDias);
     expect([...ES.promociones.losDias]).toEqual([...COCINA.promociones.losDias]);
     expect(ES.promociones.los('lunes y jueves')).toBe(COCINA.promociones.los('lunes y jueves'));
+    expect(ES.promociones.horas('13:00', '17:00')).toBe(COCINA.promociones.horas('13:00', '17:00'));
+    expect(ES.promociones.conHoras('Hoy', 'de 13:00 a 17:00')).toBe(COCINA.promociones.conHoras('Hoy', 'de 13:00 a 17:00'));
+    expect(ES.promociones.hoy).toBe(COCINA.promociones.hoy);
     expect(ES.promociones.hastaEl('17 de diciembre')).toBe(COCINA.promociones.hastaEl('17 de diciembre'));
   });
 
@@ -443,17 +462,33 @@ describe('the counter with no signal — Wera Cocina’s signal, words and queue
   const sinComentarios = (text: string) =>
     fold(text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
 
+  // ⚠️ WHAT ONLY WERA COCINA CARRIES, and why: its queue sells and charges, so in a browser, which keeps nothing once closed, a
+  // sale that did not reach the database stops the counter (`useDetenida`) while one it read and refused does not; `cortado`
+  // tells them apart. A neighbour's *Ya lo tengo* stops nothing, so nothing here would read it. These words, each once, and no other.
+  const SOLO_DE_COCINA: Readonly<Record<string, readonly string[]>> = {
+    'lib/connectivityMonitor.ts': [' readonly cortado: boolean;', ', cortado: report.cortado', ', cortado: true'],
+    'api/cola.ts': [' readonly cortado?: true;'],
+  };
+  const comoAqui = (file: string, codigo: string): string =>
+    (SOLO_DE_COCINA[file] ?? []).reduce((queda, suya) => {
+      expect(queda.split(suya).length - 1, `${file}: ${suya}`).toBe(1);
+      return queda.replace(suya, '');
+    }, codigo);
+
   for (const file of ['lib/connectivityMonitor.ts', 'lib/useSenal.ts']) {
     it(`${file} is cocina/src/${file}`, () => {
-      expect(sinComentarios(itacate(file))).toBe(sinComentarios(cocina(file)));
+      expect(sinComentarios(itacate(file))).toBe(comoAqui(file, sinComentarios(cocina(file))));
+      expect(itacate(file)).not.toContain('cortado');
       expect(itacate(file)).toContain(`cocina/src/${file}`);
     });
   }
 
   it('her queue’s word for why a drain stopped and the codes of an unrenewed sign-in are Wera Cocina’s', () => {
-    for (const inicio of ['export type FlushStop =', 'export const CODIGOS_DE_SESION:', 'export interface Drenado {']) {
+    for (const inicio of ['export type FlushStop =', 'export const CODIGOS_DE_SESION:']) {
       expect(bloque(itacate('api/cola.ts'), inicio), inicio).toBe(bloque(cocina('api/cola.ts'), inicio));
     }
+    const drenado = (text: string) => sinComentarios(bloque(text, 'export interface Drenado {').replace(/\/\*\*.*?\*\//g, ''));
+    expect(drenado(itacate('api/cola.ts'))).toBe(comoAqui('api/cola.ts', drenado(cocina('api/cola.ts'))));
     expect(itacate('api/cola.ts')).toContain('cocina/src/api/cola.ts');
   });
 

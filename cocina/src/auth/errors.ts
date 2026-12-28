@@ -8,6 +8,7 @@
 // the error's shape, since it carries no code. `test/auth-rules.test.ts`.
 // ============================================================================
 
+import { esSinSenal } from '@/lib/sinSenal';
 import { ES } from '@/strings';
 
 /** The keys of the message table, so the map below cannot hold a sentence. */
@@ -25,6 +26,7 @@ const BY_CODE: Readonly<Record<string, AuthMessageKey>> = {
   email_not_confirmed: 'notConfirmed',
   over_request_rate_limit: 'tooMany',
   over_email_send_rate_limit: 'tooMany',
+  anonymous_provider_disabled: 'counterOff',
 };
 
 /** The Spanish sentence for a failure — always one of `ES.auth.errors`. */
@@ -40,7 +42,7 @@ export function authErrorKey(error: unknown): AuthMessageKey {
   const name = (error as { name?: unknown }).name;
   if (name === 'AuthRetryableFetchError') return 'offline';
   const message = (error as { message?: unknown }).message;
-  if (typeof message === 'string' && /network request failed|fetch failed/i.test(message)) return 'offline';
+  if (esSinSenal(message)) return 'offline';
   return 'unknown';
 }
 

@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 
 import { desechableDe, desechablePatch, desechableTexto } from '@/api/ajustes';
 import { formatMXN } from '@/format/mxn';
+import { conEnter } from '@/lib/conEnter';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Aclaracion, PantallaDeAjustes, type Ajuste } from '@/ui/PantallaDeAjustes';
-import { TecladoListo } from '@/ui/TecladoListo';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *EL DESECHABLE* — plan task `10.5b-iv-c`, `10.5b-ii`'s final design (a row of its own in *Mi
@@ -19,8 +20,6 @@ import { TecladoListo } from '@/ui/TecladoListo';
 // change here reaches her next offer, never one already in Itacate — the line under it says so.
 // The price is read as every price here (Wera's `parsePesos`' cleaning, above zero, below 100,000).
 // ============================================================================
-
-const PAD = 'desechable-numeros';
 
 export default function Desechable() {
   const [problema, setProblema] = useState<string | null>(null);
@@ -56,10 +55,9 @@ function Precio({ ajuste, setProblema }: { ajuste: Ajuste; setProblema: (problem
         onChangeText={setTexto}
         placeholder={d.ejemplo}
         keyboardType="decimal-pad"
-        inputAccessoryViewID={PAD}
         editable={!busy}
         returnKeyType="done"
-        onSubmitEditing={enviar}
+        onSubmitEditing={conEnter(() => (texto.trim() === '' ? Keyboard.dismiss() : enviar()))}
       />
       <View style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
         {ajustes.desechableCentavos !== null && (
@@ -80,7 +78,6 @@ function Precio({ ajuste, setProblema }: { ajuste: Ajuste; setProblema: (problem
         </View>
       </View>
       <Aclaracion>{d.nota}</Aclaracion>
-      <TecladoListo padId={PAD} label={ES.publicar.listo} />
     </>
   );
 }

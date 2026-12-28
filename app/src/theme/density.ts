@@ -204,3 +204,29 @@ export const ESQUINA = {
   /** A mark too small to be paper: a bar, a column, a square in a grid. */
   marca: 1,
 } as const;
+
+/**
+ * How far the letters grow with the phone's where the room does not: a screen that is
+ * one glass and does not scroll, and a figure that must stay on one line. ⚠️ Past it the
+ * first screen's doors rise over the app's name and an amount breaks as *$264,935.6 / 0*.
+ */
+export const LETRA_MAX = 1.5;
+
+/** Past an ordinary phone's largest letters, in its accessibility sizes: what stood side by side goes one under the other. */
+export const LETRA_ENORME = 1.5;
+
+/**
+ * How far a word in a narrow place grows, so it never breaks in the middle: to the size `LETRA_MAX`
+ * gives it at `Normal`. `Letra grande` starts nearer to it, and stops at the same letter.
+ */
+export function letraHasta(scale: DensityScale): number {
+  return (LETRA_MAX * DENSITIES.normal.bodySize) / scale.bodySize;
+}
+
+/**
+ * Do the letters, as they are drawn, no longer leave room side by side? ⚠️ Measured on the drawn
+ * letter: `Letra grande` with a phone's larger letters gets there before `LETRA_ENORME` does.
+ */
+export function esLetraEnorme(scale: DensityScale, fontScale: number): boolean {
+  return fontScale * scale.bodySize > DENSITIES.normal.bodySize * LETRA_ENORME;
+}

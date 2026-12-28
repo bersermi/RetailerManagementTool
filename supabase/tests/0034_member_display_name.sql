@@ -255,12 +255,12 @@ select chk('1.8 all four survived the replacement as security definer with an em
 -- ⚠️⚠️ See the header. This is the completeness assertion the split guard says
 -- it cannot make, and the one that would have found R1 and R2 on the day they
 -- were written rather than on the day this task was sized.
-select chk('1.9 EXACTLY FOUR functions in public insert workspace_member, and they are these four',
+select chk('1.9 EXACTLY FIVE functions in public insert workspace_member, and they are these five (0114: open_counter)',
            (select coalesce(array_agg(proname::text order by proname), '{}')
               from pg_proc
              where pronamespace = 'public'::regnamespace
                and prosrc ~ 'insert\s+into\s+public\.workspace_member')
-           = array['approve_request', 'onboard_workspace', 'redeem_invite', 'request_access']::text[],
+           = array['approve_request', 'onboard_workspace', 'open_counter', 'redeem_invite', 'request_access']::text[],
            coalesce((select string_agg(proname, ', ' order by proname)
                        from pg_proc
                       where pronamespace = 'public'::regnamespace

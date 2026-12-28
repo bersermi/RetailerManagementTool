@@ -6,13 +6,14 @@ import {
   Pressable,
   ScrollView,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isoDay } from '@/api/catalog';
 import { shownAmount } from '@/api/documents';
-import { useMonthExport, useMonthReport, usePurchasePrices, useSaleHours, useSales } from '@/api/hooks';
+import { statementFileName } from '@/api/estado';
+import { useMonthExport, useMonthReport, usePurchasePrices, useSaleHours, useSales, useWorkspace } from '@/api/hooks';
 import { useRefresh } from '@/offline/useRefresh';
 import { Jalar } from '@/ui/Jalar';
 import type { Online } from '@/api/connectivity';
@@ -65,20 +66,23 @@ import {
   type ReportRow,
   type Sales,
 } from '@/api/sales';
+import { thrownLine } from '@/api/semana';
 import { useBackStaysHere } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { FAMILIA_NUMERO, letraTitulo } from '@/theme/letra';
-import { monthCsv, monthHtml } from '@/export/monthFile';
+import { statementHtml } from '@/export/estadoHtml';
+import { monthCsv } from '@/export/monthFile';
 import { shareCsv, shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
 import { Boton } from '@/ui/Boton';
 import { Interruptor } from '@/ui/Interruptor';
 import { Rotulo } from '@/ui/Rotulo';
 import { Separador } from '@/ui/Separador';
 import { Vacio } from '@/ui/Vacio';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
+import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
 // NÚMEROS — WHAT AM I SELLING, AND WHAT DID IT BRING IN. Plan task `7a`, the
@@ -128,7 +132,7 @@ const PLOT_ROWS = 7;
 /** A discovery card's bars, shorter than the sales page's. */
 const CARD_PLOT_ROWS = 5;
 
-type Pagina = 'centro' | 'ventas';
+type Pagina = 'centro' | 'ventas' | 'tirado';
 
 export default function Numeros() {
   const { scale } = useDensity();
@@ -150,7 +154,7 @@ export default function Numeros() {
   // `BackHandler` since `8g`'s review (2026-10-20): a handler stayed armed while
   // *Precios* sat on top, so back on *Precios* did nothing visible — it reset
   // this page underneath. This only intercepts THIS screen being closed.
-  useBackStaysHere(pagina === 'ventas', () => setPagina('centro'));
+  useBackStaysHere(pagina !== 'centro', () => setPagina('centro'));
 
   function openSales(): void {
     setPeriod('mes');
@@ -169,8 +173,8 @@ export default function Numeros() {
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       <Banda
-        title={pagina === 'ventas' ? ES.numbers.salesTitle : ES.numbers.title}
-        onBack={pagina === 'ventas' ? () => setPagina('centro') : () => router.back()}
+        title={pagina === 'ventas' ? ES.numbers.salesTitle : pagina === 'tirado' ? ES.numbers.tirado.title : ES.numbers.title}
+        onBack={pagina !== 'centro' ? () => setPagina('centro') : () => router.back()}
       />
       <ScrollView
         // ⚠️ `8g`, 2026-10-20: PULL DOWN TO REFRESH (`@/offline/jalar`).
@@ -192,7 +196,10 @@ export default function Numeros() {
             entries={entries}
             factors={factors}
             onSales={openSales}
+            onThrown={() => setPagina('tirado')}
           />
+        ) : pagina === 'tirado' ? (
+          <Tirado month={month} />
         ) : (
           <>
             <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
@@ -252,6 +259,7 @@ function Centro({
   entries,
   factors,
   onSales,
+  onThrown,
 }: {
   month: string;
   onMonth: (month: string) => void;
@@ -262,6 +270,7 @@ function Centro({
   entries: Parameters<typeof risesOf>[1];
   factors: Parameters<typeof risesOf>[2];
   onSales: () => void;
+  onThrown: () => void;
 }) {
   const { scale } = useDensity();
   const days = sales.days;
@@ -308,7 +317,7 @@ function Centro({
     <View style={{ gap: scale.space }}>
       <MesNav month={month} today={today} onMonth={onMonth} />
       {current && age !== null && age <= FIRST_WEEK_DAYS ? <PrimeraSemana age={age} /> : null}
-      <TuMes month={month} today={today} sales={sales} failed={failed} online={online} onSales={onSales} />
+      <TuMes month={month} today={today} sales={sales} failed={failed} online={online} onSales={onSales} onThrown={onThrown} />
       {discoveries.length === 0 ? null : <Descubre>{discoveries}</Descubre>}
       {locked.length === 0 ? null : (
         <View style={{ gap: scale.rowGap }}>
@@ -384,9 +393,10 @@ function PrimeraSemana({ age }: { age: number }) {
 /**
  * TU MES — sold, bought, thrown away, each in its counter's colour.
  *
- * ⚠️ ONLY *VENDISTE* IS A DOOR in round 1: it opens the sales page on this
- * month. A delivery list and a write-off list for a whole month are later rounds;
- * a chevron that opened a seven-day list would be a door to the wrong room.
+ * ⚠️ *VENDISTE* IS A DOOR (the sales page on this month) AND, SINCE `7c`, SO IS
+ * *SE TIRÓ* — the month's write-offs product by product — once there is one to
+ * list. A delivery list for a whole month is still a later round; a chevron that
+ * opened a seven-day list would be a door to the wrong room.
  *
  * ⚠️ WHAT EACH BLOCK SAYS IS `@/api/month`'s (`soldBlock`, `boughtBlock`,
  * `thrownBlock`) since `8g`'s round 3, 2026-10-20: the figure the phone holds
@@ -400,6 +410,7 @@ function TuMes({
   failed,
   online,
   onSales,
+  onThrown,
 }: {
   month: string;
   today: string;
@@ -407,8 +418,9 @@ function TuMes({
   failed: Parameters<typeof salesLine>[1];
   online: Online;
   onSales: () => void;
+  onThrown: () => void;
 }) {
-  const { purchases, waste, purchasesFailed, wasteFailed } = useMonthReport(month);
+  const { purchases, waste, products, purchasesFailed, wasteFailed } = useMonthReport(month);
   const sold = soldBlock(sales.state, failed, monthSales(sales.days, month, today), online);
   const bought = boughtBlock(purchases, purchasesFailed, online);
   const thrown = thrownBlock(waste, wasteFailed, online);
@@ -440,8 +452,52 @@ function TuMes({
         amount={thrown.amount}
         line={thrown.line}
         lineInk={PALETTE.desperdicio}
+        hint={ES.numbers.tirado.opensHint}
+        onPress={products === null || products.length === 0 ? undefined : onThrown}
       />
     </Tarjeta>
+  );
+}
+
+/**
+ * LO QUE SE TIRÓ — the month's write-offs, product by product. `7c`: ADR-035
+ * §2.9's third question gets a visual of its own. ⚠️ Quantity, never money: the
+ * cost of what is thrown away is not derivable for a cut piece (C8.6).
+ */
+function Tirado({ month }: { month: string }) {
+  const { scale } = useDensity();
+  const { waste, products } = useMonthReport(month);
+  if (waste === null || products === null) return <ActivityIndicator color={PALETTE.desperdicio} />;
+  return (
+    <View style={{ gap: scale.rowGap }}>
+      <Text style={{ fontSize: scale.titleSize, fontWeight: '700', color: PALETTE.tinta }}>
+        {monthTitle(month).charAt(0).toUpperCase() + monthTitle(month).slice(1)}
+      </Text>
+      <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>{ES.numbers.tirado.subtitle}</Text>
+      <View style={{ backgroundColor: PALETTE.superficie, borderRadius: ESQUINA.hoja }}>
+        {products.map((one, index) => (
+          <View key={one.id}>
+            {index === 0 ? null : <Separador />}
+            <View
+              style={{
+                minHeight: scale.rowHeight,
+                paddingHorizontal: scale.space,
+                paddingVertical: scale.rowGap,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: scale.space,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{one.name}</Text>
+                <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>{thrownLine(one)}</Text>
+              </View>
+              <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.desperdicio }}>{one.quantity}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -454,6 +510,7 @@ function Bloque({
   line,
   lineInk,
   icon = null,
+  hint = ES.numbers.mes.opensHint,
   onPress,
 }: {
   label: string;
@@ -463,6 +520,7 @@ function Bloque({
   line: string;
   lineInk: string;
   icon?: 'arrow-up' | 'arrow-down' | null;
+  hint?: string;
   onPress?: () => void;
 }) {
   const { scale } = useDensity();
@@ -485,7 +543,12 @@ function Bloque({
         ) : (
           // ⚠️ `11.6`: the month's three figures in the number's face, its figures in
           // columns, at today's size — three of them, so not the one big number's.
-          <Text style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{amount}</Text>
+          <Text
+            maxFontSizeMultiplier={LETRA_MAX}
+            style={{ fontSize: scale.moneySize * 1.3, fontFamily: FAMILIA_NUMERO, fontVariant: ['tabular-nums'], color: PALETTE.tinta }}
+          >
+            {amount}
+          </Text>
         )}
         {line === '' ? null : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
@@ -501,7 +564,7 @@ function Bloque({
   );
   if (onPress === undefined) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityHint={ES.numbers.mes.opensHint} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityHint={hint} onPress={onPress}>
       {body}
     </Pressable>
   );
@@ -539,7 +602,7 @@ function Descubre({ children }: { children: React.ReactNode }) {
 /** A discovery's width: the screen less its margins and a peek of the next card. */
 function useCardWidth(): number {
   const { scale } = useDensity();
-  const { width } = useWindowDimensions();
+  const width = useAnchoDeColumna();
   return width - scale.space * 4;
 }
 
@@ -897,6 +960,8 @@ function Banda({ title, onBack }: { title: string; onBack: () => void }) {
     >
       <Text
         numberOfLines={1}
+        // With very large letters the title shrinks to fit, never *«Núm…»*.
+        adjustsFontSizeToFit
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {title}
@@ -1114,7 +1179,8 @@ function Fila({ row, opens }: { row: ReportRow; opens: boolean }) {
  */
 function Descarga({ month }: { month: string }) {
   const { scale } = useDensity();
-  const { allowed, members, fetch } = useMonthExport();
+  const { allowed, members, fetch, fetchStatement } = useMonthExport();
+  const shop = useWorkspace();
   const [busy, setBusy] = useState<'csv' | 'pdf' | null>(null);
   const [note, setNote] = useState('');
 
@@ -1123,28 +1189,35 @@ function Descarga({ month }: { month: string }) {
 
   if (!allowed) return null;
 
-  async function go(format: 'csv' | 'pdf'): Promise<void> {
-    if (busy !== null) return;
-    setBusy(format);
-    setNote('');
+  /** `null` when there was no file to send: the note already says why. */
+  async function sendCsv(): Promise<ShareOutcome | null> {
     const got = await fetch(month);
     const line = exportLine(got.state, got.failed, month);
     if (line !== '') {
       setNote(line);
-      setBusy(null);
-      return;
+      return null;
     }
+    return shareCsv(monthCsv(got.lines, members), exportFileName(month), ES.monthExport.shareTitle);
+  }
+
+  async function sendPdf(today: string): Promise<ShareOutcome | null> {
+    const got = await fetchStatement(month, today);
+    if (got.state !== 'lines') {
+      setNote(exportLine(got.state, got.failed, month));
+      return null;
+    }
+    const who = { name: shop?.displayName ?? '', giro: shop?.giroPrincipal ?? null };
+    return shareHtmlAsPdf(statementHtml(got.statement, who, today), ES.statement.title, statementFileName(month));
+  }
+
+  async function go(format: 'csv' | 'pdf'): Promise<void> {
+    if (busy !== null) return;
+    setBusy(format);
+    setNote('');
     // ⚠️ `new Date()` IS READ HERE AND PASSED IN — `R3` at the boundary, the
-    // arrangement `Compartir` on `costos/[id].tsx` uses.
-    const madeOn = new Date().toISOString().slice(0, 10);
-    const outcome: ShareOutcome =
-      format === 'csv'
-        ? await shareCsv(
-            monthCsv(got.lines, members),
-            exportFileName(month, 'csv'),
-            ES.monthExport.shareTitle,
-          )
-        : await shareHtmlAsPdf(monthHtml(got.lines, month, madeOn), ES.monthExport.shareTitle);
+    // arrangement `Costos` uses for the date its file was made on.
+    const today = isoDay(new Date());
+    const outcome = format === 'csv' ? await sendCsv() : await sendPdf(today);
     if (outcome === 'unavailable') setNote(ES.monthExport.cannotShare);
     if (outcome === 'failed') setNote(ES.monthExport.failed);
     setBusy(null);

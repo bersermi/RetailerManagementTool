@@ -20,14 +20,16 @@ import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-nat
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
+import { letraNumero } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function Campo({
   label,
   ref,
   grows = false,
   mostrable = false,
+  cifra = false,
   ...input
 }: TextInputProps & {
   label: string;
@@ -36,6 +38,8 @@ export function Campo({
   grows?: boolean;
   /** A password box: a switch beside it shows or hides what she typed. */
   mostrable?: boolean;
+  /** A number read off another screen (`0139`): large and centred, to compare at a glance. */
+  cifra?: boolean;
 }) {
   const { scale } = useDensity();
   const [visible, setVisible] = useState(false);
@@ -51,8 +55,12 @@ export function Campo({
           accessibilityLabel={label}
           placeholderTextColor={PALETTE.tintaApagada}
           returnKeyType={input.multiline === true ? undefined : 'done'}
+          // The bar React Native draws over an iPhone's number pad says *Done* unless named.
+          inputAccessoryViewButtonLabel={ES.counter.done}
           {...input}
           secureTextEntry={secret}
+          // The six digits stay whole in the box at a phone's largest letters.
+          maxFontSizeMultiplier={cifra ? LETRA_MAX : undefined}
           style={{
             fontSize: scale.bodySize,
             minHeight: scale.tapTarget,
@@ -63,6 +71,7 @@ export function Campo({
             paddingRight: mostrable ? scale.tapTarget + scale.space / 2 : scale.space,
             backgroundColor: PALETTE.superficie,
             color: PALETTE.tinta,
+            ...(cifra ? { ...letraNumero(scale), fontSize: scale.moneySize * 1.4, lineHeight: (scale.moneySize * 1.4 * scale.numeroLine) / scale.numeroSize, textAlign: 'center' } : null),
           }}
         />
         {mostrable ? (

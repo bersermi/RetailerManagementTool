@@ -24,10 +24,23 @@ import { useDensity } from '@/theme/DensityProvider';
 import { letraEncabezado } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
 
-export function Rotulo({ text, ink = PALETTE.tinta }: { text: string; ink?: string }) {
+export function Rotulo({
+  text,
+  ink = PALETTE.tinta,
+  letraHasta,
+}: {
+  text: string;
+  ink?: string;
+  /** How far its letters grow with the phone's, where the room does not (`LETRA_MAX`). */
+  letraHasta?: number;
+}) {
   const { scale } = useDensity();
   return (
-    <Text accessibilityRole="header" style={{ ...letraEncabezado(scale), color: ink }}>
+    <Text
+      accessibilityRole="header"
+      maxFontSizeMultiplier={letraHasta}
+      style={{ ...letraEncabezado(scale), color: ink }}
+    >
       {enOracion(text)}
     </Text>
   );

@@ -17,6 +17,7 @@ import { deviceStore } from '@/lib/store';
 import { FIRST_OUTAGE_KEY, firstTime } from '@/offline/ensenar';
 import { PALETTE } from '@/theme/palette';
 import { useDensity } from '@/theme/DensityProvider';
+import { EN_PESTANA } from '@/lib/navegador';
 import { ESQUINA } from '@/theme/density';
 
 // ============================================================================
@@ -98,7 +99,8 @@ export function OfflineSurfaces() {
   // ⚠️ `8g`, 2026-10-20: THE FIRST OUTAGE ON THIS PHONE SAYS A LITTLE MORE —
   // *puedes seguir vendiendo* — for as long as it lasts, and never again
   // (`@/offline/ensenar`). Asked when the notice first appears, not at mount.
-  const noticeUp = showsNotice(state);
+  // A tab on a computer stops instead (`@/offline/Detenida`), and says so itself.
+  const noticeUp = !EN_PESTANA && showsNotice(state);
   const [explaining, setExplaining] = useState(false);
   useEffect(() => {
     if (noticeUp && firstTime(deviceStore(), FIRST_OUTAGE_KEY)) setExplaining(true);

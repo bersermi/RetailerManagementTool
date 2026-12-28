@@ -1,4 +1,4 @@
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { calendarioDe, conSuDia } from '@/lib/promociones';
@@ -6,7 +6,10 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Modal } from '@/ui/Encima';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *OTRA FECHA…* — HER PROMOTION'S LAST DAY, FROM A CALENDAR OF THE EIGHT WEEKS IT MAY RUN. Plan task `10.9g-ii`
@@ -29,6 +32,7 @@ export function Calendario({
   onElegir: (dia: string) => void;
   onCerrar: () => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const semanas = calendarioDe(hoy);
   const celda = { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: SIZE.tapTarget - 4 } as const;
@@ -37,15 +41,18 @@ export function Calendario({
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={ES.nuevaPromocion.calendarioCerrar} onPress={onCerrar} style={{ flex: 1 }} />
         <View
-          style={{
-            maxHeight: '85%',
-            backgroundColor: PALETTE.fondo,
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            padding: SIZE.space * 1.5,
-            paddingBottom: insets.bottom + SIZE.space * 1.5,
-            gap: SIZE.space,
-          }}
+          style={[
+            {
+              maxHeight: '85%',
+              backgroundColor: PALETTE.fondo,
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              padding: SIZE.space * 1.5,
+              paddingBottom: insets.bottom + SIZE.space * 1.5,
+              gap: SIZE.space,
+            },
+            ancha,
+          ]}
         >
           <Text accessibilityRole="header" style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>
             {ES.nuevaPromocion.calendario}

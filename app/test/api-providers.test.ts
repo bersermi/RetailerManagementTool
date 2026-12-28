@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SORT,
   MEMORY_COLUMNS,
+  MEMORY_FUNCTION,
+  memoryArgs,
   MEMORY_PROVIDER_COLUMN,
   MEMORY_TABLE,
   PROVIDERS_KEY,
@@ -92,6 +94,9 @@ describe('the contract with the database', () => {
   it('spells the view and its filter column once', () => {
     expect(MEMORY_TABLE).toBe('provider_price_memory');
     expect(MEMORY_PROVIDER_COLUMN).toBe('provider_id');
+    // An Empleado's, since `0122`: one supplier at a time too.
+    expect(MEMORY_FUNCTION).toBe('remembered_costs');
+    expect(memoryArgs('s', 'p')).toEqual({ p_workspace_id: 's', p_provider_id: 'p' });
   });
 
   it('orders providers in the database rather than in this runtime', () => {

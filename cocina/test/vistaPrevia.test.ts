@@ -106,7 +106,7 @@ describe('the card’s kitchen and offer', () => {
 
   it('`10.9g-iii`: the promotion she picked — the card wears its mark, as Itacate’s list will draw it', () => {
     const ventana = { start: new Date('2026-11-19T23:00:00Z'), end: new Date('2026-11-20T01:00:00Z') };
-    const promocion = { id: 'p1', tipo: 'dia', loQue: 'Jueves pozolero', mas: null, dias: [4], hasta: '2026-12-17', condiciones: 'Los jueves…' } as const;
+    const promocion = { id: 'p1', tipo: 'dia', loQue: 'Jueves pozolero', mas: null, dias: [4], horas: null, hasta: '2026-12-17', condiciones: 'Los jueves…' } as const;
     const previa = previaDe({ kitchen, place: null, page: EMPTY_PAGE, lines: [line()], ventana, now: new Date('2026-11-19T22:00:00Z'), promocion });
     expect(previa.oferta.promocion).toBe('p1');
     expect(previa.cocina.promociones).toEqual([promocion]);
@@ -121,14 +121,17 @@ describe('the form draws it — read as text', () => {
   it('Itacate’s card, one per line, under *Así la verán en Wera*, between the hours and *Publicar*', () => {
     expect(ES.publicar.asiLaVeran).toBe('Así la verán en Wera');
     expect(screen).toMatch(/import \{ TarjetaPlatillo \} from '@\/vecinos\/ui\/TarjetaPlatillo';/);
-    const horas = screen.indexOf('<Horario');
     const titulo = screen.indexOf('{ES.publicar.asiLaVeran}');
     const tarjeta = screen.indexOf('<TarjetaPlatillo');
-    const boton = screen.indexOf('label={ES.publicar.publicar}');
-    expect(horas).toBeGreaterThan(-1);
-    expect(titulo).toBeGreaterThan(horas);
+    expect(titulo).toBeGreaterThan(-1);
     expect(tarjeta).toBeGreaterThan(titulo);
-    expect(boton).toBeGreaterThan(tarjeta);
+    // The phone's order is where the hours, her preview and the button are placed.
+    const horas = screen.lastIndexOf('<Horario ');
+    const previa = screen.lastIndexOf('{vista}');
+    const boton = screen.lastIndexOf('{enviar}');
+    expect(horas).toBeGreaterThan(-1);
+    expect(previa).toBeGreaterThan(horas);
+    expect(boton).toBeGreaterThan(previa);
   });
 
   it('made from what she typed, her new photos handed over, opening nothing and measuring no distance', () => {

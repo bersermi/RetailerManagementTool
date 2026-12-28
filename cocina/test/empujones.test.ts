@@ -133,7 +133,7 @@ describe('the record — this phone’s, one per kitchen, nothing sent anywhere'
         apartado: 'cero',
         entrega: 'quizá',
         sello: 'hecha',
-        vistos: ['tarjeta', 'menu'],
+        vistos: ['tarjeta', 'otra'],
       }),
     );
     expect(leida).toEqual({
@@ -372,6 +372,11 @@ describe('a feature she did not pick — off Hoy two weeks, then one line each, 
       tarjeta: '¿Quieres que regresen? Prueba la tarjeta de lealtad',
       promociones: '¿Algo nuevo que contar? Prueba las promociones',
       numeros: '¿Quieres saber cómo te va? Mira tus números',
+      pedidos: '¿Te piden varias cosas a la vez? Llévalas en Pedidos',
+      caja: '¿Te cuadra el dinero al final del día? Prueba Caja',
+      insumos: '¿Se te acaban las cosas sin darte cuenta? Prueba Insumos',
+      mesas: '¿Sirves en mesas? Lleva la cuenta de cada una',
+      comandas: '¿Alguien más cocina? Que vea los pedidos en su pantalla',
     });
     const x = entrada({ ahora: nov(30, 18), listings: [oferta('a', 30)], loQueUsa: ofrece(), hechos });
     expect(verHoy({ ...MEMORIA_VACIA, desde: '2026-11-01' }, x).linea).toEqual({ kind: 'servicio', servicio: 'tarjeta', abre: '/activar/tarjeta' });
@@ -420,6 +425,8 @@ describe('Así funciona — until she uses the feature or closes it, on this pho
     expect(asiFuncionaVisible(visto, 'tarjeta')).toBe(false);
     expect(asiFuncionaVisible(visto, 'numeros')).toBe(true);
     expect(asiFuncionaVisto(visto, 'tarjeta')).toBe(visto);
+    // The menu, the team and what was sold are no feature of *Lo que usas*, and are remembered too.
+    expect(asiFuncionaVisible(asiFuncionaVisto(visto, 'equipo'), 'equipo')).toBe(false);
   });
 
   it('three pictures per feature, the page’s words', () => {
@@ -472,7 +479,7 @@ describe('the wiring', () => {
   it('her first reservation and handover are watched once, from the tabs’ layout, on the read it already makes', () => {
     const layout = code('app/(cocina)/(tabs)/_layout.tsx');
     // ⚠️ `10.9f`: with whether she sees her numbers — the first handover's words say they start today.
-    expect(layout).toMatch(/useFestejos\(kitchen\?\.id \?\? null, apartados\.data\?\.reservas, veSusNumeros\(servicios\.data, duena\)\);/);
+    expect(layout).toMatch(/useFestejos\(kitchen\?\.id \?\? null, apartados\.data\?\.todas, veSusNumeros\(servicios\.data, lleva\?\.numeros === true\)\);/);
     const hook = code('lib/useFestejos.ts');
     expect(hook).toMatch(/\}, \[kitchenId, apartado, entrega, festejar, conNumeros\]\);/);
     expect(hook).toMatch(/if \(festejo !== null\) festejar\(palabrasDelFestejo\(festejo, conNumeros\)\);/);

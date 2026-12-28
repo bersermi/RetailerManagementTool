@@ -173,7 +173,8 @@
 
 import { hashKey } from '@tanstack/react-query';
 
-import { deviceStore, removeKey, type DeviceStore } from '@/lib/store';
+import { almacenDeLecturas } from '@/lib/lecturas';
+import { removeKey, type DeviceStore } from '@/lib/store';
 
 /**
  * The one key the whole dehydrated cache is written under.
@@ -429,7 +430,7 @@ export type CacheMemory = DeviceStore;
  * `@/lib/store`, which owns that argument and the ordering trap behind it.
  */
 export function cacheMemory(): CacheMemory | undefined {
-  return deviceStore();
+  return almacenDeLecturas();
 }
 
 /**

@@ -20,6 +20,7 @@ import {
   escribir,
   fichasDe,
   fichasDeCompra,
+  teclaDe,
   teclear,
   tecladoDe,
   textoDe,
@@ -246,5 +247,15 @@ describe('Comprar’s chips are what arrives (14.3)', () => {
         expect(cantidadDe(f.digitos, unit, FACTORS)).not.toBeNull();
       }
     }
+  });
+});
+
+describe('teclaDe — the computer’s own keyboard on the pad', () => {
+  it('reads the digits, the two that take away and either point', () => {
+    expect(['7', '0', 'Backspace', 'Delete', '.', ','].map(teclaDe)).toEqual(['7', '0', 'borrar', 'limpiar', 'punto', 'punto']);
+  });
+
+  it('is nothing for the rest', () => {
+    expect(['Enter', 'a', 'F5', 'ArrowUp', '٣', ''].map(teclaDe)).toEqual([null, null, null, null, null, null]);
   });
 });

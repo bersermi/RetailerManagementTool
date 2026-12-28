@@ -69,10 +69,13 @@
 //     it and the whole offer was dropped from her list (found by `10.5b-iv-a`).
 // ============================================================================
 
+import type { ChoiceBody } from '@/api/guisados';
+import type { Elige } from '@/lib/guisados';
 import { SCALE, formatDecimal, parseDecimal } from '@tienda/money';
 
 import { apiErrorMessage } from '@/api/errors';
 import { NINGUNA, guardada, pathOf, porSubir, type Foto, type FotoNueva } from '@/api/fotos';
+import { sinComas } from '@/format/escrita';
 import { formatMXN } from '@/format/mxn';
 import { repeatVentana, type Ventana } from '@/lib/ventana';
 import { ES } from '@/strings';
@@ -335,6 +338,8 @@ export interface LineDraft {
    */
   readonly llevar: boolean;
   readonly aqui: boolean;
+  /** Card 133: what a neighbour chooses with it, from a list of her menu; none until she says so (`@/lib/guisados`). */
+  readonly elige?: Elige | null;
 }
 
 /** The ways her kitchen hands plates over — `@/api/ajustes`' `Ajustes` is one. */
@@ -362,19 +367,14 @@ export function fotosPorSubir(lines: readonly LineDraft[]): FotoNueva[] {
   return porSubir(lines.map((line) => line.foto));
 }
 
-/** What a typed price is once the decoration is off — Wera's `cleanPesos`, to the character. */
-function cleanPesos(typed: string): string {
-  return typed.replace(/[\s,$]/g, '');
-}
-
 /**
- * A typed price as integer centavos, or `null` when it is not one — Wera's
- * `parsePesos`: three decimals, a minus sign, an exponent or a word are refused,
+ * A typed price as integer centavos, or `null` when it is not one. A comma is read by the
+ * one rule of every box (`sinComas`: *65,50* is 65.50); three decimals, a minus sign, an exponent or a word are refused,
  * never repaired. A price this app guessed at is a price she charges.
  */
 export function parsePesos(typed: string): number | null {
-  const figure = cleanPesos(typed);
-  if (figure === '') return null;
+  const figure = sinComas(typed, 2);
+  if (figure === null || figure === '') return null;
   try {
     const centavos = parseDecimal(figure, SCALE.money);
     return centavos < 0 ? null : centavos;
@@ -414,12 +414,12 @@ export function checkLine(line: LineDraft, cocina: ComoSeCome | null = null): Li
   if (name === '') return 'name';
   if (name.length > NAME_MAX) return 'nameLong';
   if (line.description.trim().length > DESCRIPTION_MAX) return 'descriptionLong';
-  if (cleanPesos(line.price) === '') return 'price';
+  if (sinComas(line.price, 2) === '') return 'price';
   const price = parsePesos(line.price);
   if (price === null || price <= 0 || price >= PRICE_CEILING_CENTAVOS) return 'priceShape';
   if (line.count.trim() === '') return 'count';
   if (parseCount(line.count) === null) return 'countShape';
-  if (cleanPesos(line.usual) === '') return 'usual';
+  if (sinComas(line.usual, 2) === '') return 'usual';
   const usual = parsePesos(line.usual);
   if (usual === null || usual >= PRICE_CEILING_CENTAVOS) return 'usualShape';
   if (usual <= price) return 'usualLow';
@@ -545,7 +545,12 @@ export function lineBody(line: LineDraft, cocina: ComoSeCome | null = null): Lin
 }
 
 /** Everything but the id — what `attemptFor` compares. */
-export type PublishBody = Omit<PublishArgs, 'p_id'>;
+export type PublishBody = Omit<PublishArgs, 'p_id'> & ConChoices;
+
+/** Card 133: ⚠️ SENT ONLY WHEN A DISH ASKS SOMETHING, and then by `publish_listing_choosing` (`@/api/guisados`). */
+export interface ConChoices {
+  readonly p_choices?: readonly ChoiceBody[];
+}
 
 /**
  * The body for checked lines and a checked window at her kitchen's place, with her kitchen's ways when
@@ -557,6 +562,7 @@ export function publishBody(
   ventana: Ventana,
   cocina: ComoSeCome | null = null,
   promotionId: string | null = null,
+  choices: readonly ChoiceBody[] = [],
 ): PublishBody {
   return {
     p_location_id: placeId,
@@ -564,6 +570,7 @@ export function publishBody(
     p_pickup_end: ventana.end.toISOString(),
     p_lines: lines.map((line) => lineBody(line, cocina)),
     ...(promotionId === null ? {} : { p_promotion_id: promotionId }),
+    ...(choices.length === 0 ? {} : { p_choices: choices }),
   };
 }
 
@@ -585,7 +592,7 @@ export function attemptFor(last: Attempt | null, body: PublishBody, mint: () => 
 }
 
 /** The arguments for one press: the attempt's id, and the body it was made for. */
-export function publishArgs(attempt: Attempt, body: PublishBody): PublishArgs {
+export function publishArgs(attempt: Attempt, body: PublishBody): PublishArgs & ConChoices {
   return { p_id: attempt.id, ...body };
 }
 

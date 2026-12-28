@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Ajustes, AjustesPatch } from '@/api/ajustes';
@@ -12,6 +12,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Formulario } from '@/ui/Formulario';
 import { Llega } from '@/ui/Llega';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // ONE OF HER SETTINGS' SCREENS, PUSHED FROM *MI COCINA* (`10.5b-iv-c`): the band with
@@ -94,6 +95,7 @@ export function PantallaDeAjustes({
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
       {banda}
       <Formulario
+        bajoLaCaja={SIZE.tapTarget + SIZE.space * 2}
         contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 3 + insets.bottom, gap: SIZE.space * 1.5 }}
       >
         <Llega i={0} style={{ gap: SIZE.space * 1.5 }}>

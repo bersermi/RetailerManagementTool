@@ -7,7 +7,6 @@ import {
   PanResponder,
   Pressable,
   Text,
-  useWindowDimensions,
   View,
   type ImageSourcePropType,
   type LayoutChangeEvent,
@@ -23,25 +22,24 @@ import { TE_LO_COMPRO, recorridoPrometeTeLoCompro } from '@/navigation/pausa';
 import { TAP_SLOP, cardMs, destino, esUltima, gestoDe, recorridoDe, type Tarjeta } from '@/navigation/recorrido';
 import { marcarHistoria } from '@/offline/ensenar';
 import { ES } from '@/strings';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 import { useDensity } from '@/theme/DensityProvider';
 import { TITULO } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
+import { useAnchoDeColumna } from '@/theme/useAncha';
 
 // ============================================================================
 // CONOCE WERA — the tutorial, as a story like *Tu semana*. Plan task `8g`, the
 // owner's ruling of 2026-10-21 (*"Go with A and D1, your recommendations"*).
 // Which cards and when it opens by itself are `@/navigation/recorrido`'s.
 //
-// ⚠️ THE PICTURES ARE THE APP'S REAL SCREENS, taken on the iPhone simulator from
-// an invented local shop (*Verdulería Lupita*) with his catalog photos — no real
-// shop's data. A screen that changes makes its picture stale; nothing checks it.
-// ⚠️ `merma.jpg` WAS RETAKEN AT `10.0a` (2026-10-27): the doors, Te lo compro's
-// among them, became Tirar — what Merma is for every role while it is paused.
-// Both Merma cards, the owner's and the Empleado's, show it.
-// ⚠️ `costos.jpg` WAS RETAKEN AT `5R-t` (2026-11-23), when Costos gained
-// *Cuánto ha cambiado*: the same simulator at 8:45, halved to 600 × 1304, on
-// *Pollo entero* of an invented local pollería (*Pollería y Recaudería La Güera*,
-// `docs/runbooks/demo-polleria.sql` run on the local stack) — no real shop's data.
+// ⚠️ THE PICTURES ARE THE APP'S REAL SCREENS, all seven retaken on 2026-12-26 (`11.13`,
+// card wera-mx/pendientes#23) on the iPhone simulator at 8:45, from one invented shop
+// (*Pollería y Recaudería La Güera*, `docs/runbooks/demo-polleria.sql` run on the local
+// stack) with his catalog photos (`docs/runbooks/catalog-photos.sh`) — no real shop's
+// data. A screen that changes makes its picture stale; nothing checks it.
+// ⚠️ `merma.jpg` IS *TIRAR*, never the doors before it: two of the three say *Próximamente*,
+// and both Merma cards, the owner's and the Empleado's, speak of noting what is thrown away.
 //
 // ⚠️⚠️ WHAT NO CHECK CAN SEE — `R9`: whether six seconds a card is enough for her
 // to read, whether the finger on the Vender card reads as a hand, and whether a
@@ -69,9 +67,9 @@ const BORDE = 0.3;
 
 /** Where on the Vender picture the finger goes, as fractions of the picture. */
 const FINGER = {
-  plus: { x: 0.906, y: 0.454 },
-  slideFrom: { x: 0.37, y: 0.854 },
-  slideTo: { x: 0.9, y: 0.854 },
+  producto: { x: 0.18, y: 0.313 },
+  slideFrom: { x: 0.374, y: 0.856 },
+  slideTo: { x: 0.9, y: 0.856 },
 };
 
 /** A card's picture: which, and which part of it — `descubre` is Números' lower half. */
@@ -87,7 +85,7 @@ const PICTURE: Partial<Record<Tarjeta, Picture>> = {
   productos: { source: SCREENS.ficha, from: 0 },
   merma: { source: SCREENS.merma, from: 0 },
   numeros: { source: SCREENS.numeros, from: 0 },
-  descubre: { source: SCREENS.numeros, from: 0.42 },
+  descubre: { source: SCREENS.numeros, from: 0.635 },
   venderEmpleado: { source: SCREENS.vender, from: 0, moving: true },
   sinSenal: { source: SCREENS.vender, from: 0 },
   corrige: { source: SCREENS.ultimo, from: 0 },
@@ -113,7 +111,7 @@ const GROUND: Record<Tarjeta, string> = {
 export default function Recorrido() {
   const { scale } = useDensity();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useAnchoDeColumna();
   const members = useWorkspaceMembers();
   const role = useMyRole();
   const known = members.data !== undefined || members.isError;
@@ -260,7 +258,7 @@ export default function Recorrido() {
               // the owner read *"the time bar at the top is not moving"*.
               <View
                 key={c}
-                style={{ flex: 1, height: scale.rowGap / 2, borderRadius: scale.rowGap, overflow: 'hidden' }}
+                style={{ flex: 1, height: scale.rowGap / 2, borderRadius: ESQUINA.marca, overflow: 'hidden' }}
               >
                 <View
                   style={{
@@ -292,10 +290,15 @@ export default function Recorrido() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: scale.space,
               paddingHorizontal: scale.space,
             }}
           >
-            <Text style={{ fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.superficie }}>
+            {/* ⚠️ It gives way: with very large letters it pushed *Saltar* off the glass. */}
+            <Text
+              maxFontSizeMultiplier={LETRA_MAX}
+              style={{ flexShrink: 1, fontSize: scale.smallSize, fontWeight: '700', color: PALETTE.superficie }}
+            >
               {ES.recorrido.label(index + 1, cards.length)}
             </Text>
             <Pressable
@@ -303,7 +306,12 @@ export default function Recorrido() {
               onPress={() => router.back()}
               style={{ minHeight: scale.tapTarget, minWidth: scale.tapTarget, alignItems: 'flex-end', justifyContent: 'center' }}
             >
-              <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.superficie }}>{ES.recorrido.skip}</Text>
+              <Text
+                maxFontSizeMultiplier={LETRA_MAX}
+                style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.superficie }}
+              >
+                {ES.recorrido.skip}
+              </Text>
             </Pressable>
           </View>
           <Animated.View
@@ -393,7 +401,7 @@ function Contenido({
     <>
       <Titulo>{words.title}</Titulo>
       <Linea>{words.line}</Linea>
-      {picture === undefined ? null : <Pantalla picture={picture} />}
+      {picture === undefined ? null : <Pantalla card={card} picture={picture} />}
       {/* ⚠️ The Empleado's story ends on its Merma card: the way out is on whichever card is last. */}
       {last ? <IrAVender /> : null}
     </>
@@ -410,7 +418,7 @@ function IrAVender() {
       style={{
         minHeight: scale.tapTarget,
         marginTop: scale.space,
-        borderRadius: scale.space * 0.75,
+        borderRadius: ESQUINA.boton,
         backgroundColor: PALETTE.superficie,
         alignItems: 'center',
         justifyContent: 'center',
@@ -425,7 +433,7 @@ function IrAVender() {
  * The real screen, whole, in the room left under the words — or, for
  * *Descubre*, the part of it from `from` down. On the Vender card it moves (D1).
  */
-function Pantalla({ picture }: { picture: Picture }) {
+function Pantalla({ card, picture }: { card: Tarjeta; picture: Picture }) {
   const { scale } = useDensity();
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const shown = 1 - picture.from;
@@ -438,7 +446,7 @@ function Pantalla({ picture }: { picture: Picture }) {
   }
   return (
     <View
-      style={{ flex: 1, alignItems: 'center', paddingBottom: scale.space }}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: scale.space }}
       onLayout={(e: LayoutChangeEvent) =>
         setRoom({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height - scale.space })
       }
@@ -451,7 +459,7 @@ function Pantalla({ picture }: { picture: Picture }) {
           style={{
             width: frame.width,
             height: frame.height,
-            borderRadius: scale.space,
+            borderRadius: ESQUINA.hoja,
             overflow: 'hidden',
             borderWidth: 1,
             borderColor: PALETTE.superficie,
@@ -461,7 +469,9 @@ function Pantalla({ picture }: { picture: Picture }) {
           {picture.moving ? (
             <Movimiento width={frame.width} />
           ) : (
+            // ⚠️ Its own `key`: without it the last card's picture stays until this one is read.
             <Image
+              key={card}
               source={picture.source}
               style={{
                 position: 'absolute',
@@ -479,7 +489,7 @@ function Pantalla({ picture }: { picture: Picture }) {
 }
 
 /**
- * D1 — two real Vender screens and a finger: two taps on Acelga's +, the basket
+ * D1 — two real Vender screens and a finger: two taps on Cilantro, the basket
  * fills, the finger slides *Cobrar*, and again. ⚠️ `transform` and `opacity`
  * only, on the native driver, STARTED IN AN EFFECT once the picture is mounted
  * (a native animation started before its view exists fails without a word).
@@ -490,8 +500,8 @@ function Movimiento({ width }: { width: number }) {
   const reduce = useReduceMotion();
   const height = width / SCREEN_RATIO;
   const basket = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  const x = useRef(new Animated.Value(FINGER.plus.x * width)).current;
-  const y = useRef(new Animated.Value(FINGER.plus.y * height)).current;
+  const x = useRef(new Animated.Value(FINGER.producto.x * width)).current;
+  const y = useRef(new Animated.Value(FINGER.producto.y * height)).current;
   const press = useRef(new Animated.Value(1)).current;
   const seen = useRef(new Animated.Value(0)).current;
   const r = scale.iconSize / 2;
@@ -516,7 +526,7 @@ function Movimiento({ width }: { width: number }) {
       Animated.sequence([
         Animated.parallel([
           Animated.timing(basket, { toValue: 0, duration: 1, useNativeDriver: true }),
-          at(FINGER.plus, 1),
+          at(FINGER.producto, 1),
         ]),
         Animated.timing(seen, { toValue: 1, duration: 250, useNativeDriver: true }),
         Animated.delay(250),
@@ -569,7 +579,10 @@ function Movimiento({ width }: { width: number }) {
 function Titulo({ children, center = false }: { children: string; center?: boolean }) {
   const { scale } = useDensity();
   return (
-    <Text style={{ fontSize: scale.titleSize * 1.3, ...TITULO, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}>
+    <Text
+      maxFontSizeMultiplier={LETRA_MAX}
+      style={{ fontSize: scale.titleSize * 1.3, ...TITULO, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}
+    >
       {children}
     </Text>
   );
@@ -578,7 +591,7 @@ function Titulo({ children, center = false }: { children: string; center?: boole
 function Linea({ children, center = false }: { children: string; center?: boolean }) {
   const { scale } = useDensity();
   return (
-    <Text style={{ fontSize: scale.bodySize, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}>
+    <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, color: PALETTE.superficie, textAlign: center ? 'center' : 'left' }}>
       {children}
     </Text>
   );

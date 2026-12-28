@@ -36,8 +36,9 @@
 //     nothing. `EXPORT_COLUMNS` never asks for it, so it never reaches a phone.
 //   * `unit_price_net_per_base` — it is per BASE unit, which is per GRAM on a
 //     product sold by the kilo: `0.080000` beside *1.5 kg* is a number a
-//     shopkeeper cannot read. Quantity and the line's money are enough to
-//     divide, and nothing is derived that the ledger did not store.
+//     shopkeeper cannot read. ⚠️ Since 2026-12-26 the CSV carries the price per
+//     unit SHE sold in (`unitPriceOf`), worked out from the line's money and
+//     quantity — the owner's yes to the sample that shows it.
 //   * `created_by` AS A UUID. It is resolved to the member's `display_name`
 //     (`0034`), including a member no longer active — this is history.
 //   * TOTALS IN THE CSV. `0033`: *"sum within a kind, never across"* — a sale, a
@@ -45,7 +46,7 @@
 //     a spreadsheet is summed with everything above it.
 // ============================================================================
 
-import { SCALE, parseDecimal } from '@tienda/money';
+import { SCALE, divRoundHalfUpAwayFromZero, parseDecimal } from '@tienda/money';
 
 import { formerMemberName } from '@/api/account';
 import type { ApiMessageKey } from '@/api/errors';
@@ -91,7 +92,7 @@ export const EXPORT_TIEBREAK: readonly string[] = ['occurred_at', 'kind', 'docum
  */
 export const EXPORT_PAGE = 500;
 
-/** The kinds, in the order the PDF draws them — `0033`'s `kind` values. */
+/** The kinds — `0033`'s `kind` values. */
 export const EXPORT_KINDS = ['sale', 'purchase', 'waste'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
@@ -155,7 +156,7 @@ export function monthRange(month: string): { readonly from: string; readonly to:
   return { from: month, to: monthShift(month, 1) };
 }
 
-/** *septiembre 2026* — the picker's label, the PDF's heading. */
+/** *septiembre 2026* — the picker's label, the statement's heading. */
 export function monthTitle(month: string): string {
   const name = ES.dates.months[Number(month.slice(5, 7)) - 1] ?? '';
   return `${name} ${month.slice(0, 4)}`;
@@ -167,8 +168,8 @@ export function monthTitle(month: string): string {
  * ⚠️ THE MONTH AS DIGITS AND NOT AS A WORD, so a folder of them sorts in time
  * order — the one place the machine-shaped label is the right one.
  */
-export function exportFileName(month: string, extension: 'csv' | 'pdf'): string {
-  return `${ES.monthExport.fileStem}-${month.slice(0, 7)}.${extension}`;
+export function exportFileName(month: string): string {
+  return `${ES.monthExport.fileStem}-${month.slice(0, 7)}.csv`;
 }
 
 /**
@@ -334,13 +335,20 @@ export function exportLine(state: ExportState, failed: ApiMessageKey | null, mon
  * *"Beto (ex-miembro)"*, and *"Ex-miembro"* alone when no name was ever stored —
  * an account deleted with no name still wrote the sale, and the reader should
  * know a person did. `formerMemberName` is the one spelling of it.
+ *
+ * ⚠️ A MEMBER WITH NO STORED NAME IS NAMED BY WHAT SHE IS — *Dueño* — the roster's own
+ * rule. Measured on the demo shop, 2026-12-26: its owner has no name, and two rows in
+ * three of the month's file said nobody wrote them.
  */
 export function whoOf(members: readonly MemberRow[] | null | undefined, userId: string | null): string {
   if (members === null || members === undefined || userId === null) return '';
   const row = members.find((one) => one.user_id === userId);
   if (row === undefined) return '';
   if (!row.is_active) return formerMemberName(row.display_name);
-  return row.display_name?.trim() ?? '';
+  const name = row.display_name?.trim() ?? '';
+  if (name !== '') return name;
+  const role = ROLES.find((one) => one === row.role);
+  return role === undefined ? '' : ES.members.roles[role];
 }
 
 /** The unit's word — `ES.units`, or the code itself when the table has none. */
@@ -374,6 +382,34 @@ export function plainAmount(centavos: number): string {
   const sign = centavos < 0 ? '-' : '';
   const digits = String(Math.abs(Math.trunc(centavos))).padStart(3, '0');
   return `${sign}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
+/**
+ * What one unit came to, IVA included, in centavos — *$72 el kilo* on a line of
+ * 1.5 kg — or `null` when the quantity is not a figure to divide by.
+ *
+ * ⚠️ WORKED OUT, SO IT CAN BE A CENTAVO OFF THE SHELF PRICE on a small weight: the
+ * line was rounded once already (§2.5). The line's own total is the ledger's figure.
+ */
+export function unitPriceOf(line: ExportLine): number | null {
+  let qty: number;
+  try {
+    qty = parseDecimal(line.qty, SCALE.quantity);
+  } catch {
+    return null;
+  }
+  if (qty === 0) return null;
+  // Both are negative on a cancellation, and the price is not.
+  return divRoundHalfUpAwayFromZero(Math.abs(line.gross) * 10 ** SCALE.quantity, Math.abs(qty));
+}
+
+/**
+ * The supplier as the app says it: *Compra directa* for the row every shop is born
+ * with (`0039`), any other by its own name, `''` where there is none.
+ */
+export function supplierWord(name: string | null): string {
+  if (name === null) return '';
+  return name === ES.monthExport.genericStored ? ES.monthExport.direct : name;
 }
 
 /** The word for a line's kind — *Venta*, *Compra*, *Desperdicio*. */

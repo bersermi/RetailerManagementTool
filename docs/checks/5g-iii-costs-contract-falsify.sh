@@ -229,7 +229,8 @@ expect "F5  sorted by the LINE's created_at instead of the document's instant" \
 # `recorded_at` is right there on the table — so that mutation went red at *the read
 # answers 200* and proved nothing about the order. `id` IS selected, is a `uuid`, and
 # sorts in an order with no relation to time at all: **a perfectly valid parent sort
-# that is completely wrong**, which is exactly the fixture this slot needs.
+# that is completely wrong**, which is exactly the fixture this slot needs. ⚠️ And never right by
+# chance: the live check's ids start with the order it writes them in, which is no order of time.
 expect "F5b sorted by the document's id — a valid parent sort that is not time" \
   'not sorting the PARENT by the embedded column' \
   "$(mutate F5b "s|^export const COSTS_ORDER = 'purchase(occurred_at)';|export const COSTS_ORDER = 'purchase(id)';|")"
@@ -270,11 +271,9 @@ expect "S3  the bound on a bare occurred_at" \
 echo
 echo "== the database, broken one way =="
 
-# ⚠️⚠️ P1 — THE FENCE PUT BACK. `0040` dropped the manager clause from
-# `purchase_select` and `purchase_line_select` on the owner's ruling of 2026-09-25;
-# before it, an Empleada read ZERO deliveries — 200 and an empty array, never a
-# 403 — so `Costos` would have drawn her an empty chart in a state
-# indistinguishable from a product nobody has ever bought.
+# ⚠️⚠️ P1 — THE WALL TAKEN DOWN. Since `0122` (card wera-mx/pendientes#51, the owner's yes of 2026-12-26) an
+# Empleada reads only the deliveries she recorded; this is `0040`'s state again,
+# where every member read what the shop paid.
 #
 # ⚠️ IT CANNOT BE FALSIFIED FROM THE CLIENT SIDE AT ALL, which is the same argument
 # `5g-i`'s `P8`/`P9` make: a policy that allows less breaks no test and a policy
@@ -285,16 +284,14 @@ sql <<'SQL'
 drop policy if exists purchase_select on public.purchase;
 create policy purchase_select on public.purchase for select to authenticated
   using (workspace_id in (select public.my_workspaces())
-         and location_id in (select public.my_locations())
-         and public.has_role(workspace_id, 'manager'));
+         and location_id in (select public.my_locations()));
 drop policy if exists purchase_line_select on public.purchase_line;
 create policy purchase_line_select on public.purchase_line for select to authenticated
   using (workspace_id in (select public.my_workspaces())
-         and location_id in (select public.my_locations())
-         and public.has_role(workspace_id, 'manager'));
+         and location_id in (select public.my_locations()));
 SQL
-expect "P1  the manager fence 0040 removed, put back" \
-  'an Empleada read ZERO deliveries' "$SOURCE"
+expect "P1  the wall 0122 put up, taken down" \
+  'an Empleada read [0-9]+ deliveries somebody else recorded' "$SOURCE"
 restore_policies
 
 echo

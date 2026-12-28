@@ -76,6 +76,19 @@ export function closeEnough(region: Region): boolean {
   return metresAcross(region) <= CLOSE_METRES * CLOSE_SLACK;
 }
 
+/** Metres one pixel spans at the equator with Google's map all the way out, in its 256-pixel squares. */
+const METROS_POR_PIXEL = 156_543.03392;
+
+/** Google's zoom that shows a whole region in a view this many pixels wide and tall — a browser's map takes no region. */
+export function acercamientoPara(region: Region, ancho: number, alto: number): number {
+  const cos = cosOf(region.latitude);
+  const porPixel = Math.max(
+    (region.latitudeDelta * METRES_PER_DEGREE) / Math.max(alto, 1),
+    (region.longitudeDelta * METRES_PER_DEGREE * cos) / Math.max(ancho, 1),
+  );
+  return Math.log2((METROS_POR_PIXEL * cos) / porPixel);
+}
+
 /** A region `metres` across each way, centred on a point. */
 export function regionAround(point: Pin, metres: number): Region {
   return {

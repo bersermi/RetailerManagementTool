@@ -17,6 +17,8 @@
 // ============================================================================
 
 export const ES = {
+  /** A price's question or name, with how its figure was read when it has a comma (`seLeyo`). */
+  seLee: (de: string, leido: string | null) => (leido === null ? de : `${de}${de.endsWith('?') ? '' : ':'} ${leido}`),
   /** Tab-bar labels. C12.1: the icon NEVER appears without its word. */
   tabs: {
     inicio: 'Inicio',
@@ -29,6 +31,48 @@ export const ES = {
   density: {
     normal: 'Normal',
     elder: 'Letra grande',
+  },
+
+  /** What the same screens say when the app is a page on a computer (`@/lib/navegador`). */
+  computadora: {
+    densityHint: 'Elige el tamaño que se lea mejor en esta computadora.',
+    salirValue: 'En esta computadora',
+    /** A tab with no internet stops (the owner's ruling of 2026-12-25), and says what became of her work. */
+    sinInternet: {
+      titulo: 'Sin internet',
+      texto: 'Aquí no se registra nada hasta que vuelva. Lo que estabas haciendo sigue como lo dejaste, y todo continúa solo.',
+    },
+    /** The installed one could not write to this computer's disk: no room, or a browser that erases on closing. */
+    noGuarda: {
+      titulo: 'Esta computadora no está guardando',
+      texto: 'No hay espacio o el navegador no lo permite. Usa tu teléfono mientras lo revisas, para no perder nada.',
+    },
+    porEnviar: (n: number) => (n === 1 ? 'Falta enviar 1 registro. No cierres esta ventana.' : `Faltan por enviar ${n} registros. No cierres esta ventana.`),
+    reintentar: 'Intentar de nuevo',
+    instalar: 'Instalar en esta computadora',
+    sinEnviar: 'Todavía están en esta computadora. Se envían solas cuando vuelve la señal.',
+    /** The counter's computer (`0139`): drawn, and approved by the owner on 2026-12-26. */
+    mostrador: {
+      nombre: 'Computadora del mostrador',
+      puerta: 'Es la computadora del mostrador',
+      tuya: 'Tu computadora',
+      tuyaTexto: 'Entra con tu cuenta, como en tu teléfono.',
+      conCorreo: 'Entrar con tu correo',
+      titulo: 'La computadora del mostrador',
+      texto: 'Para que venda quien atienda, sin la cuenta de nadie. Escribe este número en tu teléfono:',
+      antes: 'Para que venda quien atienda, sin la cuenta de nadie. Se abre con un número que escribes en tu teléfono.',
+      mostrar: 'Mostrar el número',
+      dura: 'Sirve 10 minutos y una sola vez.',
+      donde: 'En Wera Tienda: Ajustes, Tu equipo, Abrir una computadora.',
+      cerrada: 'Esta computadora está cerrada',
+      cerradaTexto: 'Para volver a vender aquí, escribe este número en tu teléfono:',
+      sinEnviar: (n: number) =>
+        n === 1
+          ? 'Hay 1 registro sin enviar. Sigue guardado aquí y se envía cuando la abras otra vez.'
+          : `Hay ${n} registros sin enviar. Siguen guardados aquí y se envían cuando la abras otra vez.`,
+      abrio: (name: string | null, hora: string) => (name === null ? `Abierta a las ${hora}` : `La abrió ${name} a las ${hora}`),
+      aNombre: 'Lo que se vende aquí queda a nombre de quien la abrió.',
+    },
   },
 
   /**
@@ -124,6 +168,8 @@ export const ES = {
        *  at the one that does. ⚠️ IT IS NEVER SHOWN FOR A CANCELLATION —
        *  closing the browser or backing out of Google's chooser produces no
        *  message at all, because the person already knows what they did. */
+      /** The counter's computer, while the project does not allow it. */
+      counterOff: 'Todavía no se puede abrir así. Entra con tu cuenta.',
       googleFailed: 'No se pudo entrar con Google. Intenta de nuevo, o entra con tu correo.',
       /** `5R-k`. Google's sentence with the other name, for the same reason.
        *  ⚠️ Never shown for a closed sheet. */
@@ -425,7 +471,7 @@ export const ES = {
       hola: { title: 'Tu tienda, en tu mano', line: 'En un minuto te enseñamos lo que Wera Tienda hace por ti.' },
       vender: {
         title: '¡Registra tus ventas, aunque se vaya la señal!',
-        line: 'Toca + en cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
+        line: 'Toca cada producto y desliza Cobrar. Sin internet, la venta se guarda y se envía sola.',
       },
       comprar: {
         title: 'Conoce tus costos y que no te coman',
@@ -445,7 +491,7 @@ export const ES = {
         line: 'A qué hora vendes más, tu mejor día, y cada lunes tu semana en cuatro tarjetas.',
       },
       listo: { title: 'Listo. Haz tu primera venta', line: 'Lo vuelves a ver cuando quieras en Ajustes.' },
-      venderEmpleado: { title: 'Vende en segundos', line: 'Toca + en cada producto y desliza Cobrar.' },
+      venderEmpleado: { title: 'Vende en segundos', line: 'Toca cada producto y, cuando termines, desliza Cobrar.' },
       /** ⚠️ `5R-o`, the owner's yes of 2026-11-18: Comprar became hers on 2026-11-17. */
       comprarEmpleado: {
         title: 'Cuando llega el proveedor',
@@ -559,6 +605,7 @@ export const ES = {
     menu: {
       tienda: 'Tu tienda',
       equipo: 'Tu equipo',
+      computadora: 'Abrir una computadora',
       nombre: 'Tu nombre',
       letra: 'Tamaño de la letra',
       cuenta: 'Tu cuenta',
@@ -827,6 +874,7 @@ export const ES = {
      * says — which is the whole of why the day count is spelled as three cases
      * instead of one template.
      */
+    onDay: (day: string) => `el ${day}`,
     waiting: {
       today: 'Pidió hoy',
       yesterday: 'Pidió ayer',
@@ -897,6 +945,27 @@ export const ES = {
      * shopkeeper alone in her shop does not need to be told she is alone.
      */
     alone: 'Por ahora solo estás tú. Comparte el código para que entre alguien más.',
+    /** The shop's computers (`0139`), apart from the people. */
+    computadoras: {
+      section: 'Computadoras',
+      abrir: 'Abrir una computadora',
+      numero: 'Escribe el número que ves en ella',
+      podra: 'Podrá vender, comprar y registrar merma, como un empleado. No cambia precios ni ve los números de la tienda.',
+      boton: 'Abrir',
+      cerrar: 'Cerrar',
+      noValido: 'Ese número no abre ninguna. Revisa el que se ve ahora en la computadora.',
+      esperar: 'Van muchos números equivocados. Espera diez minutos.',
+      abrio: (name: string | null, dia: string, hora: string) =>
+        name === null ? `Abierta ${dia} a las ${hora}` : `La abrió ${name} ${dia} a las ${hora}`,
+      vendio: (dia: string, hora: string) => `Última venta que llegó: ${dia} a las ${hora}`,
+      sinVentas: 'Todavía no llega ninguna venta',
+      pregunta: {
+        titulo: '¿Cerrar la computadora del mostrador?',
+        texto: 'Deja de vender en ese momento. Si esta computadora tiene ventas sin mandar, se quedan en ella hasta que la vuelvas a abrir. Ciérrala cuando ya haya mandado todo.',
+        si: 'Cerrar computadora',
+        no: 'Dejarla abierta',
+      },
+    },
     /**
      * ⚠️⚠️ THE ONE FUNCTION IN THIS FILE, AND THE HEADER ABOVE SAYS THE FILE IS
      * FLAT LITERALS. The deviation is deliberate and it is the smaller of two:
@@ -1177,6 +1246,8 @@ export const ES = {
     more: 'Más',
     /** The quantity box, to a screen reader — the unit is read out beside it. */
     qty: 'Cantidad',
+    /** Under the search box at a computer, when the number before the star is past what a line holds. */
+    tooMany: 'Hasta 99,999 por producto. Revisa la cantidad.',
     /**
      * ⚠️⚠️ THE WAY OFF THE NUMBER PAD, AND IT IS IN `counter` BECAUSE BOTH SCREENS
      * NEED IT — the owner's own report of 2026-09-25: *"The numerical Keypad isn't
@@ -1750,6 +1821,9 @@ export const ES = {
      * and C10.3's: the slide must look identical offline.
      */
     recorded: 'Merma registrada',
+    /** On a computer, with a keyboard. */
+    confirmar: 'Confirmar la merma',
+    vacio: 'Toca lo que ya no se vende, o escribe su nombre y Enter.',
   },
 
   /**
@@ -2328,6 +2402,162 @@ export const ES = {
    * aisles across the top, list or mosaic), a page for each product, and the one
    * hook he kept, *what you would earn while you type a price*.
    */
+  /** The counter with a keyboard, on the computer. */
+  teclado: {
+    f12: 'F12',
+    enter: 'Enter',
+    confirmar: 'Confirmar la venta',
+    regresar: 'Regresar',
+    vacio: 'Toca un producto, o escribe su nombre y Enter.',
+    comoVender: 'Para poner dos: 2*cilantro. F12 cobra.',
+  },
+
+  /** Comprar on the computer: the supplier's note, copied in a table. */
+  nota: {
+    columnas: { producto: 'Producto', llegaron: 'Llegaron', costo: 'Costo', precio: 'Tu Precio', importe: 'Importe' },
+    masProveedores: 'Más proveedores',
+    ultima: (when: string) => `La última, ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
+    primera: 'Tu primera compra con este proveedor',
+    igual: 'Igual que la última vez',
+    suma: 'Suma de la nota',
+    comparala: 'Compárala con la del papel.',
+    confirmar: 'Confirmar la compra',
+    todos: 'Ver todos mis productos',
+    soloSuyos: 'Ver solo lo que te trae',
+    vacia: 'Busca el producto y apunta cuánto llegó.',
+    de: 'de',
+    cambiar: (word: string) => `Contar por ${word}`,
+    subio: (amount: string) => `Subió ${amount}`,
+    bajo: (amount: string) => `Bajó ${amount}`,
+    a: (price: string, unit: string) => `a ${price} por ${unit}`,
+    quitar: (name: string) => `Quitar ${name} de la nota`,
+    subieron: 'Te subieron',
+    revisar: 'Toca uno para revisar su precio.',
+    deA: (before: string, now: string, unit: string) => `De ${before} a ${now} por ${unit}`,
+  },
+
+  /** Her own list of products, pasted or from a file, on the computer. */
+  suLista: {
+    traer: 'Traer mi lista',
+    pega: 'Pega aquí tus productos',
+    pegaTexto: 'De Excel, de otra app o escritos: nombre y precio, uno por renglón.',
+    pegaTelefono: 'De un mensaje, de tus notas o de Excel: nombre y precio, uno por renglón.',
+    archivo: 'Abrir un archivo',
+    archivoTexto: 'De Excel (.xlsx) o CSV',
+    archivoMal: 'No pudimos leer ese archivo. Ábrelo, copia tus productos y pégalos aquí.',
+    ejemplo: 'Tortilla de maíz 24 kg\nServilletas 18 pza',
+    asiQuedan: 'Así quedan',
+    vacia: 'Aquí vas a ver cómo queda cada producto antes de guardar.',
+    sinUnidad: 'Los que no dicen se venden por:',
+    antes: (price: string) => `Antes ${price}`,
+    estado: {
+      nuevo: 'Nuevo',
+      cambia: 'Cambia de precio',
+      igual: 'Ya lo tienes',
+      sinPrecio: 'Le falta el precio',
+      ilegible: 'No se entiende el precio',
+      otraUnidad: 'Lo vendes por otra unidad',
+      retirado: 'Lo quitaste de tus productos',
+      repetido: 'Está dos veces',
+      dudoso: '¿Cuál es?',
+    },
+    /** Hers is written another way, by an accent. */
+    esTu: (nombre: string) => `Es tu ${nombre}`,
+    /** *18 nuevos · 4 cambian de precio · 2 se quedan fuera*. */
+    nuevos: (n: number) => (n === 1 ? '1 nuevo' : `${n} nuevos`),
+    cambian: (n: number) => (n === 1 ? '1 cambia de precio' : `${n} cambian de precio`),
+    fuera: (n: number) => (n === 1 ? '1 se queda fuera' : `${n} se quedan fuera`),
+    crear: (n: number) => (n === 1 ? 'Crear 1 producto' : `Crear ${n} productos`),
+    cambiar: (n: number) => (n === 1 ? 'Cambiar 1 precio' : `Cambiar ${n} precios`),
+    guardar: 'Guardar mi lista',
+    cancelar: 'Cancelar',
+    listo: (n: number) => (n === 1 ? '1 producto nuevo.' : `${n} productos nuevos.`),
+    aMedias: 'No se guardó completa. Toca otra vez para terminar.',
+  },
+
+  /** The computer's Inicio, and the first screen of a new shop there. */
+  inicioAncho: {
+    rapido: 'Más rápido aquí que en el teléfono',
+    puertas: {
+      precios: { titulo: 'Cambiar precios', texto: 'Muchos de una vez, en una tabla' },
+      letreros: { titulo: 'Imprimir letreros', texto: 'Con el precio que ya tienes' },
+      nota: { titulo: 'Copiar una nota', texto: 'Lo que te trajo un proveedor' },
+    },
+    tusProductos: 'Tus productos',
+    tusProductosTexto: 'Quita lo que no vendes. Sus precios los cambias después, todos juntos.',
+    eligeGiro: 'Elige qué vendes y aquí aparecen tus productos.',
+    abrirCon: (n: number) => (n === 1 ? 'Abrir mi tienda con 1 producto' : `Abrir mi tienda con ${n} productos`),
+  },
+
+  /** The price signs, on the computer (`@/letreros/hoja`). */
+  letreros: {
+    pestanas: { lista: 'Lista', letreros: 'Letreros' },
+    /** What the price is for, on the sign itself. */
+    unidad: {
+      kg: 'el kilo',
+      g: 'el gramo',
+      '500g': 'medio kilo',
+      '250g': 'el cuarto',
+      '100g': 'los 100 gramos',
+      l: 'el litro',
+      ml: 'el mililitro',
+      '500ml': 'medio litro',
+      '100ml': 'los 100 ml',
+      pza: 'la pieza',
+      manojo: 'el manojo',
+    },
+    lista: 'Lista de precios',
+    deCuales: '¿De cuáles?',
+    cambiaron: (n: number) => `Los que cambiaron (${n})`,
+    todosEstos: 'Elegir todos estos',
+    ninguno: 'Quitar todos',
+    tamano: 'Tamaño',
+    tamanos: { grande: 'Grande', mediano: 'Mediano', chico: 'Chico', anaquel: 'Para anaquel', lista: 'Lista de precios' },
+    porHoja: (n: number) => `${n} por hoja`,
+    hastaPorHoja: (n: number) => `Hasta ${n} por hoja`,
+    letra: 'Letra',
+    letras: { mano: 'A mano', mostrador: 'Mostrador', lisa: 'Lisa' },
+    papel: 'Hoja',
+    papeles: { blanco: 'Blanca', amarillo: 'Amarilla', naranja: 'Naranja', verde: 'Verde', rosa: 'Rosa' },
+    papelNota: 'Se imprime en negro: el color lo pone la hoja.',
+    vaquita: 'Con la vaquita de Wera',
+    asiSale: 'Así sale la hoja',
+    vacia: 'Elige los productos y aquí ves cómo sale la hoja.',
+    cuantos: (n: number, hoja: number, hojas: number) => `${n === 1 ? '1 letrero' : `${n} letreros`} · hoja ${hoja} de ${hojas}`,
+    anterior: 'Hoja anterior',
+    siguiente: 'Hoja siguiente',
+    pdf: 'Guardar PDF para la papelería',
+    archivo: 'letreros-de-precios.pdf',
+    imprimir: 'Imprimir aquí',
+    fallo: 'No se pudo preparar la hoja. Intenta de nuevo.',
+    guardarYSacar: 'Guardar y sacar sus letreros',
+    suLetrero: 'Su letrero',
+    sacarlos: 'Sacar sus letreros',
+  },
+
+  /** The computer's Productos: every price in a table, and many changed at once. */
+  tablaPrecios: {
+    columnas: { producto: 'Producto', cuesta: 'Te cuesta', precio: 'Precio', deja: 'Te deja', semana: 'Esta semana' },
+    porDebajo: 'Menos de lo que te costó',
+    precioDe: (name: string) => `Precio de ${name}`,
+    grupo: {
+      cambiar: (n: number, todos: boolean) => (todos ? `Cambiar los ${n}:` : `Cambiar estos ${n}:`),
+      sentido: { subir: 'Subir', bajar: 'Bajar' },
+      medida: { porciento: '%', pesos: '$' },
+      cuanto: 'Cuánto',
+      ver: 'Ver cómo quedan',
+    },
+    cambiaste: (n: number) => (n === 1 ? 'Cambiaste 1 precio' : `Cambiaste ${n} precios`),
+    ilegibles: (n: number) => (n === 1 ? 'Hay 1 precio que no se entiende.' : `Hay ${n} precios que no se entienden.`),
+    verlos: 'Verlos',
+    verTodos: 'Ver todos',
+    deshacer: 'Deshacer',
+    guardar: 'Guardar',
+    guardados: (n: number) => (n === 1 ? '1 precio guardado.' : `${n} precios guardados.`),
+    teLoTrae: 'Te lo trae',
+    verFicha: 'Ver todo',
+  },
+
   products: {
     /** The first aisle, every product. */
     all: 'Todo',
@@ -3638,6 +3868,14 @@ export const ES = {
       readyLine: (range: string) => `Lo que pasó del ${range}`,
       someProduct: 'Un producto',
       piece: (n: string) => (n === '1' ? '1 pieza' : `${n} piezas`),
+      bunch: (n: string) => (n === '1' ? '1 manojo' : `${n} manojos`),
+    },
+    /** ⚠️ `7c` — *Se tiró*, opened: the month's write-offs product by product, in quantity and never in money. */
+    tirado: {
+      title: 'Lo que se tiró',
+      subtitle: 'Primero, lo que tiraste más veces',
+      times: (n: number) => (n === 1 ? '1 vez' : `${n} veces`),
+      opensHint: 'Ver qué se tiró, producto por producto',
     },
     /** ⚠️ `8g` — what opens as a shop builds its history, and how long until it does. */
     pronto: {
@@ -3665,7 +3903,7 @@ export const ES = {
   monthExport: {
     heading: 'Descargar un mes',
     /** Under the heading — what is in the file, said once so nobody has to guess. */
-    subtitle: 'Todas las ventas, compras y merma del mes, línea por línea.',
+    subtitle: 'El PDF es el estado de cuenta de tu mes. La hoja de cálculo trae cada venta, compra y merma, línea por línea.',
     previous: 'Mes anterior',
     next: 'Mes siguiente',
     /** The two marks the picker draws; the words above are what a screen reader says. */
@@ -3680,7 +3918,6 @@ export const ES = {
     failed: 'No se pudo preparar el archivo. Intenta de nuevo.',
     /** ⚠️ Lower case, no accent — it becomes a filename on somebody else's computer. */
     fileStem: 'movimientos',
-    fileTitle: 'Movimientos del mes',
     /** The share sheet's title. */
     shareTitle: 'Movimientos',
     kind: {
@@ -3691,17 +3928,12 @@ export const ES = {
     section: {
       sale: 'Ventas',
       purchase: 'Compras',
-      waste: 'Merma',
     },
     noneOfKind: {
       sale: 'No hubo ventas este mes.',
       purchase: 'No hubo compras este mes.',
       waste: 'No se tiró nada este mes.',
     },
-    /** ⚠️ *con IVA*, `numbers.total`'s rule — it is the gross, and the ruling is to say so. */
-    kindTotal: 'Total, con IVA:',
-    /** The mark on a line a correction wrote. */
-    reversalMark: 'Cancelación',
     yes: 'Sí',
     /**
      * ⚠️ THE CSV'S HEADER ROW, IN THIS ORDER — `monthCsv` writes each row in the
@@ -3710,13 +3942,13 @@ export const ES = {
     columns: {
       day: 'Fecha',
       hour: 'Hora',
-      store: 'Tienda',
       kind: 'Tipo',
       document: 'Documento',
       product: 'Producto',
       family: 'Familia',
       qty: 'Cantidad',
       unit: 'Unidad',
+      unitPrice: 'Precio por unidad',
       net: 'Sin IVA',
       tax: 'IVA',
       gross: 'Total',
@@ -3725,7 +3957,90 @@ export const ES = {
       expiry: 'Caducidad',
       reversal: 'Cancelación',
       who: 'Quién',
+      store: 'Tienda',
     },
+    /** The name `0039` stores on the row every shop is born with, and what the file says for it. */
+    genericStored: 'Genérico',
+    direct: 'Compra directa',
+  },
+
+  /** THE MONTH'S STATEMENT, ON PAPER (`@/export/estadoHtml`). The words are the approved sample's. */
+  statement: {
+    title: 'Estado de cuenta',
+    /** ⚠️ ASCII and lower case: it becomes a filename. */
+    fileStem: 'estado-de-cuenta',
+    period: 'Periodo',
+    periodDays: (end: number, month: string, year: string) =>
+      end === 1 ? `1 de ${month} de ${year}` : `1 al ${end} de ${month} de ${year}`,
+    madeOn: 'Hecho el',
+    fullDay: (day: number, month: string, year: string) => `${day} de ${month} de ${year}`,
+    bestDay: 'Tu mejor día',
+    bestDayWas: (weekday: string, day: number, amount: string) => `${weekday} ${day}, ${amount}`,
+    salesLine: (n: number, count: string, each: string) =>
+      n === 1 ? '1 venta' : `${count} ventas · ${each} cada una, en promedio`,
+    boughtLine: (deliveries: number, suppliers: number, direct: boolean) => {
+      const count = deliveries === 1 ? '1 entrega' : `${deliveries} entregas`;
+      if (suppliers === 0) return `${count} de compra directa`;
+      return `${count} de ${suppliers === 1 ? '1 proveedor' : `${suppliers} proveedores`}${direct ? ' y compra directa' : ''}`;
+    },
+    /** What follows the first unit's figure: *40 pza y 92 manojos, en 16 productos*. */
+    thrownLine: (rest: readonly string[], products: number) => {
+      const where = products === 1 ? 'en 1 producto' : `en ${products} productos`;
+      const last = rest.at(-1);
+      if (last === undefined) return where;
+      return `${rest.length === 1 ? last : `${rest.slice(0, -1).join(', ')} y ${last}`}, ${where}`;
+    },
+    nothing: 'Nada',
+    summary: 'Resumen',
+    untilDay: (day: number, month: string) => (day === 1 ? `1 de ${month}` : `1 al ${day} de ${month}`),
+    top: 'Lo que más vendiste',
+    from: 'A quién le compraste',
+    byDay: 'Día por día',
+    byDayNote: 'Lo que entró y lo que salió cada día. Una raya es un día sin ventas o sin entregas.',
+    sold: 'Lo que vendiste',
+    soldNote: 'Cada producto, del que más vendiste en pesos al que menos.',
+    bought: 'Lo que compraste',
+    boughtNote: 'Cada entrega, por proveedor.',
+    thrown: 'Lo que se tiró',
+    thrownNote: 'En cantidad y por motivo.',
+    totalMonth: 'Total del mes',
+    totalSold: 'Total vendido',
+    totalBought: 'Total comprado',
+    totalThrown: 'Total tirado',
+    deliveries: (n: number) => (n === 1 ? '1 entrega' : `${n} entregas`),
+    more: (n: number) => `y ${n} más`,
+    continues: 'continúa',
+    /** A day with none, a cause with nothing: never a zero. */
+    none: '—',
+    bunches: 'manojos',
+    /** `waste.reason`'s words, short enough to head a column. */
+    reasons: {
+      caducado: 'Caducado',
+      'dañado': 'Dañado',
+      'merma de preparación': 'Preparación',
+      'robo o faltante': 'Robo o faltante',
+      'error de captura': 'Error',
+    },
+    columns: {
+      day: 'Día',
+      date: 'Fecha',
+      sales: 'Ventas',
+      sold: 'Vendiste',
+      deliveries: 'Entregas',
+      bought: 'Compraste',
+      product: 'Producto',
+      products: 'Productos',
+      supplier: 'Proveedor',
+      qty: 'Cantidad',
+      timesSold: 'En cuántas ventas',
+      net: 'Sin IVA',
+      tax: 'IVA',
+      total: 'Total',
+      change: 'Diferencia',
+    },
+    madeWith: 'Hecho con Wera Tienda',
+    notAnInvoice: 'No es una factura ni un comprobante fiscal.',
+    sheet: (n: number, of: number) => `Hoja ${n} de ${of}`,
   },
 
   /**

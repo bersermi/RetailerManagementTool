@@ -39,6 +39,8 @@ export function Campo({
           accessibilityLabel={label}
           placeholderTextColor={PALETTE.tintaApagada}
           returnKeyType="done"
+          // An iPhone's number pad has no key to put it away: React Native draws one over it, in English unless named.
+          inputAccessoryViewButtonLabel={input.returnKeyType === 'search' ? ES.cerca.buscar : ES.apartar.rueda.listo}
           {...input}
           secureTextEntry={secret}
           style={{

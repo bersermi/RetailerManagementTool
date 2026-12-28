@@ -13,7 +13,8 @@
 -- it atomically: it all lands or none of it does.
 --
 -- RE-RUNNABLE, AND RUN IN CHUNKS: each run writes at most c_days days, from
--- the shop's newest sale onwards, so the first fill takes about eight runs
+-- the newest sale it wrote itself onwards (one typed in the app is left alone
+-- and does not move the start), so the first fill takes about eight runs
 -- (demo-polleria.sh loops them) and every later run tops the shop up to now —
 -- deliveries and write-offs already on a day are never written twice. Run it
 -- on the morning of a demo and today has sales. A run that fails or times out
@@ -350,9 +351,15 @@ begin
   end if;
 
   -- --------------------------------------------------------------------------
-  -- 6. Where to start: the beginning, or the newest sale (a top-up)
+  -- 6. Where to start: the beginning, or the newest sale THIS FILE wrote (a top-up)
   -- --------------------------------------------------------------------------
-  select max(s.occurred_at) into v_last from public.sale s where s.workspace_id = v_ws;
+  -- Only this file's sales count: their payload_hash is md5(id) (below). A sale
+  -- somebody typed in the app — a demo, a screenshot — carries the phone's hash,
+  -- and is left where it is. Counting it would start the top-up at it and leave
+  -- every day before it empty (measured 2026-12-16: four sales typed between
+  -- 22 Nov and 1 Dec would have hidden 21 Nov to 1 Dec).
+  select max(s.occurred_at) into v_last from public.sale s
+   where s.workspace_id = v_ws and s.payload_hash = md5(s.id::text);
   v_from  := coalesce((v_last at time zone c_tz)::date, c_start);
   v_last  := coalesce(v_last, '-infinity'::timestamptz);
   v_today := least((c_until at time zone c_tz)::date, v_from + c_days - 1);

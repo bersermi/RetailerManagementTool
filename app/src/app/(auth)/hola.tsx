@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, useWindow
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { writePuerta, type Puerta } from '@/auth/puerta';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { releaseSplash } from '@/lib/splash';
 import { deviceStore } from '@/lib/store';
 import { OPENING_KEY, firstTime } from '@/offline/ensenar';
@@ -17,8 +18,10 @@ import {
   settledScale,
 } from '@/theme/apertura';
 import { useDensity } from '@/theme/DensityProvider';
+import { LETRA_MAX } from '@/theme/density';
 import { TITULO } from '@/theme/letra';
 import { OXIDO_DE_LA_VACA, PALETTE } from '@/theme/palette';
+import { HOJA_ANCHO } from '@/theme/ventana';
 import { Puertas } from '@/ui/Puertas';
 
 const VACA_OXIDO = require('@/marca/vaca-oxido.png') as number;
@@ -223,6 +226,7 @@ export default function Hola() {
 
       <Animated.Text
         accessibilityRole="header"
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           position: 'absolute',
           left: 0,
@@ -249,7 +253,15 @@ export default function Hola() {
           transform: [{ translateY: doors.interpolate({ inputRange: [0, 1], outputRange: [step, 0] }) }],
         }}
       >
-        <Puertas onAbrir={() => go('abrir')} onInvitada={() => go('invitada')} onEntrar={() => go(null)} />
+        {/* In a wide window the doors keep a sheet's width; a phone's screen is narrower than it. */}
+        <View style={EN_NAVEGADOR ? { width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' } : null}>
+          <Puertas
+            onAbrir={() => go('abrir')}
+            onInvitada={() => go('invitada')}
+            onEntrar={() => go(null)}
+            onMostrador={EN_NAVEGADOR ? () => router.push('/mostrador') : null}
+          />
+        </View>
       </Animated.View>
     </View>
   );

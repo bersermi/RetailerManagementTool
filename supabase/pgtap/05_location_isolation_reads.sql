@@ -225,7 +225,12 @@ create temp table loc_read (
   sm_total   int not null,
   mg_centro  int not null,   -- the manager, per store                 <- whole
   mg_mercado int not null,
-  role_seen  name not null
+  role_seen  name not null,
+  -- ⚠️ `0122` (card wera-mx/pendientes#51): of the ledger a cashier reads what SHE recorded, so what
+  -- `L-own` expects there is counted by author, as postgres. The seed has no purchase or write-off
+  -- of either cashier's: those two are proved row by row in `supabase/tests/0122_…`.
+  sc_suyo    int not null,
+  sm_suyo    int not null
 );
 
 do $$
@@ -241,6 +246,7 @@ declare
   v_sm_c int; v_sm_t int;
   v_mg_c int; v_mg_m int;
   v_role name;
+  v_doc text; v_suyo text; v_sc_s int; v_sm_s int;
 begin
   for r in select t.tbl, t.loc_col, t.role_gated from loc_table t order by t.tbl
   loop
@@ -248,6 +254,18 @@ begin
       into v_n_c using v_centro;
     execute format('select count(*)::int from public.%I where %I = $1', r.tbl, r.loc_col)
       into v_n_m using v_mercado;
+
+    v_doc := substring(r.tbl::text from '^(sale|purchase|waste)(?:_line)?$');
+    v_sc_s := v_n_c;
+    v_sm_s := v_n_m;
+    if v_doc is not null then
+      v_suyo := format('select count(*)::int from public.%I t join public.%I d on d.id = t.%I '
+                       'left join public.%I o on o.id = d.reversal_of '
+                       'where t.location_id = $1 and $2 in (d.created_by, o.created_by)',
+                       r.tbl, v_doc, case when r.tbl::text = v_doc then 'id' else v_doc || '_id' end, v_doc);
+      execute v_suyo into v_sc_s using v_centro, v_sc;
+      execute v_suyo into v_sm_s using v_mercado, v_sm;
+    end if;
 
     -- The cashier at Centro. `my_locations()` reads auth.uid(), which reads
     -- this GUC; without it the cashier resolves to no locations at all and
@@ -283,7 +301,7 @@ begin
 
     insert into loc_read values (r.tbl, r.role_gated, v_n_c, v_n_m,
                                  v_sc_m, v_sc_t, v_sm_c, v_sm_t,
-                                 v_mg_c, v_mg_m, v_role);
+                                 v_mg_c, v_mg_m, v_role, v_sc_s, v_sm_s);
   end loop;
 
   perform set_config('request.jwt.claims', null, true);
@@ -583,7 +601,8 @@ select is_empty(
 -- L-cross is the leak test: a predicate that forgot the store, or one written
 -- `location_id in (select my_locations()) or true`, turns it red.
 -- L-own is the other half, and it is the stronger statement — the cashier's
--- UNRESTRICTED count over the whole table equals their own store's rows, so it
+-- UNRESTRICTED count over the whole table equals their own store's rows (of the
+-- ledger, the rows she recorded: `0122`), so it
 -- catches both a wall that shows too much and a DELETED POLICY, which shows
 -- nothing at all (RLS with no policy denies everything, so the count collapses
 -- to zero rather than staying whole).
@@ -597,14 +616,14 @@ select is(sm_centro, 0,
   'L-cross ' || tbl || ' the cashier at Mercado sees none of Centro''s rows')
 from loc_read where not role_gated order by tbl;
 
-select is(sc_total, n_centro,
-  'L-own ' || tbl || ' the cashier at Centro sees all ' || n_centro
-  || ' of its rows and nothing else')
+select is(sc_total, sc_suyo,
+  'L-own ' || tbl || ' the cashier at Centro sees all ' || sc_suyo
+  || ' of hers and nothing else')
 from loc_read where not role_gated order by tbl;
 
-select is(sm_total, n_mercado,
-  'L-own ' || tbl || ' the cashier at Mercado sees all ' || n_mercado
-  || ' of its rows and nothing else')
+select is(sm_total, sm_suyo,
+  'L-own ' || tbl || ' the cashier at Mercado sees all ' || sm_suyo
+  || ' of hers and nothing else')
 from loc_read where not role_gated order by tbl;
 
 -- ---------------------------------------------------------------------------

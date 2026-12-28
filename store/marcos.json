@@ -7,6 +7,25 @@
     "iphone-6.3": { "ancho": 1206, "alto": 2622, "desde": 186 }
   },
   "apps": {
+    "tienda": {
+      "color": "#9A4A1A",
+      "perforacion": "#D3A587",
+      "trazo": "#F0D3BF",
+      "carpeta": "tienda",
+      "origen": {
+        "play": "google-play",
+        "iphone-6.9": "app-store/iphone-6.9",
+        "iphone-6.5": "app-store/iphone-6.5",
+        "iphone-6.3": "app-store/iphone-6.3"
+      },
+      "capturas": [
+        { "archivo": "captura-3-vender.jpg", "linea": ["Registra tu venta,", "*aun sin señal*"] },
+        { "archivo": "captura-2-inicio.jpg", "linea": ["Cómo va", "*tu tienda hoy*"] },
+        { "archivo": "captura-4-numeros.jpg", "linea": ["Cuánto vendiste", "y *cuánto se tiró*"] },
+        { "archivo": "captura-5-lo-ultimo.jpg", "linea": ["Cada compra,", "*a quién y cuánto*"] },
+        { "archivo": "captura-6-productos.jpg", "linea": ["Tus productos,", "*con tus precios*"] }
+      ]
+    },
     "cocina": {
       "color": "#1C6B4B",
       "perforacion": "#8DBDA4",

@@ -54,6 +54,7 @@ export function PaginaDePlatillo({
   onCocina,
   atras = true,
   pie = null,
+  eligen = null,
 }: {
   cocina: Kitchen;
   oferta: Offer;
@@ -66,6 +67,8 @@ export function PaginaDePlatillo({
   atras?: boolean;
   /** What stands under the page, fixed at the screen's foot — Itacate's *Apartar*. */
   pie?: ReactNode;
+  /** Card 133: what she will choose when she reserves, in words, or `null`. */
+  eligen?: string | null;
 }) {
   const insets = useSafeAreaInsets();
   const color = colorOf(cocina.page, cocina.giro);
@@ -75,14 +78,15 @@ export function PaginaDePlatillo({
   const llegar = comoLlegarUrl(cocina);
   const comer = comerTexto(platillo);
   const promocion = promocionDe(cocina, oferta);
-  const banda = promocion === null ? null : bandaVistaDe(promocion);
+  const banda = promocion === null ? null : bandaVistaDe(promocion, ahora);
   const [condiciones, setCondiciones] = useState(false);
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+    // The clock's room is the frame's, never the scroll's: what is scrolled ends below it (card 116).
+    <View style={{ flex: 1, backgroundColor: PALETTE.fondo, paddingTop: insets.top }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: (pie === null ? insets.bottom : 0) + SIZE.space * 3 }}
+        contentContainerStyle={{ paddingBottom: (pie === null ? insets.bottom : 0) + SIZE.space * 3 }}
       >
         <View style={{ width: '100%', aspectRatio: FOTO, overflow: 'hidden', backgroundColor: HUES[color] }}>
           <Dibujo dibujo={defaultsFor(cocina.giro).dibujo} color={color} modo="portada" />
@@ -103,6 +107,7 @@ export function PaginaDePlatillo({
             {platillo.description !== null && (
               <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta }}>{platillo.description}</Text>
             )}
+            {eligen !== null && <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, fontWeight: '600', color: PALETTE.tinta }}>{eligen}</Text>}
           </View>
 
           {etiquetas.length > 0 && (
@@ -151,6 +156,7 @@ export function PaginaDePlatillo({
                 icono={banda.icono}
                 marca={banda.marca}
                 hasta={banda.hasta}
+                cuando={banda.cuando}
                 loQue={banda.loQue}
                 mas={banda.mas}
                 condiciones={condiciones ? ES.pagina.ocultarCondiciones : ES.pagina.condiciones}

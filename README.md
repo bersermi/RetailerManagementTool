@@ -9,14 +9,14 @@ LFPDPPP rather than GDPR; CFDI out of scope.
 **Status:** an alpha. The app is named **Wera**; it runs on the owner's phones
 against a hosted database, and every screen reads and writes real data. What it
 does today is in [`docs/HANDBOOK.md`](docs/HANDBOOK.md), *What the app does today*.
-See [`docs/PLAN.md`](docs/PLAN.md) for which piece is next; this file deliberately
-does not name it, because a second copy of that claim is how it goes stale.
+What is next is on the team's board, which is private.
 
 ## Where things are
 
 | Path | What |
 |------|------|
-| [`docs/PLAN.md`](docs/PLAN.md) | Build plan and current position |
+| [`docs/plan/archive/`](docs/plan/archive/) | The build plan until 2026-12-25, as history; [`docs/PLAN.md`](docs/PLAN.md) says where it went |
+| [`docs/CI.md`](docs/CI.md) | What each workflow fires on |
 | [`docs/adr/ADR-035`](docs/adr/ADR-035-target-architecture-postgres-react-native.md) | The architecture. Authoritative — where anything disagrees, this wins |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | How code in `app/` is written. Read before adding a file to the client |
 | [`supabase/`](supabase/) | Migrations, schema conventions, verification status; and the one Edge Function, `functions/apple-revoke` |
@@ -31,7 +31,6 @@ does not name it, because a second copy of that claim is how it goes stale.
 | [`.github/workflows/db.yml`](.github/workflows/db.yml) | Applies every migration from scratch on any PR touching `supabase/**` |
 | [`.github/workflows/app.yml`](.github/workflows/app.yml) | Typecheck, suite and conventions gate on any PR touching `app/**` |
 | [`.github/workflows/cocina-itacate.yml`](.github/workflows/cocina-itacate.yml) | Typecheck and suite of each sibling app on any PR touching `cocina/**` or `itacate/**` |
-| [`archive/power-platform/`](archive/power-platform/README.md) | Superseded Canvas/Dataverse era — history only |
 
 ## Running the database locally
 

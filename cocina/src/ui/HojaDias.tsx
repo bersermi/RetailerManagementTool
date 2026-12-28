@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DIAS_MAX, DIAS_MIN } from '@/api/tarjeta';
 import { diasDeTexto, diasQueCaben, ejemploDeDias, empujarDias, soloDigitos } from '@/lib/tarjeta';
+import { alVolver } from '@/lib/atras';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *ESCRIBIR LOS DÍAS* — HOW MANY BEFORE HER STAMPS ARE ERASED, TYPED. Opened from the days' wheel
@@ -47,6 +50,7 @@ export function HojaDias({
   onCerrar: () => void;
   onListo: (dias: number) => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const teclado = useAlturaDelTeclado();
   // Mounted only while open: each opening starts from the wheel's days.
@@ -55,7 +59,7 @@ export function HojaDias({
 
   // The hardware back closes the sheet, never the screen under it (Android closes the keyboard first).
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    const sub = alVolver(() => {
       onCerrar();
       return true;
     });
@@ -106,15 +110,18 @@ export function HojaDias({
         style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(32, 29, 22, 0.45)' }]}
       />
       <View
-        style={{
-          backgroundColor: PALETTE.fondo,
-          borderTopLeftRadius: ESQUINA.hoja,
-          borderTopRightRadius: ESQUINA.hoja,
-          paddingHorizontal: SIZE.space * 1.5,
-          paddingTop: SIZE.rowGap,
-          paddingBottom: (sitio > 0 ? sitio : insets.bottom) + SIZE.space * 1.5,
-          gap: SIZE.space,
-        }}
+        style={[
+          {
+            backgroundColor: PALETTE.fondo,
+            borderTopLeftRadius: ESQUINA.hoja,
+            borderTopRightRadius: ESQUINA.hoja,
+            paddingHorizontal: SIZE.space * 1.5,
+            paddingTop: SIZE.rowGap,
+            paddingBottom: (sitio > 0 ? sitio : insets.bottom) + SIZE.space * 1.5,
+            gap: SIZE.space,
+          },
+          ancha,
+        ]}
       >
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.linea }} />
         <Text accessibilityRole="header" style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>
@@ -155,6 +162,7 @@ export function HojaDias({
                 if (Platform.OS === 'ios') requestAnimationFrame(() => caja.current?.setSelection(0, texto.length));
               }}
               returnKeyType="done"
+              inputAccessoryViewButtonLabel={ES.publicar.listo}
               onSubmitEditing={listo}
               cursorColor={fuera ? PALETTE.error : PALETTE.accion}
               selectionColor={fuera ? PALETTE.error : PALETTE.accion}

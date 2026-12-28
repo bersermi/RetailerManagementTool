@@ -21,16 +21,18 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Animated, Text, View } from 'react-native';
+import { Animated, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
+import { useHojaAncha } from '@/theme/useAncha';
 import { Boton } from '@/ui/Boton';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Frase } from '@/ui/Frase';
 import { Velo } from '@/ui/Velo';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function VaciarCarrito({
   asking,
@@ -56,66 +58,87 @@ export function VaciarCarrito({
   onCancel: () => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
+  const insets = useSafeAreaInsets();
   if (!asking && !emptied) return null;
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
       <Velo />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: scale.space * 2 }}>
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: scale.space * 2,
+          paddingTop: Math.max(insets.top, scale.space * 2),
+          paddingBottom: Math.max(insets.bottom, scale.space * 2),
+        }}
+      >
         <View
           style={{
             width: '100%',
+            maxWidth: hoja?.maxWidth,
             // ⚠️ NO `maxWidth` — `R6`: a cap in points is a size `Letra grande`
             // cannot change; the wrapper's padding keeps the box off the edges.
             borderRadius: ESQUINA.hoja,
             backgroundColor: PALETTE.fondo,
-            padding: scale.space * 1.5,
-            gap: scale.space,
+            // Never taller than the screen: what does not fit scrolls, as in `Pregunta`.
+            flexShrink: 1,
+            overflow: 'hidden',
           }}
         >
-          {emptied ? (
-            <View style={{ alignItems: 'center', gap: scale.rowGap, padding: scale.space * 2 }}>
-              <Animated.View
-                style={{
-                  opacity: bloom,
-                  transform: [{ scale: bloom.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
-                  alignItems: 'center',
-                  gap: scale.rowGap,
-                }}
-              >
-                <Icono name="check-circle-outline" size={scale.iconSize * 2} color={PALETTE.accion} />
-                <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
-                  {ES.counter.cart.emptied}
-                </Text>
-              </Animated.View>
-            </View>
-          ) : (
-            <>
-              <Frase text={correcting === null ? ES.counter.cart.emptyAsk : ES.counter.cart.correctionAsk} />
-              {correcting !== null ? (
-                <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
-                  {ES.counter.cart.correctionGone(correcting)}
-                </Text>
-              ) : count > 0 ? (
-                <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
-                  {ES.counter.cart.emptyCount(count)}
-                </Text>
-              ) : null}
-              <View style={{ gap: scale.rowGap }}>
-                <Boton
-                  label={correcting === null ? ES.counter.cart.emptyConfirm : ES.counter.cart.correctionConfirm}
-                  tone={PALETTE.error}
-                  onPress={onConfirm}
-                  lleno
-                />
-                <BotonLleno
-                  label={correcting === null ? ES.counter.cart.emptyCancel : ES.counter.cart.correctionKeep}
-                  onPress={onCancel}
-                  variante="discreto"
-                />
+          <ScrollView
+            bounces={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{ padding: scale.space * 1.5, gap: scale.space }}
+          >
+            {emptied ? (
+              <View style={{ alignItems: 'center', gap: scale.rowGap, padding: scale.space * 2 }}>
+                <Animated.View
+                  style={{
+                    opacity: bloom,
+                    transform: [{ scale: bloom.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
+                    alignItems: 'center',
+                    gap: scale.rowGap,
+                  }}
+                >
+                  <Icono name="check-circle-outline" size={scale.iconSize * 2} color={PALETTE.accion} />
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+                    {ES.counter.cart.emptied}
+                  </Text>
+                </Animated.View>
               </View>
-            </>
-          )}
+            ) : (
+              <>
+                <Frase text={correcting === null ? ES.counter.cart.emptyAsk : ES.counter.cart.correctionAsk} letraHasta={LETRA_MAX} />
+                {correcting !== null ? (
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
+                    {ES.counter.cart.correctionGone(correcting)}
+                  </Text>
+                ) : count > 0 ? (
+                  <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada, textAlign: 'center' }}>
+                    {ES.counter.cart.emptyCount(count)}
+                  </Text>
+                ) : null}
+                <View style={{ gap: scale.rowGap }}>
+                  <Boton
+                    label={correcting === null ? ES.counter.cart.emptyConfirm : ES.counter.cart.correctionConfirm}
+                    tone={PALETTE.error}
+                    onPress={onConfirm}
+                    lleno
+                  letraHasta={LETRA_MAX}
+                  />
+                  <BotonLleno
+                    label={correcting === null ? ES.counter.cart.emptyCancel : ES.counter.cart.correctionKeep}
+                    onPress={onCancel}
+                    variante="discreto"
+                  letraHasta={LETRA_MAX}
+                  />
+                </View>
+              </>
+            )}
+          </ScrollView>
         </View>
       </View>
     </View>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   CUARTOS,
@@ -24,9 +24,11 @@ import {
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { HojaRueda } from '@/ui/HojaRueda';
 import { Icono } from '@/ui/Icono';
 import { Rueda, Ruedas } from '@/ui/Rueda';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // WHEN NEIGHBOURS MAY COME — *Desde* and *Hasta*, each a row that opens *Día · Hora · Minutos* on wheels.
@@ -43,6 +45,8 @@ import { Rueda, Ruedas } from '@/ui/Rueda';
 
 export function Horario({ ventana, onAbrir, disabled = false }: { ventana: Ventana; onAbrir: (cual: Extremo) => void; disabled?: boolean }) {
   const now = new Date();
+  // Very large letters: *Desde* goes over its day and hour, or it would be squeezed out.
+  const grande = useLetraGrande();
   const fila = (cual: Extremo, que: string, at: Date) => (
     <Pressable
       accessibilityRole="button"
@@ -60,9 +64,13 @@ export function Horario({ ventana, onAbrir, disabled = false }: { ventana: Venta
         opacity: disabled ? 0.6 : 1,
       })}
     >
-      <Text style={{ flex: 1, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{que}</Text>
-      <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{dayOf(at, now)}</Text>
-      <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{clockOf(at)}</Text>
+      <View style={{ flex: 1, flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'flex-start' : 'center' }}>
+        <Text style={{ flex: grande ? undefined : 1, fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{que}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: SIZE.rowGap }}>
+          <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{dayOf(at, now)}</Text>
+          <Text style={{ fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{clockOf(at)}</Text>
+        </View>
+      </View>
       <Icono name="chevron-right" size={20} color={PALETTE.tintaApagada} />
     </Pressable>
   );

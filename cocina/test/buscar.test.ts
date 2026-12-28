@@ -182,8 +182,8 @@ describe('the key', () => {
   it('reaches the search only from the config, each phone its own', () => {
     const hooks = code('lib/useGoogle.ts');
     expect(hooks).toMatch(/Constants\.expoConfig\?\.extra/);
-    expect(hooks).toMatch(/export const CLAVE: string \| null = claveDe\(Platform\.OS === 'ios' \? CLAVES\.ios : CLAVES\.android\);/);
-    expect(hooks).toMatch(/const APP = cabecerasDeLaApp\(Platform\.OS\);/);
+    expect(hooks).toMatch(/export const CLAVE: string \| null = claveDe\(\s*Platform\.OS === 'web' \? CLAVE_DEL_NAVEGADOR : Platform\.OS === 'ios' \? CLAVES\.ios : CLAVES\.android,\s*\);/);
+    expect(hooks).toMatch(/const APP = Platform\.OS === 'web' \? \{\} : cabecerasDeLaApp\(Platform\.OS\);/);
     expect(hooks).not.toMatch(/process\.env/);
   });
 });
@@ -812,7 +812,7 @@ describe('an answer only moves the map; her pin is the middle she put there hers
     for (const route of ['app/(onboarding)/punto.tsx', 'app/(cocina)/direccion/punto.tsx']) {
       expect(code(route), route).toMatch(/if \(pin !== null && !samePin\(pin, propio\)\) cambiar\(\{ punto: puntoEn\(pin, (borrador|valor)\.address\) \}\);/);
     }
-    expect(code('app/(cocina)/ubicacion.tsx')).toMatch(/if \(pin === null \|\| samePin\(pin, here\.pin\)\) \{\s*router\.back\(\);\s*return null;\s*\}/);
+    expect(code('app/(cocina)/ubicacion.tsx')).toMatch(/if \(pin === null \|\| samePin\(pin, here\.pin\)\) \{\s*volverAMiCocina\(\);\s*return null;\s*\}/);
   });
 
   it('nothing in the data layer reads the search', () => {
@@ -828,7 +828,7 @@ describe('an answer only moves the map; her pin is the middle she put there hers
     expect(map).toMatch(/\{ES\.mapa\.suDireccion\(linea\)\}/);
     expect(map).toMatch(/\{aviso !== null && suCalle !== null \? \(\s*<Text[^>]*>\s*\{ES\.mapa\.otraCalle\(aviso, suCalle\)\}/);
     const elsewhere = sources()
-      .filter((path) => !/(ui[/\\]MapaPunto\.tsx|lib[/\\]useGoogle\.ts|lib[/\\]google\.ts)$/.test(path))
+      .filter((path) => !/(ui[/\\]MapaPunto\.tsx|lib[/\\]useGoogle\.ts|lib[/\\]google\.ts|lib[/\\]googleEnNavegador\.web\.ts)$/.test(path))
       .filter((path) => /useCalleBajoElPin|calleEn\(|calleDeGeocoding/.test(readFileSync(path, 'utf8')));
     expect(elsewhere).toEqual([]);
   });
@@ -897,7 +897,9 @@ describe('the address form’s Busca tu dirección: above her five boxes, and a 
     // `10.4h` — draws it inside that scroll view.
     expect(code('ui/PantallaDireccion.tsx')).toMatch(/<Formulario[\s\S]*<Direccion[\s\S]*<\/Formulario>/);
     const drawers = sources().filter((path) => /<Direccion\b/.test(readFileSync(path, 'utf8')));
-    expect(drawers.map((path) => path.slice(SRC.length + 1))).toEqual(['ui/PantallaDireccion.tsx']);
+    expect(drawers.map((path) => path.slice(SRC.length + 1)).sort()).toEqual(['ui/CocinaNueva.tsx', 'ui/PantallaDireccion.tsx']);
+    // A computer's sign-up (card wera-mx/pendientes#59) draws it inside the same one.
+    expect(code('ui/CocinaNueva.tsx')).toMatch(/<Formulario[\s\S]*<Direccion[\s\S]*<\/Formulario>/);
   });
 });
 

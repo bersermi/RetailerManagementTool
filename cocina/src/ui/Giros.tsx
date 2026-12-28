@@ -12,25 +12,29 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Giro } from '@/api/kitchen';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 export function Giros({
   giros,
   chosen,
   onChoose,
   disabled = false,
+  pares = false,
 }: {
   giros: readonly Giro[];
   chosen: string | null;
   onChoose: (code: string) => void;
   disabled?: boolean;
+  /** Two to a row, for a wide window. */
+  pares?: boolean;
 }) {
   return (
-    <View accessibilityRole="radiogroup" style={{ gap: SIZE.rowGap }}>
+    <View accessibilityRole="radiogroup" style={{ gap: SIZE.rowGap, ...(pares ? { flexDirection: 'row', flexWrap: 'wrap' } : null) }}>
       {giros.map((giro) => {
         const on = giro.code === chosen;
         return (
@@ -42,6 +46,7 @@ export function Giros({
             disabled={disabled}
             onPress={() => onChoose(giro.code)}
             style={{
+              ...(pares ? { flexGrow: 1, flexBasis: '45%' } : null),
               minHeight: SIZE.tapTarget,
               flexDirection: 'row',
               alignItems: 'center',

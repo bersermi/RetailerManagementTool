@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { diasTexto, horasDe, horaTexto, type Dia } from '@/lib/recordatorio';
@@ -7,7 +7,10 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Modal } from '@/ui/Encima';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *RECORDATORIO DIARIO* — THE SHEET. Plan task `10.5-v-c-ii`, as the family-shell page
@@ -45,6 +48,7 @@ export function HojaRecordatorio({
   onGuardar: (hora: number) => void;
   onApagar: () => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const [elegida, setElegida] = useState(hora);
   // Each time it opens, it starts from her hour.
@@ -60,14 +64,17 @@ export function HojaRecordatorio({
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={ES.recordatorio.cerrar} onPress={onCerrar} style={{ flex: 1 }} />
         <View
-          style={{
-            gap: SIZE.space,
-            padding: SIZE.space * 1.5,
-            paddingBottom: SIZE.space * 1.5 + insets.bottom,
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            backgroundColor: PALETTE.superficie,
-          }}
+          style={[
+            {
+              gap: SIZE.space,
+              padding: SIZE.space * 1.5,
+              paddingBottom: SIZE.space * 1.5 + insets.bottom,
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              backgroundColor: PALETTE.superficie,
+            },
+            ancha,
+          ]}
         >
           <Text accessibilityRole="header" style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>
             {ES.recordatorio.titulo}

@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -74,11 +75,13 @@ import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { ordenDeCompra, porOrden } from '@/cart/orden';
 import { qtyShown, shownUnitOf } from '@/cart/quantity';
 import { useCart, useCartStore, useCorrects, useProviderId, useTyped } from '@/cart/store';
+import { useIgualQueLaUltima } from '@/cart/useIgualQueLaUltima';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { columnasDe, pasilloAlEscribir, vitrinaDe } from '@/cart/vitrina';
+import { pasilloAlEscribir, vitrinaDe } from '@/cart/vitrina';
 import { formatLastBought, formatLastBoughtShort } from '@/format/date';
 import { formatMXN } from '@/format/mxn';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { comportamientoTeclado } from '@/lib/teclado';
 import { useDesfaseTeclado } from '@/lib/useDesfaseTeclado';
@@ -92,6 +95,7 @@ import { PALETTE } from '@/theme/palette';
 import { EMPTIED_BLOOM_MS } from '@/theme/pulse';
 import { Baldosa } from '@/ui/Baldosa';
 import { Bascula } from '@/ui/Bascula';
+import { BotonLleno } from '@/ui/BotonLleno';
 import { Buscador } from '@/ui/Buscador';
 import { Cantidad } from '@/ui/Cantidad';
 import { CierreCarrito } from '@/ui/CierreCarrito';
@@ -105,7 +109,9 @@ import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
 import { Velo } from '@/ui/Velo';
 import { Vitrina } from '@/ui/Vitrina';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme } from '@/theme/density';
+import { NotaAncha } from '@/computadora/NotaAncha';
+import { useColumnas, useHojaAncha, useLugarDelCarrito, useNotaEnTabla } from '@/theme/useAncha';
 
 // ============================================================================
 // COMPRAR — RECEIVING A DELIVERY. Plan task `5g-ii`, and the third of §2.8's
@@ -291,6 +297,7 @@ import { ESQUINA } from '@/theme/density';
 
 export default function Comprar() {
   const { scale, mode } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const insets = useSafeAreaInsets();
   // ⚠️ `8g`, 2026-10-22: on Android 15+ the keyboard's room counts from where this counter starts (`@/lib/useDesfaseTeclado`).
   const desfase = useDesfaseTeclado(scale.tabBarHeight + insets.bottom);
@@ -379,7 +386,10 @@ export default function Comprar() {
   // defensible. The alternative — reopening whenever the provider is null — would
   // flash the window on every cold start, since `defaultProvider` fills it one
   // render later.
-  const [picking, setPicking] = useState(() => cart.length === 0);
+  const enTabla = useNotaEnTabla(mode);
+  const [picking, setPicking] = useState(() => cart.length === 0 && !enTabla);
+  // Another note: the table forgets what was typed in the last one.
+  const [cual, setCual] = useState(0);
 
   // ⚠️⚠️ MAY SHE READ THE MEMORY AT ALL — and the predicate is `@/api/providers`'
   // rather than a comparison written here, because it is a claim about
@@ -482,7 +492,9 @@ export default function Comprar() {
   // puts the aisles on *Todo*, an aisle tapped empties the box.
   const [aisle, setAisle] = useState<string | null>(null);
   const shown = vitrinaDe(ordered, typed, aisle);
-  const columns = columnasDe(mode);
+  const columns = useColumnas(mode);
+  // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
+  const lugar = useLugarDelCarrito();
   const grid = useRef<FlatList<CatalogEntry | null>>(null);
   const strip = useRef<ScrollView>(null);
   const write = useCallback((text: string) => {
@@ -523,7 +535,8 @@ export default function Comprar() {
   const openPad = useCallback((entry: CatalogEntry, campo: Campo) => setPesando({ entry, campo }), []);
   const closePad = useCallback(() => setPesando(null), []);
 
-  const [cartOpen, setCartOpen] = useState(false);
+  const [opened, setCartOpen] = useState(false);
+  const cartOpen = opened && lugar === null;
   // ⚠️ `14.1`'s lesson on Vender: ANDROID'S BACK REACHES THE CARRITO'S `Modal`, not
   // the pad drawn inside it, so the top sheet goes first.
   const closeCart = useCallback(() => {
@@ -531,6 +544,13 @@ export default function Comprar() {
     else setCartOpen(false);
   }, [pesando]);
   const openCart = useCallback(() => setCartOpen(true), []);
+
+  // Read before it is recorded: the cart opens with it.
+  const ultima = useIgualQueLaUltima(providerId, entries, factors);
+  const repetir = () => {
+    ultima?.repetir();
+    openCart();
+  };
 
   const [asking, setAsking] = useState(false);
   const [emptied, setEmptied] = useState(false);
@@ -586,6 +606,7 @@ export default function Comprar() {
   const emptyCart = useCallback(() => {
     setAsking(false);
     clear('buy');
+    setCual((n) => n + 1);
     setEmptied(true);
   }, [clear]);
 
@@ -600,6 +621,7 @@ export default function Comprar() {
     if (!done.ok) return;
     commitToQueue(done.write);
     clear('buy');
+    setCual((n) => n + 1);
     setCartOpen(false);
     // ⚠️⚠️ `14.3`, CALL 8: BACK TO *TODO* AT THE TOP, ready for the next delivery —
     // Vender's arrangement: the search emptied, the aisle undone, the grid and the
@@ -610,8 +632,13 @@ export default function Comprar() {
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
-    setRecorded(true);
+    alGuardar(done.write.id, () => setRecorded(true));
   }, [basketful, clear, pilot, tomar]);
+
+  // With the largest letters the supplier's card and the bar leave the tiles no room, so the card scrolls with them.
+  const proveedor = (
+    <Proveedor provider={provider} loading={providersOut} waiting={pickLine} onChange={() => setPicking(true)} />
+  );
 
   return (
     <KeyboardAvoidingView
@@ -619,7 +646,7 @@ export default function Comprar() {
       // ⚠️ NO `paddingTop: insets.top` — the tab navigator already draws a header
       // below the notch, and counting the inset again is the dead space the owner
       // reported on Vender on 2026-09-24.
-      style={{ flex: 1, backgroundColor: PALETTE.compraFondo }}
+      style={[{ flex: 1, backgroundColor: PALETTE.compraFondo }, enTabla ? null : lugar]}
       behavior={comportamientoTeclado(Platform.OS, Platform.Version)}
       onLayout={desfase.onLayout}
       keyboardVerticalOffset={desfase.offset}
@@ -629,86 +656,115 @@ export default function Comprar() {
           <Corrigiendo line={correctingLine('purchase', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Proveedor
-        provider={provider}
-        loading={providersOut}
-        waiting={pickLine}
-        onChange={() => setPicking(true)}
-      />
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
-      <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.compra} />
+      {enTabla ? (
+        <NotaAncha
+          loading={loading}
+          failed={failed}
+          online={online}
+          ordered={ordered}
+          factors={factors}
+          typicals={typicals}
+          providers={providers}
+          provider={provider}
+          esperando={pickLine}
+          memory={memory}
+          bought={bought}
+          canRead={canRead}
+          review={review}
+          missing={missing}
+          canBuy={basketful !== null && canCommit(basketful)}
+          cual={cual}
+          libre={!asking && !emptied && !picking}
+          onProveedor={openProvider}
+          onMasProveedores={() => setPicking(true)}
+          onCommit={commit}
+          onVaciar={() => setAsking(true)}
+        />
+      ) : (
+        <>
+          {letraEnorme ? null : proveedor}
+          <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
+          <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.compra} />
 
-      <View style={{ flex: 1 }}>
-        <Vitrina
-          productos={shown}
-          columnas={columns}
-          grid={grid}
-          vacio={catalogLine(loading, typed, failed, online)}
-          baldosa={(item) => (
-            <BaldosaCompra
-              entry={item}
-              factors={factors}
-              typical={typicals[item.id]}
-              memory={memory}
-              providerId={providerId}
-              boughtAt={bought[item.id]}
-              canRead={canRead}
-              onPad={openPad}
+          <View style={{ flex: 1 }}>
+            <Vitrina
+              productos={shown}
+              columnas={columns}
+              grid={grid}
+              vacio={catalogLine(loading, typed, failed, online)}
+              // A search is for the tiles: the card stands aside until it is emptied.
+              encabezado={letraEnorme && typed === '' ? proveedor : null}
+              baldosa={(item) => (
+                <BaldosaCompra
+                  entry={item}
+                  factors={factors}
+                  typical={typicals[item.id]}
+                  memory={memory}
+                  providerId={providerId}
+                  boughtAt={bought[item.id]}
+                  canRead={canRead}
+                  onPad={openPad}
+                />
+              )}
+            />
+          </View>
+
+          {lugar !== null ? null : (
+            <Barra
+              basket={basket}
+              missing={missing}
+              onOpen={openCart}
+              onCommit={commit}
+              onEmpty={() => setAsking(true)}
+              canBuy={basketful !== null && canCommit(basketful)}
+              // As the supplier's card: with the largest letters it leaves a search its room.
+              onIgual={ultima === null || (letraEnorme && typed !== '') ? null : repetir}
             />
           )}
-        />
-      </View>
 
-      <Barra
-        basket={basket}
-        missing={missing}
-        onOpen={openCart}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        canBuy={basketful !== null && canCommit(basketful)}
-      />
-
-      <Carrito
-        open={cartOpen}
-        onClose={closeCart}
-        review={review}
-        entries={entries}
-        factors={factors}
-        typicals={typicals}
-        memory={memory}
-        providerId={providerId}
-        provider={provider}
-        canRead={canRead}
-        missing={missing}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        correcting={correcting}
-        canBuy={basketful !== null && canCommit(basketful)}
-        asking={asking}
-        emptied={emptied}
-        bloom={bloom}
-        onConfirmEmpty={emptyCart}
-        onCancelEmpty={() => setAsking(false)}
-        onPad={openPad}
-        hoja={
-          pesando !== null && cartOpen ? (
-            <BasculaCompra
-              bare
-              entry={pesando.entry}
-              campo={pesando.campo}
-              factors={factors}
-              typical={typicals[pesando.entry.id]}
-              memory={memory}
-              providerId={providerId}
-              provider={provider}
-              canRead={canRead}
-              boughtAt={bought[pesando.entry.id]}
-              pricesIncludeTax={workspace?.pricesIncludeTax ?? null}
-              onClose={closePad}
-            />
-          ) : null
-        }
-      />
+          <Carrito
+            open={cartOpen}
+            onClose={closeCart}
+            review={review}
+            entries={entries}
+            factors={factors}
+            typicals={typicals}
+            memory={memory}
+            providerId={providerId}
+            provider={provider}
+            canRead={canRead}
+            missing={missing}
+            onCommit={commit}
+            onEmpty={() => setAsking(true)}
+            correcting={correcting}
+            canBuy={basketful !== null && canCommit(basketful)}
+            asking={asking}
+            emptied={emptied}
+            bloom={bloom}
+            onConfirmEmpty={emptyCart}
+            onCancelEmpty={() => setAsking(false)}
+            onPad={openPad}
+            hoja={
+              pesando !== null && cartOpen ? (
+                <BasculaCompra
+                  bare
+                  entry={pesando.entry}
+                  campo={pesando.campo}
+                  factors={factors}
+                  typical={typicals[pesando.entry.id]}
+                  memory={memory}
+                  providerId={providerId}
+                  provider={provider}
+                  canRead={canRead}
+                  boughtAt={bought[pesando.entry.id]}
+                  pricesIncludeTax={workspace?.pricesIncludeTax ?? null}
+                  onClose={closePad}
+                />
+              ) : null
+            }
+          />
+        </>
+      )}
 
       {/* ⚠️ OVER THE SCREEN ONLY WHILE THE CARRITO IS CLOSED; with it open the
           pad is drawn inside the Carrito's own `Modal` (`hoja` above) — Vender's
@@ -794,6 +850,7 @@ function Proveedor({
   onChange: () => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const unknown = provider === null;
   return (
     <View
@@ -816,7 +873,7 @@ function Proveedor({
       <View
         style={{
           flexGrow: 1,
-          flexBasis: scale.tapTarget * 3.5,
+          flexBasis: scale.tapTarget * (letraEnorme ? 5.5 : 3.5),
           flexDirection: 'row',
           alignItems: 'center',
           gap: scale.rowGap,
@@ -834,18 +891,19 @@ function Proveedor({
             backgroundColor: PALETTE.compraSuave,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '800', color: PALETTE.compra }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '800', color: PALETTE.compra }}>
             {unknown ? '' : initials(provider.name)}
           </Text>
         </View>
 
         <View style={{ flex: 1 }}>
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{ fontSize: scale.smallSize * 0.8, fontWeight: '700', color: PALETTE.superficie, opacity: 0.8 }}
           >
             {ES.buy.supplier.label}
           </Text>
-          <Text numberOfLines={1} style={{ fontSize: scale.titleSize * 0.9, ...TITULO, color: PALETTE.superficie }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} numberOfLines={letraEnorme ? 2 : 1} style={{ fontSize: scale.titleSize * 0.9, ...TITULO, color: PALETTE.superficie }}>
             {unknown ? waiting : provider.name}
           </Text>
         </View>
@@ -867,7 +925,7 @@ function Proveedor({
             borderColor: PALETTE.superficie,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.superficie }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.superficie }}>
             {ES.buy.supplier.change}
           </Text>
         </Pressable>
@@ -934,6 +992,61 @@ function Proveedores({
   onChoose: (id: string) => void;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
+  // ⚠️ With a phone's largest letters the question alone filled the window and left a sliver to choose in: there it scrolls with them.
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
+  const pregunta = (
+    <View
+      style={{
+        gap: scale.rowGap / 2,
+        paddingHorizontal: scale.space,
+        paddingVertical: scale.space,
+        borderBottomWidth: 1,
+        borderBottomColor: PALETTE.linea,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: scale.rowGap,
+        }}
+      >
+        <Text
+          maxFontSizeMultiplier={LETRA_MAX}
+          style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}
+        >
+          {opening ? ES.buy.pickFirst : ES.buy.pickProvider}
+        </Text>
+        {/* ⚠️ NO WAY OUT ON THE WAY IN — see the header. Nothing has been
+            chosen yet, so `Cerrar` would leave the screen priced against a
+            provider nobody picked. */}
+        {opening ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ES.buy.pickClose}
+            onPress={onClose}
+            style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
+          >
+            <Text
+              maxFontSizeMultiplier={LETRA_MAX}
+              style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}
+            >
+              {ES.buy.pickClose}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {/* ⚠️ IT SAYS WHY IT IS IN THE WAY, and only on the way in: a window
+          she opened herself needs no explanation. */}
+      {opening ? (
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+          {ES.buy.pickWhy}
+        </Text>
+      ) : null}
+    </View>
+  );
   return (
     <Modal visible={open} animationType="fade" transparent onRequestClose={onClose}>
       <View style={{ flex: 1 }}>
@@ -954,67 +1067,21 @@ function Proveedores({
           <View
             style={{
               width: '100%',
+              maxWidth: hoja?.maxWidth,
               // ⚠️ `maxHeight` AND NOT `height` — see this component's header. And
               // no `maxWidth`: `R6`, and the gate caught that once on Vender. A cap
               // in points is a size `Letra grande` cannot change; the wrapper's own
               // padding keeps the window off the edges, and that scales.
-              maxHeight: '70%',
+              maxHeight: letraEnorme ? '90%' : '70%',
               borderRadius: ESQUINA.hoja,
               backgroundColor: PALETTE.fondo,
               overflow: 'hidden',
             }}
           >
-            <View
-              style={{
-                gap: scale.rowGap / 2,
-                paddingHorizontal: scale.space,
-                paddingVertical: scale.space,
-                borderBottomWidth: 1,
-                borderBottomColor: PALETTE.linea,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: scale.rowGap,
-                }}
-              >
-                <Text
-                  style={{ flex: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.tinta }}
-                >
-                  {opening ? ES.buy.pickFirst : ES.buy.pickProvider}
-                </Text>
-                {/* ⚠️ NO WAY OUT ON THE WAY IN — see the header. Nothing has been
-                    chosen yet, so `Cerrar` would leave the screen priced against a
-                    provider nobody picked. */}
-                {opening ? null : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ES.buy.pickClose}
-                    onPress={onClose}
-                    style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
-                  >
-                    <Text
-                      style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}
-                    >
-                      {ES.buy.pickClose}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-              {/* ⚠️ IT SAYS WHY IT IS IN THE WAY, and only on the way in: a window
-                  she opened herself needs no explanation. */}
-              {opening ? (
-                <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
-                  {ES.buy.pickWhy}
-                </Text>
-              ) : null}
-            </View>
-
+            {letraEnorme ? null : pregunta}
             <FlatList
               data={providers}
+              ListHeaderComponent={letraEnorme ? pregunta : null}
               keyExtractor={(one) => one.id}
               ItemSeparatorComponent={Separador}
               ListEmptyComponent={<Vacio line={waiting} />}
@@ -1038,7 +1105,8 @@ function Proveedores({
                   >
                     <View style={{ flex: 1, gap: scale.rowGap / 4 }}>
                       <Text
-                        numberOfLines={1}
+                        maxFontSizeMultiplier={LETRA_MAX}
+                        numberOfLines={letraEnorme ? undefined : 1}
                         style={{
                           fontSize: scale.bodySize,
                           fontWeight: here ? '700' : '600',
@@ -1049,6 +1117,7 @@ function Proveedores({
                       </Text>
                       {item.isGeneric ? (
                         <Text
+                          maxFontSizeMultiplier={LETRA_MAX}
                           style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}
                         >
                           {ES.buy.genericHint}
@@ -1253,6 +1322,7 @@ function BasculaCompra({
   bare?: boolean;
 }) {
   const { scale, mode: density } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const base = useCartStore((state) => {
     for (const line of state.carts.buy) if (line.variantId === entry.id) return line.base;
     return 0;
@@ -1405,7 +1475,8 @@ function BasculaCompra({
       detalle={
         detail === '' ? null : (
           <Text
-            numberOfLines={2}
+            maxFontSizeMultiplier={LETRA_MAX}
+            numberOfLines={letraEnorme ? 3 : 2}
             style={{
               fontSize: scale.smallSize,
               fontWeight: first ? '600' : '400',
@@ -1512,6 +1583,7 @@ function BasculaCompra({
         side={
           costLine === null ? null : (
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               numberOfLines={2}
               style={{
                 flexShrink: 1,
@@ -1528,14 +1600,14 @@ function BasculaCompra({
         onPress={() => elegir('costo')}
       />
       {entra === null ? null : (
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
           {ES.buy.pad.enters(entra.cantidad, word, formatMXN(entra.centavos), priceWord)}
         </Text>
       )}
       {margin === null ? null : <Margen margin={margin} entry={entry} />}
       {/* ⚠️ `R11`: the amber never travels alone — it is a sentence. */}
       {big === '' ? null : (
-        <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
       )}
     </Bascula>
   );
@@ -1585,6 +1657,7 @@ function Modos({
             }}
           >
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               numberOfLines={1}
               style={{ fontSize: scale.bodySize, fontWeight: on ? '700' : '600', color: on ? PALETTE.superficie : PALETTE.tinta }}
             >
@@ -1626,6 +1699,7 @@ function Casilla({
   onPress: () => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
     <Pressable
       accessibilityRole="button"
@@ -1634,6 +1708,8 @@ function Casilla({
       onPress={onPress}
       style={{
         flexDirection: 'row',
+        // The largest letters put what stands beside the figure under it.
+        flexWrap: letraEnorme ? 'wrap' : 'nowrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: scale.rowGap,
@@ -1648,12 +1724,21 @@ function Casilla({
     >
       {/* ⚠️ IT GIVES WAY ONLY WHEN NOTHING IS BESIDE IT — half the pad's width,
           *Trae cada caja* beside *Llegaron* (`14.5`), wraps instead of spilling. */}
-      <View style={{ flexShrink: side === null ? 1 : 0, gap: scale.rowGap / 8 }}>
-        <Text style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: PALETTE.tintaApagada }}>
+      <View
+        style={[
+          { flexShrink: side === null ? 1 : 0, gap: scale.rowGap / 8 },
+          // The label beside the figure, where it fits: the pad's keys leave the boxes little height.
+          letraEnorme && nota === null
+            ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: scale.rowGap }
+            : null,
+        ]}
+      >
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: on ? '700' : '600', color: PALETTE.tintaApagada }}>
           {label}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap / 2 }}>
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{
               fontSize: scale.moneySize,
               fontWeight: '700',
@@ -1663,10 +1748,10 @@ function Casilla({
           >
             {figure}
           </Text>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{unit}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{unit}</Text>
         </View>
         {nota === null ? null : (
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{nota}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{nota}</Text>
         )}
       </View>
       {side}
@@ -1707,6 +1792,7 @@ function Margen({ margin, entry }: { margin: number | 'no-sale-price'; entry: Ca
       }}
     >
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           fontSize: scale.smallSize,
           fontWeight: '700',
@@ -1740,6 +1826,7 @@ function Barra({
   onCommit,
   onEmpty,
   canBuy,
+  onIgual,
 }: {
   basket: Basket | null;
   missing: number;
@@ -1747,6 +1834,8 @@ function Barra({
   onCommit: () => void;
   onEmpty: () => void;
   canBuy: boolean;
+  /** *Igual que la última vez*, where the slide will be. `null` when this supplier has no last time. */
+  onIgual: (() => void) | null;
 }) {
   const { scale } = useDensity();
   const live = basket !== null && basket.lines > 0;
@@ -1767,17 +1856,19 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
         <View style={{ gap: scale.rowGap / 4 }}>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.counter.total}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: live ? '600' : '400',
@@ -1801,7 +1892,7 @@ function Barra({
         <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. */}
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
         </View>
@@ -1819,7 +1910,11 @@ function Barra({
             blocked={<Bloqueo missing={missing} />}
           />
         </View>
-      ) : null}
+      ) : onIgual === null ? null : (
+        <View style={{ paddingHorizontal: scale.space, paddingBottom: scale.space }}>
+          <BotonLleno label={ES.nota.igual} icon="repeat" variante="discreto" onPress={onIgual} letraHasta={LETRA_MAX} />
+        </View>
+      )}
     </View>
   );
 }
@@ -1861,6 +1956,7 @@ function Bloqueo({ missing }: { missing: number }) {
           el costo de 1 pro…* beside *Vaciar carrito* (seen on the Simulator) —
           the sentence is the only thing saying why the slide is gone. */}
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         numberOfLines={2}
         style={{ textAlign: 'center', fontSize: scale.bodySize * 0.9, fontWeight: '700', color: PALETTE.atencion }}
       >
@@ -2038,6 +2134,7 @@ function Renglon({
   onPad: (entry: CatalogEntry, campo: Campo) => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const remove = useCartStore((state) => state.remove);
   const stored = useCartStore((state) => (entry === undefined ? undefined : state.typed.buy[entry.id]));
   const llegada = useLlegadas((state) => state.llegadas[row.variantId]);
@@ -2076,11 +2173,12 @@ function Renglon({
         backgroundColor: alarm ? PALETTE.atencionSuave : PALETTE.superficie,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.space }}>
+      <View style={{ flexDirection: letraEnorme ? 'column' : 'row', alignItems: letraEnorme ? 'stretch' : 'baseline', gap: letraEnorme ? 0 : scale.space }}>
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={2}
           style={{
-            flex: 1,
+            flex: letraEnorme ? undefined : 1,
             fontSize: scale.bodySize,
             fontWeight: '600',
             color: gone ? PALETTE.tintaApagada : PALETTE.tinta,
@@ -2088,12 +2186,12 @@ function Renglon({
         >
           {row.name ?? ES.counter.cart.goneName}
         </Text>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {row.centavos === null ? ES.catalog.noPrice : formatMXN(row.centavos)}
         </Text>
       </View>
       {porCaja === null ? null : (
-        <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{porCaja.linea}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{porCaja.linea}</Text>
       )}
 
       {/* ⚠️ `R11`: the state never travels as a colour alone. THE MISSING COST
@@ -2101,7 +2199,7 @@ function Renglon({
           and §2.8 makes the magnitude warning advisory. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scale.rowGap }}>
         {gone || entry === undefined ? (
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.cart.gone}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.cart.gone}</Text>
         ) : (
           <CostoLinea
             entry={entry}
@@ -2113,17 +2211,17 @@ function Renglon({
           />
         )}
         {alarm ? (
-          <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
             {ES.buy.costMissing}
           </Text>
         ) : big === '' ? null : (
-          <Text numberOfLines={2} style={{ flex: 1, fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} numberOfLines={2} style={{ flex: 1, fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
             {big}
           </Text>
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         {gone || entry === undefined ? (
           <View />
         ) : (
@@ -2145,7 +2243,7 @@ function Renglon({
           onPress={() => remove('buy', row.variantId)}
           style={{ minHeight: scale.tapTarget, justifyContent: 'center', paddingHorizontal: scale.rowGap }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
             {ES.counter.cart.remove}
           </Text>
         </Pressable>
@@ -2200,7 +2298,7 @@ function CostoLinea({
         backgroundColor: alarm ? PALETTE.atencionSuave : PALETTE.compraSuave,
       }}
     >
-      <Text style={{ fontSize: scale.smallSize, fontWeight: centavos === null ? '600' : '400', color: PALETTE.tinta }}>
+      <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: centavos === null ? '600' : '400', color: PALETTE.tinta }}>
         {centavos === null ? ES.buy.pad.ask : `${formatMXN(centavos)} ${ES.sell.per(unit)}`}
       </Text>
       <Icono name="pencil-outline" size={scale.smallSize} color={PALETTE.compra} />

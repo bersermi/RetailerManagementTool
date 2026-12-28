@@ -480,7 +480,7 @@ describe('*Novedades* in *Mi cocina*, and when the sheet asks', () => {
     expect(HOJA_KEY).not.toBe(TOKEN_KEY);
   });
   it('wired: the sheet rises when she leaves *Entregar* after a handover; *Novedades*’ switch opens it in *Mi cocina*', () => {
-    const entregar = code('app/(cocina)/entregar.tsx');
+    const entregar = code('ui/CajaDeEntrega.tsx');
     expect(entregar).toMatch(/onDespues=\{terminar\}/);
     expect(entregar).toMatch(/label=\{ES\.pulgar\.listo\} onPress=\{terminar\}/);
     expect(entregar).toMatch(/if \(hayQuePreguntar\(\{ avisos: avisos\.data, consentimiento: consentimiento\.data, preguntado, permiso \}\)\) setOfertas\(true\);\s*else volver\(\);/);

@@ -6,6 +6,7 @@ import { isoDay, type CatalogEntry } from '@/api/catalog';
 import { useUnitFactors } from '@/api/hooks';
 import { earningsAt } from '@/api/productPage';
 import { pricePlan, queuePrice } from '@/api/shelfPrice';
+import { seLeyo } from '@/format/escrita';
 import { formatMXN } from '@/format/mxn';
 import { commitPrice } from '@/lib/commitRunner';
 import { newWriteId, nowIso } from '@/lib/ids';
@@ -15,6 +16,7 @@ import { useDensity } from '@/theme/DensityProvider';
 import { ESQUINA } from '@/theme/density';
 import { letraTitulo } from '@/theme/letra';
 import { PALETTE } from '@/theme/palette';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Retrato } from '@/ui/Retrato';
 import { Velo } from '@/ui/Velo';
@@ -121,9 +123,13 @@ export function PrecioRapido({
       name={entry.name}
       picture={entry.picture}
       detail={entry.centavos === null ? ES.sell.priceSheet.first : ES.sell.priceSheet.now(entry.price)}
-      question={entry.centavos === null ? ES.sell.priceSheet.ask : ES.sell.priceSheet.askAgain}
+      question={ES.seLee(entry.centavos === null ? ES.sell.priceSheet.ask : ES.sell.priceSheet.askAgain, seLeyo(typed))}
       value={typed}
-      onChange={setTyped}
+      onChange={(text) => {
+        setTyped(text);
+        // The refusal was about the figure she is changing.
+        setUnreadable(false);
+      }}
       per={ES.sell.per(unit)}
       inputLabel={ES.sell.priceSheet.title(entry.name)}
       line={line}
@@ -223,6 +229,7 @@ function HojaPrecio({
   bare?: boolean;
 }) {
   const { scale } = useDensity();
+  const hoja = useHojaAncha();
   const insets = useSafeAreaInsets();
 
   const sheet = (
@@ -230,14 +237,17 @@ function HojaPrecio({
       <Velo label={cancel} onPress={onClose} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <View
-          style={{
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            backgroundColor: PALETTE.fondo,
-            padding: scale.space * 1.5,
-            paddingBottom: scale.space * 1.5 + insets.bottom,
-            gap: scale.space,
-          }}
+          style={[
+            {
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              backgroundColor: PALETTE.fondo,
+              padding: scale.space * 1.5,
+              paddingBottom: scale.space * 1.5 + insets.bottom,
+              gap: scale.space,
+            },
+            hoja,
+          ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.space }}>
             <Retrato name={name} picture={picture} small ground={tile?.ground} ink={tile?.ink} />

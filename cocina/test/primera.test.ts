@@ -92,6 +92,14 @@ describe('the opening starts where Wera Cocina’s splash leaves her', () => {
   });
 });
 
+describe('with large text on a short phone', () => {
+  it('the words and the buttons share one column that scrolls — neither is placed over the other', () => {
+    const apertura = code('ui/Apertura.tsx');
+    expect(apertura).toMatch(/<ScrollView[\s\S]*flexGrow: 1,\s*justifyContent: 'space-between'[\s\S]*<\/ScrollView>/);
+    expect(apertura).toMatch(/<Animated\.View style=\{arriba\}>\{palabras\}<\/Animated\.View>\s*<Animated\.View style=\{\[\{ width: .100%., maxWidth: HOJA_ANCHO, alignSelf: .center. \}, abajo\]\}>\{botones\}<\/Animated\.View>/);
+  });
+});
+
 describe('it plays once per phone', () => {
   function memoria(): DeviceStore & { readonly datos: Map<string, string> } {
     const datos = new Map<string, string>();
@@ -175,7 +183,7 @@ describe('each screen hands on to the next', () => {
     expect(que).toMatch(/const despues = \(\) => router\.replace\('\/ya-estas'\);/);
     expect(que).toMatch(/label=\{ES\.queMas\.despues\} onPress=\{despues\}/);
     expect(que).toMatch(/if \(nada\) router\.replace\('\/ya-estas'\);/);
-    expect(que).toMatch(/BackHandler\.addEventListener\('hardwareBackPress', \(\) => \{\s*router\.replace\('\/'\);\s*return true;/);
+    expect(que).toMatch(/alVolver\(\(\) => \{\s*router\.replace\('\/'\);\s*return true;/);
     // Nothing pre-checked: the set starts empty.
     expect(que).toMatch(/useState<ReadonlySet<Elegible>>\(new Set\(\)\)/);
   });

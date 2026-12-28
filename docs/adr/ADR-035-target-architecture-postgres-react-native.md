@@ -60,6 +60,42 @@
   - **Internal:** §2.3 opens *"Nineteen tables"* (there are 22). §6 says `record_transfer`
     ships in `0004` (it is `0020`). §2.10 names `@rmt/money` (the package is `@tienda/money`).
     §8's checklist has every box unticked, among them the invites, built in `0027`–`0029`.
+- **Revised:** 2026-12-27 — **§2.2 and §2.7: choosing when reserving is a second door that calls the first** (card
+  `wera-mx/pendientes#133`, `0123`; switched off). `reserve_plate` and `publish_listing` are called by every build in the field
+  and are not re-made: `reserve_plate_choosing` and `publish_listing_choosing` call them and write the choice in the same
+  transaction, so the kitchen's lock, the limits and the refusals keep one home. What is left of a choice is one function
+  (`servicio.choice_left`), never more than what is left of its dish. Evidence under §9:
+  `supabase/tests/0123_choosing_when_reserving.sql` and, with two connections, `docs/checks/133-last-of-a-choice.sh`.
+- **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's order is rows of its own, not a `sale`, and it holds amounts** (card
+  `wera-mx/pendientes#135`, `0114`; switched off). A `sale` is written once and finished, its lines are a `product_variant` with
+  units and stock, and writing it moves stock; an order lives for hours, its lines are a dish with a size, a guisado and a note,
+  and it is paid later or not at all. A business is a shop or a kitchen, never both, so no report has to read two ledgers for one.
+  Three tables in the closed `servicio` schema, one function per action. **An apartado stays a `reservation` and is never copied
+  into an order**, so it cannot be counted twice. **An order keeps the name and the price of each thing as they were said**; its
+  total is added up, never stored. ⚠️ **This is the first amount of money kept for a kitchen**, which until now kept only how it is
+  paid: it stays off until the privacy notice says so, and an account, a card number or a proof of transfer is never kept. Every
+  row has its login (`by_user`) and an empty place for a person with a PIN (`by_person`), since a past order could never learn
+  who took it. **Nothing of an order is deleted or edited** (`wera-mx/pendientes#136`, `0116`): a line changed is cancelled and
+  names the one in its place, and a trigger refuses a delete from any role while the kitchen exists. **A payment is a row never
+  edited** (`wera-mx/pendientes#142`, `0117`): a mistake is a second row that gives the money back, the tip is apart from the
+  amount, and money that changed hands is kept even when it is more than was owed. **An apartado's payment is written when it
+  is handed over** (`wera-mx/pendientes#138`, `0119`), only at a kitchen that turned Pedidos on.
+  **A person is not a login** (`wera-mx/pendientes#148`, `0120`; switched off apart, with `equipo`): a business has people, some
+  with a login and some with only a PIN on its device, and who signs is written when it happens, so linking one to an account
+  later rewrites nobody else's past. The device's turn travels with each write and never refuses it: with no signal the order may
+  come first. **What a post may do is one table in the
+  database** (`wera-mx/pendientes#152`, `0121`), asked in front of every write and read by the app: posts limit, and a turn gives
+  more than its login only when the database itself checked the PIN. What needs a manager is allowed once, for one thing. Evidence under §9:
+  `supabase/tests/0121_what_each_post_may_do.sql`,
+  `supabase/tests/0124_the_till.sql` (the till: what should be in it is never stored, and a blind count is blind in the database),
+  `supabase/tests/0120_the_people_of_a_business.sql`, `supabase/tests/0114_a_kitchens_orders.sql`, `0116_an_order_is_changed_and_cancelled.sql` and `0117_what_an_order_was_paid.sql`.
+- **Revised:** 2026-12-27 — **§2.3 and §2.7: a kitchen's menu is rows of its own, not `product_*`** (card
+  `wera-mx/pendientes#127`, `0113`; switched off). A dish has sizes with their own price, groups of options with a minimum and a
+  maximum, and a day it is out; a `product_variant` has units, stock and a price list, and a kitchen has none of them yet. So
+  six tables in the closed `servicio` schema, keyed by the kitchen and an id made on the phone, written by one function
+  (`save_dishes`) that refuses an edit made from an older version instead of letting the last one win. **§2.7's rule, applied
+  again**: a neighbour reads one kitchen's through one definer function (`dishes_of`), only what is on sale. `0111`'s written
+  menu stays beside it. Evidence under §9: `supabase/tests/0113_a_kitchens_dishes.sql`.
 - **Revised:** 2026-11-21 — **§2.9: Números' sales are read through ONE function over the ledger** (plan `12.2`, `0095`; the
   decision maker's yes to `12.1`'s option C). *"SQL views over the ledger, so reports cannot drift from transactions"* still
   holds: `daily_sales(p_workspace_id, p_since)` is SQL over the same ledger, `security invoker` (a cashier her own stores'), at
@@ -962,6 +998,16 @@ sleeps between customers, that is the queue failing precisely when §2.6 needs i
 decisive rather than theoretical — on an Android-only pilot the argument would not
 have held, and a PWA would have been the cheaper answer (§7).
 
+⚠️ **AMENDED 2026-12-26 (`16.3`, on the decision maker's rulings of 2026-12-25): the two business apps are
+ALSO pages on a computer, and the phone stays native.** The paragraph above still decides the phone. On a computer:
+a tab stops when there is no internet, because a queue that only sends while its tab is open must not promise more;
+the same app installed by the browser keeps what was done and sends it when the internet returns. Its queue is
+IndexedDB with `strict` durability (`src/lib/gaveta.ts`): measured 2026-12-25, a browser killed after a write lost
+`localStorage` 8 times of 8 and IndexedDB none of 20. *Registrada* is said once the disk has it, and in a tab once the
+database has. The files that open it with no internet are kept by a service worker built with the export
+(`scripts/web/sw.js`); it never keeps an answer of the database. Wera Cocina's queue is one text, so one window holds it.
+The database, its walls and its functions are the phones' own: nothing was added for the computer.
+
 **A migration keeps every build in the field working** — ruled 2026-10-27 (plan `10.1`), as
 one database begins to serve three apps. A phone can run one build for a long time: a store
 install runs the bundle it shipped with until it has fetched an update with signal and been
@@ -1856,6 +1902,14 @@ answered the wide reading. **`0040` drops `has_role(workspace_id, 'manager')` fr
 `purchase_select` and `purchase_line_select` and keeps the location wall**, so a
 cashier reads the deliveries at **her own stores** and the price memory Comprar
 prefills from.
+
+⚠️⚠️ **AMENDED AGAIN 2026-12-26, ON THE DECISION MAKER'S YES (`0122`, card wera-mx/pendientes#51): the
+database answers an Empleado only the sales, purchases and write-offs she recorded**, and whatever cancels one of
+them, whoever did. It reverses, for that role, *a cashier may see revenue* (2026-09-14) and the paragraph above. The
+reason is the computer: in a browser anyone reads what the server answered, and until here only the screens hid it.
+What her counter needs of the shop reaches her as an answer and not as rows: Vender's order (`daily_sales`' `times_sold`;
+the pesos beside it are her own), Comprar's remembered costs (`remembered_costs`) and the usual delivery
+(`usual_purchases`, two medians). An Encargado and the Dueño read what they read.
 
 ⚠️ **THE PARAGRAPH ABOVE IS NOT WITHDRAWN AND IS NOT WRONG.** *"Separating it after
 the fact means rewriting every query"* is an argument about the cost of ADDING the
@@ -2775,6 +2829,7 @@ match the independent tally within 5%, with no intervention.
   has no Background Sync API, and a queue that can only flush while the tab is
   foregrounded fails on a device that sleeps between customers. Worth recording that
   on an Android-only pilot this decision would have gone the other way.
+  ⚠️ **On a computer it was taken, 2026-12-25** — beside the native app, never instead of it (§2.2).
 - **Surfacing sync failures to the merchant.** Rejected (§2.8). It also turns out to
   be the choice that makes `replay_failed_write` possible at all — merchant-side
   resolution could only ever have re-keyed the sale by hand, losing its original id

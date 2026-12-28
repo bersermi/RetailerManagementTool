@@ -36,12 +36,13 @@
 
 import { Icono } from '@/ui/Icono';
 import { useRef, type RefObject } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import type { Sugerencia, Sugerencias } from '@/lib/google';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 /**
  * The box itself — `Campo`'s look, with a magnifier and no label. ✕ empties it and

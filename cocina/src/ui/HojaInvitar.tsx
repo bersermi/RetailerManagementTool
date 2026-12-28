@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Modal, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useInvitar } from '@/api/hooks';
@@ -9,8 +9,13 @@ import { ES } from '@/strings';
 import { TITULO, letraTitulo } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CodigoQR } from '@/ui/CodigoQR';
+import { Modal } from '@/ui/Encima';
+import { Fila } from '@/ui/Fila';
+import { Grupo } from '@/ui/Grupo';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *INVITAR A ALGUIEN* — THE OWNER'S SHEET. Plan task `10.9b-iii`, the owner's ruling of 2026-11-18 (a
@@ -33,6 +38,7 @@ export function HojaInvitar({
   kitchenId,
   cocina,
   podra,
+  onSinTelefono,
   onCerrar,
 }: {
   visible: boolean;
@@ -41,8 +47,11 @@ export function HojaInvitar({
   cocina: string;
   /** What she will do there, true today (`@/lib/ayudante`' `podraTexto`). */
   podra: string;
+  /** Card 150: the door to adding who has no phone of her own, once Wera offers the team. */
+  onSinTelefono?: () => void;
   onCerrar: () => void;
 }) {
+  const ancha = useHojaAncha();
   const insets = useSafeAreaInsets();
   const { pedir, olvidar, invitacion, problema, busy } = useInvitar(kitchenId);
 
@@ -60,14 +69,17 @@ export function HojaInvitar({
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(32, 29, 22, 0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={ES.invitar.listo} onPress={onCerrar} style={{ flex: 1 }} />
         <View
-          style={{
-            backgroundColor: PALETTE.fondo,
-            borderTopLeftRadius: ESQUINA.hoja,
-            borderTopRightRadius: ESQUINA.hoja,
-            padding: SIZE.space * 1.5,
-            paddingBottom: insets.bottom + SIZE.space * 1.5,
-            gap: SIZE.space,
-          }}
+          style={[
+            {
+              backgroundColor: PALETTE.fondo,
+              borderTopLeftRadius: ESQUINA.hoja,
+              borderTopRightRadius: ESQUINA.hoja,
+              padding: SIZE.space * 1.5,
+              paddingBottom: insets.bottom + SIZE.space * 1.5,
+              gap: SIZE.space,
+            },
+            ancha,
+          ]}
         >
           <Text accessibilityRole="header" style={{ ...letraTitulo(SIZE), color: PALETTE.tinta }}>
             {ES.invitar.titulo}
@@ -112,6 +124,11 @@ export function HojaInvitar({
               <ActivityIndicator color={PALETTE.accion} />
               <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada }}>{ES.invitar.haciendo}</Text>
             </View>
+          )}
+          {onSinTelefono !== undefined && (
+            <Grupo>
+              <Fila icono="dialpad" titulo={ES.personas.sinTelefono} detalle={ES.personas.sinTelefonoDetalle} onPress={onSinTelefono} />
+            </Grupo>
           )}
           <BotonLleno variante="discreto" label={ES.invitar.listo} onPress={onCerrar} />
         </View>

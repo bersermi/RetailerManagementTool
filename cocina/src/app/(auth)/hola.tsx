@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { DEL_LOCAL } from '@/lib/delLocal';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { releaseSplash } from '@/lib/splash';
 import { deviceStore, firstTime } from '@/lib/store';
 import { ES } from '@/strings';
@@ -10,6 +12,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { Apertura } from '@/ui/Apertura';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // THE FIRST SCREEN — *VENDE HASTA EL ÚLTIMO PLATO*. Plan task `10.5-v-d`, the first run
@@ -49,6 +52,7 @@ export default function Hola() {
             label={ES.hola.tengo}
             onPress={() => router.push({ pathname: '/entrar', params: { cuenta: 'tengo' } })}
           />
+          {EN_NAVEGADOR ? <BotonLleno variante="discreto" label={DEL_LOCAL.puerta} onPress={() => router.push('/mostrador')} /> : null}
         </View>
       }
     />

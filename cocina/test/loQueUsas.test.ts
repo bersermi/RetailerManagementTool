@@ -60,13 +60,13 @@ function loQueUsa(over: Partial<LoQueUsa> = {}): LoQueUsa {
 }
 
 /** A build that carries every feature but the menu — the screens' paths are only names here. */
-const TODO: Pantallas = { tarjeta: '/', promociones: '/', numeros: '/' };
+const TODO: Pantallas = { tarjeta: '/', promociones: '/', numeros: '/', pedidos: '/', caja: '/' };
 
 describe('what this build carries — the card since `10.9e-ii`, her numbers since `10.9f`, promotions since `10.9g-ii`, so the first run is three steps', () => {
   it('the card’s screen and its setup; her numbers’ and promotions’ screens, with no setup (`10.9f`, `10.9g-ii`)', () => {
-    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros' });
+    expect(PANTALLA_DE).toEqual({ tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas' });
     expect(PREPARAR).toEqual({ tarjeta: '/preparar-tarjeta' });
-    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros']);
+    expect(construidos()).toEqual(['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas']);
   });
 
   it('the count is the build’s: 3 with a feature built, 2 with none — never the menu, which is Próximamente', () => {
@@ -102,6 +102,8 @@ describe('what she may pick — offered by Wera now AND built here', () => {
   it('*Tu menú a la mano · Próximamente* on the step only while every Próximamente may show', () => {
     expect(menuEnLaEleccion(loQueUsa())).toBe(false);
     expect(menuEnLaEleccion(loQueUsa({ proximamente: true }))).toBe(true);
+    // Card 75: offered now, it is not *Próximamente* anywhere.
+    expect(menuEnLaEleccion(loQueUsa({ proximamente: true, ofrecidos: ['menu'] }))).toBe(false);
   });
 });
 
@@ -163,6 +165,7 @@ describe('*Lo que usas* — each feature offered, with its state', () => {
   it('*Tu menú · Próximamente* while every Próximamente may show; *Anotado* once she said *Me interesa*', () => {
     expect(menuDe(loQueUsa())).toBeNull();
     expect(menuDe(loQueUsa({ proximamente: true }))).toEqual({ anotado: false });
+    expect(menuDe(loQueUsa({ proximamente: true, ofrecidos: ['menu'] }))).toBeNull();
     expect(menuDe(loQueUsa({ proximamente: true, elecciones: { menu: elegido('interesada') } }))).toEqual({ anotado: true });
     expect(menuDe(loQueUsa({ proximamente: true, elecciones: { menu: elegido('off') } }))).toEqual({ anotado: false });
   });
@@ -189,6 +192,7 @@ describe('*Cuéntanos cómo necesitas tu menú* at the foot of *Hoy*', () => {
     expect(cuentanosEnHoy(loQueUsa(), false)).toBe(false);
     expect(cuentanosEnHoy({ ...abierto, pedidosDeMenu: 1 }, false)).toBe(false);
     expect(cuentanosEnHoy(abierto, true)).toBe(false);
+    expect(cuentanosEnHoy({ ...abierto, ofrecidos: ['menu'] }, false)).toBe(false);
   });
 
   it('something to send: blank is refused on the phone, as the database refuses it (`22023`)', () => {
@@ -235,6 +239,11 @@ describe('the words — the ruled ones, and the drawing’s', () => {
       ['Dar a conocer algo nuevo', 'Promociones'],
       ['Saber cómo te va', 'Tus números'],
       ['Tu menú a la mano', 'Tu menú'],
+      ['Que no se te pase un pedido', 'Pedidos'],
+      ['Que te cuadre el dinero', 'Caja'],
+      ['Que no te falte nada', 'Insumos'],
+      ['Saber qué debe cada mesa', 'Mesas'],
+      ['Que la cocina sepa qué sigue', 'Comandas'],
     ]);
     expect(ES.queMas.titulo).toBe('¿Qué más quieres usar?');
     expect(ES.loQueUsas).toMatchObject({ titulo: 'Lo que usas', activar: 'Activar', listo: 'Listo, ya está en tu Hoy', meInteresa: 'Me interesa', proximamente: 'Próximamente' });
@@ -294,11 +303,17 @@ describe('`10.9a-iii`: *Hoy*’s tiles — one per feature she uses that this bu
       tarjeta: ['Prepara tu tarjeta', 'Tu premio y cuántos sellos'],
       promociones: ['Crea tu primera promoción', 'Algo nuevo, de temporada o tu día'],
       numeros: ['Empiezan con tu primera entrega', 'Se llenan solos'],
+      menu: ['Tus platillos, con sus precios', 'Con el nombre y el precio basta'],
+      pedidos: ['Tus pedidos, en una lista', 'Lo que falta por entregar, arriba'],
+      caja: ['Tu caja, cuadrada', 'Ábrela con el dinero que ya tiene'],
+      insumos: ['Haz tu lista de insumos', 'Marca lo que se acaba'],
+      mesas: ['Pon tus mesas', 'Dinos cuántas tienes y listo'],
+      comandas: ['Lo que hay que preparar', 'En la pantalla de tu cocina'],
     });
     const tile = code('ui/Mosaicos.tsx');
     expect(tile).toMatch(/onPress=\{\(\) => router\.push\(mosaico\.abre\)\}/);
     expect(tile).toMatch(/borderStyle: primera \? 'dashed' : 'solid'/);
-    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), duena\)/);
+    expect(code('app/(cocina)/(tabs)/index.tsx')).toMatch(/const mosaicos = mosaicosPara\(mosaicosDe\(servicios\.data, vivosDe\(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos\.data, cajasLeidas\.data, \{ leidos: insumosLeidos\.data, lugar: place\.data\?\.id \?\? null \}, salaLeida\.data, comandasLeidas\.data, sinEnviar, ahora\), PANTALLA_DE, ademasDe\(tarjetaDeHoy, ahora\)\), lleva\)/);
   });
 });
 

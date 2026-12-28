@@ -9,10 +9,11 @@
 
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 export function BotonLleno({
   label,
@@ -57,7 +58,7 @@ export function BotonLleno({
       ) : icon ? (
         <Icono name={icon} size={SIZE.iconSize} color={ink} />
       ) : null}
-      <Text style={{ fontSize: SIZE.bodySize, fontWeight: variante === 'principal' ? '700' : '600', color: ink }}>
+      <Text style={{ flexShrink: 1, textAlign: 'center', fontSize: SIZE.bodySize, fontWeight: variante === 'principal' ? '700' : '600', color: ink }}>
         {label}
       </Text>
     </Pressable>

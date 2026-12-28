@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A WHEEL — the control a phone uses for an hour: the options in a column, the chosen one in the band at the middle.
@@ -186,6 +187,8 @@ export function Rueda({
         snapToOffsets={paradas}
         decelerationRate="fast"
         contentOffset={inicio}
+        // ⚠️ A browser passes `contentOffset` over: without this the wheel opened on its first option, whatever she had.
+        onLayout={Platform.OS === 'web' ? () => rueda.current?.scrollTo({ y: enBanda.current * ALTO_DE_OPCION, animated: false }) : undefined}
         contentContainerStyle={{ paddingVertical: ALTO_DE_OPCION * ((A_LA_VISTA - 1) / 2) }}
         scrollEventThrottle={16}
         onScroll={alMover}

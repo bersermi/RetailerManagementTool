@@ -28,7 +28,7 @@ import {
   type CostsLineInput,
 } from '@/api/costs';
 import { useCatalog, useCosts } from '@/api/hooks';
-import { costsHtml } from '@/export/costsPdf';
+import { COSTS_MARGIN, costsFileName, costsHtml } from '@/export/costsPdf';
 import { shareHtmlAsPdf, type ShareOutcome } from '@/export/share';
 import { useOnline } from '@/offline/useOnline';
 import { ES } from '@/strings';
@@ -768,8 +768,14 @@ function Compartir({ costs, title }: { costs: Costs; title: string }) {
   const go = async () => {
     setBusy(true);
     setOutcome(null);
-    const madeOn = new Date().toISOString().slice(0, 10);
-    const result = await shareHtmlAsPdf(costsHtml(costs, title, madeOn), ES.costs.fileTitle);
+    // ⚠️ The phone's own day: `toISOString` said tomorrow from six in the evening.
+    const madeOn = isoDay(new Date());
+    const result = await shareHtmlAsPdf(
+      costsHtml(costs, title, madeOn),
+      ES.costs.fileTitle,
+      costsFileName(title),
+      COSTS_MARGIN,
+    );
     setOutcome(result);
     setBusy(false);
   };

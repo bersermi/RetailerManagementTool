@@ -25,6 +25,23 @@
 
 import type { FunctionRegion } from '@supabase/supabase-js';
 
+import { CLOSE_TURN, OPEN_TURN, abrirTurnoArgs, cerrarTurnoArgs, entradaFrom, type Entrada, type Turno } from '@/api/turno';
+import { KITCHEN_TICKETS, MARK_LINES, SAVE_STATIONS, comandaFrom, comandasFrom, estacionesFrom, estacionesPayload, type Comandas, type MarkLinesArgs } from '@/api/comandas';
+import type { Comanda, Estacion } from '@/lib/comandas';
+import {
+  ASK_COUNTER_NUMBER,
+  CLOSE_COUNTER,
+  COUNTERS_OF,
+  MY_COUNTER,
+  OPEN_COUNTER,
+  abrioFrom,
+  abrirArgs,
+  cerrarArgs,
+  computadorasArgs,
+  mostradorFrom,
+  type ComputadoraRow,
+  type EstadoMostrador,
+} from '@/api/computadoras';
 import {
   AJUSTES_COLUMNS,
   AJUSTES_OWNER_COLUMN,
@@ -94,6 +111,173 @@ import {
   type LoQueUsa,
   type Servicio,
 } from '@/api/servicios';
+import { KITCHEN_MENU, SET_KITCHEN_MENU, menuArgs, menuFrom, setMenuArgs, type Menu } from '@/api/menu';
+import {
+  APP_FEES,
+  CORRECT_APP_FEE,
+  END_PROMO,
+  KITCHEN_PROMOS,
+  PROMO_ON_ORDER,
+  SAVE_PROMO,
+  SET_APP_COMMISSION,
+  comisionesFrom,
+  promosFrom,
+  type AppFeesArgs,
+  type Comisiones,
+  type CorrectAppFeeArgs,
+  type EndPromoArgs,
+  type KitchenPromosArgs,
+  type PromoOnOrderArgs,
+  type Promos,
+  type SavePromoArgs,
+  type SetAppCommissionArgs,
+} from '@/api/promos';
+import {
+  KITCHEN_ORDERS,
+  KITCHEN_ORDERS_OWED,
+  CANCEL_ORDER,
+  CHANGE_ORDER,
+  DISCOUNT_ORDER,
+  PAY_ORDER,
+  REFUND_PAYMENT,
+  SET_ORDER_STATE,
+  TAKE_ORDER,
+  kitchenOrdersArgs,
+  pedidoFrom,
+  pedidosFrom,
+  porCobrarFrom,
+  type Pedido,
+  type Pedidos,
+  type CancelOrderArgs,
+  type ChangeOrderArgs,
+  type DiscountOrderArgs,
+  type PayOrderArgs,
+  type RefundPaymentArgs,
+  type SetOrderStateArgs,
+  type TakeOrderArgs,
+} from '@/api/pedidos';
+import {
+  CANCEL_PURCHASE,
+  KITCHEN_PURCHASES,
+  SAVE_PURCHASE,
+  SAVE_SUPPLIER,
+  compraFrom,
+  comprasFrom,
+  proveedoresFrom,
+  type CancelPurchaseArgs,
+  type Compra,
+  type KitchenPurchasesArgs,
+  type PaginaDeCompras,
+  type Proveedor,
+  type SavePurchaseArgs,
+  type SaveSupplierArgs,
+} from '@/api/compras';
+import {
+  CANCEL_WASTE,
+  KITCHEN_WASTE,
+  SAVE_WASTE,
+  mermaFrom,
+  unaMermaFrom,
+  type CancelWasteArgs,
+  type KitchenWasteArgs,
+  type Merma,
+  type PaginaDeMerma,
+  type SaveWasteArgs,
+} from '@/api/merma';
+import {
+  KITCHEN_SUPPLIES,
+  MARK_SUPPLY,
+  SAVE_SUPPLIES,
+  SUPPLY_MARKS,
+  anotadoFrom,
+  insumoFrom,
+  insumosFrom,
+  kitchenSuppliesArgs,
+  type Insumo,
+  type Insumos,
+  type MarkSupplyArgs,
+  type PaginaDeAnotado,
+  type SaveSuppliesArgs,
+  type SupplyMarksArgs,
+} from '@/api/insumos';
+import { KITCHEN_MARGIN, SUPPLY_PRICES, margenFrom, preciosFrom, supplyPricesArgs, type KitchenMarginArgs, type Margen, type Precios } from '@/api/costos';
+import { KITCHEN_RECIPES, SAVE_RECIPES, kitchenRecipesArgs, recetasFrom, type Recetas, type SaveRecipesArgs } from '@/api/recetas';
+import {
+  COUNT_TILL,
+  MOVE_TILL,
+  MY_TILLS,
+  OPEN_TILL,
+  cajaGuardadaFrom,
+  cajasFrom,
+  myTillsArgs,
+  type CajaGuardada,
+  type Cajas,
+  type CountTillArgs,
+  type MoveTillArgs,
+  type OpenTillArgs,
+  type HojaDeCaja,
+  type SalesArgs,
+  type SheetArgs,
+  type Ventas,
+  KITCHEN_SALES,
+  KITCHEN_SALES_DETAIL,
+  detalleDeVentasFrom,
+  type DetalleDeVentas,
+  TILL_SHEET,
+  hojaDeCajaFrom,
+  ventasFrom,
+} from '@/api/caja';
+import { KITCHEN_HISTORY, paginaFrom, type HistoryArgs, type Pagina } from '@/api/historial';
+import {
+  KITCHEN_DISHES,
+  SAVE_DISHES,
+  SAVE_PLACE_PRICES,
+  SET_DISH_OUT,
+  noHayFrom,
+  platillosArgs,
+  platillosFrom,
+  saveDishesArgs,
+  type Guardado,
+  type NoHay,
+  savePlacePricesArgs,
+  type Platillos,
+  type PrecioDeLugar,
+  type SetDishOutArgs,
+} from '@/api/platillos';
+import {
+  CHANGE_SITTING,
+  KITCHEN_TABLES,
+  OPEN_SITTING,
+  SAVE_TABLES,
+  mesaGuardadaFrom,
+  mesasFrom,
+  planoGuardadoFrom,
+  planoPayload,
+  type ChangeSittingArgs,
+  type MesaGuardada,
+  type Mesas,
+  type OpenSittingArgs,
+  type PlanoGuardado,
+} from '@/api/mesas';
+import type { Plano } from '@/lib/plano';
+import {
+  MY_POWERS,
+  MY_TEAM,
+  REMOVE_PERSON,
+  SAVE_PERSON,
+  SET_MANAGER_RULES,
+  SET_PERSON_PIN,
+  miembroFrom,
+  reglasFrom,
+  teamFrom,
+  type Equipo,
+  type Miembro,
+  type Regla,
+  type Reglas,
+} from '@/api/personas';
+import { KITCHEN_PLACES, SAVE_PLACE, UNA_SOLA, kitchenPlacesArgs, savePlaceArgs, sucursalGuardadaFrom, sucursalesFrom, type SucursalGuardada, type Sucursales } from '@/api/sucursales';
+import { ALLOW_ONCE, permisoPayload, poderesFrom, respuestaFrom, type Permiso, type Poderes, type RespuestaDePermiso } from '@/api/poderes';
+import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/vecinos/dishes';
 import { KITCHEN_FOLLOWERS, followersArgs, teSiguenFrom } from '@/api/seguidores';
 import { KITCHEN_NUMBERS, numbersArgs, numerosFrom, type Numeros } from '@/api/numeros';
 import type { DireccionCalls } from '@/api/direccion';
@@ -168,6 +352,7 @@ import {
   listingsFrom,
   orderTerm,
   type Listing,
+  type ConChoices,
   type PublishArgs,
   type SetQuantityArgs,
   type WithdrawArgs,
@@ -264,6 +449,7 @@ import {
   type Consentimiento,
   type RegisterArgs,
 } from '@/api/push';
+import { KITCHEN_CHOICES, NADA_QUE_ELEGIR, PUBLISH_CHOOSING, conLoElegido, eleccionesFrom, kitchenChoicesArgs, type Elecciones } from '@/api/guisados';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from '@/lib/supabase';
 
 /**
@@ -310,16 +496,17 @@ export async function setKitchenGiro(kitchenId: string, giro: string): Promise<v
 }
 
 /**
- * Her kitchen's place — the first active one of THIS kitchen, or `null`.
+ * Her kitchen's place — the first active one of THIS kitchen, or `null`; `lugar`, that one of its places (card 226).
  * ⚠️ FILTERED ON THE KITCHEN: unfiltered, a shop's owner's first place is her
  * shop's store (`@/api/place`'s header).
  */
-export async function firstPlace(kitchenId: string): Promise<Place | null> {
+export async function firstPlace(kitchenId: string, lugar: string | null = null): Promise<Place | null> {
   let query = supabase
     .from(PLACE_TABLE)
     .select(PLACE_COLUMNS)
     .eq(PLACE_OWNER_COLUMN, kitchenId)
     .eq(PLACE_ACTIVE_COLUMN, true);
+  if (lugar !== null) query = query.eq('id', lugar);
   for (const column of PLACE_ORDER.split(',')) query = query.order(column);
   const { data, error } = await query.limit(1);
   if (error) throw error;
@@ -407,7 +594,24 @@ export async function myReservations(kitchenId: string, desde: string, antes: st
   for (const { column, ascending } of order.split(',').map(orderTerm)) query = query.order(column, { ascending });
   const { data, error } = await query.order(RESERVATION_LINE_ORDER, { referencedTable: RESERVATION_LINES_TABLE });
   if (error) throw error;
-  return reservasFrom(data);
+  const reservas = reservasFrom(data);
+  // Card 133: ⚠️ AFTER the reservations, so one made in between is never said to choose at pickup.
+  if (reservas.length === 0) return reservas;
+  return conLoElegido(reservas, await kitchenChoices(kitchenId, new Date(Math.min(...reservas.map((r) => r.hora.getTime())))));
+}
+
+/**
+ * Card 133: what each offer asks, and what each reservation chose (`0123`). ⚠️ REFUSED BY THE DATABASE, NOTHING IS
+ * CHOSEN, and her orders are read as they always were — one that does not have the function yet, the first. With no
+ * signal the whole read fails, and the phone keeps the one it had.
+ */
+export async function kitchenChoices(kitchenId: string, desde: Date | null = null): Promise<Elecciones> {
+  const { data, error } = await supabase.rpc(KITCHEN_CHOICES, kitchenChoicesArgs(kitchenId, desde));
+  if (error) {
+    if (error.code) return NADA_QUE_ELEGIR;
+    throw error;
+  }
+  return eleccionesFrom(data) ?? NADA_QUE_ELEGIR;
 }
 
 /** `10.5b-iv-a`: who reserved each of the last 30 days' orders, while it waits, and its thumb (`0080`). */
@@ -432,8 +636,9 @@ export async function rateNeighbour(args: RateNeighbourArgs): Promise<Pulgar> {
 }
 
 /** Publishes the window and its lines in one call (`0072`). ⚠️ The id is the phone's; a retry returns it. */
-export async function publishListing(args: PublishArgs): Promise<string> {
-  const { data, error } = await supabase.rpc(PUBLISH_LISTING, args);
+export async function publishListing(args: PublishArgs & ConChoices): Promise<string> {
+  // Card 133: with something to choose, the same publication through its other door.
+  const { data, error } = await supabase.rpc(args.p_choices === undefined ? PUBLISH_LISTING : PUBLISH_CHOOSING, args);
   if (error) throw error;
   if (typeof data !== 'string') throw new Error(`${PUBLISH_LISTING} returned ${typeof data}, expected the publication's id`);
   return data;
@@ -536,6 +741,255 @@ export async function setKitchenPage(args: SetPageArgs): Promise<Page> {
   if (error) throw error;
   return toPage(data as Partial<PageFields> | null);
 }
+
+/** Card 75: her menu's answer read — `null` for none; one this build cannot read is a failure, never *none*. */
+function menuOrThrow(name: string, data: unknown): Menu | null {
+  const menu = menuFrom(data);
+  if (menu === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return menu;
+}
+
+/** Card 75: her menu, as she wrote it (`0111`) — any member. */
+export async function kitchenMenu(kitchenId: string): Promise<Menu | null> {
+  const { data, error } = await supabase.rpc(KITCHEN_MENU, menuArgs(kitchenId));
+  if (error) throw error;
+  return menuOrThrow(KITCHEN_MENU, data);
+}
+
+/** Card 75: her menu saved, or removed by an empty text (`0111`); it answers with the menu as kept. */
+export async function setKitchenMenu(kitchenId: string, texto: string): Promise<Menu | null> {
+  const { data, error } = await supabase.rpc(SET_KITCHEN_MENU, setMenuArgs(kitchenId, texto));
+  if (error) throw error;
+  return menuOrThrow(SET_KITCHEN_MENU, data);
+}
+
+/** Card 127: her dishes' answer read; one this build cannot read is a failure, never an empty menu. */
+function platillosOrThrow(name: string, data: unknown): Platillos {
+  const platillos = platillosFrom(data);
+  if (platillos === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return platillos;
+}
+
+/** Card 127: her whole menu as dishes (`0113`) — any member. */
+export async function kitchenDishes(kitchenId: string): Promise<Platillos> {
+  const { data, error } = await supabase.rpc(KITCHEN_DISHES, platillosArgs(kitchenId));
+  if (error) throw error;
+  return platillosOrThrow(KITCHEN_DISHES, data);
+}
+
+/** Card 132: her dishes as a neighbour is sent them (`dishes_of`) — for *Ver como la ven*. */
+export async function dishesOf(kitchenId: string): Promise<MenuDePlatillos> {
+  const { data, error } = await supabase.rpc(DISHES_OF, dishesOfArgs(kitchenId));
+  if (error) throw error;
+  const menu = dishesFrom(data);
+  if (menu === undefined) throw new TypeError(`${DISHES_OF}: an answer this build cannot read`);
+  return menu;
+}
+
+/** Card 127: what changed in her menu, all of it or none (`0113`); it answers the whole menu as kept. */
+export async function saveDishes(kitchenId: string, cambios: Guardado): Promise<Platillos> {
+  const { data, error } = await supabase.rpc(SAVE_DISHES, saveDishesArgs(kitchenId, cambios));
+  if (error) throw error;
+  return platillosOrThrow(SAVE_DISHES, data);
+}
+
+/** Card 227: what a dish costs at each of her places (`0145`) — the owner's, or a manager's. */
+export async function savePlacePrices(kitchenId: string, precios: readonly PrecioDeLugar[]): Promise<Platillos> {
+  const { data, error } = await supabase.rpc(SAVE_PLACE_PRICES, savePlacePricesArgs(kitchenId, precios));
+  if (error) throw error;
+  return platillosOrThrow(SAVE_PLACE_PRICES, data);
+}
+
+/** Card 127: *Hoy ya no hay* of a dish, a size or an option, and back (`0113`) — any member. */
+export async function setDishOut(args: SetDishOutArgs): Promise<NoHay> {
+  const { data, error } = await supabase.rpc(SET_DISH_OUT, args);
+  if (error) throw error;
+  const noHay = noHayFrom(data);
+  if (noHay === undefined) throw new TypeError(`${SET_DISH_OUT}: an answer this build cannot read`);
+  return noHay;
+}
+
+/** Card 137: today's orders and what is still not delivered, or `dia`'s alone (`0114`) — any member. */
+export async function kitchenOrders(kitchenId: string, dia: string | null): Promise<Pedidos> {
+  const { data, error } = await supabase.rpc(KITCHEN_ORDERS, kitchenOrdersArgs(kitchenId, dia));
+  if (error) throw error;
+  const pedidos = pedidosFrom(data);
+  if (pedidos === undefined) throw new TypeError(`${KITCHEN_ORDERS}: an answer this build cannot read`);
+  return pedidos;
+}
+
+/** Card 141: every order still to charge or to give back, of any day (`0118`) — any member. */
+export async function kitchenOrdersOwed(kitchenId: string, hoy: string): Promise<Pedidos> {
+  const { data, error } = await supabase.rpc(KITCHEN_ORDERS_OWED, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const pedidos = porCobrarFrom(data, hoy);
+  if (pedidos === undefined) throw new TypeError(`${KITCHEN_ORDERS_OWED}: an answer this build cannot read`);
+  return pedidos;
+}
+
+// Card 151: on the kitchen's own device, the turn of whoever is inside goes with what is asked outside the queue, whose
+// sends carry their own. ⚠️ Nobody inside, or on her own phone, the arguments go as they were.
+let suTurno: () => Promise<string | null> = async () => null;
+export function ponerTurno(fn: () => Promise<string | null>): void {
+  suTurno = fn;
+}
+async function deTurno<T extends object>(args: T): Promise<T> {
+  const turno = await suTurno();
+  return turno === null ? args : { ...args, p_turn: turno };
+}
+
+export async function openTurn(turno: Turno, pin: string | null): Promise<Entrada> {
+  const { data, error } = await supabase.rpc(OPEN_TURN, abrirTurnoArgs(turno, pin));
+  if (error) throw error;
+  const entrada = entradaFrom(data);
+  if (entrada === undefined) throw new TypeError(`${OPEN_TURN}: an answer this build cannot read`);
+  return entrada;
+}
+
+export async function closeTurn(turno: Turno): Promise<void> {
+  const { error } = await supabase.rpc(CLOSE_TURN, cerrarTurnoArgs(turno, new Date()));
+  if (error) throw error;
+}
+
+async function pedidoDe(fn: string, args: object): Promise<Pedido> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  const pedido = pedidoFrom(data);
+  if (pedido === undefined) throw new TypeError(`${fn}: an answer this build cannot read`);
+  return pedido;
+}
+
+/** Cards 137 to 143, any member's, each answering the order as kept: how far along one is, one taken, charged, cancelled. */
+export const setOrderState = (args: SetOrderStateArgs): Promise<Pedido> => pedidoDe(SET_ORDER_STATE, args);
+export const takeOrder = (args: TakeOrderArgs): Promise<Pedido> => pedidoDe(TAKE_ORDER, args);
+export const payOrder = (args: PayOrderArgs): Promise<Pedido> => pedidoDe(PAY_ORDER, args);
+export const cancelOrder = (args: CancelOrderArgs): Promise<Pedido> => pedidoDe(CANCEL_ORDER, args);
+/** Cards 136 and 142: its lines changed, an amount off, money given back. */
+export const changeOrder = (args: ChangeOrderArgs): Promise<Pedido> => pedidoDe(CHANGE_ORDER, args);
+export const discountOrder = (args: DiscountOrderArgs): Promise<Pedido> => pedidoDe(DISCOUNT_ORDER, args);
+export const refundPayment = (args: RefundPaymentArgs): Promise<Pedido> => pedidoDe(REFUND_PAYMENT, args);
+
+/** Card E3-12: an order's promotion taken off it (`0127`). */
+export const promoOnOrder = (args: PromoOnOrderArgs): Promise<Pedido> => pedidoDe(PROMO_ON_ORDER, args);
+
+/** Card E3-12: what takes money off by itself; made and ended by whoever runs the kitchen. */
+async function promosDe(que: string, args: KitchenPromosArgs | SavePromoArgs | EndPromoArgs): Promise<Promos> {
+  const { data, error } = await supabase.rpc(que, args);
+  if (error) throw error;
+  const promos = promosFrom(data);
+  if (promos === undefined) throw new TypeError(`${que}: an answer this build cannot read`);
+  return promos;
+}
+export const kitchenPromos = (args: KitchenPromosArgs): Promise<Promos> => promosDe(KITCHEN_PROMOS, args);
+export const savePromo = (args: SavePromoArgs): Promise<Promos> => deTurno(args).then((suyos) => promosDe(SAVE_PROMO, suyos));
+export const endPromo = (args: EndPromoArgs): Promise<Promos> => deTurno(args).then((suyos) => promosDe(END_PROMO, suyos));
+
+/** Card E2-12: what each delivery's app keeps, and of which orders. ⚠️ Whoever may see the numbers. */
+export async function appFees(args: AppFeesArgs): Promise<Comisiones> {
+  const { data, error } = await supabase.rpc(APP_FEES, await deTurno(args));
+  if (error) throw error;
+  const comisiones = comisionesFrom(data);
+  if (comisiones === undefined) throw new TypeError(`${APP_FEES}: an answer this build cannot read`);
+  return comisiones;
+}
+export async function setAppCommission(args: SetAppCommissionArgs): Promise<void> {
+  const { error } = await supabase.rpc(SET_APP_COMMISSION, await deTurno(args));
+  if (error) throw error;
+}
+export async function correctAppFee(args: CorrectAppFeeArgs): Promise<void> {
+  const { error } = await supabase.rpc(CORRECT_APP_FEE, await deTurno(args));
+  if (error) throw error;
+}
+
+/** Card 154: who did what with the money (`0125`). ⚠️ Whoever runs the kitchen alone. */
+export async function kitchenHistory(args: HistoryArgs): Promise<Pagina> {
+  const { data, error } = await supabase.rpc(KITCHEN_HISTORY, await deTurno(args));
+  if (error) throw error;
+  const pagina = paginaFrom(data);
+  if (pagina === undefined) throw new TypeError(`${KITCHEN_HISTORY}: an answer this build cannot read`);
+  return pagina;
+}
+
+/** Card E3-11: what was charged between two days and the tills closed in them (`0126`). ⚠️ Whoever runs the kitchen alone. */
+export async function kitchenSales(args: SalesArgs): Promise<Ventas> {
+  const { data, error } = await supabase.rpc(KITCHEN_SALES, await deTurno(args));
+  if (error) throw error;
+  const ventas = ventasFrom(data);
+  if (ventas === undefined) throw new TypeError(`${KITCHEN_SALES}: an answer this build cannot read`);
+  return ventas;
+}
+
+/** Card E7-4: what was charged by day and by hour, and what was sold (`0130`). */
+export async function kitchenSalesDetail(args: SalesArgs): Promise<DetalleDeVentas> {
+  const { data, error } = await supabase.rpc(KITCHEN_SALES_DETAIL, await deTurno(args));
+  if (error) throw error;
+  const detalle = detalleDeVentasFrom(data);
+  if (detalle === undefined) throw new TypeError(`${KITCHEN_SALES_DETAIL}: an answer this build cannot read`);
+  return detalle;
+}
+
+/** Card E3-11: one till whole (`0126`), to be sent as a picture. */
+export async function tillSheet(args: SheetArgs): Promise<HojaDeCaja> {
+  const { data, error } = await supabase.rpc(TILL_SHEET, await deTurno(args));
+  if (error) throw error;
+  const hoja = hojaDeCajaFrom(data);
+  if (hoja === undefined) throw new TypeError(`${TILL_SHEET}: an answer this build cannot read`);
+  return hoja;
+}
+
+/** Card 156: today's tills and those still open (`0124`), any member. ⚠️ What should be in them only to who may see it. */
+export async function myTills(kitchenId: string): Promise<Cajas> {
+  const { data, error } = await supabase.rpc(MY_TILLS, await deTurno(myTillsArgs(kitchenId)));
+  if (error) throw error;
+  const cajas = cajasFrom(data);
+  if (cajas === undefined) throw new TypeError(`${MY_TILLS}: an answer this build cannot read`);
+  return cajas;
+}
+
+async function cajaDe(fn: string, args: object): Promise<CajaGuardada> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  const guardada = cajaGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${fn}: an answer this build cannot read`);
+  return guardada;
+}
+
+/** Cards 156 and 157: a till opened, money moved in it, and one counted, each answering the till as kept. */
+export const openTill = (args: OpenTillArgs): Promise<CajaGuardada> => cajaDe(OPEN_TILL, args);
+export const moveTill = (args: MoveTillArgs): Promise<CajaGuardada> => cajaDe(MOVE_TILL, args);
+export const countTill = (args: CountTillArgs): Promise<CajaGuardada> => cajaDe(COUNT_TILL, args);
+
+/** Cards 203 and 204: her supplies, by one of the app's readers. ⚠️ An answer it cannot read is an error, never an empty list. */
+async function deInsumos<T>(fn: string, args: object, lee: (v: unknown) => T | undefined): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  const leido = lee(data);
+  if (leido === undefined) throw new TypeError(`${fn}: an answer this build cannot read`);
+  return leido;
+}
+export const kitchenSupplies = (kitchenId: string): Promise<Insumos> => deTurno(kitchenSuppliesArgs(kitchenId)).then((suyos) => deInsumos(KITCHEN_SUPPLIES, suyos, insumosFrom));
+export const saveSupplies = (args: SaveSuppliesArgs): Promise<Insumos> => deTurno(args).then((suyos) => deInsumos(SAVE_SUPPLIES, suyos, insumosFrom));
+export const markSupply = (args: MarkSupplyArgs): Promise<Insumo> => deInsumos(MARK_SUPPLY, args, insumoFrom);
+/** Card 206: what each dish takes (`0137`), whoever runs the kitchen. */
+export const kitchenRecipes = (kitchenId: string): Promise<Recetas> => deTurno(kitchenRecipesArgs(kitchenId)).then((suyos) => deInsumos(KITCHEN_RECIPES, suyos, recetasFrom));
+export const saveRecipes = (args: SaveRecipesArgs): Promise<Recetas> => deTurno(args).then((suyos) => deInsumos(SAVE_RECIPES, suyos, recetasFrom));
+/** Card 185: what was bought, a page at a time; one written, one taken back, and a supplier's name (`0141`). */
+export const kitchenPurchases = (args: KitchenPurchasesArgs): Promise<PaginaDeCompras> => deTurno(args).then((suyos) => deInsumos(KITCHEN_PURCHASES, suyos, comprasFrom));
+export const savePurchase = (args: SavePurchaseArgs): Promise<Compra> => deInsumos(SAVE_PURCHASE, args, compraFrom);
+export const cancelPurchase = (args: CancelPurchaseArgs): Promise<Compra> => deInsumos(CANCEL_PURCHASE, args, compraFrom);
+/** The same, from its list and not from the queue, whose sends carry their own turn. */
+export const cancelPurchaseYa = (args: CancelPurchaseArgs): Promise<Compra> => deTurno(args).then((suyos) => deInsumos(CANCEL_PURCHASE, suyos, compraFrom));
+export const saveSupplier = (args: SaveSupplierArgs): Promise<readonly Proveedor[]> => deTurno(args).then((suyos) => deInsumos(SAVE_SUPPLIER, suyos, proveedoresFrom));
+/** Card 185: what was thrown away, a page at a time; one written, and one taken back (`0142`). */
+export const kitchenWaste = (args: KitchenWasteArgs): Promise<PaginaDeMerma> => deTurno(args).then((suyos) => deInsumos(KITCHEN_WASTE, suyos, mermaFrom));
+export const saveWaste = (args: SaveWasteArgs): Promise<Merma> => deInsumos(SAVE_WASTE, args, unaMermaFrom);
+export const cancelWaste = (args: CancelWasteArgs): Promise<Merma> => deInsumos(CANCEL_WASTE, args, unaMermaFrom);
+/** The same, from its list and not from the queue, whose sends carry their own turn. */
+export const cancelWasteYa = (args: CancelWasteArgs): Promise<Merma> => deTurno(args).then((suyos) => deInsumos(CANCEL_WASTE, suyos, unaMermaFrom));
+/** Card 185: what was last paid for each supply, and what was left between two days (`0143`): whoever may see the numbers. */
+export const supplyPrices = (kitchenId: string): Promise<Precios> => deTurno(supplyPricesArgs(kitchenId)).then((suyos) => deInsumos(SUPPLY_PRICES, suyos, preciosFrom));
+export const kitchenMargin = (args: KitchenMarginArgs): Promise<Margen> => deTurno(args).then((suyos) => deInsumos(KITCHEN_MARGIN, suyos, margenFrom));
+export const supplyMarks = (args: SupplyMarksArgs): Promise<PaginaDeAnotado> => deTurno(args).then((suyos) => deInsumos(SUPPLY_MARKS, suyos, anotadoFrom));
 
 /**
  * ⚠️ `10.5-ii`: EVERY FILE OF EVERY PICTURE TAKEN, into `cocina`, before what
@@ -692,6 +1146,196 @@ export async function setMemberActive({ kitchenId, userId }: Quitar, activo: boo
     .neq(MEMBER_ROLE_COLUMN, DUENA)
     .select(MEMBER_USER_COLUMN)
     .single();
+  if (error) throw error;
+}
+
+/** Card 226: the places where this login works (`kitchen_places`, `0144`). ⚠️ A database without it has one place. */
+export async function kitchenPlaces(kitchenId: string): Promise<Sucursales> {
+  const { data, error } = await supabase.rpc(KITCHEN_PLACES, kitchenPlacesArgs(kitchenId));
+  if (error) {
+    if (error.code === 'PGRST202') return UNA_SOLA;
+    throw error;
+  }
+  const lugares = sucursalesFrom(data);
+  if (lugares === undefined) throw new TypeError(`${KITCHEN_PLACES}: an answer this build cannot read`);
+  return lugares;
+}
+
+export async function savePlace(args: ReturnType<typeof savePlaceArgs>): Promise<SucursalGuardada> {
+  const { data, error } = await supabase.rpc(SAVE_PLACE, args);
+  if (error) throw error;
+  const guardada = sucursalGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${SAVE_PLACE}: an answer this build cannot read`);
+  return guardada;
+}
+
+/** Card 150: who works there, with an account or without (`my_team`, `0120`) — any member. */
+export async function kitchenPeople(kitchenId: string): Promise<Equipo> {
+  const { data, error } = await supabase.rpc(MY_TEAM, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const equipo = teamFrom(data);
+  if (equipo === undefined) throw new TypeError(`${MY_TEAM}: an answer this build cannot read`);
+  return equipo;
+}
+
+function miembroOrThrow(call: string, data: unknown): Miembro {
+  const miembro = miembroFrom(data);
+  if (miembro === null) throw new TypeError(`${call}: an answer this build cannot read`);
+  return miembro;
+}
+
+/** A person added or changed. ⚠️ The id is the app's, so the same one sent twice is one person. */
+export async function savePerson(kitchenId: string, persona: Record<string, unknown>): Promise<Miembro> {
+  const { data, error } = await supabase.rpc(SAVE_PERSON, { p_workspace_id: kitchenId, p_person: persona });
+  if (error) throw error;
+  return miembroOrThrow(SAVE_PERSON, data);
+}
+
+export async function setPersonPin(kitchenId: string, personId: string, pin: string): Promise<Miembro> {
+  const { data, error } = await supabase.rpc(SET_PERSON_PIN, { p_workspace_id: kitchenId, p_person_id: personId, p_pin: pin });
+  if (error) throw error;
+  return miembroOrThrow(SET_PERSON_PIN, data);
+}
+
+/** Who has no account; whose account it is, is ended by `setMemberActive`. */
+export async function removePerson(kitchenId: string, personId: string): Promise<void> {
+  const { error } = await supabase.rpc(REMOVE_PERSON, { p_workspace_id: kitchenId, p_person_id: personId });
+  if (error) throw error;
+}
+
+/** Card 210: what is to be made and her stations (`kitchen_tickets`, `0136`) — any member. */
+export async function kitchenTickets(kitchenId: string): Promise<Comandas> {
+  const { data, error } = await supabase.rpc(KITCHEN_TICKETS, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const comandas = comandasFrom(data);
+  if (comandas === undefined) throw new TypeError(`${KITCHEN_TICKETS}: an answer this build cannot read`);
+  return comandas;
+}
+
+export async function markLines(args: MarkLinesArgs): Promise<Comanda> {
+  const { data, error } = await supabase.rpc(MARK_LINES, args);
+  if (error) throw error;
+  const comanda = comandaFrom(data);
+  if (comanda === null) throw new TypeError(`${MARK_LINES}: an answer this build cannot read`);
+  return comanda;
+}
+
+export async function saveStations(kitchenId: string, estaciones: readonly Estacion[]): Promise<readonly Estacion[]> {
+  const { data, error } = await supabase.rpc(SAVE_STATIONS, await deTurno({ p_workspace_id: kitchenId, p_stations: estacionesPayload(estaciones) }));
+  if (error) throw error;
+  const guardadas = estacionesFrom((data as { stations?: unknown } | null)?.stations);
+  if (guardadas === undefined) throw new TypeError(`${SAVE_STATIONS}: an answer this build cannot read`);
+  return guardadas;
+}
+
+/** Card 196: her tables, place by place (`kitchen_tables`, `0133`) — any member. */
+export async function kitchenTables(kitchenId: string): Promise<Mesas> {
+  const { data, error } = await supabase.rpc(KITCHEN_TABLES, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const mesas = mesasFrom(data);
+  if (mesas === undefined) throw new TypeError(`${KITCHEN_TABLES}: an answer this build cannot read`);
+  return mesas;
+}
+
+/** Card 197: people sat down, or one thing done to them (`0133`). ⚠️ Each id is the app's, so one sent twice is one. */
+export async function openSitting(args: OpenSittingArgs): Promise<MesaGuardada> {
+  const { data, error } = await supabase.rpc(OPEN_SITTING, args);
+  if (error) throw error;
+  return mesaGuardadaOrThrow(OPEN_SITTING, data);
+}
+
+export async function changeSitting(args: ChangeSittingArgs): Promise<MesaGuardada> {
+  const { data, error } = await supabase.rpc(CHANGE_SITTING, args);
+  if (error) throw error;
+  return mesaGuardadaOrThrow(CHANGE_SITTING, data);
+}
+
+function mesaGuardadaOrThrow(name: string, data: unknown): MesaGuardada {
+  const guardada = mesaGuardadaFrom(data);
+  if (guardada === undefined) throw new TypeError(`${name}: an answer this build cannot read`);
+  return guardada;
+}
+
+/** A place's plan, whole. ⚠️ Every id is the app's, so the same one sent twice is one plan. */
+export async function saveTables(kitchenId: string, plano: Plano): Promise<PlanoGuardado> {
+  const { data, error } = await supabase.rpc(SAVE_TABLES, await deTurno({ p_workspace_id: kitchenId, p_plan: planoPayload(plano) }));
+  if (error) throw error;
+  const guardado = planoGuardadoFrom(data);
+  if (guardado === undefined) throw new TypeError(`${SAVE_TABLES}: an answer this build cannot read`);
+  return guardado;
+}
+
+/** What the owner lets her manager do (`my_powers`, `0121`). */
+export async function managerRules(kitchenId: string): Promise<Reglas> {
+  const { data, error } = await supabase.rpc(MY_POWERS, { p_workspace_id: kitchenId });
+  if (error) throw error;
+  const reglas = reglasFrom(data);
+  if (reglas === undefined) throw new TypeError(`${MY_POWERS}: an answer this build cannot read`);
+  return reglas;
+}
+
+export async function setManagerRule(kitchenId: string, regla: Regla, puede: boolean): Promise<Reglas> {
+  const { data, error } = await supabase.rpc(SET_MANAGER_RULES, { p_workspace_id: kitchenId, p_rules: { [regla]: puede } });
+  if (error) throw error;
+  const reglas = reglasFrom({ manager: data });
+  if (reglas === undefined) throw new TypeError(`${SET_MANAGER_RULES}: an answer this build cannot read`);
+  return reglas;
+}
+
+/** Card 153: what the post of who signs may do (`my_powers`, `0121`) — any member. */
+export async function myPowers(kitchenId: string): Promise<Poderes> {
+  const { data, error } = await supabase.rpc(MY_POWERS, await deTurno({ p_workspace_id: kitchenId }));
+  if (error) throw error;
+  const poderes = poderesFrom(data);
+  if (poderes === undefined) throw new TypeError(`${MY_POWERS}: an answer this build cannot read`);
+  return poderes;
+}
+
+/** Whoever runs the kitchen allows one thing with her PIN (`allow_once`, `0121`). */
+export async function allowOnce(kitchenId: string, permiso: Permiso, personId: string, pin: string): Promise<RespuestaDePermiso> {
+  const { data, error } = await supabase.rpc(ALLOW_ONCE, { p_workspace_id: kitchenId, p_permit: permisoPayload(permiso, personId, pin) });
+  if (error) throw error;
+  const respuesta = respuestaFrom(data);
+  if (respuesta === undefined) throw new TypeError(`${ALLOW_ONCE}: an answer this build cannot read`);
+  return respuesta;
+}
+
+/** How this computer stands (`0139`): waiting with its number, open, closed, or none of them. */
+export async function devicesOffered(): Promise<boolean> {
+  const respuesta = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+  if (!respuesta.ok) throw new Error(`the sign-in's settings answered ${respuesta.status}`);
+  return ((await respuesta.json()) as { external?: { anonymous_users?: unknown } }).external?.anonymous_users === true;
+}
+
+export async function myCounter(): Promise<EstadoMostrador> {
+  const { data, error } = await supabase.rpc(MY_COUNTER);
+  if (error) throw error;
+  return mostradorFrom(data);
+}
+
+/** The number it shows: the live one, or a new one. An open or closed computer is told that instead. */
+export async function askCounterNumber(): Promise<EstadoMostrador> {
+  const { data, error } = await supabase.rpc(ASK_COUNTER_NUMBER);
+  if (error) throw error;
+  return mostradorFrom(data);
+}
+
+/** The owner opens the computer that shows this number, at her kitchen's place. */
+export async function openCounter(locationId: string, escrito: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc(OPEN_COUNTER, abrirArgs(locationId, escrito));
+  if (error) throw error;
+  return abrioFrom(data);
+}
+
+/** The computers open at her kitchen. Refused to a helper. */
+export async function countersOf(kitchenId: string): Promise<readonly ComputadoraRow[]> {
+  const { data, error } = await supabase.rpc(COUNTERS_OF, computadorasArgs(kitchenId));
+  if (error) throw error;
+  return (data ?? []) as readonly ComputadoraRow[];
+}
+
+export async function closeCounter(id: string): Promise<void> {
+  const { error } = await supabase.rpc(CLOSE_COUNTER, cerrarArgs(id));
   if (error) throw error;
 }
 

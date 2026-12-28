@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -30,15 +31,18 @@ import {
 import { magnitudeNote, outsized, type Typical, type Typicals } from '@/api/magnitude';
 import { TECLAS, baseDe, fichasDe, teclear, tecladoDe, textoDe, type Tecla } from '@/cart/bascula';
 import { reviewOf, stepOf, type Basket, type Quotes, type Review, type ReviewRow } from '@/cart/cart';
-import { qtyShown, shownUnitOf } from '@/cart/quantity';
+import { baseFromShown, qtyShown, shownUnitOf } from '@/cart/quantity';
+import { leerCaptura, pasaDelTope, primeroElQueEmpieza } from '@/cart/captura';
+import { useAtajos } from '@/lib/atajos';
 import { canCommit, commitOf, type Basketful } from '@/cart/commit';
 import { sellGate } from '@/cart/gate';
 import { porOrden } from '@/cart/orden';
 import { useOrdenDelDia } from '@/cart/useOrdenDelDia';
-import { columnasDe, conMenos, pasilloAlEscribir, toqueDe, toqueLargoDe, vitrinaDe, type Toque } from '@/cart/vitrina';
+import { conMenos, pasilloAlEscribir, toqueDe, toqueLargoDe, vitrinaDe, type Toque } from '@/cart/vitrina';
 import { useCart, useCartStore, useCorrects, useTyped } from '@/cart/store';
 import { formatMXN } from '@/format/mxn';
 import { commitToQueue } from '@/lib/commitRunner';
+import { alGuardar } from '@/lib/guardado';
 import { newWriteId, nowIso } from '@/lib/ids';
 import { usePilotVisit } from '@/pilot/usePilotVisit';
 import { correctingLine } from '@/api/corrections';
@@ -59,6 +63,7 @@ import { FIRST_SALE_KEY, firstTime } from '@/offline/ensenar';
 import { deviceStore } from '@/lib/store';
 import { comportamientoTeclado } from '@/lib/teclado';
 import { useDesfaseTeclado } from '@/lib/useDesfaseTeclado';
+import { EN_NAVEGADOR } from '@/lib/navegador';
 import { HojaCarrito } from '@/ui/HojaCarrito';
 import { PrecioRapido } from '@/ui/PrecioRapido';
 import { Separador } from '@/ui/Separador';
@@ -66,8 +71,9 @@ import { TotalCarrito } from '@/ui/TotalCarrito';
 import { Vacio } from '@/ui/Vacio';
 import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
+import { useAncha, useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
 import { Vitrina } from '@/ui/Vitrina';
 
@@ -282,23 +288,34 @@ export default function Vender() {
   // ⚠️ The aisle stays where she left it during a sale, and goes back to *Todo*
   // after one (call 8) — see `commit`.
   const [aisle, setAisle] = useState<string | null>(null);
-  const shown = vitrinaDe(ordered, typed, aisle);
-  const columns = columnasDe(mode);
+  const ancha = useAncha();
+  // On a computer *2*cilantro* says how many, and Enter takes the first tile (card wera-mx/pendientes#66).
+  const { cuanto, busca } = ancha ? leerCaptura(typed) : { cuanto: null, busca: typed };
+  const found = vitrinaDe(ordered, busca, aisle);
+  const shown = ancha ? primeroElQueEmpieza(found, busca) : found;
+  const demasiado = cuanto !== null && pasaDelTope(cuanto, busca.trim() === '' || shown.length === 0 ? '' : shownUnitOf(shown[0]));
+  const columns = useColumnas(mode);
+  // On a computer the cart stands open at the right (`HojaCarrito`): there is no sheet to open.
+  const lugar = useLugarDelCarrito();
   const grid = useRef<FlatList<CatalogEntry | null>>(null);
   const strip = useRef<ScrollView>(null);
   // ⚠️ CALL 13: SEARCHING AND BROWSING NEVER MIX. A letter typed puts the aisles
   // on *Todo*; an aisle tapped empties the box and puts the keyboard away — she
   // is browsing now, and a box still holding a word would hide the aisle's tiles.
+  // ⚠️ THE CART THAT WAS TOTALLED, and not a yes: one more tile is another cart, and its total is asked again.
+  const [totalado, setTotalado] = useState<unknown>(null);
   const write = useCallback((text: string) => {
+    // She went back to adding: the total is asked again.
+    setTotalado(null);
     setTyped(text);
     setAisle((now) => pasilloAlEscribir(text, now));
   }, []);
   const choose = useCallback((familyId: string | null) => {
     setAisle(familyId);
     setTyped('');
-    box.current?.blur();
+    if (!ancha) box.current?.blur();
     grid.current?.scrollToOffset({ offset: 0, animated: false });
-  }, []);
+  }, [ancha]);
 
 
   const cart = useCart('sell');
@@ -386,7 +403,8 @@ export default function Vender() {
   const [refused, setRefused] = useState<string | null>(null);
   const forgetRefused = useCallback(() => setRefused(null), []);
 
-  const [cartOpen, setCartOpen] = useState(false);
+  const [opened, setCartOpen] = useState(false);
+  const cartOpen = opened && lugar === null;
   // ⚠️ `14.1`: ANDROID'S BACK REACHES THE CARRITO'S `Modal`, NOT THE SHEET DRAWN
   // INSIDE IT — so with the pad or the price sheet up over the Carrito, back closed
   // the Carrito and left the pad standing over the list (seen on the emulator,
@@ -490,6 +508,9 @@ export default function Vender() {
     setEmptied(true);
   }, [clear]);
 
+  const canSell = basketful !== null && canCommit(basketful);
+  const cobrando = canSell && totalado === cart;
+
   const commit = useCallback(() => {
     if (basketful === null) return;
     pilot.committed();
@@ -510,15 +531,52 @@ export default function Vender() {
     // start, and today's order drawn if it was set during the sale.
     setTyped('');
     setAisle(null);
-    box.current?.blur();
+    if (ancha) box.current?.focus();
+    else box.current?.blur();
     grid.current?.scrollToOffset({ offset: 0, animated: false });
     strip.current?.scrollTo({ x: 0, animated: false });
     tomar();
     // ⚠️ `8g`, 2026-10-20: THE FIRST SALE ON THIS PHONE CARRIES ONE LINE — Wera
     // works without internet — and no other sale ever does (`@/offline/ensenar`).
-    setSoldNote(firstTime(deviceStore(), FIRST_SALE_KEY) ? ES.offline.firstSale : null);
-    setSold(true);
-  }, [basketful, clear, pilot, tomar]);
+    // The line is the phone's: a page on a computer does not sell without internet.
+    setSoldNote(!EN_NAVEGADOR && firstTime(deviceStore(), FIRST_SALE_KEY) ? ES.offline.firstSale : null);
+    alGuardar(done.write.id, () => setSold(true));
+  }, [ancha, basketful, clear, pilot, tomar]);
+
+  /** Enter in the search box: the first tile, as a tap on it, or as many as she wrote before the star. */
+  function conEnter() {
+    const entry = busca.trim() === '' ? undefined : shown[0];
+    if (entry === undefined) return;
+    const unit = shownUnitOf(entry);
+    const base = cuanto === null ? null : baseFromShown(cuanto, unit, factors);
+    const gate = sellGate(entry.centavos, mayPrice, cart.some((line) => line.variantId === entry.id));
+    if (demasiado || (cuanto !== null && base === null)) return;
+    const toque = toqueDe(unit, gate);
+    if (toque === 'precio') openPricing(entry, true);
+    else if (toque === 'nota') setRefused(entry.name);
+    else if (base !== null) setLine('sell', entry.id, base);
+    else if (toque === 'pesar') openPad(entry);
+    else bump('sell', entry.id, stepOf(entry.priceUnit, factors), 1);
+    if (toque === 'pesar' && base === null) box.current?.blur();
+    setTyped('');
+  }
+
+  useAtajos(ancha && pesando === null && pricing === null && !asking && !emptied, box, ({ key, donde, conTab }) => {
+    if (key === 'F12') {
+      if (!canSell) return true;
+      setTotalado(cart);
+      return true;
+    }
+    if (!cobrando) return false;
+    if (key === 'Escape') {
+      setTotalado(null);
+      box.current?.focus();
+      return true;
+    }
+    if (key !== 'Enter' || donde === 'otra' || conTab || (donde === 'buscador' && typed.trim() !== '')) return false;
+    commit();
+    return true;
+  });
 
   return (
     <KeyboardAvoidingView
@@ -530,7 +588,7 @@ export default function Vender() {
       // the notch, and this screen then pushed itself down by the inset again.
       // ⚠️ `productos.tsx` never had it, which is why only this screen had the
       // gap — and is the measurement that found it.
-      style={{ flex: 1, backgroundColor: PALETTE.fondo }}
+      style={[{ flex: 1, backgroundColor: PALETTE.fondo }, lugar]}
       // See this file's header: `padding` on iOS, nothing on Android, where the
       // system has already resized the window.
       behavior={comportamientoTeclado(Platform.OS, Platform.Version)}
@@ -542,7 +600,7 @@ export default function Vender() {
           <Corrigiendo line={correctingLine('sale', corrects)} onCancel={() => setAsking(true)} />
         </View>
       )}
-      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} />
+      <Buscador value={typed} onChange={write} box={box} placeholder={ES.catalog.search} onEnter={ancha ? conEnter : null} aviso={demasiado ? ES.counter.tooMany : null} />
       <Pasillos aisles={aisles} chosen={aisle} onChoose={choose} strip={strip} tono={PALETTE.accion} />
 
       {/* ⚠️ A BOX AROUND THE GRID SO THE CASHIER'S NOTE SITS OVER ITS FOOT,
@@ -567,13 +625,15 @@ export default function Vender() {
       {refused !== null ? <Nota name={refused} onDone={forgetRefused} /> : null}
       </View>
 
-      <Barra
-        basket={basket}
-        onOpen={openCart}
-        onCommit={commit}
-        onEmpty={() => setAsking(true)}
-        canSell={basketful !== null && canCommit(basketful)}
-      />
+      {lugar !== null ? null : (
+        <Barra
+          basket={basket}
+          onOpen={openCart}
+          onCommit={commit}
+          onEmpty={() => setAsking(true)}
+          canSell={canSell}
+        />
+      )}
 
       {/* ⚠️ OVER THE SCREEN ONLY WHILE THE CARRITO IS CLOSED; with it open the
           sheet is drawn inside the Carrito's own `Modal` (`hoja` below), the
@@ -612,7 +672,8 @@ export default function Vender() {
         onCommit={commit}
         onEmpty={() => setAsking(true)}
         correcting={correcting}
-        canSell={basketful !== null && canCommit(basketful)}
+        canSell={canSell}
+        cobro={ancha ? { abierto: cobrando, onAbrir: () => setTotalado(cart), onRegresar: () => setTotalado(null) } : null}
         asking={asking}
         emptied={emptied}
         bloom={bloom}
@@ -885,17 +946,19 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
         <View style={{ gap: scale.rowGap / 4 }}>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.counter.total}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: live ? '600' : '400',
@@ -919,11 +982,11 @@ function Barra({
         <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. See `Vender`. */}
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
           {basket !== null && !basket.complete ? (
-            <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
               {ES.sell.someUnpriced}
             </Text>
           ) : null}
@@ -955,6 +1018,8 @@ function Barra({
   );
 }
 
+type Cobro = NonNullable<ComponentProps<typeof CierreCarrito>['cobro']>;
+
 /**
  * ⚠️⚠️ C3.5's SHEET — the review before the commit, one of §2.8's three
  * *Error prevention* guards. Its frame is `src/ui/HojaCarrito` since round 4 of
@@ -978,6 +1043,7 @@ function Carrito({
   onEmpty,
   correcting,
   canSell,
+  cobro,
   asking,
   emptied,
   bloom,
@@ -1001,6 +1067,8 @@ function Carrito({
   /** `8g`: the document a correction re-keys, or `null` — the *Vaciar* box's words. */
   correcting: string | null;
   canSell: boolean;
+  /** The computer's two steps, drawn in the foot; `null` on a phone. */
+  cobro: Cobro | null;
   asking: boolean;
   emptied: boolean;
   bloom: Animated.Value;
@@ -1014,6 +1082,8 @@ function Carrito({
   hoja: ReactNode;
 }) {
   const rows = review === null ? [] : review.rows;
+  const lista = useRef<FlatList<ReviewRow>>(null);
+  const cuantas = useRef(rows.length);
 
   return (
     <HojaCarrito
@@ -1022,7 +1092,7 @@ function Carrito({
       lines={rows.length}
       foot={
         rows.length === 0 || review === null ? null : (
-          <Pie basket={review.basket} canSell={canSell} onCommit={onCommit} onAsk={onEmpty} />
+          <Pie basket={review.basket} canSell={canSell} cobro={cobro} onCommit={onCommit} onAsk={onEmpty} />
         )
       }
       over={
@@ -1041,6 +1111,12 @@ function Carrito({
       }
     >
       <FlatList
+        ref={lista}
+        // On a computer the cart is always in view, and what was just added is at its end.
+        onContentSizeChange={() => {
+          if (cobro !== null && rows.length > cuantas.current) lista.current?.scrollToEnd({ animated: false });
+          cuantas.current = rows.length;
+        }}
         // ⚠️ `flex: 1` BECAUSE THE CARD IS A FIXED HEIGHT: the list takes the
         // room the header and the foot do not, which pins the controls to the
         // same place on every basket.
@@ -1058,7 +1134,9 @@ function Carrito({
           />
         )}
         ItemSeparatorComponent={Separador}
-        ListEmptyComponent={<Vacio line={ES.counter.emptyCart} />}
+        ListEmptyComponent={
+          <Vacio line={cobro === null ? ES.counter.emptyCart : `${ES.teclado.vacio}\n${ES.teclado.comoVender}`} />
+        }
         keyboardShouldPersistTaps="handled"
       />
     </HojaCarrito>
@@ -1103,6 +1181,8 @@ function Renglon({
   onPad: (entry: CatalogEntry) => void;
 }) {
   const { scale } = useDensity();
+  // At an iPhone's largest letters the amount took the name's room and left the screen: it goes under.
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
   const remove = useCartStore((state) => state.remove);
   const gone = entry === undefined;
   // ⚠️ `8g`: A CORRECTED LINE KEEPS THE PRICE IT WAS SOLD AT, so its chip says
@@ -1135,11 +1215,12 @@ function Renglon({
           and the figure the customer is checking it against, on one line; the
           unit price under the name, so the arithmetic is on the paper. The
           family line went with the row's (*"we don't need a description"*). */}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.space }}>
+      <View style={{ flexDirection: letraEnorme ? 'column' : 'row', alignItems: letraEnorme ? 'stretch' : 'baseline', gap: letraEnorme ? 0 : scale.space }}>
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={2}
           style={{
-            flex: 1,
+            flex: letraEnorme ? undefined : 1,
             fontSize: scale.bodySize,
             fontWeight: '600',
             color: gone ? PALETTE.tintaApagada : PALETTE.tinta,
@@ -1147,7 +1228,7 @@ function Renglon({
         >
           {row.name ?? ES.counter.cart.goneName}
         </Text>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {row.centavos === null ? ES.catalog.noPrice : formatMXN(row.centavos)}
         </Text>
       </View>
@@ -1155,14 +1236,14 @@ function Renglon({
       {/* ⚠️ `R11`: the state never travels as a colour alone. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scale.rowGap }}>
         {gone ? (
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
             {ES.counter.cart.gone}
           </Text>
         ) : (
           <Unitario entry={entry} onPrice={kept === null ? onPrice : null} kept={kept} />
         )}
         {unpriced ? (
-          <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
             {ES.sell.noPrice}
           </Text>
         ) : null}
@@ -1171,6 +1252,7 @@ function Renglon({
             basket can be committed at all, and §2.8 makes this one advisory. */}
         {big === '' || unpriced ? null : (
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             numberOfLines={1}
             style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}
           >
@@ -1180,7 +1262,7 @@ function Renglon({
       </View>
 
       {/* The controls, on their own line — see this component's header. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         {gone ? <View /> : <Cantidad entry={entry} base={row.base} factors={factors} scope="sell" onPad={() => onPad(entry)} />}
 
         {/* ⚠️ A WORD AND NOT A GLYPH, and the width is the reason as much as the
@@ -1198,7 +1280,7 @@ function Renglon({
             paddingHorizontal: scale.rowGap,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
             {ES.counter.cart.remove}
           </Text>
         </Pressable>
@@ -1227,7 +1309,7 @@ function Unitario({
   const { scale } = useDensity();
   const shown = kept ?? entry.centavos;
   const words = (
-    <Text style={{ fontSize: scale.smallSize, color: onPrice === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
+    <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: onPrice === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
       {shown === null
         ? ES.catalog.noPrice
         : `${formatMXN(shown)} ${ES.sell.per(ES.units[entry.priceUnit as keyof typeof ES.units] ?? entry.priceUnit)}`}
@@ -1273,11 +1355,13 @@ function Pie({
   onAsk,
   onCommit,
   canSell,
+  cobro,
 }: {
   basket: Basket;
   onAsk: () => void;
   onCommit: () => void;
   canSell: boolean;
+  cobro: Cobro | null;
 }) {
   return (
     <>
@@ -1288,6 +1372,7 @@ function Pie({
         label={ES.sell.slide.labelInCart}
         onCommit={onCommit}
         canCommit={canSell}
+        cobro={cobro}
         compact
       />
     </>
@@ -1344,6 +1429,7 @@ function BasculaVenta({
   bare?: boolean;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const unit = shownUnitOf(entry);
   const teclado = tecladoDe(unit);
   const word = ES.units[unit as keyof typeof ES.units] ?? unit;
@@ -1383,10 +1469,10 @@ function BasculaVenta({
       entry={entry}
       detalle={
         <>
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{unitPrice}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{unitPrice}</Text>
           {onPrice === null ? null : (
             <Pressable accessibilityRole="button" hitSlop={scale.rowGap} onPress={() => onPrice(entry)}>
-              <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}>
                 {ES.counter.pad.changePrice}
               </Text>
             </Pressable>
@@ -1430,22 +1516,30 @@ function BasculaVenta({
         accessible
         accessibilityLabel={`${ES.counter.pad.title(entry.name)}: ${figure} ${word}`}
         style={{
-          flexDirection: 'row',
-          alignItems: 'flex-end',
+          // The largest letters give the amount a line of its own from the first key.
+          flexDirection: letraEnorme ? 'column' : 'row',
+          alignItems: letraEnorme ? 'stretch' : 'flex-end',
           justifyContent: 'space-between',
-          gap: scale.space,
+          flexWrap: letraEnorme ? 'nowrap' : 'wrap',
+          gap: letraEnorme ? 0 : scale.space,
           paddingBottom: scale.rowGap / 2,
           borderBottomWidth: 1,
           borderBottomColor: PALETTE.linea,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap / 2, flexShrink: 1 }}>
-          <Text style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.pad.total}</Text>
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta, fontVariant: ['tabular-nums'] }}>
+        <View
+          style={
+            letraEnorme
+              ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' }
+              : { alignItems: 'flex-end' }
+          }
+        >
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.pad.total}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta, fontVariant: ['tabular-nums'] }}>
             {centavos === null ? ES.catalog.noPrice : formatMXN(centavos)}
           </Text>
         </View>
@@ -1453,7 +1547,7 @@ function BasculaVenta({
 
       {/* ⚠️ `R11`: the amber never travels alone — it is a sentence. */}
       {big === '' ? null : (
-        <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
       )}
     </Bascula>
   );

@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useKitchen, useKitchenGiros, useListings, usePage, usePlace } from '@/api/hooks';
+import { useKitchen, useKitchenGiros, useListings, useMenu, usePage, usePlace, usePlatillosComoLosVen } from '@/api/hooks';
 import { giroLabel } from '@/api/kitchen';
 import { cocinaComoLaVen, seVeEnItacate } from '@/lib/comoLaVen';
 import { useAhora } from '@/lib/useAhora';
@@ -11,7 +11,11 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { BarraVista } from '@/ui/BarraVista';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Text } from '@/ui/Texto';
+import { menuDe } from '@/vecinos/menu';
 import { PaginaDeCocina } from '@/vecinos/ui/PaginaDeCocina';
+import { SeccionMenu } from '@/vecinos/ui/SeccionMenu';
+import { SeccionPlatillos } from '@/vecinos/ui/SeccionPlatillos';
 
 // ============================================================================
 // *VER COMO LA VEN* — HER PAGE, AS ITACATE DRAWS IT. Plan task `10.5-v-c-ii`, the owner's
@@ -42,6 +46,11 @@ export default function ComoLaVen() {
   // `10.5b-iv-c`: her settings, her stars and what is taken — the door's defaults until read.
   const loQueVen = useLoQueVen(kitchen?.id ?? null);
   const ahora = useAhora(CADA_MINUTO);
+  // Card 75: her menu, while Wera offers menus — as a neighbour is shown it, and none otherwise.
+  const { menu, ofrecido } = useMenu(kitchen?.id ?? null);
+  const secciones = ofrecido && menu.data != null ? menuDe(menu.data.texto) : [];
+  // Card 132: her dishes in its place when she has them, as her page in Itacate draws them.
+  const platillos = usePlatillosComoLosVen(kitchen?.id ?? null);
 
   const cerrar = () => (router.canGoBack() ? router.back() : router.replace('/mi-cocina'));
   const barra = <BarraVista texto={ES.vista.pagina} onCerrar={cerrar} />;
@@ -101,6 +110,13 @@ export default function ComoLaVen() {
           distancia={null}
           ahora={ahora}
           onPlatillo={() => {}}
+          menu={
+            platillos.data !== undefined && platillos.data.platillos.length > 0 ? (
+              <SeccionPlatillos cocinaId={kitchen.id} menu={platillos.data} onVerTodo={() => router.push('/menu-como-lo-ven')} />
+            ) : !platillos.isPending && menu.data != null && secciones.length > 0 ? (
+              <SeccionMenu menu={secciones} dia={menu.data.dia} ahora={ahora} />
+            ) : null
+          }
           atras={false}
         />
       </SafeAreaInsetsContext.Provider>

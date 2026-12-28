@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { coloresDe, filaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
 import { ES } from '@/strings';
@@ -6,6 +6,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { Marca } from '@/ui/TarjetaOrden';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // A PAST ORDER, SMALL — *Historial*'s *Anteriores*. Plan task `10.5b-iv-a`, the owner's
@@ -15,19 +16,21 @@ import { Marca } from '@/ui/TarjetaOrden';
 // after its window (`reservation_neighbours`). The row opens the order.
 // ============================================================================
 
-export function FilaOrden({ orden, ahora, onAbrir }: { orden: Orden; ahora: Date; onAbrir: () => void }) {
+/** `elegida`: the one drawn beside the list, in a wide window. */
+export function FilaOrden({ orden, ahora, elegida = false, onAbrir }: { orden: Orden; ahora: Date; elegida?: boolean; onAbrir: () => void }) {
   const colores = coloresDe(marcaDe(orden, ahora));
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={ES.apartados.abrirAyuda(orden.codigo)}
+      accessibilityState={{ selected: elegida }}
       onPress={onAbrir}
       style={({ pressed }) => ({
         gap: 3,
         paddingHorizontal: SIZE.space,
         paddingVertical: SIZE.rowGap + 1,
         borderRadius: ESQUINA.hoja,
-        backgroundColor: pressed ? PALETTE.fondo : PALETTE.superficie,
+        backgroundColor: elegida ? PALETTE.accionSuave : pressed ? PALETTE.fondo : PALETTE.superficie,
       })}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SIZE.rowGap }}>

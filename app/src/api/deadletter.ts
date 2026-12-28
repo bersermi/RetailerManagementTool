@@ -75,7 +75,7 @@
 //     permanent refusal there is, and it is the most reliably SELF-CLEARING one
 //     in the schema: both functions guard the availability check with
 //     `if v_enforce and not v_offline`, and the flush sets `recorded_offline`
-//     from `attempts > 1`. So the retry after a `TD002` skips the very check
+//     on every attempt after the first. So the retry after a `TD002` skips the very check
 //     that raised it and the sale lands in full. Dead-lettering it would
 //     downgrade a sale the NEXT attempt was going to record properly.
 //   * `PGRST202` — this app and the database disagree about an RPC's name or
@@ -129,6 +129,10 @@ export const PERMANENT_CODES: Readonly<Record<string, string>> = {
   // The cast that 0016's own comment says happens before any validation arm is
   // reached — a malformed uuid or a non-numeric quantity in a line.
   '22P02': 'a value in the payload is not the type the argument takes',
+  // A quantity or a total past its column (`numeric(12,2)` ends at ten thousand
+  // million pesos). Retried, it would fail the same way forever and hold every
+  // write queued behind it.
+  '22003': 'a figure in the payload is larger than its column holds',
   // §2.6's "a constraint", spelled as the four Postgres actually raises.
   '23502': 'a not-null constraint refused the row',
   '23503': 'a foreign key refused the row — something it names is gone',
@@ -251,6 +255,7 @@ export function locationOf(payload: Readonly<Record<string, unknown>>): string |
  * ⚠️ `recorded_offline` IS LEFT IN, unlike at the send. `@/api/flush` strips it
  * because it is decided at flush; here the payload is a RECORD of what was
  * attempted, and `0026` reads `payload->>'recorded_offline'` when it replays.
+ * `reportedWrite` (`@/api/flush`) is what puts it there, for a write that waited.
  */
 export function reportArgs(
   write: QueuedWrite,

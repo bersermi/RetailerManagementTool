@@ -143,6 +143,62 @@ on:
       # `itacate-following`, below.
       - "docs/checks/10.9d-i-following-contract.sh"
       - "docs/checks/10.9d-i-following-contract-falsify.sh"
+      # ⚠️ Card 75, A KITCHEN'S MENU: both apps' `menu.ts` (under `cocina/src/api/**` and `itacate/src/api/**`)
+      # name `0111`'s three. Its own job, `kitchen-menu`, below.
+      - "docs/checks/75-menu-contract.sh"
+      - "docs/checks/75-menu-contract-falsify.sh"
+      # ⚠️ Card 127, HER DISHES: Wera Cocina's `platillos.ts` (under `cocina/src/api/**`) names `0113`'s
+      # three of the kitchen's side. Its own job, `kitchen-dishes`, below.
+      - "docs/checks/127-dishes-contract.sh"
+      - "docs/checks/127-dishes-contract-falsify.sh"
+      - "docs/checks/lib/127-dishes-contract.mjs"
+      # ⚠️ Card 133, WHICH GUISADO: both apps' `guisados.ts` (under `cocina/src/api/**` and `itacate/src/api/**`)
+      # name `0123`'s five, and two real connections ask for the last one. Its own job, `choosing`, below.
+      - "docs/checks/133-choosing-contract.sh"
+      - "docs/checks/133-choosing-contract-falsify.sh"
+      - "docs/checks/lib/133-choosing-contract.mjs"
+      - "docs/checks/133-last-of-a-choice.sh"
+      # ⚠️ Card 137, HER ORDERS: Wera Cocina's `pedidos.ts` (under `cocina/src/api/**`) names `0114`'s read and
+      # its step. Its own job, `kitchen-orders`, below.
+      - "docs/checks/137-orders-contract.sh"
+      - "docs/checks/137-orders-contract-falsify.sh"
+      - "docs/checks/lib/137-orders-contract.mjs"
+      # ⚠️ Card 156, HER TILL: Wera Cocina's `caja.ts` (under `cocina/src/api/**`) names `0124`'s four. Its own job,
+      # `kitchen-till`, below.
+      - "docs/checks/156-till-contract.sh"
+      - "docs/checks/156-till-contract-falsify.sh"
+      - "docs/checks/lib/156-till-contract.mjs"
+      # Card 154, WHO DID WHAT WITH THE MONEY: `historial.ts` names `0125`'s one. In `kitchen-till`'s job.
+      - "docs/checks/154-history-contract.sh"
+      - "docs/checks/154-history-contract-falsify.sh"
+      - "docs/checks/lib/154-history-contract.mjs"
+      # Card 159, WHAT TAKES MONEY OFF, and what a delivery's app keeps: `promos.ts` names `0127`'s seven. In the same job.
+      - "docs/checks/159-promos-contract.sh"
+      - "docs/checks/159-promos-contract-falsify.sh"
+      - "docs/checks/lib/159-promos-contract.mjs"
+      # Card 203, HER SUPPLIES: `insumos.ts` names `0131`'s four. Its own job, `kitchen-supplies`, below.
+      - "docs/checks/203-supplies-contract.sh"
+      - "docs/checks/203-supplies-contract-falsify.sh"
+      - "docs/checks/lib/203-supplies-contract.mjs"
+      # Card 206, WHAT EACH DISH TAKES: `recetas.ts` names `0137`'s two. In `kitchen-supplies` too: a recipe is made of supplies.
+      - "docs/checks/206-recipes-contract.sh"
+      - "docs/checks/206-recipes-contract-falsify.sh"
+      - "docs/checks/lib/206-recipes-contract.mjs"
+      # Card 185, WHAT SHE BUYS: `compras.ts` names `0141`'s four. In `kitchen-supplies` too: what comes in is of a supply.
+      - "docs/checks/185-purchases-contract.sh"
+      - "docs/checks/185-purchases-contract-falsify.sh"
+      - "docs/checks/lib/185-purchases-contract.mjs"
+      # And WHAT SHE THROWS AWAY: `merma.ts` names `0142`'s three.
+      - "docs/checks/185-waste-contract.sh"
+      - "docs/checks/185-waste-contract-falsify.sh"
+      - "docs/checks/lib/185-waste-contract.mjs"
+      - "docs/checks/185-costs-contract.sh"
+      - "docs/checks/185-costs-contract-falsify.sh"
+      - "docs/checks/lib/185-costs-contract.mjs"
+      # Cards 226 to 228, HER PLACES: `sucursales.ts` names `0144`'s two, `platillos.ts` what `0145` says of each, and `caja.ts` what `0146` adds up. In `kitchen-dishes`.
+      - "docs/checks/226-places-contract.sh"
+      - "docs/checks/226-places-contract-falsify.sh"
+      - "docs/checks/lib/226-places-contract.mjs"
       # ⚠️ `10.9e-i`, THE LOYALTY CARD: Wera Cocina's `tarjeta.ts` (under `cocina/src/api/**` above) names
       # `0085`'s seven — the terms, closing, the card's counts and lines, a phone's key, a neighbour's code
       # read, a stamp and a reward — every argument and key of their answers and `TD027`; Itacate's
@@ -573,6 +629,12 @@ on:
       - "docs/runbooks/delete-an-account.sh"
       - "docs/runbooks/delete-a-kitchen.sh"
       - "docs/checks/10.4b-iv-b-delete-by-email-rehearsal.sh"
+      # ⚠️ AND A NEIGHBOUR'S SCORE, as of plan task `10.5b-vi-f`: the review, the corrections
+      # and the weekly counts without her, which the siblings' aviso promises by hand —
+      # rehearsed in a job of its own, `neighbour-score`, against `0080`'s functions.
+      - "docs/runbooks/neighbour-score.sh"
+      - "docs/runbooks/weekly-counts.sh"
+      - "docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh"
       # ⚠️ AND THE PRODUCT PHOTOS, as of plan task `8o` (`0063`) — the two buckets,
       # the shop's own column and Wera's computed one, against the app's own names.
       - "docs/checks/8o-photos-contract.sh"
@@ -622,6 +684,7 @@ on:
       # comparison live beside the check, and a change to either must run it.
       - "docs/checks/field-rule.sh"
       - "docs/checks/field-rule-falsify.sh"
+      - "docs/checks/lib/own-db.sh"
       - "docs/checks/lib/field-surface.sql"
       - "docs/checks/lib/field-compare.py"
 
@@ -2291,12 +2354,13 @@ jobs:
       # never reaching the phone; all three kinds in one month with the void flagged
       # and negated; the month filter choosing the month (its neighbours read `[]`);
       # paging reassembling below `max_rows`; and a CASHIER reading ZERO rows — the
-      # fence the owner's ruling of 2026-09-28 (no download for her) rests on.
-      - name: Contract — does app/src/api/monthExport.ts still describe the schema (plan 7d)
+      # fence the owner's ruling of 2026-09-28 (no download for her) rests on. ⚠️ And the
+      # same month added up for the PDF (`month_statement`, `0112`; `src/api/estado.ts`).
+      - name: Contract — does app/src/api/monthExport.ts still describe the schema (plan 7d), and the month added up
         run: bash docs/checks/7d-month-export-contract.sh
 
-      # And its five fixtures, each red for its OWN reason.
-      - name: Contract — can the month export check still fail (its own five fixtures)
+      # And its seven fixtures, each red for its OWN reason.
+      - name: Contract — can the month export check still fail (its own seven fixtures)
         run: bash docs/checks/7d-month-export-contract-falsify.sh
 
       # ⚠️⚠️ PRECIOS, APPENDED HERE TOO (`7b`, 2026-09-28) — Números is its door and
@@ -2705,6 +2769,282 @@ jobs:
         run: supabase stop --no-backup
 
   # ===========================================================================
+  # A KITCHEN'S MENU (card 75 of the board, `0111`): Wera Cocina's `cocina/src/api/menu.ts` — her menu
+  # saved, read and removed, `TD024` with Wera's switch off — and Itacate's `itacate/src/api/menu.ts`, a
+  # neighbour reading it as the kitchen's page opens. It turns Wera's switch for menus on and off for its
+  # run and back. Its own job for `cocina-handover`'s reason: the falsifier runs the check eight times,
+  # two sign-ups each.
+  # ===========================================================================
+  kitchen-menu:
+    name: a kitchen's menu, against Wera Cocina's and Itacate's own names
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — do cocina/src/api/menu.ts and itacate/src/api/menu.ts write and read a kitchen's menu by the names 0111 answers (card 75)
+        run: bash docs/checks/75-menu-contract.sh
+
+      - name: Contract — can the menu check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/75-menu-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # HER DISHES (card 127, `0113`): Wera Cocina's own `platillos.ts` run against a real PostgREST — a
+  # category, a group and a dish with every field sent and read back, an edit, another phone's older
+  # version refused, *Hoy ya no hay* of each kind, a neighbour's read, and Wera's switch off. Its own job
+  # for `kitchen-menu`'s reason: the falsifier runs the check nine times, two sign-ups each.
+  # ===========================================================================
+  kitchen-dishes:
+    name: a kitchen's dishes, against Wera Cocina's own file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — does cocina/src/api/platillos.ts save and read her dishes by the names 0113 answers (card 127)
+        run: bash docs/checks/127-dishes-contract.sh
+
+      - name: Contract — can the dishes check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/127-dishes-contract-falsify.sh
+
+      - name: Contract — do cocina/src/api/sucursales.ts, platillos.ts and caja.ts open, close, price, sell and add up her places by the names 0144 to 0146 answer (cards 226 to 228)
+        run: bash docs/checks/226-places-contract.sh
+
+      - name: Contract — can the places check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/226-places-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # HER ORDERS (card 137, on `0114`): Wera Cocina's own `pedidos.ts` run against a real PostgREST — the list
+  # read whole, each step answered with the moment she tapped, a late tap that moves nothing, another day, an
+  # order that is not hers, and Wera's switch off. Its own job for `kitchen-dishes`' reason: the falsifier runs
+  # the check seven times, two sign-ups each.
+  # ===========================================================================
+  kitchen-orders:
+    name: a kitchen's orders, against Wera Cocina's own file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — does cocina/src/api/pedidos.ts read and move her orders by the names 0114 answers (card 137)
+        run: bash docs/checks/137-orders-contract.sh
+
+      - name: Contract — can the orders check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/137-orders-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # HER TILL (card 156, on `0124`): Wera Cocina's own `caja.ts` run against a real PostgREST — opened, moved and
+  # counted, each sent twice and written once; the cash of a sale in the one the phone says; closed and squared; and
+  # a helper who counts without being told what should be there. Its own job for `kitchen-dishes`' reason: the
+  # falsifier runs the check nine times, two sign-ups each.
+  # ===========================================================================
+  kitchen-till:
+    name: a kitchen's till, who did what with it and its promotions, against Wera Cocina's own files
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — does cocina/src/api/caja.ts open, move and count her till by the names 0124 answers (card 156)
+        run: bash docs/checks/156-till-contract.sh
+
+      - name: Contract — can the till check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/156-till-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/historial.ts read who did what by the names 0125 answers (card 154)
+        run: bash docs/checks/154-history-contract.sh
+
+      - name: Contract — can the history check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/154-history-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/promos.ts make, charge and end a promotion by the names 0127 answers (card 159)
+        run: bash docs/checks/159-promos-contract.sh
+
+      - name: Contract — can the promotions' check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/159-promos-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # HER SUPPLIES (cards 202 to 204, on `0131`): Wera Cocina's own `insumos.ts` run against a real PostgREST — her list, how
+  # each stands, counted, what came in and went out, and a phone whose clock is wrong. Its own job for `kitchen-dishes`'
+  # reason: the falsifier runs the check ten times, two sign-ups each.
+  # ===========================================================================
+  kitchen-supplies:
+    name: a kitchen's supplies, against Wera Cocina's own file
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — does cocina/src/api/insumos.ts read, change, mark and count her supplies by the names 0131 answers (card 203)
+        run: bash docs/checks/203-supplies-contract.sh
+
+      - name: Contract — can the supplies check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/203-supplies-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/recetas.ts read and write what each dish takes by the names 0137 answers (card 206)
+        run: bash docs/checks/206-recipes-contract.sh
+
+      - name: Contract — can the recipes check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/206-recipes-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/compras.ts read and write what she buys by the names 0141 answers (card 185)
+        run: bash docs/checks/185-purchases-contract.sh
+
+      - name: Contract — can the purchases check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/185-purchases-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/merma.ts read and write what she throws away by the names 0142 answers (card 185)
+        run: bash docs/checks/185-waste-contract.sh
+
+      - name: Contract — can the waste check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/185-waste-contract-falsify.sh
+
+      - name: Contract — does cocina/src/api/costos.ts read what a dish costs and leaves by the names 0143 answers (card 185)
+        run: bash docs/checks/185-costs-contract.sh
+
+      - name: Contract — can the costs check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/185-costs-contract-falsify.sh
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
+  # WHICH GUISADO (card 133, `0123`): both apps' own `guisados.ts` run against a real PostgREST, and the last
+  # of one asked for by two connections at once, which no suite in one transaction can show.
+  # ===========================================================================
+  choosing:
+    name: choosing a guisado, against both apps' own files
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres, GoTrue and PostgREST
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Contract — do both apps choose a guisado by the names 0123 answers (card 133)
+        run: bash docs/checks/133-choosing-contract.sh
+
+      - name: Contract — can the choosing check still fail (its own fixtures; the runner counts them)
+        run: bash docs/checks/133-choosing-contract-falsify.sh
+
+      - name: Race — two neighbours, two connections, the last mole goes to one (card 133)
+        run: bash docs/checks/133-last-of-a-choice.sh
+
+      - name: Race — counted before the lock, does the check see it sold twice
+        run: bash docs/checks/133-last-of-a-choice.sh --falsify
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
+  # ===========================================================================
   # THE LOYALTY CARD (plan `10.9e-i`, `0085`): Wera Cocina's `cocina/src/api/tarjeta.ts` — *Activar*, a
   # phone's key, a neighbour's code read, a stamp each way, three past days sent from the queue with their
   # moments until the fourth stamp wins, the counts and today's lines, *Cerrar la tarjeta*, `TD027` — and
@@ -2883,6 +3223,35 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
+  neighbour-score:
+    name: a neighbour's score reviewed and corrected, as the owner runs it
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.114.0
+
+      - name: Start Postgres and GoTrue
+        run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply migrations from scratch
+        run: supabase db reset
+
+      - name: Rehearsal — is her score read, corrected, withdrawn and deleted as the runbook says, and nobody else's touched (plan 10.5b-vi-f)
+        run: bash docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh
+
+      - name: Rehearsal — can it still fail (six broken copies, each red for its reason)
+        run: bash docs/checks/10.5b-vi-f-neighbour-score-rehearsal.sh --falsify
+
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup
+
   # ===========================================================================
   # THE FIELD RULE (plan `10.3`, ADR-035 §2.2): a migration keeps every build in
   # the field working. One database serves Wera, Wera Cocina and Itacate, and a
@@ -2896,8 +3265,8 @@ jobs:
   #
   # ⚠️ IT NEEDS THE BASE COMMIT, which a shallow checkout does not have: a pull
   # request is measured against its base, a push to main against the head it
-  # replaced. ⚠️ Its own job: it resets the database twice, and the falsifier
-  # three times more, which no other job here should inherit.
+  # replaced. ⚠️ Its own job, and no `supabase start`: the check and its falsifier
+  # each make a database of their own and remove it (`docs/checks/lib/own-db.sh`).
   # ===========================================================================
   field-rule:
     name: every call a build could make still answers
@@ -2927,18 +3296,11 @@ jobs:
         with:
           version: 2.114.0
 
-      - name: Start Postgres and GoTrue
-        run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-
       - name: Field rule — does every call a build could make before this change still answer after it (plan 10.3)
         run: bash docs/checks/field-rule.sh "$FIELD_BASE"
 
       - name: Field rule — can it still see a broken call (its own 32 fixtures)
         run: bash docs/checks/field-rule-falsify.sh
-
-      - name: Stop
-        if: always()
-        run: supabase stop --no-backup
 
   # ===========================================================================
   # THE FIRST PUSH (plan `10.5b-v-ii`, `0092`; Itacate's file since `10.5c-iii`): each app's `src/api/push.ts` — her kinds by

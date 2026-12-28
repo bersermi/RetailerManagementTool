@@ -21,6 +21,8 @@ import { forgetLastScreen, routeMemory } from '@/navigation/lastScreen';
 import { ES } from '@/strings';
 import { newNoncePair } from '@/lib/ids';
 import { deviceStore, readKey, removeKey } from '@/lib/store';
+import { REGRESO_WEB } from '@/lib/navegador';
+import { forgetPhotos } from '@/lib/photoStore';
 import { SUPABASE_URL, supabase } from '@/lib/supabase';
 
 /** Where `supabase-js` keeps the session on this phone. See `@/auth/held`. */
@@ -90,6 +92,12 @@ interface Auth {
    * What each answer means for the deletion is `releaseStep`'s, not the caller's.
    */
   readonly askAppleAgain: () => Promise<AppleReturn | null>;
+  /**
+   * The counter's computer signs in with nobody's account (`0139`), so it can be shown a number.
+   * ⚠️ ASKED AGAIN IT IS ANOTHER LOGIN, and what the last one had read here is forgotten; what
+   * it left unsent is not (`@/lib/outboxDb.web`).
+   */
+  readonly signInAsCounter: () => Promise<string | null>;
   readonly signOut: () => Promise<void>;
 }
 
@@ -105,6 +113,7 @@ const AuthContext = createContext<Auth>({
   appleAvailable: false,
   signInWithApple: async () => null,
   askAppleAgain: async () => null,
+  signInAsCounter: async () => null,
   signOut: async () => {},
 });
 
@@ -228,6 +237,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ==========================================================================
   const signInWithGoogle = useCallback(async () => {
     try {
+      // ⚠️ ON A COMPUTER THE PAGE ITSELF GOES TO GOOGLE AND COMES BACK to `/auth/callback`,
+      // where the client reads the code (`@/lib/supabase.web`). No window to be blocked.
+      if (REGRESO_WEB !== null) {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: REGRESO_WEB },
+        });
+        return error ? authErrorMessage(error) : null;
+      }
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: OAUTH_REDIRECT_URI, skipBrowserRedirect: true },
@@ -339,6 +357,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session, appleAvailable]);
 
+  const signInAsCounter = useCallback(async () => {
+    const { error } = await supabase.auth.signInAnonymously();
+    if (error) return authErrorMessage(error);
+    forgetLastScreen(routeMemory());
+    forgetCache(cacheMemory());
+    forgetPhotos();
+    return null;
+  }, []);
+
   // ⚠️ THE ONLY THING THAT ENDS A SESSION (C1.4). Nothing else in this app may
   // call `supabase.auth.signOut()`, and no failure path may: "nobody logs out
   // at 9 p.m., the phone is simply put down."
@@ -378,6 +405,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // the live cache as well, and done while a session was still held, every
     // open screen would read its rows straight back in.
     forgetCache(cacheMemory());
+    forgetPhotos();
   }, []);
 
   const value = useMemo<Auth>(
@@ -390,6 +418,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       appleAvailable,
       signInWithApple,
       askAppleAgain,
+      signInAsCounter,
       signOut,
     }),
     [
@@ -401,6 +430,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       appleAvailable,
       signInWithApple,
       askAppleAgain,
+      signInAsCounter,
       signOut,
     ],
   );

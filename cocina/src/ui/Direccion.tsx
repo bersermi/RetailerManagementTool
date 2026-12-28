@@ -13,7 +13,7 @@
 // ⚠️ THE CÓDIGO POSTAL TAKES DIGITS AND STOPS AT FIVE — the number pad and
 // `maxLength`; a leading zero is part of it (CDMX's start with 0). Each box's key
 // moves to the next, the last one's is ✓, and on an iPhone the pad carries
-// *Listo* (`TecladoListo`) — Wera's `8g`, at the owner's ask.
+// *Listo* (`@/ui/Campo`) — Wera's `8g`, at the owner's ask.
 //
 // ⚠️⚠️ ONE DIFFERENCE FROM WERA'S: *BUSCA TU DIRECCIÓN* ABOVE THE FIVE BOXES
 // (`10.4g-i`, the owner's answer of 2026-11-03, as Uber and Rappi do it). She types
@@ -34,7 +34,7 @@
 // ============================================================================
 
 import { useRef, useState } from 'react';
-import { Keyboard, Text, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View } from 'react-native';
 
 import type { AddressForm } from '@/api/place';
 import type { Lugar, Sugerencia, Sugerencias } from '@/lib/google';
@@ -44,18 +44,21 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { CajaDeBusqueda, SugerenciasEnElFormulario } from '@/ui/Buscador';
 import { Campo } from '@/ui/Campo';
 import { useArriba } from '@/ui/Formulario';
-import { TecladoListo } from '@/ui/TecladoListo';
-
-/** The postal code's pad and its *Listo* bar meet by this string (`InputAccessoryView`). */
-const PAD_ID = 'cocina.address.pad';
+import { Text } from '@/ui/Texto';
 
 const ORDER: readonly (keyof AddressForm)[] = ['street', 'number', 'colonia', 'city', 'postalCode'];
+
+/** How much of a row each takes in a wide window: the street beside its number, the city beside its postal code. */
+const EN_PARES: Readonly<Record<keyof AddressForm, `${number}%`>> = { street: '62%', number: '28%', colonia: '100%', city: '56%', postalCode: '34%' };
 
 export function Direccion({
   value,
   onChange,
   editable = true,
+  enPares = false,
 }: {
+  /** Two boxes to a row, for a wide window. */
+  enPares?: boolean;
   value: AddressForm;
   /** Every change of a box; after a pick, the pick too — its place is the small map's, never saved. */
   onChange: (next: AddressForm, elegido?: Lugar) => void;
@@ -70,7 +73,7 @@ export function Direccion({
     extra: { keyboardType?: 'default' | 'number-pad'; maxLength?: number; autoCapitalize?: 'words' | 'none' } = {},
   ) => {
     const next = ORDER[ORDER.indexOf(key) + 1];
-    return (
+    const caja = (
       <Campo
         key={key}
         ref={(box) => {
@@ -88,13 +91,19 @@ export function Direccion({
         returnKeyType={next === undefined ? 'done' : 'next'}
         submitBehavior={next === undefined ? 'blurAndSubmit' : 'submit'}
         onSubmitEditing={() => (next === undefined ? undefined : boxes.current[next]?.focus())}
-        inputAccessoryViewID={extra.keyboardType === 'number-pad' ? PAD_ID : undefined}
       />
+    );
+    return enPares ? (
+      <View key={key} style={{ flexGrow: 1, flexBasis: EN_PARES[key] }}>
+        {caja}
+      </View>
+    ) : (
+      caja
     );
   };
 
   return (
-    <View style={{ gap: SIZE.space }}>
+    <View style={enPares ? { flexDirection: 'row', flexWrap: 'wrap', columnGap: SIZE.space, rowGap: SIZE.space } : { gap: SIZE.space }}>
       {CLAVE !== null && (
         <BuscaTuDireccion value={value} onChange={onChange} editable={editable} abierta={abierta} onAbierta={setAbierta} />
       )}
@@ -103,7 +112,6 @@ export function Direccion({
       {field('colonia', ES.address.colonia)}
       {field('city', ES.address.city)}
       {field('postalCode', ES.address.postalCode, { keyboardType: 'number-pad', maxLength: 5 })}
-      <TecladoListo padId={PAD_ID} label={ES.address.done} />
     </View>
   );
 }
@@ -160,7 +168,7 @@ function BuscaTuDireccion({
   }
 
   return (
-    <View style={{ gap: SIZE.rowGap }}>
+    <View style={{ width: '100%', gap: SIZE.rowGap }}>
       <CajaDeBusqueda
         caja={caja}
         texto={texto}

@@ -33,6 +33,7 @@ import {
   type ProductIssue,
 } from '@/api/catalogWrite';
 import { takeProductPhoto, type ProductPhoto } from '@/capture/photo';
+import { seLeyo } from '@/format/escrita';
 import { newWriteId } from '@/lib/ids';
 import { useAskBeforeLeaving } from '@/navigation/salida';
 import { useOnline } from '@/offline/useOnline';
@@ -45,7 +46,7 @@ import { Formulario } from '@/ui/Formulario';
 import { Pregunta } from '@/ui/Pregunta';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { CampoFoto } from '@/ui/CampoFoto';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, letraHasta } from '@/theme/density';
 
 // ============================================================================
 // AGREGAR — THE SHORTEST FORM THAT PRODUCES A USABLE PRODUCT. Plan task `5e-ii`,
@@ -190,14 +191,6 @@ export default function NuevoProducto() {
   // would hide the one thing that changed.
   const askFamily = familia === undefined || choice.kind !== 'chosen';
 
-  // ⚠️⚠️ THE FENCE, AND IT RENDERS NOTHING RATHER THAN A SENTENCE. A cashier is
-  // never shown the create row that gets here, so reaching this line means a
-  // demotion mid-shift or a deep link, and the honest answer to both is that this
-  // screen does not exist for her. ⚠️ `role === null` is "not known" and is fenced
-  // out with her (`roleOf`), so the form appears when the membership read lands
-  // rather than being snatched away after it.
-  if (!canWriteCatalog(role) || workspace === null) return null;
-
   // ⚠️⚠️ THE ANIMATION STARTS IN AN EFFECT AND NOT IN THE HANDLER, AND THAT IS THE
   // BUG THE OWNER FOUND: *"the banner is not displaying."* `flashReleased` used to
   // call `setReleased(true)` and `Animated.sequence(...).start()` in the same tick —
@@ -232,6 +225,15 @@ export default function NuevoProducto() {
     const hidden = Keyboard.addListener('keyboardDidHide', () => setPicking(false));
     return () => hidden.remove();
   }, []);
+
+  // ⚠️⚠️ THE FENCE, AND IT RENDERS NOTHING RATHER THAN A SENTENCE. A cashier is
+  // never shown the create row that gets here, so reaching this line means a
+  // demotion mid-shift or a deep link, and the honest answer to both is that this
+  // screen does not exist for her. ⚠️ `role === null` is "not known" and is fenced
+  // out with her (`roleOf`), so the form appears when the membership read lands
+  // rather than being snatched away after it. ⚠️ BELOW EVERY HOOK: opened straight here (a reload in
+  // the browser) the role lands after the first draw, and a hook under this line made React stop.
+  if (!canWriteCatalog(role) || workspace === null) return null;
 
   async function addPhoto() {
     setPhotoNote(null);
@@ -431,12 +433,16 @@ export default function NuevoProducto() {
               )}
             </Campo>
 
-            <Campo label={ES.catalog.create.priceLabel}>
+            <Campo label={ES.seLee(ES.catalog.create.priceLabel, seLeyo(pricePesos))}>
               <Caja>
                 <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>$</Text>
                 <TextInput
                   value={pricePesos}
-                  onChangeText={setPricePesos}
+                  onChangeText={(text) => {
+                    setPricePesos(text);
+                    // The refusal was about the figure she is changing.
+                    if (issue === 'priceUnreadable') setIssue(null);
+                  }}
                   placeholder={ES.catalog.create.priceHint}
                   placeholderTextColor={PALETTE.tintaApagada}
                   // ⚠️ A DECIMAL PAD AND NOT A NUMERIC ONE: C12.2 puts the point
@@ -600,7 +606,8 @@ function Banda() {
       }}
     >
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
+        maxFontSizeMultiplier={letraHasta(scale)}
         style={{ flex: 1, ...letraTitulo(scale), color: PALETTE.tinta }}
       >
         {ES.catalog.create.title}
@@ -615,7 +622,7 @@ function Banda() {
           alignItems: 'flex-end',
         }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
+        <Text maxFontSizeMultiplier={letraHasta(scale)} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.accion }}>
           {ES.catalog.create.cancel}
         </Text>
       </Pressable>

@@ -46,7 +46,7 @@ import { mapsLinkOk, type Page } from '@/api/pagina';
 import { formatMXN } from '@/format/mxn';
 import { preguntaDeSuDireccion } from '@/lib/google';
 import { diasAtras, patronDe, publicoTexto, vigentes } from '@/lib/lista';
-import { ICONO_DE_TIPO, bandaDe } from '@/lib/promociones';
+import { ICONO_DE_TIPO, bandaDe, marcaDe, sonTodos, tocaHoy } from '@/lib/promociones';
 import { ES } from '@/strings';
 
 // ----------------------------------------------------------------------------
@@ -237,6 +237,8 @@ export interface BandaVista {
   readonly icono: (typeof ICONO_DE_TIPO)[Tipo];
   readonly marca: string;
   readonly hasta: string | null;
+  /** *Hoy, de 13:00 a 17:00*, or its days and hours; `null` when its mark says it all. */
+  readonly cuando: string | null;
   readonly loQue: string;
   readonly mas: string | null;
   /** As she wrote them — opened under the band by *Condiciones*. */
@@ -244,22 +246,32 @@ export interface BandaVista {
 }
 
 /** One promotion's band, in Wera Cocina's words (`bandaDe`): what she was shown is what her neighbour reads. */
-export function bandaVistaDe(p: Promocion): BandaVista {
-  const banda = bandaDe({ tipo: p.tipo, dias: p.dias, hasta: p.hasta, loQue: p.loQue, mas: p.mas });
+export function bandaVistaDe(p: Promocion, ahora: Date): BandaVista {
+  // ⚠️ `?? null`: a copy kept on the phone by the build before `0108` has no hours.
+  const banda = bandaDe({ tipo: p.tipo, dias: p.dias, horas: p.horas ?? null, hasta: p.hasta, loQue: p.loQue, mas: p.mas }, ahora);
   return {
     key: p.id,
     icono: ICONO_DE_TIPO[p.tipo],
     marca: banda.marca,
     hasta: banda.hasta,
+    cuando: banda.cuando,
     loQue: banda.loQue,
     mas: banda.mas,
     condiciones: p.condiciones,
   };
 }
 
-/** Her page's bands, the newest first (the door's order): the first drawn, the others behind *y N más* (G29). */
-export function bandasDe(cocina: Kitchen): readonly BandaVista[] {
-  return cocina.promociones.map(bandaVistaDe);
+/**
+ * Her page's bands: the first drawn, the others behind *y N más* (G29). ⚠️ `0108`: one of only some days or hours goes
+ * first while it can still be used today, and last once it cannot; within each, the newest first (the door's order).
+ */
+export function bandasDe(cocina: Kitchen, ahora: Date): readonly BandaVista[] {
+  const lugar = (p: Promocion) => {
+    const horas = p.horas ?? null;
+    if (!tocaHoy(p.dias, horas, ahora)) return 2;
+    return horas === null && sonTodos(p.dias) ? 1 : 0;
+  };
+  return [...cocina.promociones].sort((a, b) => lugar(a) - lugar(b)).map((p) => bandaVistaDe(p, ahora));
 }
 
 /** The promotion an offer joined, while it is one of hers the door sends — else `null`. */
@@ -276,7 +288,7 @@ export interface MarcaVista {
 }
 
 function marcaVistaDe(p: Promocion): MarcaVista {
-  const { marca } = bandaVistaDe(p);
+  const marca = marcaDe(p.tipo, p.dias);
   return { icono: ICONO_DE_TIPO[p.tipo], texto: marca, ayuda: ES.cerca.promocionAyuda(marca) };
 }
 

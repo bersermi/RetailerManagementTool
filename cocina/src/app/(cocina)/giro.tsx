@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKitchen, useKitchenGiros, useSaveGiro } from '@/api/hooks';
@@ -11,6 +10,8 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Formulario } from '@/ui/Formulario';
 import { Giros } from '@/ui/Giros';
+import { volverAMiCocina } from '@/ui/PantallaDeAjustes';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // HER TRADE, GIVEN OR CHANGED FROM HER KITCHEN'S SCREEN — *Cambiar giro*, a door
@@ -32,7 +33,7 @@ export default function CambiarGiro() {
   if (kitchen === null || giros.data === undefined) {
     return (
       <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-        <Banda titulo={ES.giro.titulo} volver={{ label: ES.giro.volver, onPress: () => router.back() }} />
+        <Banda titulo={ES.giro.titulo} volver={{ label: ES.giro.volver, onPress: () => volverAMiCocina() }} />
         <ActivityIndicator color={PALETTE.accion} style={{ marginTop: SIZE.space * 2 }} />
       </View>
     );
@@ -49,10 +50,10 @@ function Form({ kitchen, giros }: { kitchen: Kitchen; giros: readonly Giro[] }) 
   async function guardar() {
     if (busy) return;
     if (giro === null) return setProblem(ES.registro.errores.giro);
-    if (giro === kitchen.giroPrincipal) return router.back();
+    if (giro === kitchen.giroPrincipal) return volverAMiCocina();
     const answer = await save({ kitchenId: kitchen.id, giro });
     setProblem(answer);
-    if (answer === null) router.back();
+    if (answer === null) volverAMiCocina();
   }
 
   return (
@@ -60,7 +61,7 @@ function Form({ kitchen, giros }: { kitchen: Kitchen; giros: readonly Giro[] }) 
       <Banda
         titulo={ES.giro.titulo}
         antetitulo={kitchen.displayName}
-        volver={{ label: ES.giro.volver, onPress: () => router.back() }}
+        volver={{ label: ES.giro.volver, onPress: () => volverAMiCocina() }}
       />
       <Formulario
         contentContainerStyle={{

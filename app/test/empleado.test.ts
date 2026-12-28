@@ -11,6 +11,7 @@ import {
   INICIO_DOORS,
   INICIO_EMPLEADO,
   bloquesDe,
+  enDosLados,
   cerradaAlEmpleado,
   doorsFor,
   loQueRegistro,
@@ -50,6 +51,13 @@ describe('her Inicio', () => {
     expect(bloquesDe('manager')).toEqual(INICIO_BLOCKS);
     expect(veTodoElInicio('owner')).toBe(true);
     expect(veTodoElInicio('manager')).toBe(true);
+  });
+
+  it('on a computer both sides together hold exactly the same bands', () => {
+    for (const role of ['owner', 'manager', 'staff', null] as const) {
+      const { izquierda, derecha } = enDosLados(role);
+      expect([...izquierda, ...derecha].sort()).toEqual([...bloquesDe(role)].sort());
+    }
   });
 
   it('is her work for an Empleado, and for a role not yet read: never a figure of the shop', () => {
@@ -130,6 +138,7 @@ describe('the rooms she is sent back from', () => {
       '/solicitudes',
       '/hola',
       '/entrar',
+      '/mostrador',
       '/bienvenida',
       '/auth/callback',
     ]);
@@ -139,7 +148,7 @@ describe('the rooms she is sent back from', () => {
       for (const name of readdirSync(dir)) {
         const at = join(dir, name);
         if (statSync(at).isDirectory()) walk(at);
-        else if (name.endsWith('.tsx') && !name.startsWith('_layout')) files.push(relative(root, at));
+        else if (name.endsWith('.tsx') && !name.endsWith('.web.tsx') && !name.startsWith('_layout')) files.push(relative(root, at));
       }
     };
     walk(root);

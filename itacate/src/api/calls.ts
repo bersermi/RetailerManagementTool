@@ -57,7 +57,9 @@ import {
   type ConfirmArgs,
   type Eleccion,
   type Posicion,
+  type ReserveArgs,
 } from '@/api/apartados';
+import { MY_CHOICES, OFFER_CHOICES, RESERVE_CHOOSING, conLoElegido, offerChoicesArgs, seEligeFrom, type ChoiceArgs, type SeElige } from '@/api/guisados';
 import {
   COUNT_CAMPAIGN_TAP,
   COUNT_NOTIFICATION_TAP,
@@ -92,6 +94,8 @@ import {
   type Siguiendo,
   type Switches,
 } from '@/api/siguiendo';
+import { MENU_OF, menuFrom, menuOfArgs, type Menu } from '@/api/menu';
+import { DISHES_OF, dishesFrom, dishesOfArgs, type MenuDePlatillos } from '@/api/platillos';
 import {
   CLAIM_WITH_CODE,
   MY_CARDS,
@@ -118,6 +122,24 @@ export async function onOfferNow(): Promise<Kitchen[]> {
   const { data, error } = await supabase.rpc(ON_OFFER_NOW);
   if (error) throw error;
   return kitchensFrom(data);
+}
+
+/** Card 75: one kitchen's menu (`0111`), asked as its page opens — `null` when it has none. */
+export async function menuOf(kitchenId: string): Promise<Menu | null> {
+  const { data, error } = await supabase.rpc(MENU_OF, menuOfArgs(kitchenId));
+  if (error) throw error;
+  const menu = menuFrom(data);
+  if (menu === undefined) throw new TypeError(`${MENU_OF}: an answer this build cannot read`);
+  return menu;
+}
+
+/** Card 132: one kitchen's dishes (`0113`), asked as its page opens — empty when it has none. */
+export async function dishesOf(kitchenId: string): Promise<MenuDePlatillos> {
+  const { data, error } = await supabase.rpc(DISHES_OF, dishesOfArgs(kitchenId));
+  if (error) throw error;
+  const menu = dishesFrom(data);
+  if (menu === undefined) throw new TypeError(`${DISHES_OF}: an answer this build cannot read`);
+  return menu;
 }
 
 /**
@@ -204,6 +226,13 @@ export async function revokeApple(code: string): Promise<void> {
  * reservation already made, never a second one.
  */
 export async function reservePlate(eleccion: Eleccion): Promise<{ readonly id: string; readonly codigo: string }> {
+  const { guisado = null } = eleccion;
+  if (guisado !== null) {
+    const args: ReserveArgs & ChoiceArgs = { ...reserveArgs(eleccion), p_choice_id: guisado };
+    const { data, error } = await supabase.rpc(RESERVE_CHOOSING, args);
+    if (error) throw error;
+    return reservadoFrom(data);
+  }
   const { data, error } = await supabase.rpc(RESERVE_PLATE, reserveArgs(eleccion));
   if (error) throw error;
   return reservadoFrom(data);
@@ -218,7 +247,19 @@ export async function reservePlate(eleccion: Eleccion): Promise<{ readonly id: s
 export async function myReservationRows(): Promise<unknown> {
   const { data, error } = await supabase.rpc(MY_RESERVATIONS);
   if (error) throw error;
-  return data;
+  if (!Array.isArray(data) || data.length === 0) return data;
+  // Card 133: ⚠️ after them, so one just made is never said to choose at pickup. Refused by the database — one without the
+  // function yet — her tickets are as always; with no signal the whole read fails and the phone keeps the one it had.
+  const elegidos = await supabase.rpc(MY_CHOICES);
+  if (elegidos.error && !elegidos.error.code) throw elegidos.error;
+  return conLoElegido(data, elegidos.data);
+}
+
+/** Card 133: what one offer asks her to choose, and how many are left of each (`0123`). */
+export async function offerChoices(ofertaId: string): Promise<SeElige[]> {
+  const { data, error } = await supabase.rpc(OFFER_CHOICES, offerChoicesArgs(ofertaId));
+  if (error) throw error;
+  return seEligeFrom(data);
 }
 
 /** Gives her plate back — the state it left, `cancelado` or `no_va` (`0079`). */

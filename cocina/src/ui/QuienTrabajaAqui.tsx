@@ -1,8 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { detalleDePersona, equipoDe, nombreDePersona, type Persona, type Rol } from '@/api/equipo';
-import { useEquipo, useQuitar, useServicios } from '@/api/hooks';
+import { hayEquipo } from '@/api/personas';
+import { sinComputadoras } from '@/api/computadoras';
+import { useComputadoras, useEquipo, usePersonas, useQuitar, useServicios } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
 import { podraTexto, quitarTexto } from '@/lib/ayudante';
 import { useNota } from '@/lib/NotaProvider';
@@ -13,6 +16,8 @@ import { Fila } from '@/ui/Fila';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
 import { HojaInvitar } from '@/ui/HojaInvitar';
+import { Text } from '@/ui/Texto';
+import { useFilasDeComputadoras } from '@/ui/useFilasDeComputadoras';
 
 // ============================================================================
 // *QUIÉN TRABAJA AQUÍ* — THE OWNER'S LIST, IN HER *MI COCINA*. Plan task `10.9b-ii`, the owner's
@@ -25,6 +30,8 @@ import { HojaInvitar } from '@/ui/HojaInvitar';
 // ⚠️ ALWAYS DRAWN SINCE `10.9b-iii`, which brings *Invitar a alguien* (`@/ui/HojaInvitar`) under the
 // list: a code for one person, 24 hours. From `10.9b-ii` until then it was drawn only while someone
 // else worked here — a section of one row with nothing to do (his ruling G31).
+// ⚠️ THE COUNTER'S COMPUTERS (`0139`) ARE NOT PEOPLE: their rows are `@/ui/useFilasDeComputadoras`', under
+// the people and under *Equipo* alike.
 // ⚠️ READ ON THE OWNER'S PHONE ALONE (`useEquipo`'s `rol`): this component is the owner's
 // *Mi cocina*'s, and the read is not even made for anyone else. The rules are `@/api/equipo`'s,
 // pinned by `test/equipo.test.ts`. NO CHECK CAN SEE THIS SCREEN (ADR-035 §2.11): the phone is its
@@ -37,10 +44,13 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
   const servicios = useServicios(kitchenId);
   const { quitar, deshacer, busy } = useQuitar(kitchenId);
   const { avisar } = useNota();
+  const suEquipo = usePersonas(kitchenId).data;
   const [abierta, setAbierta] = useState<Persona | null>(null);
+  const computadoras = useComputadoras(kitchenId, rol);
+  const { filas, hoja } = useFilasDeComputadoras(kitchenId, rol);
   const [invitando, setInvitando] = useState(false);
 
-  const personas = equipoDe(equipo.data, session?.user.id ?? null);
+  const personas = equipoDe(sinComputadoras(equipo.data, computadoras), session?.user.id ?? null);
 
   const seccion = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
 
@@ -51,6 +61,20 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
     setAbierta(null);
     avisar(ES.equipo.quitada(nombre), () => deshacer(persona.userId), { hecho: ES.equipo.sigue(nombre), fallo: ES.equipo.noSigue });
     return null;
+  }
+
+  // ⚠️ Card 150: with the team on and somebody else in it, the list is *Equipo*'s; alone, all is as it was.
+  if (suEquipo !== undefined && hayEquipo(suEquipo)) {
+    return (
+      <View style={{ gap: SIZE.rowGap }}>
+        <Text style={seccion}>{ES.equipo.seccion}</Text>
+        <Grupo>
+          <FilaDeEquipo cuantas={suEquipo.personas.length} />
+          {filas}
+        </Grupo>
+        {hoja}
+      </View>
+    );
   }
 
   return (
@@ -67,12 +91,21 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
           />
         ))}
         <Fila icono="account-plus-outline" titulo={ES.equipo.invitar} detalle={ES.equipo.invitarDetalle} onPress={() => setInvitando(true)} />
+        {filas}
       </Grupo>
       <HojaInvitar
         visible={invitando}
         kitchenId={kitchenId}
         cocina={cocina}
         podra={podraTexto(servicios.data)}
+        onSinTelefono={
+          suEquipo?.seOfrece === true
+            ? () => {
+                setInvitando(false);
+                router.push('/persona');
+              }
+            : undefined
+        }
         onCerrar={() => setInvitando(false)}
       />
       <HojaConfirmar
@@ -86,6 +119,14 @@ export function QuienTrabajaAqui({ kitchenId, cocina, rol }: { kitchenId: string
         onConfirmar={() => (abierta === null ? Promise.resolve(null) : confirmar(abierta))}
         onCerrar={() => setAbierta(null)}
       />
+      {hoja}
     </View>
+  );
+}
+
+/** The one row that opens *Equipo*, here and in her manager's *Mi cocina*. */
+export function FilaDeEquipo({ cuantas }: { cuantas: number }) {
+  return (
+    <Fila icono="account-group-outline" titulo={ES.personas.titulo} detalle={ES.personas.filaDetalle(ES.personas.cuantos(cuantas))} onPress={() => router.push('/equipo')} />
   );
 }

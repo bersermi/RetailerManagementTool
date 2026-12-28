@@ -124,12 +124,23 @@ describe('the opening starts where the splash leaves her', () => {
     expect(apertura).toMatch(/tintColor: VACA_DEL_SPLASH/);
   });
 
-  it('is Wera Cocina’s part, but for the cow’s first colour — every fix its phones needed comes with it', () => {
+  it('is Wera Cocina’s part, but for the cow’s first colour and a tablet’s buttons — every fix its phones needed comes with it', () => {
     const otra = fold(read('cocina/src/ui/Apertura.tsx'))
       .replace('tintColor: PALETTE.accion', 'tintColor: VACA_DEL_SPLASH')
       .replace(/\bverde\b/g, 'delSplash')
-      .replace('SQUARE_SIDE, esperaDe,', 'SQUARE_SIDE, VACA_DEL_SPLASH, esperaDe,');
+      .replace('SQUARE_SIDE, esperaDe,', 'SQUARE_SIDE, VACA_DEL_SPLASH, esperaDe,')
+      // Wera Cocina is drawn for a tablet too, where its buttons are no wider than a sheet: this app is a phone's.
+      .replace("import { HOJA_ANCHO } from '@/theme/ventanaAncha'; ", '')
+      .replace("style={[{ width: '100%', maxWidth: HOJA_ANCHO, alignSelf: 'center' }, abajo]}", 'style={abajo}');
     expect(fold(read('itacate/src/ui/Apertura.tsx'))).toBe(otra);
+  });
+});
+
+describe('with large text on a short phone', () => {
+  it('the words and the buttons share one column that scrolls — neither is placed over the other', () => {
+    const apertura = code('ui/Apertura.tsx');
+    expect(apertura).toMatch(/<ScrollView[\s\S]*flexGrow: 1,\s*justifyContent: 'space-between'[\s\S]*<\/ScrollView>/);
+    expect(apertura).toMatch(/<Animated\.View style=\{arriba\}>\{palabras\}<\/Animated\.View>\s*<Animated\.View style=\{abajo\}>\{botones\}<\/Animated\.View>/);
   });
 });
 
@@ -187,7 +198,11 @@ describe('each screen hands on to the next', () => {
     expect(hola).toMatch(/\{ES\.nombre\}[\s\S]*\{ES\.lema\}/);
     expect(hola).toMatch(/label=\{ES\.hola\.crear\} onPress=\{\(\) => router\.push\('\/entrar'\)\}/);
     expect(hola).toMatch(/label=\{ES\.hola\.tengo\}\s*onPress=\{\(\) => router\.push\(\{ pathname: '\/entrar', params: \{ cuenta: 'tengo' \} \}\)\}/);
-    expect(fold(read('itacate/src/app/(auth)/hola.tsx'))).toBe(fold(read('cocina/src/app/(auth)/hola.tsx')));
+    // Wera Cocina's has one door more, on a computer only: the counter's (card wera-mx/pendientes#52).
+    const suya = fold(read('cocina/src/app/(auth)/hola.tsx'))
+      .replace("import { DEL_LOCAL } from '@/lib/delLocal'; import { EN_NAVEGADOR } from '@/lib/navegador'; ", '')
+      .replace(/\{EN_NAVEGADOR \? <BotonLleno [^>]*?label=\{DEL_LOCAL\.puerta\} onPress=\{\(\) => router\.push\('\/mostrador'\)\} \/> : null\} /, '');
+    expect(fold(read('itacate/src/app/(auth)/hola.tsx'))).toBe(suya);
   });
 
   it('*Entrar* opens on the half she picked, with *Volver* to the opening, and the account’s one sentence where the line was', () => {

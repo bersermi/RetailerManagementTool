@@ -1,11 +1,15 @@
 import { Icono } from '@/ui/Icono';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
+import type { Servicio } from '@/api/servicios';
 import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { EL_RESTO } from '@/theme/ventanaAncha';
+import { useLetraGrande } from '@/theme/useLetraGrande';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY*'S TILES — ONE PER FEATURE SHE USES, TWO PER ROW (the family-shell page's zone 4, `htile`).
@@ -22,9 +26,16 @@ import { ESQUINA } from '@/theme/density';
 // counter's most used door is one tap from *Hoy*.
 // ============================================================================
 
-export function Mosaicos({ mosaicos }: { mosaicos: readonly Mosaico[] }) {
-  const filas: Mosaico[][] = [];
-  for (let i = 0; i < mosaicos.length; i += 2) filas.push(mosaicos.slice(i, i + 2));
+/** A service's, or since card 129 her menu's. */
+type UnMosaico = Mosaico<Servicio>;
+
+/** From here *Promociones* breaks in the middle of half a phone's width: each takes its row. */
+const UNA_POR_FILA = 1.7;
+
+export function Mosaicos({ mosaicos }: { mosaicos: readonly UnMosaico[] }) {
+  const porFila = useWindowDimensions().fontScale >= UNA_POR_FILA ? 1 : 2;
+  const filas: UnMosaico[][] = [];
+  for (let i = 0; i < mosaicos.length; i += porFila) filas.push(mosaicos.slice(i, i + porFila));
   return (
     <View style={{ gap: SIZE.rowGap + 2 }}>
       {filas.map((fila) => (
@@ -38,34 +49,36 @@ export function Mosaicos({ mosaicos }: { mosaicos: readonly Mosaico[] }) {
   );
 }
 
-function Tesela({ mosaico }: { mosaico: Mosaico }) {
+function Tesela({ mosaico }: { mosaico: UnMosaico }) {
   const accion = mosaico.vivo?.accion ?? null;
-  if (accion === null) return <Cara mosaico={mosaico} />;
   return (
-    <View style={{ flex: 1, gap: 6 }}>
+    <View style={{ ...EL_RESTO, gap: 6 }}>
       <Cara mosaico={mosaico} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accion.etiqueta}
-        onPress={() => router.push(accion.abre)}
-        style={({ pressed }) => ({
-          minHeight: SIZE.tapTarget - 4,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 6,
-          borderRadius: ESQUINA.boton,
-          backgroundColor: pressed ? PALETTE.tinta : PALETTE.accion,
-        })}
-      >
-        <Icono name="qrcode" size={16} color={PALETTE.superficie} />
-        <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{accion.etiqueta}</Text>
-      </Pressable>
+      {accion !== null && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={accion.etiqueta}
+          onPress={() => router.push(accion.abre)}
+          style={({ pressed }) => ({
+            minHeight: SIZE.tapTarget - 4,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            borderRadius: ESQUINA.boton,
+            backgroundColor: pressed ? PALETTE.tinta : PALETTE.accion,
+          })}
+        >
+          <Icono name={accion.icono ?? 'qrcode'} size={16} color={PALETTE.superficie} />
+          <Text style={{ fontSize: SIZE.smallSize, fontWeight: '800', color: PALETTE.superficie }}>{accion.etiqueta}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 
-function Cara({ mosaico }: { mosaico: Mosaico }) {
+function Cara({ mosaico }: { mosaico: UnMosaico }) {
+  const grande = useLetraGrande();
   const nombre = ES.loQueUsas.nombre[mosaico.servicio];
   const primera = mosaico.vivo === null;
   const [valor, detalle] = mosaico.vivo === null ? ES.mosaicos.primera[mosaico.servicio] : [mosaico.vivo.valor, mosaico.vivo.detalle];
@@ -108,7 +121,7 @@ function Cara({ mosaico }: { mosaico: Mosaico }) {
         {valor}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Text style={{ flexShrink: 1, fontSize: SIZE.smallSize - 1, lineHeight: 17, color: PALETTE.tintaApagada }}>{detalle}</Text>
+        <Text style={{ ...(porHacer && !grande ? { flexShrink: 1 } : { flex: 1 }), fontSize: SIZE.smallSize - 1, lineHeight: 17, color: PALETTE.tintaApagada }}>{detalle}</Text>
         {porHacer && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.marca }} />}
       </View>
     </Pressable>

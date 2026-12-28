@@ -2,7 +2,8 @@ import type { NombreIcono } from '@/marca/glifos';
 import type { Href } from 'expo-router';
 
 import { apiErrorMessage } from '@/api/errors';
-import { NO_SE_OFRECE, SERVICIOS, enUso, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
+import { seOfrece } from '@/api/menu';
+import { NECESITA, NO_SE_OFRECE, SERVICIOS, enUso, type Estado, type LoQueUsa, type Servicio } from '@/api/servicios';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -43,7 +44,7 @@ import { ES } from '@/strings';
  * since `10.9e-ii`; her numbers' since `10.9f`; promotions' since `10.9g-ii`. Never the menu, which
  * is *Próximamente* until its own session.
  */
-export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros' };
+export const PANTALLA_DE: Pantallas = { tarjeta: '/tarjeta', promociones: '/promociones', numeros: '/numeros', pedidos: '/pedidos', caja: '/caja', insumos: '/insumos', mesas: '/mesas', comandas: '/comandas' };
 
 /** A feature's setup, opened by *Activar* before *Listo* — only the card has one (`10.9e-ii`). */
 export const PREPARAR: Pantallas = { tarjeta: '/preparar-tarjeta' };
@@ -58,23 +59,43 @@ export const ICONO_DE: Readonly<Record<Servicio, NombreIcono>> = {
   promociones: 'creation',
   numeros: 'chart-bar',
   menu: 'book-open-variant',
+  pedidos: 'view-list',
+  caja: 'cash-multiple',
+  insumos: 'shopping-outline',
+  mesas: 'view-grid-outline',
+  comandas: 'fire',
 };
+
+/** ⚠️ They came after her dishes (cards 137, 156, 203, 197 and 210), so they stand under them, in the menu and on *Hoy*: what was there keeps its place. */
+export const TRAS_SUS_PLATILLOS: readonly Servicio[] = ['pedidos', 'caja', 'insumos', 'mesas', 'comandas'];
 
 /**
  * ⚠️ `10.9a-iii`: *ASÍ FUNCIONA*'S THREE PICTURES PER FEATURE (the family-shell page's `STRIP`) — the
  * strip each feature's own screen draws the first time she opens it (`@/ui/AsiFunciona`). Its words
  * are `ES.asiFunciona.pasos`, in the same order. Held to the glyph map with `ICONO_DE`.
  */
-export const PASOS_DE: Readonly<Record<Elegible, readonly [IconoDeServicio, IconoDeServicio, IconoDeServicio]>> = {
+export const PASOS_DE: Readonly<Record<ConAsiFunciona, readonly [IconoDeServicio, IconoDeServicio, IconoDeServicio]>> = {
   tarjeta: ['gift-outline', 'qrcode', 'stamper'],
   promociones: ['creation', 'storefront-outline', 'tag-outline'],
   numeros: ['ticket-outline', 'chart-bar', 'account-group-outline'],
+  pedidos: ['silverware-fork-knife', 'view-list', 'check-circle-outline'],
+  caja: ['door-open', 'cash', 'check-circle-outline'],
+  insumos: ['view-list', 'check-circle-outline', 'share-variant-outline'],
+  mesas: ['account-group-outline', 'silverware-fork-knife', 'cash'],
+  comandas: ['view-list', 'fire', 'check-circle-outline'],
+  menu: ['pencil-outline', 'silverware-fork-knife', 'check-circle-outline'],
+  equipo: ['account-plus-outline', 'account-group-outline', 'lock-outline'],
+  compras: ['cash', 'view-list', 'chart-bar'],
+  ventas: ['cash', 'chart-bar', 'calendar-blank-outline'],
 };
 
 type IconoDeServicio = NombreIcono;
 
 /** A feature she can pick: every one but the menu, which is *Próximamente* until its own session. */
 export type Elegible = Exclude<Servicio, 'menu'>;
+
+/** What has an *Así funciona*: every feature, and four rooms that start empty and are no feature of *Lo que usas*. */
+export type ConAsiFunciona = Servicio | 'equipo' | 'ventas' | 'compras';
 
 /** A screen per feature built here. */
 export type Pantallas = Readonly<Partial<Record<Elegible, Href>>>;
@@ -88,7 +109,8 @@ export function construidos(pantallas: Pantallas = PANTALLA_DE): Elegible[] {
 
 /** What she may pick or turn on: offered by Wera now AND built here, in the fixed order. */
 export function elegibles(loQueUsa: LoQueUsa, hechos: readonly Elegible[] = construidos()): Elegible[] {
-  return loQueUsa.ofrecidos.filter(esElegible).filter((s) => hechos.includes(s));
+  const usa = enUso(loQueUsa);
+  return loQueUsa.ofrecidos.filter(esElegible).filter((s) => hechos.includes(s) && (NECESITA[s] === undefined || usa.includes(NECESITA[s])));
 }
 
 /** How many steps the first run has — known before her kitchen exists, so from the build alone. */
@@ -113,7 +135,7 @@ export function eleccionesDe(mostrados: readonly Elegible[], elegidos: ReadonlyS
 
 /** Whether the third step shows *Tu menú a la mano · Próximamente* — greyed, never picked. */
 export function menuEnLaEleccion(loQueUsa: LoQueUsa): boolean {
-  return loQueUsa.proximamente;
+  return loQueUsa.proximamente && !seOfrece(loQueUsa);
 }
 
 /** One row of *Lo que usas*: a feature offered, and whether she uses it. */
@@ -145,12 +167,12 @@ export interface EnVivo {
   readonly detalle: string;
   readonly porHacer: boolean;
   /** ⚠️ `10.9e-ii`: a button of its own on the tile — the card's *Sellar* (the page's `tsell`). */
-  readonly accion?: { readonly etiqueta: string; readonly abre: Href };
+  readonly accion?: { readonly etiqueta: string; readonly abre: Href; readonly icono?: NombreIcono };
 }
 
 /** One tile on *Hoy*: its feature, the one screen it opens, and its live words — `null` while not set up. */
-export interface Mosaico {
-  readonly servicio: Elegible;
+export interface Mosaico<S extends Servicio = Elegible> {
+  readonly servicio: S;
   readonly abre: Href;
   readonly vivo: EnVivo | null;
 }
@@ -182,7 +204,8 @@ export function mosaicosDe(
 
 /** *Tu menú · Próximamente* in *Lo que usas*: drawn while every *Próximamente* may show; *Anotado* once she said *Me interesa*. */
 export function menuDe(loQueUsa: LoQueUsa): { readonly anotado: boolean } | null {
-  if (!loQueUsa.proximamente) return null;
+  // ⚠️ Card 75: offered now, it is no longer *Próximamente* — it lives in *Tu página* (`/menu`).
+  if (!loQueUsa.proximamente || seOfrece(loQueUsa)) return null;
   return { anotado: loQueUsa.elecciones.menu?.estado === 'interesada' };
 }
 
@@ -202,7 +225,7 @@ export function detalleDe(fila: FilaDeServicio): string {
  * Unread, it waits — never drawn and then taken away.
  */
 export function cuentanosEnHoy(loQueUsa: LoQueUsa | undefined, cerrado: boolean): boolean {
-  return loQueUsa !== undefined && loQueUsa.proximamente && loQueUsa.pedidosDeMenu === 0 && !cerrado;
+  return loQueUsa !== undefined && loQueUsa.proximamente && !seOfrece(loQueUsa) && loQueUsa.pedidosDeMenu === 0 && !cerrado;
 }
 
 /** What she typed under *Cuéntanos*, checked as the database checks it — `null` when it may go. */

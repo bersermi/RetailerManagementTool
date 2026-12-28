@@ -64,8 +64,7 @@
 // ============================================================================
 
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
-import MapView, { PROVIDER_GOOGLE, type MapPressEvent } from 'react-native-maps';
+import { Keyboard, View } from 'react-native';
 
 import { EMPTY_ADDRESS, type AddressForm, type Pin } from '@/api/place';
 import { anchoPara, otraCalle, preguntaConSuDireccion, type Destino, type Sugerencia, type Sugerencias } from '@/lib/google';
@@ -90,6 +89,8 @@ import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { CampoDeBusqueda, ListaDeSugerencias } from '@/ui/Buscador';
+import MapView, { HAY_MAPA, PROVIDER_GOOGLE, type MapPressEvent } from '@/ui/ElMapa';
+import { Text } from '@/ui/Texto';
 
 /** Google's map style that hides businesses' labels; roads and their names stay. */
 export const SIN_NEGOCIOS = [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }];
@@ -242,6 +243,15 @@ export function MapaPunto({
     centro.current = alLlegar(centro.current, next, gestoDelMapa, Date.now());
     const suyo = pinDelCentro(centro.current, next, pin);
     if (suyo !== pin) onPin(suyo);
+  }
+
+  // A browser with no key of its own: the point she has stays as it is.
+  if (!HAY_MAPA) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: SIZE.space * 2, backgroundColor: PALETTE.banda }}>
+        <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada, textAlign: 'center' }}>{ES.mapa.enElTelefono}</Text>
+      </View>
+    );
   }
 
   const hint = pin !== null ? ES.mapa.puesto : closeEnough(region) ? ES.mapa.cerca : ES.mapa.lejos;

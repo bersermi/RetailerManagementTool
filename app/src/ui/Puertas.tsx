@@ -15,17 +15,20 @@ import { Pressable, Text, View } from 'react-native';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function Puertas({
   onAbrir,
   onInvitada,
   onEntrar = null,
+  onMostrador = null,
 }: {
   onAbrir: () => void;
   onInvitada: () => void;
   /** *¿Ya tienes cuenta? Entrar* — absent once she is signed in. */
   onEntrar?: (() => void) | null;
+  /** The counter's computer (`0139`): on a computer, and only on the welcome. */
+  onMostrador?: (() => void) | null;
 }) {
   const { scale } = useDensity();
 
@@ -49,6 +52,7 @@ export function Puertas({
     >
       <Icono name={icon} size={scale.iconSize} color={lleno ? PALETTE.superficie : PALETTE.accion} />
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           flex: 1,
           fontSize: scale.bodySize + scale.rowGap / 4,
@@ -77,9 +81,23 @@ export function Puertas({
           onPress={onEntrar}
           style={{ minHeight: scale.tapTarget, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada }}>
+          <Text
+            maxFontSizeMultiplier={LETRA_MAX}
+            style={{ fontSize: scale.bodySize, color: PALETTE.tintaApagada, textAlign: 'center' }}
+          >
             {`${ES.hola.yaTengo} `}
-            <Text style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontWeight: '700', color: PALETTE.accion }}>{ES.hola.entrar}</Text>
+          </Text>
+        </Pressable>
+      )}
+      {onMostrador !== null && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onMostrador}
+          style={{ minHeight: scale.tapTarget, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.accion }}>
+            {ES.computadora.mostrador.puerta}
           </Text>
         </Pressable>
       )}

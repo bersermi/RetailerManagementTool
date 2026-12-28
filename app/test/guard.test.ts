@@ -66,6 +66,16 @@ describe('once the session is known', () => {
     expect(redirectFor({ ready: true, hasSession: true, membership: 'member', group: null })).toBeNull();
   });
 
+  it("keeps the counter's computer at its number until it is opened, and opens it on Vender", () => {
+    const at = { ready: true, hasSession: true, counter: true } as const;
+    expect(redirectFor({ ...at, membership: 'none', group: 'auth' })).toBeNull();
+    expect(redirectFor({ ...at, membership: 'none', group: 'app' })).toBe('/mostrador');
+    expect(redirectFor({ ...at, membership: 'none', group: 'onboarding' })).toBe('/mostrador');
+    expect(redirectFor({ ...at, membership: 'member', group: 'auth' })).toBe('/vender');
+    expect(redirectFor({ ...at, membership: 'member', group: 'app' })).toBeNull();
+    expect(redirectFor({ ...at, membership: 'unknown', group: 'app' })).toBeNull();
+  });
+
   // Every combination is decided, and no combination sends the app to the place
   // it already is — which is what a redirect loop is made of.
   it('never redirects to the group it is already in', () => {

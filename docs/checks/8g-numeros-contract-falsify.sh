@@ -9,7 +9,7 @@
 #
 #   F1 ⚠️⚠️ the write-off lines embedded from `waste_line` instead of
 #      `waste_reason_line`: the owner still reads them, and a cashier reads a
-#      200 with `[]` — *Se tiró: Nada este mes* in her hand. The one this file is for.
+#      200 with `[]` where the lines of her own write-off go. The one this file is for.
 #   F2 a delivery's total without its `::text` cast arrives as a JSON number.
 #   F3 the reversal column misnamed — a 400 on every phone.
 #   F4 a page above `max_rows`.
@@ -57,8 +57,9 @@ fixture() { # id reason sed-expression description
   fi
 }
 
-fixture F1 'THE CASHIER READS DIFFERENT WRITE-OFFS' \
-  "s/waste_reason_line(variant_id/waste_line(variant_id/" \
+# ⚠️ `variant_name` goes with it: it is the view's own column, and asked of the table it is a 400, not a cashier's empty read.
+fixture F1 'THE CASHIER READS HER WRITE-OFF WITHOUT ITS LINES' \
+  "s/waste_reason_line(variant_id,variant_name,/waste_line(variant_id,/" \
   "the lines from manager-only waste_line: a cashier reads none"
 fixture F2 'rather than a string' \
   "s/total_net::text,total_tax::text';\$/total_net,total_tax::text';/" \

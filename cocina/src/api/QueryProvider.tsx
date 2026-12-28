@@ -37,7 +37,7 @@ import {
 } from '@/api/persist';
 import { online, subscribe } from '@/lib/connectivityMonitor';
 import { isTimedOut } from '@/lib/plazo';
-import { deviceStore } from '@/lib/store';
+import { almacenDeLecturas } from '@/lib/lecturas';
 
 function buildClient(): QueryClient {
   const client = new QueryClient({
@@ -58,7 +58,7 @@ function buildClient(): QueryClient {
   // after five minutes unobserved would be left out of the next (Wera's measured trap).
   for (const key of PERSISTED_KEYS) client.setQueryDefaults(key, { gcTime: CACHE_GC_TIME });
   // ⚠️ BEFORE THE FIRST FRAME: the store is synchronous.
-  const guardado = restaurar<DehydratedState>(deviceStore());
+  const guardado = restaurar<DehydratedState>(almacenDeLecturas());
   if (guardado !== null) hydrate(client, guardado);
   return client;
 }
@@ -72,7 +72,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     const save = () => {
       if (timer !== null) clearTimeout(timer);
       timer = null;
-      guardar(deviceStore(), dehydrate(client, { shouldDehydrateQuery: shouldPersistQuery, shouldDehydrateMutation: () => false }));
+      guardar(almacenDeLecturas(), dehydrate(client, { shouldDehydrateQuery: shouldPersistQuery, shouldDehydrateMutation: () => false }));
     };
     const unsubscribe = client.getQueryCache().subscribe(() => {
       if (timer === null) timer = setTimeout(save, CACHE_THROTTLE_MS);

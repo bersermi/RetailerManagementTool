@@ -30,6 +30,11 @@
 //   - ⚠️ `10.9j-ii-b`: her kitchen's sealing secrets (`['cocina', 'sello']`, `kitchen_seal_keys`,
 //     `0088`) — what checks a neighbour's ticket with no signal (*Escanear su código*, J2): the
 //     current one, and a retired one until its day is over. Kept until *Cerrar sesión* (J2's ruling).
+//   - card 131: her menu (`['cocina', 'platillos']`), so *Hoy ya no hay* works with no signal;
+//   - card 156: her tills of today and those open (`['cocina', 'caja']`), so one is moved and counted with no signal;
+//   - card 203: her supplies (`['cocina', 'insumos']`), so they are marked and counted with no signal;
+//   - card 137: today's orders (`['cocina', 'pedidos']`): what is still to prepare and to hand over.
+//   - card 226: which places her kitchen has (`['cocina', 'sucursales']`), so a sale with no signal says where it was made.
 // Nothing else: her page, her place and the trades are read when she opens them, and
 // none is needed at the counter. ⚠️ WHO RESERVED EACH IS KEPT TOO — the neighbour's
 // short name and score, while the order waits or waits for its thumb (`0080`): what the
@@ -53,12 +58,23 @@
 // ============================================================================
 
 import { APARTADOS_KEY } from '@/api/apartados';
+import { CAJA_KEY } from '@/api/caja';
+import { PROMOS_KEY } from '@/api/promos';
 import { ROL_KEY } from '@/api/equipo';
+import { INSUMOS_KEY } from '@/api/insumos';
 import { KITCHENS_KEY } from '@/api/kitchen';
 import { LISTINGS_KEY } from '@/api/listing';
+import { PEDIDOS_KEY } from '@/api/pedidos';
+import { PLATILLOS_KEY } from '@/api/platillos';
+import { COMANDAS_KEY } from '@/api/comandas';
+import { MESAS_KEY } from '@/api/mesas';
+import { PODERES_KEY } from '@/api/poderes';
+import { REGLAS_KEY } from '@/api/personas';
+import { SUCURSALES_KEY } from '@/api/sucursales';
 import { SELLO_KEY } from '@/api/sello';
 import { SERVICIOS_KEY } from '@/api/servicios';
 import { TARJETA_KEY } from '@/api/tarjeta';
+import { olvidarAMedias } from '@/lib/aMedias';
 import { readKey, removeKey, writeKey, type DeviceStore } from '@/lib/store';
 
 /** The one key the cache is written under. ⚠️ Namespaced: the store holds the session and the queue too. */
@@ -82,9 +98,9 @@ export const CACHE_GC_TIME = Infinity;
 export const CACHE_THROTTLE_MS = 3_000;
 
 /** The reads kept, as key prefixes. Everything else is refused. */
-export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY];
+export const PERSISTED_KEYS: readonly (readonly string[])[] = [KITCHENS_KEY, LISTINGS_KEY, APARTADOS_KEY, ROL_KEY, SERVICIOS_KEY, TARJETA_KEY, SELLO_KEY, PLATILLOS_KEY, PEDIDOS_KEY, CAJA_KEY, INSUMOS_KEY, PROMOS_KEY, REGLAS_KEY, PODERES_KEY, MESAS_KEY, COMANDAS_KEY, SUCURSALES_KEY];
 
-/** One of the seven — a prefix match, one way: a key shorter than a root never matches. */
+/** One of them — a prefix match, one way: a key shorter than a root never matches. */
 export function shouldPersistKey(key: readonly unknown[]): boolean {
   return PERSISTED_KEYS.some((root) => root.every((segment, at) => key[at] === segment));
 }
@@ -186,6 +202,8 @@ export function guardar(store: DeviceStore | undefined, client: PersistedShape):
  * 2026-10-20). ⚠️ The queue is not this: `@/api/cola` outlives a sign-out, per login.
  */
 export function forgetCache(store: DeviceStore | undefined): void {
+  olvidarAMedias();
+  olvidarAMedias(store);
   forgetMemory?.();
   removeKey(store, CACHE_KEY);
 }

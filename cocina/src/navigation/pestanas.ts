@@ -1,5 +1,6 @@
 import type { NombreIcono } from '@/marca/glifos';
 
+import { seDibuja, type Cosa, type Poderes } from '@/api/poderes';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -29,19 +30,30 @@ export interface Pestana {
   readonly icono: Glifo;
   /** The plan row that brings it, or `null` once it has shipped. */
   readonly llega: string | null;
+  /** Card 153: drawn for whose post does any of these; left out, for everybody. */
+  readonly necesita?: readonly Cosa[];
 }
 
 export const PESTANAS: readonly Pestana[] = [
   // A sun: her day — what is on offer now, and the one action, publishing.
   { ruta: 'index', label: ES.pestanas.hoy, icono: 'white-balance-sunny', llega: null },
   // A ticket: what neighbours reserved, to hand over with its code — in use since `10.5b-iv-a`.
-  { ruta: 'apartados', label: ES.pestanas.apartados, icono: 'ticket-confirmation-outline', llega: null },
+  { ruta: 'apartados', label: ES.pestanas.apartados, icono: 'ticket-confirmation-outline', llega: null, necesita: ['pedir', 'cobrar', 'comandas'] },
   // A shop front: what she sets once — her page, where she hands food over, her trade, her account.
   { ruta: 'mi-cocina', label: ES.pestanas.miCocina, icono: 'storefront-outline', llega: null },
 ];
 
 /** The tabs the bar draws today, in their order. */
 export const EN_USO: readonly Pestana[] = PESTANAS.filter((pestana) => pestana.llega === null);
+
+/**
+ * Card 153: the tabs of who has this post, in their order. ⚠️ Unread, all of them: a tab taken away from someone
+ * who works with it is worse than one too many, and the database decides what each does.
+ */
+export function pestanasPara(poderes: Poderes | undefined, todas: readonly Pestana[] = EN_USO): readonly Pestana[] {
+  if (poderes === undefined) return todas;
+  return todas.filter(({ necesita }) => necesita === undefined || necesita.some((cosa) => seDibuja(poderes, cosa, true)));
+}
 
 /** The tab a route of the bar is, or `null` for a route that is not one. */
 export function pestanaDe(ruta: string): Pestana | null {

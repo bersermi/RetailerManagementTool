@@ -5,11 +5,12 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 
 import type { Posicion } from '@/api/apartados';
 import type { Comer, Dish, Kitchen, Offer, Pago } from '@/api/cocinas';
+import type { SeElige } from '@/api/guisados';
 import { useApartados, useApartar, useDarMiSi } from '@/api/hooks';
 import { AVISO_URL, TERMINOS_URL } from '@/auth/aviso';
 import { formatMXN } from '@/format/mxn';
 import { pasaTexto } from '@/lib/apartados';
-import { comeresDe, horasDe, horaVigente, inicialDe, porcentajeDe, totalDe } from '@/lib/apartar';
+import { comeresDe, faltaGuisado, guisadoVigente, horasDe, horaVigente, inicialDe, porcentajeDe, totalDe } from '@/lib/apartar';
 import { pedirPermiso } from '@/lib/avisos';
 import { nuevoId } from '@/lib/ids';
 import { ventanaTexto } from '@/lib/lista';
@@ -18,8 +19,10 @@ import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useLetraGrande } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Hoja } from '@/ui/Hoja';
+import { EligeGuisado } from '@/ui/EligeGuisado';
 import { FilaDeHora, RuedasDeHora } from '@/ui/HoraDeRecoger';
 import { Opcion } from '@/ui/Opcion';
 
@@ -58,6 +61,7 @@ export function HojaApartar({
   platillo,
   distancia,
   posicion,
+  elige = null,
   ahora,
   onCerrar,
   onVerApartado,
@@ -69,11 +73,15 @@ export function HojaApartar({
   /** How far her kitchen is, in words, or `null`. */
   distancia: string | null;
   posicion: Posicion | undefined;
+  /** Card 133: what this dish asks her to choose, once read; `null` when it asks nothing. */
+  elige?: SeElige | null;
   ahora: Date;
   onCerrar: () => void;
   onVerApartado: () => void;
 }) {
   const { height } = useWindowDimensions();
+  // Very large letters: what stands side by side goes one under the other.
+  const grande = useLetraGrande();
   const { apartar, busy } = useApartar();
   const { darSi, busy: dandoSi } = useDarMiSi();
   const apartados = useApartados();
@@ -84,6 +92,7 @@ export function HojaApartar({
   const [pagosAbiertos, setPagosAbiertos] = useState(false);
   const [girando, setGirando] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
+  const [guisado, setGuisado] = useState<string | null>(null);
   const [siDado, setSiDado] = useState(false);
   const [listo, setListo] = useState<{ readonly id: string; readonly codigo: string; readonly hora: Date } | null>(null);
   const [teAvisamos, setTeAvisamos] = useState(false);
@@ -95,6 +104,7 @@ export function HojaApartar({
     setHora(inicial.hora);
     setComer(inicial.comer);
     setPago(inicial.pago);
+    setGuisado(null);
     setPagosAbiertos(false);
     setGirando(false);
     setFalla(null);
@@ -107,6 +117,8 @@ export function HojaApartar({
 
   const horas = horasDe(oferta, ahora);
   const horaElegida = horaVigente(hora, horas);
+  // Card 133: hers while it is still there; the only one left, by itself.
+  const suGuisado = guisadoVigente(elige, guisado);
   const comeres = comeresDe(platillo);
   const cuenta = totalDe(platillo, oferta, comer);
   const paso = listo !== null ? 'listo' : posicion?.siDesde === null && !siDado ? 'si' : 'elegir';
@@ -141,7 +153,8 @@ export function HojaApartar({
 
   async function confirmar() {
     if (horaElegida === null || busy) return;
-    const resultado = await apartar({ id, ofertaId: oferta.id, lineNo: platillo.lineNo, hora: horaElegida, pago, comer });
+    if (faltaGuisado(elige, suGuisado)) return setFalla(ES.guisado.falta(elige?.pregunta ?? ''));
+    const resultado = await apartar({ id, ofertaId: oferta.id, lineNo: platillo.lineNo, hora: horaElegida, pago, comer, guisado: suGuisado });
     if (resultado.ok) {
       setListo({ id: resultado.valor.id, codigo: resultado.valor.codigo, hora: horaElegida });
       // Her reminder: her phone is asked, now that what it is for is on the screen.
@@ -155,6 +168,7 @@ export function HojaApartar({
   return (
     <Hoja
       visible={visible}
+      cabe
       titulo={titulo}
       onCerrar={onCerrar}
       encima={
@@ -202,8 +216,8 @@ export function HojaApartar({
 
         {paso === 'elegir' && (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.space }}>
-              <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: grande ? 'stretch' : 'center', gap: grande ? SIZE.rowGap : SIZE.space }}>
+              <View style={{ flex: grande ? undefined : 1, gap: 2 }}>
                 <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.tinta }}>{cocina.name}</Text>
                 <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>
                   {distancia === null ? ventanaTexto(oferta, ahora) : `${ventanaTexto(oferta, ahora)} · ${distancia}`}
@@ -212,16 +226,19 @@ export function HojaApartar({
               <Text style={{ fontSize: SIZE.bodySize + 2, ...TITULO, color: PALETTE.tinta }}>{formatMXN(platillo.priceCentavos)}</Text>
             </View>
 
+            {elige !== null && <EligeGuisado elige={elige} elegido={suGuisado} onElegir={(g) => cambia(() => setGuisado(g))} />}
+
             {comeres.length === 2 ? (
               <View style={{ gap: SIZE.rowGap }}>
                 <Text style={{ fontSize: SIZE.smallSize, fontWeight: '700', color: PALETTE.tinta }}>{ES.apartar.comoComes}</Text>
-                <View style={{ flexDirection: 'row', gap: SIZE.rowGap }}>
+                <View style={{ flexDirection: grande ? 'column' : 'row', gap: SIZE.rowGap }}>
                   {comeres.map((forma) => (
                     <Ficha
                       key={forma}
                       texto={ES.apartar.forma[forma]}
                       icono={forma === 'llevar' ? 'shopping-outline' : 'silverware-fork-knife'}
                       elegida={comer === forma}
+                      grande={grande}
                       onPress={() => cambia(() => setComer(forma))}
                     />
                   ))}
@@ -278,7 +295,7 @@ export function HojaApartar({
             {falla !== null && <Falla texto={falla} />}
 
             {horaElegida !== null && (
-            <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: SIZE.rowGap }}>
+            <View style={{ flexDirection: grande ? 'column' : 'row', alignItems: 'stretch', gap: SIZE.rowGap }}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ES.apartar.elegirPago(ES.platillo.pago[pago])}
@@ -304,7 +321,7 @@ export function HojaApartar({
                   <Icono name={pagosAbiertos ? 'chevron-up' : 'chevron-down'} size={18} color={PALETTE.tintaApagada} />
                 )}
               </Pressable>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: grande ? undefined : 1 }}>
                 <BotonLleno
                   label={ES.apartar.boton(formatMXN(cuenta.total))}
                   variante="principal"
@@ -366,11 +383,13 @@ function Ficha({
   texto,
   icono,
   elegida,
+  grande,
   onPress,
 }: {
   texto: string;
   icono: 'shopping-outline' | 'silverware-fork-knife';
   elegida: boolean;
+  grande: boolean;
   onPress: () => void;
 }) {
   return (
@@ -380,7 +399,7 @@ function Ficha({
       accessibilityLabel={texto}
       onPress={onPress}
       style={({ pressed }) => ({
-        flex: 1,
+        flex: grande ? undefined : 1,
         minHeight: SIZE.tapTarget - 4,
         flexDirection: 'row',
         alignItems: 'center',

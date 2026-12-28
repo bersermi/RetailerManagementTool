@@ -13,6 +13,8 @@
 #   F3  a page at or above max_rows      → IS NOT BELOW max_rows
 #   F4  the cost of a write-off asked for → ASKS FOR unit_cost_net_per_base
 #   F5  the wrong view                   → THE READ ANSWERED
+#   F6  the statement asked by a name it does not have (`estado.ts`) → THE STATEMENT ANSWERED
+#   F7  a key of its answer renamed on the app's side → A KEY MOVED
 #
 # ⚠️ WHAT NO FIXTURE HERE BREAKS, AND WHY: the cashier's zero rows and the month
 # filter's operators. The first is the DATABASE's answer and a constant cannot move
@@ -27,7 +29,8 @@ set -uo pipefail
 
 CHECK="docs/checks/7d-month-export-contract.sh"
 SOURCE="app/src/api/monthExport.ts"
-[[ -r "$CHECK" && -r "$SOURCE" ]] || { echo "FAIL: run from the repository root"; exit 1; }
+STATEMENT="app/src/api/estado.ts"
+[[ -r "$CHECK" && -r "$SOURCE" && -r "$STATEMENT" ]] || { echo "FAIL: run from the repository root"; exit 1; }
 
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
@@ -44,14 +47,16 @@ else
   exit 1
 fi
 
-fixture() { # id reason sed-expression description
-  local id="$1" reason="$2" expr="$3" what="$4" copy="$SCRATCH/$1.ts"
-  sed "$expr" "$SOURCE" > "$copy"
-  if cmp -s "$SOURCE" "$copy"; then
+fixture() { # id reason sed-expression description [file]
+  local id="$1" reason="$2" expr="$3" what="$4" from="${5:-$SOURCE}" copy="$SCRATCH/$1.ts"
+  local files=("$copy")
+  [[ "$from" == "$SOURCE" ]] || files=("$SOURCE" "$copy")
+  sed "$expr" "$from" > "$copy"
+  if cmp -s "$from" "$copy"; then
     fail "$id: the mutation did not change the file — the fixture is testing nothing ($what)"
     return
   fi
-  if bash "$CHECK" "$copy" > "$SCRATCH/$id.log" 2>&1; then
+  if bash "$CHECK" "${files[@]}" > "$SCRATCH/$id.log" 2>&1; then
     fail "$id: THE CHECK STAYED GREEN — $what"
   elif grep -q "$reason" "$SCRATCH/$id.log"; then
     ok "$id: red for its reason — $what"
@@ -76,6 +81,12 @@ fixture F4 'ASKS FOR unit_cost_net_per_base' \
 fixture F5 'THE READ ANSWERED' \
   "s/^export const EXPORT_VIEW = '[a-z_]*';/export const EXPORT_VIEW = 'product_velocity_daily';/" \
   "the sales view has none of these columns"
+fixture F6 'THE STATEMENT ANSWERED' \
+  "s/return { p_workspace_id: shopId, p_month: month };/return { p_workspace_id: shopId, p_since: month };/" \
+  "PostgREST finds a function by its argument names: a 404 on every phone" "$STATEMENT"
+fixture F7 'A KEY MOVED' \
+  "s/readonly sold_tax: string;/readonly tax_sold: string;/" \
+  "a key the database does not write is an undefined figure, and no statement" "$STATEMENT"
 
 echo
 if (( fails > 0 )); then
@@ -83,4 +94,4 @@ if (( fails > 0 )); then
   echo "longer see what it claims to."
   exit 1
 fi
-echo "all five fixtures failed for their own reasons — the month export check can still fail."
+echo "all seven fixtures failed for their own reasons — the month export check can still fail."

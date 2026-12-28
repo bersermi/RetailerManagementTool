@@ -1,12 +1,15 @@
 import { Icono } from '@/ui/Icono';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { RENGLONES_EN_LA_TARJETA, faltaTexto, fraccionDe, hastaTexto, ultimaTexto, type Dia } from '@/lib/hoy';
 import { ES } from '@/strings';
 import { letraEncabezado, letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
+import { useLetraGrande } from '@/theme/useLetraGrande';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { ESQUINA } from '@/theme/density';
 import { Boleto } from '@/ui/Mostrador';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *HOY*'S FIRST ZONE — THE DAY AT A GLANCE (the family-shell page's green card, round
@@ -41,6 +44,7 @@ export function DiaDeHoy({
   teSiguen?: number | null;
   onPress: () => void;
 }) {
+  const letraGrande = useLetraGrande();
   const siguen = teSiguen !== null && teSiguen > 0 ? ES.hoy.vecinos(teSiguen) : null;
   if (dia.kind !== 'oferta') {
     const [titulo, detalle] =
@@ -51,15 +55,16 @@ export function DiaDeHoy({
         accessibilityLabel={oraciones(titulo, detalle, ...(siguen === null ? [] : [`${ES.hoy.teSiguen(teSiguen ?? 0)} ${siguen}`]), ES.hoy.verOfertas)}
         onPress={onPress}
         style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: SIZE.space,
+          // ⚠️ With very large letters the door goes under its words: beside them it left one letter a line.
+          flexDirection: letraGrande ? 'column' : 'row',
+          alignItems: letraGrande ? 'stretch' : 'center',
+          gap: letraGrande ? SIZE.rowGap : SIZE.space,
           padding: SIZE.space * 1.25,
           borderRadius: ESQUINA.hoja,
           backgroundColor: pressed ? PALETTE.fondo : PALETTE.superficie,
         })}
       >
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: letraGrande ? undefined : 1, gap: 2 }}>
           <Text style={{ fontSize: SIZE.bodySize + 1, fontWeight: '700', color: PALETTE.tinta }}>{titulo}</Text>
           <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{detalle}</Text>
           {siguen !== null && (
@@ -101,13 +106,13 @@ export function DiaDeHoy({
         raya={PALETTE.barraSobreAccion}
         cuerpo={
           <View style={{ gap: SIZE.rowGap + 2 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: SIZE.rowGap }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: SIZE.rowGap }}>
               <Text style={{ ...letraEncabezado(SIZE), color: PALETTE.sobreAccionApagada }}>
                 {ES.hoy.enItacate}
               </Text>
               <Text style={{ fontSize: SIZE.smallSize, fontWeight: '600', color: PALETTE.sobreAccionApagada }}>{hasta}</Text>
             </View>
-            <Text style={{ ...letraNumero(SIZE), color: PALETTE.sobreAccion }}>{grande}</Text>
+            <Text style={{ ...letraNumero(SIZE), color: PALETTE.sobreAccion }} maxFontSizeMultiplier={TITULO_HASTA}>{grande}</Text>
             <View style={{ height: 6, borderRadius: ESQUINA.marca, overflow: 'hidden', backgroundColor: PALETTE.barraSobreAccion }}>
               <View style={{ width: `${Math.round(fraccion * 100)}%`, height: 6, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.sobreAccion }} />
             </View>
@@ -134,8 +139,8 @@ export function DiaDeHoy({
           </View>
         }
         talon={
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SIZE.rowGap }}>
-            <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: letraGrande ? 'column' : 'row', justifyContent: 'space-between', alignItems: letraGrande ? 'stretch' : 'center', gap: SIZE.rowGap }}>
+            <View style={{ flex: letraGrande ? undefined : 1 }}>
               {siguen !== null && (
                 <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.sobreAccion }}>
                   {`${ES.hoy.teSiguen(teSiguen ?? 0)} `}

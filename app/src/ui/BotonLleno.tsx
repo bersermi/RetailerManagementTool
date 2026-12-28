@@ -49,6 +49,8 @@ export function BotonLleno({
   hug = false,
   variante = 'suave',
   off = false,
+  tecla = null,
+  letraHasta,
 }: {
   label: string;
   onPress: () => void;
@@ -62,6 +64,10 @@ export function BotonLleno({
    * thumb must answer first. `busy` is the other inert state, and spins.
    */
   off?: boolean;
+  /** The key that does the same on a computer, at the button's end. */
+  tecla?: string | null;
+  /** How far its letters grow with the phone's, where the room does not (`LETRA_MAX`). */
+  letraHasta?: number;
 }) {
   const { scale } = useDensity();
   const ground =
@@ -98,14 +104,35 @@ export function BotonLleno({
         <Icono name={icon} size={scale.iconSize} color={ink} />
       ) : null}
       <Text
+        maxFontSizeMultiplier={letraHasta}
+        // Where the room does not grow, one line: a second would move what stands above it.
+        numberOfLines={letraHasta === undefined ? undefined : 1}
+        adjustsFontSizeToFit={letraHasta !== undefined}
         style={{
           fontSize: scale.bodySize,
           fontWeight: variante === 'principal' ? '700' : '600',
           color: ink,
+          textAlign: 'center',
+          flexShrink: 1,
         }}
       >
         {label}
       </Text>
+      {tecla === null ? null : (
+        <Text
+          style={{
+            paddingHorizontal: scale.rowGap / 2,
+            borderWidth: 1,
+            borderColor: ink,
+            borderRadius: ESQUINA.chip,
+            fontSize: scale.smallSize,
+            fontWeight: '600',
+            color: ink,
+          }}
+        >
+          {tecla}
+        </Text>
+      )}
     </Pressable>
   );
 }

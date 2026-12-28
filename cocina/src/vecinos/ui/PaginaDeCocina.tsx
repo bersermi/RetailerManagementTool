@@ -1,8 +1,9 @@
 import { Icono } from '@/ui/Icono';
 import { useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/ui/Texto';
 import type { Dish, Kitchen, Offer } from '@/vecinos/cocinas';
 import { ratioOf } from '@/api/fotos';
 import { colorOf, defaultsFor } from '@/api/pagina';
@@ -53,6 +54,7 @@ export function PaginaDeCocina({
   atras = true,
   seguir = null,
   tarjeta = null,
+  menu = null,
   reportar = null,
 }: {
   cocina: Kitchen;
@@ -78,6 +80,11 @@ export function PaginaDeCocina({
    * Cocina's *Ver como la ven*: the card's own screen shows her how neighbours see it.
    */
   tarjeta?: ReactNode;
+  /**
+   * Card 75: her menu, after *Hoy* — the route's to hand it (`SeccionMenu`), so this page still reads
+   * nothing; `null` while it is unread, when she has none, and while Wera has menus switched off.
+   */
+  menu?: ReactNode;
   /**
    * His yes of 2026-12-02 (point 4): *Reportar esta cocina* at the page's foot — the route's to hand the link
    * (Itacate's `@/lib/tu`'s `reportarUrl`, a chat on WhatsApp with the kitchen's name typed); none in Wera
@@ -111,13 +118,13 @@ export function PaginaDeCocina({
   const repetidos = repetidosDe(cocina.summary);
   const calificacion = calificacionDe(cocina);
   const pagos = pagosDe(cocina);
-  const bandas = bandasDe(cocina);
+  const bandas = bandasDe(cocina, ahora);
   const titulo = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
 
-  return (
+  const pagina = (
     <ScrollView
-      style={{ flex: 1, backgroundColor: PALETTE.fondo }}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + SIZE.space * 3 }}
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + SIZE.space * 3 }}
       refreshControl={
         onRefrescar === undefined ? undefined : <RefreshControl refreshing={jalando} onRefresh={() => void refrescar()} />
       }
@@ -194,6 +201,7 @@ export function PaginaDeCocina({
                 icono={banda.icono}
                 marca={banda.marca}
                 hasta={banda.hasta}
+                cuando={banda.cuando}
                 loQue={banda.loQue}
                 mas={banda.mas}
                 condiciones={abiertas.includes(banda.key) ? ES.pagina.ocultarCondiciones : ES.pagina.condiciones}
@@ -282,6 +290,8 @@ export function PaginaDeCocina({
         )}
       </View>
 
+      {menu !== null && <View style={{ marginTop: SIZE.space * 2, paddingHorizontal: MARGEN }}>{menu}</View>}
+
       {tarjeta !== null && <View style={{ marginTop: SIZE.space * 2, paddingHorizontal: MARGEN }}>{tarjeta}</View>}
 
       {repetidos.length > 0 && (
@@ -310,4 +320,6 @@ export function PaginaDeCocina({
       )}
     </ScrollView>
   );
+  // The clock's room is the frame's, never the scroll's: what is scrolled ends below it (card 116).
+  return <View style={{ flex: 1, backgroundColor: PALETTE.fondo, paddingTop: insets.top }}>{pagina}</View>;
 }

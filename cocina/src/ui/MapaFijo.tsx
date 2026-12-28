@@ -32,15 +32,16 @@
 // Google cannot place can set her own point.
 // ============================================================================
 
-import { Pressable, Text, View } from 'react-native';
-import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
+import { Pressable, View } from 'react-native';
 
 import type { Pin } from '@/api/place';
 import { GLANCE_METRES, TIPO_DE_MAPA, regionAround } from '@/lib/mapa';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import MapView, { HAY_MAPA, PROVIDER_GOOGLE } from '@/ui/ElMapa';
 import { PinAlCentro, SIN_NEGOCIOS } from '@/ui/MapaPunto';
+import { Text } from '@/ui/Texto';
 
 /** How tall the picture is, in points: the block around her door, and room to read below it. */
 const ALTO = 160;
@@ -57,8 +58,10 @@ export function MapaFijo({
   /** Opens *Ajusta el punto*; without it the picture takes no touch. */
   onAjustar?: () => void;
 }) {
+  // A browser with no key of its own has no map to draw or to open: a low box says where it is.
+  const frase = HAY_MAPA || punto === null ? sinPunto : ES.mapa.enElTelefono;
   const caja = {
-    height: ALTO,
+    height: HAY_MAPA ? ALTO : ALTO / 2,
     borderRadius: ESQUINA.hoja,
     overflow: 'hidden',
     borderWidth: 1,
@@ -66,7 +69,7 @@ export function MapaFijo({
   } as const;
 
   const dibujo =
-    punto === null ? (
+    punto === null || !HAY_MAPA ? (
       <View
         style={{
           ...caja,
@@ -76,8 +79,8 @@ export function MapaFijo({
           paddingHorizontal: SIZE.space * 2,
         }}
       >
-        {sinPunto !== null && (
-          <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada, textAlign: 'center' }}>{sinPunto}</Text>
+        {frase !== null && (
+          <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tintaApagada, textAlign: 'center' }}>{frase}</Text>
         )}
       </View>
     ) : (
@@ -116,7 +119,7 @@ export function MapaFijo({
       </View>
     );
 
-  if (onAjustar === undefined) return dibujo;
+  if (onAjustar === undefined || !HAY_MAPA) return dibujo;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={ES.direccion.ajustarNombre} onPress={onAjustar}>
       {dibujo}

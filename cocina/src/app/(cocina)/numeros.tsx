@@ -2,10 +2,9 @@ import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
-import { esDuena } from '@/api/equipo';
-import { useElegirServicios, useKitchen, useNumeros, useServicios, useSuRol, useTarjeta } from '@/api/hooks';
+import { useElegirServicios, useKitchen, useNumeros, useServicios, useLleva, useTarjeta } from '@/api/hooks';
 import { PERIODOS, type Periodo } from '@/api/numeros';
 import { conTarjeta } from '@/lib/ayudante';
 import { ICONO_DE } from '@/lib/loQueUsas';
@@ -27,12 +26,15 @@ import { ES } from '@/strings';
 import { FAMILIA_NUMERO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
+import { useAncha } from '@/theme/useAncha';
 import { AsiFunciona, useAsiFunciona } from '@/ui/AsiFunciona';
 import { Banda } from '@/ui/Banda';
 import { Barras } from '@/ui/Barras';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Llega } from '@/ui/Llega';
+import { Rejilla } from '@/ui/Rejilla';
 import { Segmento } from '@/ui/Segmento';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *TUS NÚMEROS* — HER NUMBERS' ONE SCREEN. Plan task `10.9f`, the owner's rulings G24–G27 of 2026-11-17
@@ -60,14 +62,16 @@ import { Segmento } from '@/ui/Segmento';
 
 export default function TusNumeros() {
   const kitchen = useKitchen();
+  const ancha = useAncha();
   const kitchenId = kitchen?.id ?? null;
-  const rol = useSuRol(kitchenId).data;
-  const duena = esDuena(rol);
+  const suyo = useLleva(kitchenId);
+  const duena = suyo?.duena === true;
+  const lleva = suyo?.numeros;
   const servicios = useServicios(kitchenId);
-  const numeros = useNumeros(kitchenId, { activa: duena });
+  const numeros = useNumeros(kitchenId, { activa: lleva === true });
   const usaTarjeta = conTarjeta(servicios.data);
   // Her rule for erasing stamps, said under *¿Cuántas tarjetas se borraron?* — read only while she uses the card.
-  const tarjeta = useTarjeta(kitchenId, { activa: duena && usaTarjeta });
+  const tarjeta = useTarjeta(kitchenId, { activa: lleva === true && usaTarjeta });
   const terminos = tarjeta.data?.terms;
   const regla = terminos == null ? undefined : { dias: terminos.expiry_days, desdePrimero: terminos.from_first };
   const { elegir, busy: quitando } = useElegirServicios(kitchenId);
@@ -93,7 +97,7 @@ export default function TusNumeros() {
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
 
   // A helper's: never hers to read (G18).
-  if (rol !== undefined && !duena) return <Redirect href="/" />;
+  if (lleva === false) return <Redirect href="/" />;
 
   async function dejar() {
     setProblema(null);
@@ -103,9 +107,19 @@ export default function TusNumeros() {
     avisar(ES.numeros.dejados, () => elegir({ numeros: 'on' }), { hecho: ES.numeros.deshecho, fallo: ES.numeros.noSeDeshizo });
   }
 
+  const periodos = (
+    <Segmento<Periodo>
+      mitades={PERIODOS.map((p) => ({ valor: p, label: ES.numeros.periodos[p] }))}
+      valor={periodo}
+      onCambio={(p) => {
+        setPeriodo(p);
+        asi.usado();
+      }}
+    />
+  );
   return (
     <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
-      {banda}
+      {ancha ? <Banda titulo={ES.numeros.titulo} antetitulo={kitchen?.displayName ?? null} accion={<View style={{ width: 340 }}>{periodos}</View>} /> : banda}
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 6, gap: SIZE.space * 1.5 }}>
         {asi.visible && kitchenId !== null && (
           <Llega i={0}>
@@ -113,14 +127,7 @@ export default function TusNumeros() {
           </Llega>
         )}
         <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{subtituloDe(usaTarjeta, hoy)}</Text>
-        <Segmento<Periodo>
-          mitades={PERIODOS.map((p) => ({ valor: p, label: ES.numeros.periodos[p] }))}
-          valor={periodo}
-          onCambio={(p) => {
-            setPeriodo(p);
-            asi.usado();
-          }}
-        />
+        {ancha ? null : periodos}
 
         {hoy !== undefined ? (
           hoy.since === null ? (
@@ -133,24 +140,40 @@ export default function TusNumeros() {
               <Llega i={1}>
                 <Resumen numeros={resumenDe(hoy, periodo, usaTarjeta)} />
               </Llega>
-              <Seccion icono="silverware-fork-knife" titulo={ES.numeros.apartados} tono="apartados" />
-              {respuestasDe(hoy, periodo).map((r, i) => (
-                <Llega key={r.clave} i={2 + i}>
-                  <Tarjeta respuesta={r} />
-                </Llega>
-              ))}
-              {usaTarjeta && (
-                <>
-                  <Seccion icono={ICONO_DE.tarjeta} titulo={ES.numeros.tarjeta} tono="tarjeta" />
-                  {tarjetaDe(hoy, periodo, regla).map((r, i) => (
-                    <Llega key={r.clave} i={7 + i}>
-                      <Tarjeta respuesta={r} onCambiar={r.cambiar ? () => router.push('/preparar-tarjeta') : undefined} />
-                    </Llega>
+              {ancha ? (
+                <Rejilla minimo={280}>
+                  {respuestasDe(hoy, periodo).map((r) => (
+                    <Tarjeta key={r.clave} respuesta={r} />
                   ))}
-                </>
+                  {diasFuertes(hoy, periodo).length > 0 && <Barras titulo={ES.numeros.diasFuertes} barras={diasFuertes(hoy, periodo)} />}
+                  {horasFuertes(hoy, periodo).length > 0 && <Barras titulo={ES.numeros.horasFuertes} barras={horasFuertes(hoy, periodo)} />}
+                  {usaTarjeta &&
+                    tarjetaDe(hoy, periodo, regla).map((r) => (
+                      <Tarjeta key={r.clave} respuesta={r} onCambiar={r.cambiar ? () => router.push('/preparar-tarjeta') : undefined} />
+                    ))}
+                </Rejilla>
+              ) : (
+                <>
+                <Seccion icono="silverware-fork-knife" titulo={ES.numeros.apartados} tono="apartados" />
+                {respuestasDe(hoy, periodo).map((r, i) => (
+                  <Llega key={r.clave} i={2 + i}>
+                    <Tarjeta respuesta={r} />
+                  </Llega>
+                ))}
+                {usaTarjeta && (
+                  <>
+                    <Seccion icono={ICONO_DE.tarjeta} titulo={ES.numeros.tarjeta} tono="tarjeta" />
+                    {tarjetaDe(hoy, periodo, regla).map((r, i) => (
+                      <Llega key={r.clave} i={7 + i}>
+                        <Tarjeta respuesta={r} onCambiar={r.cambiar ? () => router.push('/preparar-tarjeta') : undefined} />
+                      </Llega>
+                    ))}
+                  </>
               )}
               {diasFuertes(hoy, periodo).length > 0 && <Barras titulo={ES.numeros.diasFuertes} barras={diasFuertes(hoy, periodo)} />}
               {horasFuertes(hoy, periodo).length > 0 && <Barras titulo={ES.numeros.horasFuertes} barras={horasFuertes(hoy, periodo)} />}
+              </>
+              )}
               <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{usaTarjeta ? ES.numeros.sinNombresConSellos : ES.numeros.sinNombres}</Text>
             </>
           )

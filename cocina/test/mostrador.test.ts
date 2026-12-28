@@ -142,7 +142,7 @@ describe('a reward won, in her hand (`11.8-i`, the design system’s *Mano*)', (
 
 describe('where Wera Cocina draws them — what `11.7-ii` left to `11.8` (`11.8-i`)', () => {
   it('the tab in use has the marker’s stroke under its word, in the tab’s colour', () => {
-    expect(code('ui/Pestanas.tsx')).toMatch(/<Text style=\{\{ fontSize: 12, fontWeight: enUso \? '700' : '500', color \}\}>\{pestana\.label\}<\/Text>\s*<Trazo on=\{enUso\} color=\{PALETTE\.accion\} \/>/);
+    expect(code('ui/Pestanas.tsx')).toMatch(/<Text style=\{\{ fontSize: 12, fontWeight: enUso \? '700' : '500', color, textAlign: 'center' \}\} maxFontSizeMultiplier=\{TITULO_HASTA\}>\{pestana\.label\}<\/Text>\s*<Trazo on=\{enUso\} color=\{PALETTE\.accion\} \/>/);
   });
 
   it('her offer is a ticket in her green, its stub holding *Te siguen* and the door', () => {
@@ -167,7 +167,7 @@ describe('where Wera Cocina draws them — what `11.7-ii` left to `11.8` (`11.8-
   });
 
   it('the handover’s order is a ticket — *Ya cobré y lo entregué* on its stub, *Entregado* stamped once handed over', () => {
-    const entregar = code('app/(cocina)/entregar.tsx');
+    const entregar = code('ui/CajaDeEntrega.tsx');
     expect(entregar.match(/<Boleto\b/g)?.length).toBe(2);
     expect(entregar).toMatch(/const boton = <BotonLleno variante="principal" icon="check" label=\{orden\.comer === 'aqui' \? ES\.entregar\.yaLaServi : ES\.entregar\.yaCobre\} onPress=\{onEntregar\} \/>;/);
     expect(entregar).toMatch(/talon=\{recogida \? null : boton\}/);

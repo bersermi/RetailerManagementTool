@@ -16,7 +16,7 @@
 // ============================================================================
 
 import { Icono } from '@/ui/Icono';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { initials } from '@/api/catalog';
 import type { Picture } from '@/api/photos';
@@ -24,7 +24,7 @@ import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
 import { Foto } from '@/ui/Foto';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 
 export function CampoFoto({
   name,
@@ -52,11 +52,19 @@ export function CampoFoto({
   onRemove?: () => void;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const side = scale.tapTarget * 1.6;
   const has = takenUri !== null || current !== null;
   return (
     <View style={{ gap: scale.rowGap / 2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.space }}>
+      <View
+        style={{
+          // The largest letters put the button under the picture, or its words break.
+          flexDirection: letraEnorme ? 'column' : 'row',
+          alignItems: letraEnorme ? 'flex-start' : 'center',
+          gap: scale.space,
+        }}
+      >
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -80,7 +88,7 @@ export function CampoFoto({
             <Foto picture={current} />
           )}
         </View>
-        <View style={{ flex: 1, gap: scale.rowGap / 2, alignItems: 'flex-start' }}>
+        <View style={{ flex: letraEnorme ? undefined : 1, gap: scale.rowGap / 2, alignItems: 'flex-start' }}>
           <Pressable
             accessibilityRole="button"
             disabled={busy}
@@ -98,7 +106,7 @@ export function CampoFoto({
             }}
           >
             <Icono name="camera-outline" size={scale.iconSize} color={PALETTE.accion} />
-            <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.accion }}>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ flexShrink: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.accion }}>
               {has ? ES.products.photo.retake : ES.products.photo.take}
             </Text>
           </Pressable>

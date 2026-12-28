@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCocinaDelCodigo, useUnirme } from '@/api/hooks';
@@ -13,6 +13,7 @@ import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
 import { Escaner } from '@/ui/Escaner';
 import { Formulario } from '@/ui/Formulario';
+import { Text } from '@/ui/Texto';
 
 // ============================================================================
 // *UNIRME A UNA COCINA* — A HELPER JOINS WITH THE CODE SHE WAS GIVEN. Plan task `10.9b-iii`, the
