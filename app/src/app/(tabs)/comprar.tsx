@@ -717,7 +717,8 @@ export default function Comprar() {
               onCommit={commit}
               onEmpty={() => setAsking(true)}
               canBuy={basketful !== null && canCommit(basketful)}
-              onIgual={ultima === null ? null : repetir}
+              // As the supplier's card: with the largest letters it leaves a search its room.
+              onIgual={ultima === null || (letraEnorme && typed !== '') ? null : repetir}
             />
           )}
 
@@ -1903,7 +1904,7 @@ function Barra({
         </View>
       ) : onIgual === null ? null : (
         <View style={{ paddingHorizontal: scale.space, paddingBottom: scale.space }}>
-          <BotonLleno label={ES.nota.igual} icon="repeat" variante="discreto" onPress={onIgual} />
+          <BotonLleno label={ES.nota.igual} icon="repeat" variante="discreto" onPress={onIgual} letraHasta={LETRA_MAX} />
         </View>
       )}
     </View>

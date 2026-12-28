@@ -83,7 +83,7 @@ export function HojaCarrito({
           <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraTitulo(scale), color: PALETTE.tinta }}>
             {ES.counter.cart.title}
           </Text>
-          <Text numberOfLines={1} maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+          <Text numberOfLines={letraEnorme ? 2 : 1} maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
             {detail === null ? count : ES.counter.cart.withDetail(detail, count)}
           </Text>
         </View>

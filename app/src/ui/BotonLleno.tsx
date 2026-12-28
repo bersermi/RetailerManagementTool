@@ -105,11 +105,15 @@ export function BotonLleno({
       ) : null}
       <Text
         maxFontSizeMultiplier={letraHasta}
+        // Where the room does not grow, one line: a second would move what stands above it.
+        numberOfLines={letraHasta === undefined ? undefined : 1}
+        adjustsFontSizeToFit={letraHasta !== undefined}
         style={{
           fontSize: scale.bodySize,
           fontWeight: variante === 'principal' ? '700' : '600',
           color: ink,
           textAlign: 'center',
+          flexShrink: 1,
         }}
       >
         {label}

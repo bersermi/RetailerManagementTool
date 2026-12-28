@@ -71,7 +71,7 @@ import { TotalCarrito } from '@/ui/TotalCarrito';
 import { Vacio } from '@/ui/Vacio';
 import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
-import { ESQUINA, LETRA_ENORME, LETRA_MAX } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
 import { useAncha, useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
@@ -1429,6 +1429,7 @@ function BasculaVenta({
   bare?: boolean;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const unit = shownUnitOf(entry);
   const teclado = tecladoDe(unit);
   const word = ES.units[unit as keyof typeof ES.units] ?? unit;
@@ -1515,11 +1516,12 @@ function BasculaVenta({
         accessible
         accessibilityLabel={`${ES.counter.pad.title(entry.name)}: ${figure} ${word}`}
         style={{
-          flexDirection: 'row',
-          alignItems: 'flex-end',
+          // The largest letters give the amount a line of its own from the first key.
+          flexDirection: letraEnorme ? 'column' : 'row',
+          alignItems: letraEnorme ? 'stretch' : 'flex-end',
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: scale.space,
+          flexWrap: letraEnorme ? 'nowrap' : 'wrap',
+          gap: letraEnorme ? 0 : scale.space,
           paddingBottom: scale.rowGap / 2,
           borderBottomWidth: 1,
           borderBottomColor: PALETTE.linea,
@@ -1529,7 +1531,13 @@ function BasculaVenta({
           <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
           <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
+        <View
+          style={
+            letraEnorme
+              ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' }
+              : { alignItems: 'flex-end' }
+          }
+        >
           <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.pad.total}</Text>
           <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta, fontVariant: ['tabular-nums'] }}>
             {centavos === null ? ES.catalog.noPrice : formatMXN(centavos)}

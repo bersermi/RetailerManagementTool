@@ -98,7 +98,7 @@ export function CampoFoto({
             }}
           >
             <Icono name="camera-outline" size={scale.iconSize} color={PALETTE.accion} />
-            <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.accion }}>
+            <Text style={{ flexShrink: 1, fontSize: scale.bodySize, fontWeight: '700', color: PALETTE.accion }}>
               {has ? ES.products.photo.retake : ES.products.photo.take}
             </Text>
           </Pressable>
