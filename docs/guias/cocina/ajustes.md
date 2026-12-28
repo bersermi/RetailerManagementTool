@@ -67,6 +67,11 @@ migration. The rules are `@/lib/loQueUsas`, pure, pinned by `test/loQueUsas.test
   (`menu_requests`, the database's) or she closed it with ✕ — kept on the phone per kitchen (`@/lib/puerta`'s `'menu'`), with *Deshacer*.
   Its sheet is React Native's `Modal` with `KeyboardAvoidingView` padding on BOTH phones (nothing resizes a Modal's window on Android):
   500 characters (`MENU_MAXIMO`), blank refused on the phone, *Gracias, lo leemos todo* once it landed.
+- ⚠️ **A tool can be offered to ONE kitchen while it is off for everybody** (`0157`): `insert into servicio.feature_kitchen
+  (workspace_id, name) values ('<kitchen>', 'pedidos')`, taken back by deleting the row — nothing it recorded is lost. The app is told
+  nothing new: `offered` and `available` answer true for that kitchen alone. A database function asks **`servicio.offered(name, kitchen)`**
+  and never `servicio.feature_switch` (check 1.3 of `supabase/tests/0157_one_kitchen_at_a_time.sql`). `tarjeta`, `promociones`,
+  `kitchen_cancel` and `proximamente` stay for everybody.
 - **To see it on the emulator**: the debug build against the local shop (*Apartados*' section), the local switches turned on as the
   database's owner (`update servicio.feature_switch set is_on = true where name in (…)`), and — for the third step and *Activar* — a local
   edit of `PANTALLA_DE` naming any existing route, never committed. `10.9a-ii`'s walk did all three, and put both back.
