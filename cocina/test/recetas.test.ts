@@ -10,7 +10,7 @@ const insumo = (id: string, parte: Partial<Insumo> = {}): Insumo => ({ id, nombr
 const jitomate = insumo('Jitomate', { unidad: 'kg', porCantidad: true });
 const tortilla = insumo('Tortilla', { unidad: 'pza', porCantidad: true });
 const sal = insumo('Sal');
-const insumos: Insumos = { seOfrece: true, cambia: true, insumos: [jitomate, sal, tortilla] };
+const insumos: Insumos = { seOfrece: true, cambia: true, compras: false, insumos: [jitomate, sal, tortilla] };
 const lleva = (de: string, cantidad: number | null = null, unidad: LoQueLleva['unidad'] = null, otraMedida = false): LoQueLleva => ({ insumo: de, cantidad, unidad, otraMedida });
 
 const platillo = (id: string, parte: Partial<Platillo> = {}): Platillo => ({

@@ -29,3 +29,9 @@ export function desplazamiento(fieldTop: number, fieldHeight: number, keyboardTo
 export function hastaArriba(fieldTop: number, formTop: number, margin: number): number {
   return fieldTop - formTop - margin;
 }
+
+/** Less than this over the keyboard and the button would take the box's own room. */
+const CABEN = 260;
+
+/** How much of a room's foot the keyboard covers, in window coordinates; `0` for none, or where too little would be left over it. */
+export const alPie = (arriba: number, alto: number, teclado: number): number => (teclado - arriba < CABEN ? 0 : Math.max(0, arriba + alto - teclado));

@@ -31,7 +31,7 @@ export const CHANGE_ORDER = 'change_order';
 /** `0117`'s: money given back, and an amount off an order — any member. */
 export const REFUND_PAYMENT = 'refund_payment';
 export const DISCOUNT_ORDER = 'discount_order';
-/** `0138`'s: what an order is charged for delivering it — any member; the latest counts. */
+/** `0152`'s: what an order is charged for delivering it — any member; the latest counts. */
 export const SET_ORDER_DELIVERY = 'set_order_delivery';
 
 /** How it was paid. ⚠️ Never an account, a card's number nor a proof of transfer. */
@@ -153,12 +153,14 @@ export interface Pedido {
   readonly pagos: readonly PagoDePedido[];
   readonly descuentos: readonly DescuentoDePedido[];
   readonly promo?: PromoDePedido | null;
-  /** ⚠️ Counted in `total`, never in what its dishes come to (`0138`). `null`: nobody has said one. */
+  /** ⚠️ Counted in `total`, never in what its dishes come to (`0152`). `null`: nobody has said one. */
   readonly envio?: EnvioDePedido | null;
   /** The people of a table it hangs from (`0134`); a database before it does not say. */
   readonly sentada?: string | null;
-  /** The names of its tables, theirs even once they left (`0138`). */
+  /** The names of its tables, theirs even once they left (`0152`). */
   readonly mesas?: readonly string[];
+  /** Which of her places it is of (card 226). */
+  readonly lugar?: string;
   readonly renglones: readonly RenglonDePedido[];
 }
 
@@ -232,6 +234,8 @@ export interface PedidoNuevo {
   readonly promo?: { readonly id: string; readonly nombre: string; readonly regla: Regla };
   /** The table it is for (card 197). ⚠️ Its people go with it: it may arrive before the tap that seated them. */
   readonly mesa?: MesaDePedido;
+  /** Which of her places it was taken at, when she has several (card 226): written there however late it arrives. */
+  readonly lugar?: string;
   /** What it is charged for delivering it, as she saw it. */
   readonly envio?: EnvioNuevo;
 }
@@ -263,6 +267,7 @@ export function takeOrderArgs(kitchenId: string, n: PedidoNuevo): TakeOrderArgs 
     p_workspace_id: kitchenId,
     p_order: {
       id: n.id,
+      ...(n.lugar === undefined ? null : { location_id: n.lugar }),
       ...(n.folio === null ? null : { folio: n.folio }),
       channel: n.canal,
       eat: n.comer,
@@ -584,6 +589,7 @@ export function pedidoNuevoOf(v: unknown): PedidoNuevo | null {
         ...(n.promo === undefined ? null : { promo: promoNueva(n.promo) }),
         ...(n.mesa === undefined ? null : { mesa: mesaNueva(n.mesa) }),
         ...(n.envio === undefined ? null : { envio: envioNuevo(n.envio) }),
+        ...(typeof n.lugar === 'string' ? { lugar: n.lugar } : null),
       };
     }) ?? null
   );
@@ -681,7 +687,7 @@ function promoDe(v: unknown): PromoDePedido | null {
   return { id: texto(p.id), nombre: texto(p.name), quita: dinero(p.off), regla: tipo === undefined ? null : { tipo, valor: valor === null || tipo === 'pesos' ? valor : Math.round(valor / 100) } };
 }
 
-/** ⚠️ `0138`'s: absent from an answer older than it. */
+/** ⚠️ `0152`'s: absent from an answer older than it. */
 function envioLeido(v: unknown): EnvioDePedido | null {
   if (v === undefined || v === null) return null;
   const e = objeto(v);
@@ -697,8 +703,9 @@ function pedido(v: unknown): Pedido {
     canal: texto(o.channel),
     comer: texto(o.eat),
     sentada: oNada(o.sitting_id ?? null, texto),
-    // ⚠️ Absent from an answer older than `0138`.
+    // ⚠️ Absent from an answer older than `0152`.
     mesas: o.sitting_tables === undefined || o.sitting_tables === null ? [] : lista(o.sitting_tables).map(texto),
+    ...(typeof o.location_id === 'string' ? { lugar: o.location_id } : null),
     nombre: oNada(o.label, texto),
     nota: oNada(o.note, texto),
     estado: estadoDe(o.state),

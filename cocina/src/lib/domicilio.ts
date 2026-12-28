@@ -1,5 +1,5 @@
 // ============================================================================
-// WHAT SHE CHARGES TO DELIVER, PURE. Card 213 of the board, on `0138`: how she charges, what each neighbourhood or each
+// WHAT SHE CHARGES TO DELIVER, PURE. Card 213 of the board, on `0152`: how she charges, what each neighbourhood or each
 // distance costs, the least she delivers and from how much it is free, as she types them (`Borrador`) and as they are kept.
 //
 // ⚠️ EMPTY IS NOT ZERO: an area with no amount is one whose fee is said in each order; *0* is one she takes for nothing.
@@ -16,7 +16,7 @@ import { ES } from '@/strings';
 export const COMOS = ['gratis', 'fijo', 'colonia', 'distancia', 'cotizar'] as const;
 export type Como = (typeof COMOS)[number];
 
-/** The database's limits (`0138`). */
+/** The database's limits (`0152`). */
 export const COLONIA_HASTA = 60;
 export const ZONAS_HASTA = 200;
 const TECHO_CENTAVOS = 9_999_999;

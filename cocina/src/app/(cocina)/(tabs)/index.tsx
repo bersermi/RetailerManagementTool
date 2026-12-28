@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { esDuena } from '@/api/equipo';
-import { NADA_LLEVA, sePuede } from '@/api/poderes';
+import { NADA_LLEVA, leToca, sePuede } from '@/api/poderes';
 import {
   useApartados,
   useCajas,
@@ -50,7 +50,7 @@ import { comandasEnVivo } from '@/lib/comandas';
 import { useEnVivo } from '@/lib/enVivo';
 import { deMesas, salaEnVivo, type EnEspera } from '@/lib/sala';
 import { insumosEnVivo, usaInsumos } from '@/lib/insumos';
-import { pedidosEnVivo, usaPedidos } from '@/lib/pedidos';
+import { pedidosEnVivo, usaComandas, usaPedidos } from '@/lib/pedidos';
 import { useNota } from '@/lib/NotaProvider';
 import { usaPlatillos } from '@/lib/platillos';
 import { enVivoDe as numerosEnVivo, leidoHoy, veSusNumeros } from '@/lib/numeros';
@@ -83,6 +83,8 @@ import { Mosaicos } from '@/ui/Mosaicos';
 import { PreguntaRecordatorio } from '@/ui/PreguntaRecordatorio';
 import { NoEntro } from '@/ui/NoEntro';
 import { PorAutorizar } from '@/ui/PorAutorizar';
+import { EstasEn } from '@/ui/EligeSucursal';
+import { NoQuedo } from '@/ui/NoQuedo';
 import { SinSenal } from '@/ui/SinSenal';
 import { Text } from '@/ui/Texto';
 
@@ -205,6 +207,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   // `10.9b-ii`: what is the owner's is drawn for the owner alone — not while her role is unread.
   const rol = useSuRol(kitchen.id).data;
   const poderes = usePoderes(kitchen.id);
+  const publica = sePuede(poderes, 'publicar');
   const duena = esDuena(rol);
   // Card 153: and what the owner lets her manager do.
   const lleva = useLleva(kitchen.id) ?? NADA_LLEVA;
@@ -254,6 +257,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const insumosSinLeer = insumosLeidos.isError || insumosLeidos.fetchStatus === 'paused';
   // Cards 197 and 210: her tables' and the kitchen's screen's, the same way.
   const usados = servicios.data === undefined ? [] : enUso(servicios.data);
+  const conComandas = usaComandas(servicios.data);
   const salaLeida = useSala(kitchen.id, { activa: usados.includes('mesas') });
   const salaSinLeer = salaLeida.isError || salaLeida.fetchStatus === 'paused';
   const comandasLeidas = useComandas(kitchen.id, { activa: usados.includes('comandas') });
@@ -271,7 +275,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const cuentas =
     apartados.data === undefined || ordenes === null
       ? null
-      : { tomados: tomadosDe(apartados.data.reservas), entregados: entregadosHoy(ordenes, ahora) };
+      : { tomados: tomadosDe(apartados.data.todas), entregados: entregadosHoy(ordenes, ahora) };
   const sigue = ordenes === null ? null : loQueSigue(ordenes, ahora);
 
   // ⚠️ `10.9a-iii`: the nudges — each waits for the reads it counts.
@@ -299,12 +303,13 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   // Today's read wins over a later refetch that failed; with none, a failed or paused read is said (`null`).
   const numerosVivos = numerosDeHoy ?? (numerosSinLeer ? null : undefined);
   const mosaicos = mosaicosPara(mosaicosDe(servicios.data, vivosDe(tarjetaDeHoy, numerosVivos, promocionesVivas, pedidosLeidos.data, cajasLeidas.data, { leidos: insumosLeidos.data, lugar: place.data?.id ?? null }, salaLeida.data, comandasLeidas.data, sinEnviar, ahora), PANTALLA_DE, ademasDe(tarjetaDeHoy, ahora)), lleva)
+    .filter((m) => leToca(poderes, m.servicio, conComandas))
     // ⚠️ The card's tile waits for its read: never *Prepara tu tarjeta* drawn and then taken away.
     .filter((m) => m.servicio !== 'tarjeta' || tarjetaDeHoy !== undefined || tarjetaLeida.isError)
     // ⚠️ `10.9f`: and so does her numbers' — never *Empiezan con tu primera entrega* over a kitchen that has some.
     .filter((m) => m.servicio !== 'numeros' || numerosVivos !== undefined)
     .filter((m) => m.servicio !== 'pedidos' || pedidosLeidos.data !== undefined || pedidosSinLeer)
-    .filter((m) => m.servicio !== 'caja' || (sePuede(poderes, 'caja') && (cajasLeidas.data !== undefined || cajasSinLeer)))
+    .filter((m) => m.servicio !== 'caja' || cajasLeidas.data !== undefined || cajasSinLeer)
     .filter((m) => m.servicio !== 'insumos' || (insumosLeidos.data !== undefined && place.data !== undefined) || insumosSinLeer)
     .filter((m) => m.servicio !== 'mesas' || salaLeida.data !== undefined || salaSinLeer)
     .filter((m) => m.servicio !== 'comandas' || comandasLeidas.data !== undefined || comandasSinLeer)
@@ -316,13 +321,13 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
   const platillos = usePlatillos(kitchen.id).data;
   const noHay = platillos === undefined ? 0 : cuantosNoHay(platillos, hoyDe(platillos, ahora));
   const conMenu =
-    platillos !== undefined && usaPlatillos(platillos)
+    platillos !== undefined && usaPlatillos(platillos) && leToca(poderes, 'menu', conComandas)
       ? [
           ...mosaicos.filter((m) => !TRAS_SUS_PLATILLOS.includes(m.servicio)),
           {
             servicio: 'menu' as const,
             abre: '/platillos' as const,
-            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? ES.platillos.enHoy : ES.platillos.hoyNoHay(noHay), porHacer: false },
+            vivo: { valor: ES.platillos.cuantos(platillos.platillos.length), detalle: noHay === 0 ? (rol === 'staff' ? ES.platillos.enHoyDeAyudante : ES.platillos.enHoy) : ES.platillos.hoyNoHay(noHay), porHacer: false },
           },
           ...mosaicos.filter((m) => TRAS_SUS_PLATILLOS.includes(m.servicio)),
         ]
@@ -347,10 +352,13 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
       <Banda titulo={kitchen.displayName} antetitulo={ayudante ? ES.ayudante.antetitulo : (trade ?? ES.cocina.antetitulo)} />
       <ScrollView contentContainerStyle={{ padding: SIZE.space * 1.5, paddingBottom: SIZE.space * 8, gap: SIZE.space * 1.5 }}>
         <SinSenal sinSenal={apartados.sinSenal} leidoEn={apartados.leidoEn} porEnviar={apartados.porEnviar} ahora={ahora} />
+        <EstasEn kitchenId={kitchen.id} />
         <NoEntro kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
+        <NoQuedo kitchenId={kitchen.id} pedidos={pedidosLeidos.data?.pedidos} insumos={insumosLeidos.data} ahora={ahora} />
         <PorAutorizar kitchenId={kitchen.id} suyos={pedidosLeidos.data?.pedidos} />
         <View style={ancha ? { flexDirection: 'row', alignItems: 'flex-start', gap: SIZE.space * 1.5 } : null}>
         <View style={ancha ? { ...EL_RESTO, gap: SIZE.space * 1.5 } : { gap: SIZE.space * 1.5 }}>
+        {publica && (
         <Llega i={0}>
           {vista?.invitacion ? (
             <Invitacion onPress={() => router.push('/publicar')} />
@@ -373,6 +381,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
             </View>
           )}
         </Llega>
+        )}
 
         {vista?.linea != null && (
           <LineaEmpujon
@@ -395,6 +404,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
           </Llega>
         )}
 
+        {publica && (
         <Llega i={2} style={{ gap: SIZE.rowGap + 2 }}>
           <Brillo activo={vista?.brilla === true} vez={abierto}>
             <BotonLleno variante="principal" icon="plus" label={ES.publicar.abrir} onPress={() => router.push('/publicar')} />
@@ -437,6 +447,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
             </ScrollView>
           )}
         </Llega>
+        )}
 
         {conMenu.length > 0 && (
           <Llega i={3}>
@@ -470,7 +481,7 @@ function HoyDe({ kitchen }: { kitchen: Kitchen }) {
         </View>
         {ancha ? (
           <View style={{ width: CAJA_ANCHO, gap: SIZE.space * 1.25 }}>
-            <CajaDeEntrega enCaja="/" />
+            {sePuede(poderes, 'cobrar') && <CajaDeEntrega enCaja="/" />}
             <ListaQueSigue ordenes={ordenes === null ? [] : pendientesDe(ordenes, ahora)} ahora={ahora} />
           </View>
         ) : null}

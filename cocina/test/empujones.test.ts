@@ -480,7 +480,7 @@ describe('the wiring', () => {
   it('her first reservation and handover are watched once, from the tabs’ layout, on the read it already makes', () => {
     const layout = code('app/(cocina)/(tabs)/_layout.tsx');
     // ⚠️ `10.9f`: with whether she sees her numbers — the first handover's words say they start today.
-    expect(layout).toMatch(/useFestejos\(kitchen\?\.id \?\? null, apartados\.data\?\.reservas, veSusNumeros\(servicios\.data, lleva\?\.numeros === true\)\);/);
+    expect(layout).toMatch(/useFestejos\(kitchen\?\.id \?\? null, apartados\.data\?\.todas, veSusNumeros\(servicios\.data, lleva\?\.numeros === true\)\);/);
     const hook = code('lib/useFestejos.ts');
     expect(hook).toMatch(/\}, \[kitchenId, apartado, entrega, festejar, conNumeros\]\);/);
     expect(hook).toMatch(/if \(festejo !== null\) festejar\(palabrasDelFestejo\(festejo, conNumeros\)\);/);

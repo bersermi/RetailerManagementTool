@@ -164,9 +164,9 @@ select public.chk('1.2 the three re-made keep their signatures, their grants and
   (select bool_and(p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
                    and not has_function_privilege('anon', p.oid, 'execute'))
      from pg_proc p
-    where p.oid in ('public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid)'::regprocedure,
-                    'public.withdraw_listing(uuid)'::regprocedure,
-                    'public.set_listing_quantity(uuid, integer, numeric)'::regprocedure)));
+    where p.oid in ('public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid, uuid)'::regprocedure,
+                    'public.withdraw_listing(uuid, uuid)'::regprocedure,
+                    'public.set_listing_quantity(uuid, integer, numeric, uuid)'::regprocedure)));
 select public.chk('1.3 an invitation naming the kitchen''s place makes a helper of a kitchen — staff, active, at its place',
   :'red_cook' = 'ok' and :'red_cook2' = 'ok' and :'red_ayudo' = 'ok' and :'red_ayudo2' = 'ok'
   and (select count(*) from public.workspace_member wm

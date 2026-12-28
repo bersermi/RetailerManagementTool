@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { agotadosEnCola, deLaCocina } from '@/api/cola';
 import { guardada } from '@/api/fotos';
-import { useKitchen, useMarcarAgotado, usePlatillos, useServicios, useSuRol } from '@/api/hooks';
+import { useKitchen, useMarcarAgotado, usePlatillos, useServicios, useSuRol, useDondeEsta, useSucursales } from '@/api/hooks';
 import { seOfrece } from '@/api/menu';
 import type { Grupo as Lista, Platillo, Platillos, QueNoHay } from '@/api/platillos';
 import { useAuth } from '@/auth/AuthProvider';
@@ -17,6 +17,8 @@ import { enCuantos, opcionesTexto, reglaTexto } from '@/lib/opciones';
 import { partesDe, precioTexto } from '@/lib/platillos';
 import { useAhora } from '@/lib/useAhora';
 import { useSenal } from '@/lib/useSenal';
+import { dondeCuestaOtro } from '@/lib/preciosDeLugar';
+import { abiertasDe } from '@/lib/sucursal';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
@@ -69,6 +71,9 @@ export default function Menu() {
   const kitchenId = kitchen?.id ?? null;
   const platillos = usePlatillos(kitchenId);
   const rol = useSuRol(kitchenId).data;
+  // Card 227: with several places, which one what she marks is of.
+  const abiertas = abiertasDe(useSucursales(kitchenId).data);
+  const { donde } = useDondeEsta(kitchenId);
   const conTexto = seOfrece(useServicios(kitchenId).data);
   const [abierto, setAbierto] = useState<Abierto | null>(null);
   const { avisar } = useNota();
@@ -138,12 +143,14 @@ export default function Menu() {
   }
 
   const hoy = hoyDe(menu, ahora);
+  // ⚠️ Her page shows her dishes once one is sold, and the text she wrote before only until then.
+  const losVen = menu.platillos.some((p) => p.activo);
   const lista = (
     <>
       {senal === false && (
         <SinSenal sinSenal leidoEn={new Date(platillos.dataUpdatedAt)} porEnviar={agotadosEnCola(deLaCocina(cola, userId, kitchen.id))} ahora={ahora} />
       )}
-      {menu.platillos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.comoHay}</Text>}
+      {menu.platillos.length > 0 && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{donde.k === 'aqui' ? `${ES.platillos.comoHay} ${ES.preciosDeLugar.hayEn(donde.sucursal.nombre)}` : ES.platillos.comoHay}</Text>}
       {menu.platillos.length === 0 ? (
         <>
           {puede && <AsiFuncionaVacia kitchenId={kitchen.id} servicio="menu" vacia />}
@@ -159,7 +166,7 @@ export default function Menu() {
             )}
             <Grupo sinIconos>
               {parte.platillos.map((p) => (
-                <Renglon key={p.id} menu={menu} platillo={p} hoy={hoy} onHay={onHay} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
+                <Renglon key={p.id} menu={menu} platillo={p} otros={dondeCuestaOtro(p, menu, abiertas)} hoy={hoy} onHay={onHay} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
               ))}
             </Grupo>
           </View>
@@ -178,11 +185,12 @@ export default function Menu() {
           </Grupo>
         </View>
       )}
+      {conTexto && losVen && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.losVen}</Text>}
       {rol !== undefined && !puede && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.soloMirar}</Text>}
       {puede && (
         <Grupo>
           <Fila icono="file-document-outline" titulo={ES.platillos.traer} detalle={ES.platillos.traerDetalle} onPress={() => router.push('/traer-menu')} />
-          {conTexto && <Fila icono="pencil-outline" titulo={ES.platillos.menuEscrito} detalle={ES.platillos.menuEscritoDetalle} onPress={() => router.push('/menu')} />}
+          {conTexto && !losVen && <Fila icono="pencil-outline" titulo={ES.platillos.menuEscrito} detalle={ES.platillos.menuEscritoDetalle} onPress={() => router.push('/menu')} />}
         </Grupo>
       )}
     </>
@@ -302,6 +310,7 @@ const agotado = { fontSize: SIZE.smallSize, lineHeight: 18, fontWeight: '700', c
 function Renglon({
   menu,
   platillo: p,
+  otros,
   hoy,
   elegido,
   onPress,
@@ -309,6 +318,8 @@ function Renglon({
 }: {
   menu: Platillos;
   platillo: Platillo;
+  /** Card 227: the places where it costs something else. */
+  otros: readonly string[];
   hoy: string;
   elegido: boolean;
   onPress?: () => void;
@@ -335,6 +346,7 @@ function Renglon({
         )}
         {pide.length > 0 && <Text style={detalle}>{pide.join(' · ')}</Text>}
         {p.tamanos.length === 0 && <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '700', color: PALETTE.tinta }}>{precio}</Text>}
+        {otros.length > 0 && <Text style={detalle}>{ES.preciosDeLugar.otroEn(otros)}</Text>}
         {estado !== null && <Text style={agotado}>{estado}</Text>}
       </View>
     </>

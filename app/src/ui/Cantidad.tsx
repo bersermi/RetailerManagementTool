@@ -50,7 +50,7 @@
 
 import { Icono } from '@/ui/Icono';
 import { useRef, useState } from 'react';
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import type { CatalogEntry, UnitFactors } from '@/api/catalog';
 import { pasaDelTope } from '@/cart/captura';
@@ -60,7 +60,7 @@ import { useCartStore } from '@/cart/store';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function Cantidad({
   entry,
@@ -135,6 +135,8 @@ export function Cantidad({
   paquete?: { readonly cifra: string; readonly palabra: string };
 }) {
   const { scale } = useDensity();
+  // Wide enough for *12.750* as the phone's letters grow; at their usual size, the footprint below.
+  const crece = Math.min(Math.max(useWindowDimensions().fontScale, 1), LETRA_MAX);
   const setQty = useCartStore((state) => state.setQty);
   const bump = useCartStore((state) => state.step);
   const input = useRef<TextInput>(null);
@@ -228,7 +230,7 @@ export function Cantidad({
         disabled={refusal === null && onPad !== undefined && by === null}
         onPress={refusal !== null ? refusal.onTap : onPad !== undefined ? onPad : () => input.current?.focus()}
         style={{
-          width: fill ? undefined : scale.tapTarget * 1.5,
+          width: fill ? undefined : scale.tapTarget * 1.5 * crece,
           flex: fill ? 1 : undefined,
           minHeight: scale.tapTarget,
           flexDirection: 'column',
@@ -245,6 +247,7 @@ export function Cantidad({
           // ⚠️ `14.1`: the box shows the line as text — the pad does the keying.
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={LETRA_MAX}
             style={{
               paddingVertical: scale.rowGap / 8,
               fontSize: scale.bodySize,
@@ -259,6 +262,7 @@ export function Cantidad({
         ) : refusal === null ? (
           <TextInput
             ref={input}
+            maxFontSizeMultiplier={LETRA_MAX}
             value={shown}
             onChangeText={typeInto}
             // ⚠️ THE ROW TELLS THE SCREEN IT IS THE ONE BEING TYPED INTO, and the
@@ -292,7 +296,7 @@ export function Cantidad({
             }}
           />
         ) : null}
-        <Text numberOfLines={1} style={{ fontSize: scale.smallSize, lineHeight: scale.smallSize * 1.1, textAlign: 'center', color: PALETTE.tintaApagada }}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, lineHeight: scale.smallSize * 1.1, textAlign: 'center', color: PALETTE.tintaApagada }}>
           {word}
         </Text>
       </Pressable>

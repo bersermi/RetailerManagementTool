@@ -10,12 +10,12 @@ import { newId } from '@/lib/ids';
 import { PROPINAS, billetesPara, cobroDe, noSeCobra, otraCantidadDe, propinaDe, type Cobrando } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
-import { letraNumero } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { useLetraGrande } from '@/theme/useLetraGrande';
 import { CualCaja, useFaltaCualCaja } from '@/ui/AvisoDeCaja';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Campo } from '@/ui/Campo';
+import { Cifra } from '@/ui/Cifra';
 import { Cuantos } from '@/ui/Cuantos';
 import { Ficha } from '@/ui/Ficha';
 import { Enlace, type Marco } from '@/ui/Paso';
@@ -132,9 +132,7 @@ function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS,
       style={{ gap: 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: sinCuenta ? PALETTE.superficie : cobro.cambio === null ? PALETTE.errorSuave : PALETTE.accionSuave }}
     >
       <Text style={{ ...quieto, color: PALETTE.tinta }}>{sinCuenta || cobro.cambio !== null ? ES.cobrar.cambio : ES.cobrar.falta}</Text>
-      <Text style={{ ...letraNumero(SIZE), color: sinCuenta ? PALETTE.tintaApagada : cobro.cambio === null ? PALETTE.error : PALETTE.accion }}>
-        {sinCuenta ? ES.cobrar.todaviaNo : formatMXN(cobro.cambio ?? cobro.falta)}
-      </Text>
+      <Cifra texto={sinCuenta ? ES.cobrar.todaviaNo : formatMXN(cobro.cambio ?? cobro.falta)} color={sinCuenta ? PALETTE.tintaApagada : cobro.cambio === null ? PALETTE.error : PALETTE.accion} />
     </View>
   );
 
@@ -142,10 +140,9 @@ function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS,
     <View style={{ gap: SIZE.space * 1.5 }}>
       <View accessible style={{ gap: 2 }}>
         <Text style={quieto}>{ES.cobrar.aCobrar}</Text>
-        <Text style={{ ...letraNumero(SIZE), color: PALETTE.tinta }}>{mal ? ES.cobrar.todaviaNo : formatMXN(cobro.total)}</Text>
+        <Cifra texto={mal ? ES.cobrar.todaviaNo : formatMXN(cobro.total)} color={PALETTE.tinta} />
         {cobro.propina > 0 && <Text style={quieto}>{`${formatMXN(cobro.monto)} + ${ES.cobrar.conPropina(formatMXN(cobro.propina))}`}</Text>}
         {debe < total && <Text style={quieto}>{ES.cobrar.faltanDe(formatMXN(debe), formatMXN(total))}</Text>}
-        {!mal && cobro.monto < debe && <Text style={{ ...quieto, color: PALETTE.tinta }}>{ES.cobrar.despuesQuedan(formatMXN(debe - cobro.monto))}</Text>}
       </View>
       {division !== null &&
         varias(
@@ -189,6 +186,8 @@ function UnCobro({ kitchenId, debe, pedidos, personas = null, metodos = METODOS,
           }}
         />
       )}
+      {/* ⚠️ Under what is ticked, never over it: a line that comes in above moved the next dish from under her finger. */}
+      {!mal && cobro.monto < debe && <Text style={{ ...quieto, color: PALETTE.tinta }}>{ES.cobrar.despuesQuedan(formatMXN(debe - cobro.monto))}</Text>}
       {varias(
         ES.cobrar.como,
         metodos.map((m) => <Ficha key={m} texto={ES.cobrar.metodo[m]} on={c.metodo === m} disabled={false} onPress={() => poner({ metodo: m })} />),

@@ -16,21 +16,26 @@
 
 import { useSyncExternalStore } from 'react';
 
-import { cancelOrder, changeOrder, changeSitting, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markLines, markSupply, moveTill, openSitting, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, setDishOut, setOrderDelivery, setOrderState, takeOrder } from '@/api/calls';
+import { cancelOrder, cancelPurchase, cancelWaste, changeOrder, changeSitting, countTill, discountOrder, giveReward, giveStamp, handOverReservation, markLines, markSupply, moveTill, openSitting, openTill, payOrder, promoOnOrder, rateNeighbour, refundPayment, savePurchase, saveWaste, setDishOut, setOrderDelivery, setOrderState, takeOrder } from '@/api/calls';
 import {
   autorizado,
+  adoptar,
   crearDrenaje,
   encolar,
   escribirCola,
   leerCola,
   soltado,
+  vistos,
   type Drenado,
   type Envio,
   type EstadoDeCola,
   type Nuevo,
+  type Rechazo,
 } from '@/api/cola';
 import { almacenDeCola } from '@/lib/almacenDeCola';
 import { queued } from '@/lib/connectivityMonitor';
+import { readKey, writeKey } from '@/lib/store';
+import { cerrarLosQueAcabaron, mudarTurnos, releerTurnos, turnoAhora, turnoDeEnvio } from '@/lib/turno';
 
 let estado: EstadoDeCola | null = null;
 const lectores = new Set<() => void>();
@@ -49,6 +54,7 @@ function escribir(siguiente: EstadoDeCola): void {
 /** Read from where it is kept again: a computer reads it after the app has started (`@/lib/almacenDeCola.web`). */
 export function releerCola(): void {
   estado = null;
+  releerTurnos();
   for (const lector of lectores) lector();
 }
 
@@ -69,7 +75,9 @@ export function useCola(): EstadoDeCola {
 
 /** Queue a handover or a thumb — written to the phone before this returns — and send it if there is signal. */
 export function encolarEnvio(nuevo: Nuevo): void {
-  escribir(encolar(actual(), nuevo));
+  // Card 151: whoever is at the kitchen's own device did it, whoever is there when it goes.
+  const turno = turnoAhora();
+  escribir(encolar(actual(), turno === null || turno.cocina !== nuevo.cocina ? nuevo : { ...nuevo, turno: turno.id }));
   queued();
 }
 
@@ -82,6 +90,44 @@ export function mandarAutorizados(envios: readonly Envio[], visto?: number): voi
 /** Card 153: she would rather not do these after all. */
 export function soltarEnvios(envios: readonly Envio[]): void {
   escribir(envios.reduce(soltado, actual()));
+}
+
+/** Card 226: she has read what was not kept. */
+export function marcarVistos(cuales: readonly Rechazo[]): void {
+  escribir(vistos(actual(), cuales));
+}
+
+// ----------------------------------------------------------------------------
+// The counter's computer (`0139`): which logins were its openings, kept beside the queue
+// ----------------------------------------------------------------------------
+
+const APERTURAS_KEY = 'cocina.aperturas';
+
+function aperturas(): readonly string[] {
+  try {
+    const guardadas: unknown = JSON.parse(readKey(almacenDeCola(), APERTURAS_KEY) ?? '[]');
+    return Array.isArray(guardadas) ? guardadas.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** This opening of the counter's computer, at `cocina`: what earlier ones left unsent there is sent under it. */
+export function adoptarCola(id: string, cocina: string): void {
+  const antes = aperturas();
+  const siguiente = adoptar(actual(), antes, id, cocina, mudarTurnos(actual().envios, id, cocina));
+  if (siguiente !== null) escribir(siguiente);
+  // An opening is remembered while it has something unsent, and the one open now always.
+  const conAlgo = new Set(actual().envios.map((e) => e.usuario));
+  const ahora = [...antes.filter((una) => una !== id && conAlgo.has(una)), id];
+  if (ahora.join() !== antes.join()) writeKey(almacenDeCola(), APERTURAS_KEY, JSON.stringify(ahora));
+}
+
+/** How many records the counter's computer keeps unsent, whichever opening made them. */
+export function useDelMostrador(): number {
+  const { envios } = useCola();
+  const suyas = aperturas();
+  return envios.filter((e) => suyas.includes(e.usuario)).length;
 }
 
 let usuario: string | null = null;
@@ -112,6 +158,8 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
       leer: actual,
       escribir,
       usuario: () => (alLlegar === null ? null : usuario),
+      esMostrador: () => usuario !== null && aperturas().includes(usuario),
+      turno: turnoDeEnvio,
       enviar: (llamada) => {
         switch (llamada.tipo) {
           case 'entrega':
@@ -161,6 +209,17 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
             return moveTill(llamada.args);
           case 'cuenta':
             return countTill(llamada.args);
+          // Card 185: what she bought.
+          case 'compra':
+            return savePurchase(llamada.args);
+          // And what she threw away.
+          case 'merma':
+            return saveWaste(llamada.args);
+          // And either, taken off while it waited here.
+          case 'quitaCompra':
+            return cancelPurchase(llamada.args);
+          case 'quitaMerma':
+            return cancelWaste(llamada.args);
           // Card 203: what there is of a supply.
           case 'insumo':
             return markSupply(llamada.args);
@@ -172,5 +231,6 @@ export async function drenarCola(): Promise<{ stop: Drenado['stop']; landed: num
     });
   }
   const drenado = await drenaje.drenar();
+  if (drenado.stop !== 'busy' && drenado.cortado !== true && usuario !== null) await cerrarLosQueAcabaron(() => actual().envios, usuario);
   return { stop: drenado.stop, landed: drenado.llegaron, refused: drenado.rechazados, cortado: drenado.cortado === true };
 }

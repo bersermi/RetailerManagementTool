@@ -16,6 +16,7 @@ import {
   usePage,
   usePersonas,
   usePlace,
+  usePoderes,
   useReglas,
   useSalirDeLaCocina,
   useServicios,
@@ -23,8 +24,9 @@ import {
 } from '@/api/hooks';
 import { giroLabel, type Kitchen } from '@/api/kitchen';
 import { colorOf } from '@/api/pagina';
-import { hayEquipo, llevaElEquipo } from '@/api/personas';
+import { hayEquipo, llevaElEquipo, trabajanVarios } from '@/api/personas';
 import { addressComplete, addressLine } from '@/api/place';
+import { llevaSuLugar, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { AVISO_URL } from '@/auth/aviso';
 import { cuentaDe } from '@/auth/quien';
@@ -32,12 +34,14 @@ import { calificacionesFila, cobroTexto, comerTexto, desechableFila, quienTexto 
 import { ayudasAqui } from '@/lib/ayudante';
 import { ayudaUrl } from '@/auth/support';
 import { tieneHistorial } from '@/lib/historial';
+import { DEL_LOCAL } from '@/lib/delLocal';
 import { estadoDe, faltanDe } from '@/lib/hoy';
 import { EN_NAVEGADOR } from '@/lib/navegador';
 import { useRecordatorio } from '@/lib/RecordatorioProvider';
 import { cuandoTexto } from '@/lib/recordatorio';
 import { usaDomicilio, usaPedidos } from '@/lib/pedidos';
 import { SUPPORT_WHATSAPP } from '@/lib/supportWhatsapp';
+import { useTurno } from '@/lib/turno';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
 import { ES } from '@/strings';
 import { letraEncabezado } from '@/theme/letra';
@@ -45,6 +49,8 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { FilaComoSeUsa } from '@/ui/ComoSeUsa';
+import { FilaDeSucursales } from '@/ui/EligeSucursal';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
@@ -57,6 +63,7 @@ import { MapaFijo } from '@/ui/MapaFijo';
 import { sinPuntoPara } from '@/ui/PantallaDireccion';
 import { Portada } from '@/ui/Portada';
 import { FilaDeEquipo, QuienTrabajaAqui } from '@/ui/QuienTrabajaAqui';
+import { useFilasDeComputadoras } from '@/ui/useFilasDeComputadoras';
 import { EnColumnas } from '@/ui/Rejilla';
 import { Salidas } from '@/ui/Salidas';
 import { SusAvisos } from '@/ui/SusAvisos';
@@ -121,7 +128,9 @@ const UNO_SOBRE_OTRO = 1.2;
 export default function MiCocina() {
   const kitchen = useKitchen();
   const rol = useSuRol(kitchen?.id ?? null);
+  const { session } = useAuth();
   if (kitchen === null) return <LeyendoCocina titulo={ES.miCocina.titulo} />;
+  if (session?.user.is_anonymous === true) return <MiCocinaDelMostrador kitchen={kitchen} />;
   switch (miCocinaPara(rol.data)) {
     case 'duena':
       return <MiCocinaDe kitchen={kitchen} rol={rol.data} />;
@@ -141,6 +150,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
   const giros = useKitchenGiros();
   const lleva = useLleva(kitchen.id)?.promociones;
   const servicios = useServicios(kitchen.id);
+  const personas = usePersonas(kitchen.id).data;
   const place = usePlace(kitchen.id);
   const page = usePage(kitchen.id);
   const listings = useListings(kitchen.id);
@@ -331,10 +341,11 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
                 onPress={() => router.push('/ajustes-apartados')}
               />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
-              {tieneHistorial(rol, servicios.data) && (
+              <FilaDeSucursales kitchenId={kitchen.id} />
+              {tieneHistorial(rol, servicios.data, undefined) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
-                  <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
+                  {trabajanVarios(personas) && <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />}
                 </>
               )}
             </Grupo>
@@ -356,6 +367,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
                     }}
                   />
                 )}
+                <FilaComoSeUsa kitchenId={kitchen.id} />
                 <Fila
                   icono="shield-lock-outline"
                   titulo={ES.miCocina.aviso}
@@ -401,6 +413,24 @@ function LeyendoSuRol({ kitchen, fallo, leyendo, otraVez }: { kitchen: Kitchen; 
   );
 }
 
+/** The counter's computer (`0139`) has no account to leave or delete: it says whose it is, and is closed from the phone of whoever runs the kitchen. */
+function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
+  const turno = useTurno(kitchen.id);
+  const servicios = useServicios(kitchen.id);
+  return (
+    <View style={{ flex: 1, backgroundColor: PALETTE.fondo }}>
+      <Banda titulo={ES.miCocina.titulo} antetitulo={ES.ayudante.enCocina(kitchen.displayName)} />
+      <View style={{ padding: SIZE.space * 1.5, gap: SIZE.space }}>
+        <Grupo>
+          <Fila icono="cash-register" titulo={DEL_LOCAL.nombre} detalle={turno === null ? ES.mostrador.aNombre : ES.quienEres.aSuNombre} />
+          <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
+        </Grupo>
+        <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tintaApagada }}>{ES.mostrador.seCierra}</Text>
+      </View>
+    </View>
+  );
+}
+
 /** A helper's *Mi cocina* — the family-shell page's *Ayudante*. */
 function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | undefined }) {
   const insets = useSafeAreaInsets();
@@ -409,8 +439,10 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
   const lleva = useLleva(kitchen.id)?.promociones;
   const { salir, busy } = useSalirDeLaCocina(kitchen.id);
   const [hoja, setHoja] = useState(false);
+  const poderes = usePoderes(kitchen.id);
   const equipo = usePersonas(rol === 'manager' ? kitchen.id : null).data;
   const { reglas } = useReglas(kitchen.id, rol === 'manager' && equipo?.seOfrece === true);
+  const computadoras = useFilasDeComputadoras(kitchen.id, rol);
   const cuenta = cuentaDe(session?.user);
   const numero = SUPPORT_WHATSAPP;
   const seccion = { ...letraEncabezado(SIZE), color: PALETTE.tinta } as const;
@@ -425,20 +457,22 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
           <Llega i={0}>
             <Grupo>
               {cuenta !== null && <Fila icono="account-outline" titulo={cuenta.titulo} detalle={cuenta.detalle} />}
-              <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
+              <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data, undefined, sePuede(poderes, 'publicar'))} />
               <SusAvisos />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
               {/* The owner's is in *Lo que usas*. */}
-              {rol === 'manager' && usaDomicilio(servicios.data) && (
+              {llevaSuLugar(rol, poderes, 'menu') && usaDomicilio(servicios.data) && (
                 <Fila icono="truck-delivery-outline" titulo={ES.domicilio.titulo} detalle={ES.domicilio.detalle} onPress={() => router.push('/domicilio')} />
               )}
-              {tieneHistorial(rol, servicios.data) && (
+              <FilaDeSucursales kitchenId={kitchen.id} />
+              {tieneHistorial(rol, servicios.data, poderes) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
                   <Fila icono="clipboard-text-clock-outline" titulo={ES.historial.titulo} detalle={ES.historial.detalle} onPress={() => router.push('/quien-hizo-que')} />
                 </>
               )}
               {equipo !== undefined && hayEquipo(equipo) && llevaElEquipo(rol, reglas) && <FilaDeEquipo cuantas={equipo.personas.length} />}
+              {computadoras.filas}
             </Grupo>
           </Llega>
 
@@ -455,6 +489,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
                   }}
                 />
               )}
+              <FilaComoSeUsa kitchenId={kitchen.id} />
               <Fila
                 icono="shield-lock-outline"
                 titulo={ES.miCocina.aviso}
@@ -489,6 +524,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
         }}
         onCerrar={() => setHoja(false)}
       />
+      {computadoras.hoja}
     </View>
   );
 }

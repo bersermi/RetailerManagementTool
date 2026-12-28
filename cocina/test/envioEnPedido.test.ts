@@ -10,7 +10,7 @@ import { COMO_VA, cuentasDe, pedidoDe, renglonSuelto, type ComoVa } from '@/lib/
 import { ES } from '@/strings';
 
 // ============================================================================
-// WHAT ONE ORDER IS CHARGED FOR DELIVERING IT. Card 214 of the board, on `0138`.
+// WHAT ONE ORDER IS CHARGED FOR DELIVERING IT. Card 214 of the board, on `0152`.
 // ============================================================================
 
 const tarifa = (x: Partial<Domicilio> = {}): Domicilio => ({ lugarId: 'l', version: 'v', como: 'fijo', costo: 2500, minimo: null, gratisDesde: null, zonas: [], ...x });

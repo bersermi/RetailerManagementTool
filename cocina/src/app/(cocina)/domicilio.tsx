@@ -2,7 +2,9 @@ import { Stack, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, View, type TextInput } from 'react-native';
 
-import { useDomicilio, useGuardarDomicilio, useKitchen, useSuRol } from '@/api/hooks';
+import { delLugar } from '@/api/domicilio';
+import { useDomicilio, useDondeEsta, useGuardarDomicilio, useKitchen, usePoderes, useSuRol } from '@/api/hooks';
+import { llevaSuLugar } from '@/api/poderes';
 import { alVolver } from '@/lib/atras';
 import { conEnter } from '@/lib/conEnter';
 import { COLONIA_HASTA, COMOS, ZONAS_HASTA, borradorDe, cambio, conRenglon, ofreceGratis, revisar, type Borrador, type Domicilio, type Renglon } from '@/lib/domicilio';
@@ -25,7 +27,7 @@ import { PantallaConPie } from '@/ui/PantallaConPie';
 import { Text } from '@/ui/Texto';
 
 // ============================================================================
-// *A DOMICILIO*, `/domicilio`: what she charges to deliver. Card 213 of the board, on `0138`; ⚠️ off for everyone while
+// *A DOMICILIO*, `/domicilio`: what she charges to deliver. Card 213 of the board, on `0152`; ⚠️ off for everyone while
 // Wera's switch `domicilio` is off. ⚠️ ONE QUESTION, FIVE ANSWERS: three of them ask for nothing else, or for one amount,
 // so who is starting is done in two taps; the lists are only for who charges by them.
 // ⚠️ LEAVING WITH SOMETHING CHANGED ASKS FIRST; what is read meanwhile changes nothing under her.
@@ -41,13 +43,14 @@ export default function ADomicilio() {
   const domicilio = useDomicilio(kitchenId);
   const suRol = useSuRol(kitchenId);
   const rol = suRol.data;
-  const lleva = rol === 'owner' || rol === 'manager';
+  const lleva = llevaSuLugar(rol, usePoderes(kitchenId), 'menu');
+  const { donde } = useDondeEsta(kitchenId);
   const [sucio, setSucio] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
   const [base, setBase] = useState<Domicilio | null>(null);
   const onCambio = useCallback((algo: boolean) => setSucio(algo), []);
 
-  const leido = domicilio.data?.lugares[0];
+  const leido = delLugar(domicilio.data, donde);
   if (leido !== undefined && !sucio && (base?.version !== leido.version || base.lugarId !== leido.lugarId)) setBase(leido);
 
   const volver = () => (sucio ? setSaliendo(true) : salir());
@@ -61,7 +64,7 @@ export default function ADomicilio() {
   }, [sucio, saliendo]);
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
-  const banda = <Banda titulo={t.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: t.volver, onPress: volver }} />;
+  const banda = <Banda titulo={t.titulo} antetitulo={donde.k === 'aqui' ? donde.sucursal.nombre : (kitchen?.displayName ?? null)} volver={{ label: t.volver, onPress: volver }} />;
   const sinLeer = (domicilio.isError && domicilio.data === undefined) || (suRol.isError && rol === undefined);
 
   return (

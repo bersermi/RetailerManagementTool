@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { noEntroDe, rechazoDePedido } from '@/api/cola';
 import { useDomicilio, usePoderes, useSala, useServicios, useVender } from '@/api/hooks';
 import { YA_LE_DESCONTARON, type EstadoDePedido, type Pedido } from '@/api/pedidos';
+import { deEseLugar } from '@/api/domicilio';
 import { NO_ES_DE_SU_PUESTO, sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
@@ -126,7 +127,7 @@ export function PedidoPorPasos({ kitchenId, pedido, hoy, onEstado, marco }: { ki
   if (donde === 'envio' && seCambia && conEnvio) {
     return (
       <PonerEnvio
-        tarifa={tarifas.data?.lugares[0]}
+        tarifa={deEseLugar(tarifas.data, pedido.lugar)}
         envio={p.envio ?? null}
         platillos={platillosDe(p)}
         onAtras={alPedido}

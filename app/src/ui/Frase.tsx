@@ -36,10 +36,18 @@ import { PALETTE } from '@/theme/palette';
  * ON THAT COULD HAVE GONE EITHER WAY: the button under it is `700`, so a
  * question set at the same weight as its own answers reads as another button.
  */
-export function Frase({ text }: { text: string }) {
+export function Frase({
+  text,
+  letraHasta,
+}: {
+  text: string;
+  /** How far its letters grow with the phone's, where the room does not (`LETRA_MAX`). */
+  letraHasta?: number;
+}) {
   const { scale } = useDensity();
   return (
     <Text
+      maxFontSizeMultiplier={letraHasta}
       style={{
         fontSize: scale.bodySize,
         fontWeight: '600',

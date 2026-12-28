@@ -36,6 +36,7 @@ import { CampoFoto } from '@/ui/CampoFoto';
 import { Formulario } from '@/ui/Formulario';
 import { Ficha } from '@/ui/Ficha';
 import { FilaInterruptor } from '@/ui/FilaInterruptor';
+import { FilaPreciosDeLugar } from '@/ui/FilaPreciosDeLugar';
 import { FilaQueLleva } from '@/ui/FilaQueLleva';
 import { Grupo } from '@/ui/Grupo';
 import { HojaConfirmar } from '@/ui/HojaConfirmar';
@@ -211,6 +212,7 @@ export function EditorDePlatillo({
         />
       )}
 
+      {platillo !== null && <FilaPreciosDeLugar kitchenId={kitchen.id} platillo={platillo} menu={menu} />}
       {platillo !== null && <FilaQueLleva kitchenId={kitchen.id} platillo={platillo} menu={menu} />}
 
       {!mas ? (

@@ -37,7 +37,7 @@ import { Pressable, View } from 'react-native';
 import { NINGUNA } from '@/api/fotos';
 import { DESCRIPTION_MAX, NAME_MAX, TAGS, ofreceLasDos, type ComoSeCome, type LineDraft, type Tag } from '@/api/listing';
 import type { Defaults } from '@/api/pagina';
-import type { Grupo } from '@/api/platillos';
+import type { Grupo, Platillos } from '@/api/platillos';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
@@ -47,6 +47,7 @@ import { Campo } from '@/ui/Campo';
 import { CampoFoto } from '@/ui/CampoFoto';
 import { Dibujo } from '@/ui/Dibujo';
 import { EligeGuisado } from '@/ui/EligeGuisado';
+import { EsDelMenu } from '@/ui/EsDelMenu';
 import { Text } from '@/ui/Texto';
 
 type Change = (line: LineDraft) => Partial<Omit<LineDraft, 'key'>>;
@@ -64,6 +65,7 @@ export function Renglon({
   onSoltar,
   listas = [],
   hoy = '',
+  delMenu = null,
 }: {
   line: LineDraft;
   n: number;
@@ -83,6 +85,8 @@ export function Renglon({
   /** Card 133: the lists of her menu a neighbour may choose from, and today at her kitchen. */
   listas?: readonly Grupo[];
   hoy?: string;
+  /** Card 208: her menu, to say which dish it is; `null` while she keeps no supplies. */
+  delMenu?: Platillos | null;
 }) {
   const ancha = useAncha();
   const kind = line.surprise ? 'bolsa' : 'platillo';
@@ -211,6 +215,7 @@ export function Renglon({
         autoCapitalize="sentences"
         editable={editable}
       />
+      {delMenu !== null && <EsDelMenu line={line} menu={delMenu} editable={editable} onChange={(d) => onChange(() => ({ delMenu: d }))} />}
       <Campo
         label={ES.publicar.descripcion[kind]}
         value={line.description}

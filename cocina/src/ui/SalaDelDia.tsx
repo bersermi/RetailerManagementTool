@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useIsFocused } from 'expo-router';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMXN } from '@/format/mxn';
@@ -37,6 +37,7 @@ import { useAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Cuantos } from '@/ui/Cuantos';
 import { Cuarto } from '@/ui/Cuarto';
+import { Modal } from '@/ui/Encima';
 import { Ficha } from '@/ui/Ficha';
 import { Fila } from '@/ui/Fila';
 import { Grupo as Renglones } from '@/ui/Grupo';
@@ -157,8 +158,8 @@ export function SalaDelDia({
   function abrir(m: Mesa, personas: number | null) {
     if (onPaso === null) return;
     onPaso({ que: 'abrir', sentada: newId(), lugarId: plano.lugarId, mesas: [m.id], personas });
-    // On a phone she is on her tables again: the square itself says it is taken.
-    if (!ancha) cerrar();
+    // ⚠️ Her sheet stays, now the taken table's: taking what they ask for is the next tap. With no orders to take, she is on her tables again.
+    if (!ancha && acciones === undefined) cerrar();
   }
 
   function liberar(g: Grupo) {

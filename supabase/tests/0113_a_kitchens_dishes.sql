@@ -132,8 +132,8 @@ select public.chk('1.1 no client role holds any right on the six tables',
                      and g.grantee in ('anon', 'authenticated', 'PUBLIC')));
 select public.chk('1.2 the four functions execute for the signed-in alone, and no helper of theirs for a client',
   (select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-     from unnest(array['public.kitchen_dishes(uuid)', 'public.save_dishes(uuid, jsonb)', 'public.dishes_of(uuid)',
-                       'public.set_dish_out(uuid, text, uuid, boolean, timestamptz, uuid)']::regprocedure[]) f)
+     from unnest(array['public.kitchen_dishes(uuid)', 'public.save_dishes(uuid, jsonb, uuid)', 'public.dishes_of(uuid)',
+                       'public.set_dish_out(uuid, text, uuid, boolean, timestamptz, uuid, uuid)']::regprocedure[]) f)
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                    where n.nspname = 'servicio'
                      and (p.proname like 'menu\_%' or p.proname like 'dish\_%' or p.proname in ('dishes_answer', 'group_as_saved'))
@@ -152,7 +152,7 @@ update servicio.feature_switch set is_on = true where name = 'platillos';
 select public._as(:tere, 'nada', format('select public.kitchen_dishes(%L)', :'casa')) as r0 \gset
 select public.chk('2.1 with none: three empty lists, offered, and today in her zone', :'r0' = 'ok'
   and public._body('nada') = jsonb_build_object('offered', true, 'categories', '[]'::jsonb, 'groups', '[]'::jsonb,
-        'dishes', '[]'::jsonb, 'today', to_char(now() at time zone 'America/Mexico_City', 'YYYY-MM-DD')), public._body('nada')::text);
+        'places', '[]'::jsonb, 'dishes', '[]'::jsonb, 'today', to_char(now() at time zone 'America/Mexico_City', 'YYYY-MM-DD')), public._body('nada')::text);
 select public._save(:tere, 'casa', :'casa', jsonb_build_object('dishes', jsonb_build_array(
   jsonb_build_object('id', public._id('d', 1), 'name', E'  Tamal \n de   mole ', 'price', '20'),
   jsonb_build_object('id', public._id('d', 2), 'name', 'Atole ☕', 'price', '15.50', 'position', 1),

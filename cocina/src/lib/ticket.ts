@@ -24,8 +24,8 @@ export function tieneTicket(p: Pedido): boolean {
   return p.estado !== 'cancelado' && p.pagos.some((y) => y.devuelve === null && y.metodo !== PLATAFORMA) && p.renglones.some((r) => !r.cancelado);
 }
 
-/** What it says, from top to bottom. */
-export function ticketDe(cocina: string, p: Pedido): readonly Renglon[] {
+/** What it says, from top to bottom. `sucursal`: with several places, the order's own (card 226). */
+export function ticketDe(cocina: string, p: Pedido, sucursal: string | null = null): readonly Renglon[] {
   const t = ES.ticket;
   const metodo = (m: string) => (ES.cobrar.metodo as Readonly<Record<string, string>>)[m] ?? ES.cobrar.otroMetodo;
   const pagos = p.pagos.filter((y) => y.devuelve === null);
@@ -38,6 +38,7 @@ export function ticketDe(cocina: string, p: Pedido): readonly Renglon[] {
   const cuando = p.tomadoEn;
   return [
     { k: 'titulo', texto: cocina },
+    ...(sucursal === null || sucursal === cocina ? [] : [{ k: 'centro' as const, texto: sucursal }]),
     { k: 'centro', texto: ES.pedidos.pedido(p.folio) },
     { k: 'centro', texto: t.cuando(ES.fechas.delAnio(ES.fechas.delMes(cuando.getDate(), ES.fechas.meses[cuando.getMonth()] ?? ''), cuando.getFullYear()), clockOf(cuando)) },
     { k: 'raya' },

@@ -1,8 +1,9 @@
 -- ============================================================================
--- 0138 — what it costs to deliver.
+-- 0152 — what it costs to deliver.
 --
 -- Section 1 off, and an order as before. 2 how a place charges. 3 what it counts. 4 what the order comes to.
 -- 5 quoted later, and changed. 6 who may. 7 it stays written, and all of them owed add up the same.
+-- 8 in her numbers, apart. 9 its table. 10 each place its own.
 --
 -- Every call is made AS THE PERSON, under `set role authenticated`.
 -- ⚠️ ONE TRANSACTION THAT ROLLS BACK, so `now()` is one moment throughout.
@@ -83,22 +84,22 @@ returns text language sql as $$
   select coalesce(servicio.delivery_fee((select l.id from public.location l where l.workspace_id = p_ws order by l.created_at, l.id limit 1), p_area, p_dishes)::text, 'cotizar')
 $$;
 
-\set mari    '\'0138aaaa-0000-4000-8000-000000000001\''
-\set cook    '\'0138aaaa-0000-4000-8000-000000000002\''
-\set tere    '\'0138aaaa-0000-4000-8000-000000000003\''
-\set tendera '\'0138aaaa-0000-4000-8000-000000000004\''
+\set mari    '\'0152aaaa-0000-4000-8000-000000000001\''
+\set cook    '\'0152aaaa-0000-4000-8000-000000000002\''
+\set tere    '\'0152aaaa-0000-4000-8000-000000000003\''
+\set tendera '\'0152aaaa-0000-4000-8000-000000000004\''
 insert into auth.users (id, email, raw_user_meta_data)
-select u::uuid, n || '.0138@example.mx', jsonb_build_object('full_name', n || ' 0138')
+select u::uuid, n || '.0152@example.mx', jsonb_build_object('full_name', n || ' 0152')
   from (values (:mari, 'mari'), (:cook, 'cook'), (:tere, 'tere'), (:tendera, 'tendera')) x (u, n);
 select public._es(:mari);
 set local role authenticated;
-select onboard_workspace(p_display_name => 'Fonda 0138', p_kind => 'cocina') as ws \gset
+select onboard_workspace(p_display_name => 'Fonda 0152', p_kind => 'cocina') as ws \gset
 select public._es(:tere);
-select onboard_workspace(p_display_name => 'Desde casa 0138', p_kind => 'cocina') as casa \gset
+select onboard_workspace(p_display_name => 'Desde casa 0152', p_kind => 'cocina') as casa \gset
 select public._es(:tendera);
-select onboard_workspace(p_display_name => 'Abarrotes 0138') as ws_t \gset
+select onboard_workspace(p_display_name => 'Abarrotes 0152') as ws_t \gset
 reset role;
-insert into public.workspace_member (workspace_id, user_id, role, display_name) values (:'ws', :cook, 'staff', 'cook 0138');
+insert into public.workspace_member (workspace_id, user_id, role, display_name) values (:'ws', :cook, 'staff', 'cook 0152');
 insert into public.member_location (member_id, location_id, workspace_id)
 select m.id, l.id, m.workspace_id from public.workspace_member m join public.location l on l.workspace_id = m.workspace_id where m.workspace_id = :'ws' and m.user_id = :cook;
 update servicio.feature_switch set is_on = true where name = 'pedidos';
@@ -118,16 +119,16 @@ select public.chk('2.1 it needs her orders', :'sin' = '22023' and
 select public.chk('2.2 one amount says which', public._save(:mari, 'x', :'ws', '{"how": "fijo"}') = '22023' and public._save(:mari, 'f', :'ws', '{"how": "fijo", "fee": "25"}') = 'ok');
 select public.chk('2.3 by neighbourhood needs one', public._save(:mari, 'x', :'ws', '{"how": "colonia"}') = '22023');
 select public.chk('2.4 an area is a name or a distance, and once', not exists (
-  select 1 from (values ('[{"id": "0138dddd-0000-4000-8000-000000000001", "fee": "5"}]'), ('[{"id": "0138dddd-0000-4000-8000-000000000001", "name": "Centro", "up_to_km": "2"}]'),
-                        ('[{"id": "0138dddd-0000-4000-8000-000000000001", "name": "Centro"}, {"id": "0138dddd-0000-4000-8000-000000000002", "name": "centro"}]'),
-                        ('[{"id": "0138dddd-0000-4000-8000-000000000001", "up_to_km": "2"}, {"id": "0138dddd-0000-4000-8000-000000000002", "up_to_km": "2.0"}]'),
-                        ('[{"id": "0138dddd-0000-4000-8000-000000000001", "up_to_km": "0"}]'), ('[{"id": "0138dddd-0000-4000-8000-000000000001", "up_to_km": 2}]')) x (a)
+  select 1 from (values ('[{"id": "0152dddd-0000-4000-8000-000000000001", "fee": "5"}]'), ('[{"id": "0152dddd-0000-4000-8000-000000000001", "name": "Centro", "up_to_km": "2"}]'),
+                        ('[{"id": "0152dddd-0000-4000-8000-000000000001", "name": "Centro"}, {"id": "0152dddd-0000-4000-8000-000000000002", "name": "centro"}]'),
+                        ('[{"id": "0152dddd-0000-4000-8000-000000000001", "up_to_km": "2"}, {"id": "0152dddd-0000-4000-8000-000000000002", "up_to_km": "2.0"}]'),
+                        ('[{"id": "0152dddd-0000-4000-8000-000000000001", "up_to_km": "0"}]'), ('[{"id": "0152dddd-0000-4000-8000-000000000001", "up_to_km": 2}]')) x (a)
    where public._save(:mari, 'x', :'ws', jsonb_build_object('how', 'colonia', 'areas', x.a::jsonb)) <> '22023'));
 select public.chk('2.5 what was refused changed nothing', public._fee(:'ws', null, 100) = '25.00');
-\set centro '\'0138dddd-0000-4000-8000-000000000001\''
-\set lejos  '\'0138dddd-0000-4000-8000-000000000002\''
-\set dos    '\'0138dddd-0000-4000-8000-000000000003\''
-\set areas  '[{"id": "0138dddd-0000-4000-8000-000000000001", "name": "Centro", "fee": "20"}, {"id": "0138dddd-0000-4000-8000-000000000002", "name": "Lomas"}, {"id": "0138dddd-0000-4000-8000-000000000003", "up_to_km": "2.5", "fee": "15"}]'
+\set centro '\'0152dddd-0000-4000-8000-000000000001\''
+\set lejos  '\'0152dddd-0000-4000-8000-000000000002\''
+\set dos    '\'0152dddd-0000-4000-8000-000000000003\''
+\set areas  '[{"id": "0152dddd-0000-4000-8000-000000000001", "name": "Centro", "fee": "20"}, {"id": "0152dddd-0000-4000-8000-000000000002", "name": "Lomas"}, {"id": "0152dddd-0000-4000-8000-000000000003", "up_to_km": "2.5", "fee": "15"}]'
 select public.chk('2.6 by neighbourhood, and the steps of distance wait beside',
   public._save(:mari, 'c', :'ws', jsonb_build_object('how', 'colonia', 'fee', '25', 'least_order', '80', 'free_from', '200', 'areas', :'areas'::jsonb)) = 'ok'
   and public._body('c') #>> '{delivery,areas,0,name}' = 'Centro' and public._body('c') #>> '{delivery,areas,2,up_to_km}' = '2.5' and public._body('c') #>> '{delivery,fee}' = '25.00');
@@ -153,13 +154,13 @@ select public._save(:mari, 'c', :'ws', jsonb_build_object('how', 'colonia', 'lea
 
 -- ---- 4. what the order comes to ----
 select public.chk('4.1 the fee she told is part of what is owed, and not of its dishes',
-  public._take(:mari, 'o2', :'ws', public._order(2, '{"delivery": {"id": "0138eeee-0000-4000-8000-000000000002", "fee": "30", "area": "Centro"}}')) = 'ok'
+  public._take(:mari, 'o2', :'ws', public._order(2, '{"delivery": {"id": "0152eeee-0000-4000-8000-000000000002", "fee": "30", "area": "Centro"}}')) = 'ok'
   and public._body('o2') ->> 'subtotal' = '20.00' and public._body('o2') ->> 'total' = '50.00' and public._body('o2') ->> 'due' = '50.00'
-  and public._body('o2') #>> '{delivery,fee}' = '30.00' and public._body('o2') #>> '{delivery,area}' = 'Centro' and public._body('o2') #>> '{delivery,by}' = 'mari 0138',
+  and public._body('o2') #>> '{delivery,fee}' = '30.00' and public._body('o2') #>> '{delivery,area}' = 'Centro' and public._body('o2') #>> '{delivery,by}' = 'mari 0152',
   public._body('o2')::text);
 select public.chk('4.2 below her least order it is taken all the same', (public._body('o2') ->> 'subtotal')::numeric < 80);
 select public.chk('4.3 sent again, nothing is said twice',
-  public._take(:mari, 'x', :'ws', public._order(2, '{"delivery": {"id": "0138eeee-0000-4000-8000-000000000002", "fee": "30", "area": "Centro"}}')) = 'ok'
+  public._take(:mari, 'x', :'ws', public._order(2, '{"delivery": {"id": "0152eeee-0000-4000-8000-000000000002", "fee": "30", "area": "Centro"}}')) = 'ok'
   and (select count(*) from servicio.order_delivery d where d.order_id = public._id('o', 2)) = 1);
 select public.chk('4.4 with none told, it is counted here, by its area',
   public._take(:mari, 'o3', :'ws', public._order(3, jsonb_build_object('delivery', jsonb_build_object('id', public._id('d', 3), 'area_id', :centro)))) = 'ok'
@@ -174,14 +175,14 @@ select public.chk('4.7 charged whole and cancelled, all is to give back, the fee
   and public._as(:mari, 'o2', format('select public.cancel_order(%L, %L, %L)', :'ws', public._id('o', 2), 'Se fue')) = 'ok'
   and public._body('o2') ->> 'total' = '0.00' and public._body('o2') ->> 'due' = '-50.00', public._body('o2') ->> 'due');
 select public.chk('4.8 one to take away or by an app has none', (select count(*) from (values ('{"eat": "llevar"}'::jsonb), ('{"channel": "rappi"}')) x (m)
-  where public._take(:mari, 'x', :'ws', public._order(9, x.m || '{"delivery": {"id": "0138eeee-0000-4000-8000-000000000009", "fee": "30"}}')) = '22023') = 2);
+  where public._take(:mari, 'x', :'ws', public._order(9, x.m || '{"delivery": {"id": "0152eeee-0000-4000-8000-000000000009", "fee": "30"}}')) = '22023') = 2);
 
 -- ---- 5. quoted later, and changed ----
 select public.chk('5.1 to be quoted is not free: it says nothing yet, and owes its dishes',
   public._take(:mari, 'o4', :'ws', public._order(4, jsonb_build_object('taken_at', now() - interval '2 hours', 'delivery', jsonb_build_object('id', public._id('d', 4), 'fee', null, 'area', 'Lomas')))) = 'ok'
   and public._body('o4') -> 'delivery' ? 'fee' and public._body('o4') #>> '{delivery,fee}' is null and public._body('o4') ->> 'due' = '20.00');
 select public.chk('5.2 quoted, it is owed', public._say(:cook, 'o4', :'ws', 4, jsonb_build_object('id', public._id('d', 40), 'fee', '45', 'area', 'Lomas')) = 'ok'
-  and public._body('o4') ->> 'due' = '65.00' and public._body('o4') #>> '{delivery,by}' = 'cook 0138');
+  and public._body('o4') ->> 'due' = '65.00' and public._body('o4') #>> '{delivery,by}' = 'cook 0152');
 select public.chk('5.3 said before and arrived after, the later one stands',
   public._say(:mari, 'o4', :'ws', 4, jsonb_build_object('id', public._id('d', 41), 'fee', '10', 'at', now() - interval '1 hour')) = 'ok' and public._body('o4') ->> 'due' = '65.00', public._body('o4') ->> 'due');
 select public.chk('5.4 sent again as it was, and the id is of that one alone',
@@ -229,7 +230,26 @@ update servicio.kitchen_order set sitting_id = public._id('s', 1) where workspac
 select public.chk('9.1 an order says the names of its table once it is freed, and with none, none',
   (select servicio.order_answer(o) -> 'sitting_tables' from servicio.kitchen_order o where o.workspace_id = :'ws' and o.id = public._id('o', 3)) = '["4", "5"]'
   and public._body('o2') -> 'sitting_tables' = 'null');
-select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Fonda 0138')) as borrada \gset
+-- ---- 10. each place its own ----
+\set jefa '\'0152aaaa-0000-4000-8000-000000000005\''
+insert into auth.users (id, email, raw_user_meta_data) values (:jefa, 'jefa.0152@example.mx', '{"full_name": "jefa 0152"}');
+insert into public.location (id, workspace_id, name, created_at) select public._id('x', 2), :'ws', 'Sur 0152', now() + interval '1 second';
+insert into public.workspace_member (workspace_id, user_id, role, display_name) values (:'ws', :jefa, 'staff', 'jefa 0152');
+insert into public.member_location (member_id, location_id, workspace_id)
+select m.id, public._id('x', 2), m.workspace_id from public.workspace_member m where m.workspace_id = :'ws' and m.user_id = :jefa;
+insert into servicio.place_lead (workspace_id, member_id) select m.workspace_id, m.id from public.workspace_member m where m.workspace_id = :'ws' and m.user_id = :jefa;
+update servicio.feature_switch set is_on = true where name in ('equipo', 'sucursales');
+select public.chk('10.1 who runs one place says how that one charges, and neither says nor reads the other''s',
+  public._save(:jefa, 'sur', :'ws', jsonb_build_object('location_id', public._id('x', 2), 'how', 'fijo', 'fee', '7')) = 'ok'
+  and public._save(:jefa, 'x', :'ws', '{"how": "gratis"}') = '42501'
+  and public._as(:jefa, 'lee', format('select public.kitchen_delivery(%L)', :'ws')) = 'ok'
+  and jsonb_array_length(public._body('lee') -> 'places') = 1 and public._body('lee') #>> '{places,0,fee}' = '7.00', public._body('lee')::text);
+select public.chk('10.2 an order is charged as its own place charges, and the first keeps its own',
+  public._take(:mari, 'o7', :'ws', public._order(7, jsonb_build_object('location_id', public._id('x', 2), 'delivery', jsonb_build_object('id', public._id('d', 7))))) = 'ok'
+  and public._body('o7') #>> '{delivery,fee}' = '7.00' and public._fee(:'ws', null, 1) = '99.00', public._body('o7') ->> 'delivery');
+select public._as(:mari, 'num', format('select public.kitchen_sales_detail(p_workspace_id => %L, p_from => %L, p_to => %L, p_location_id => %L)', :'ws', current_date - 2, current_date + 2, public._id('x', 2)));
+select public.chk('10.3 and is counted in that one''s numbers', public._body('num') -> 'delivery' = '{"orders": 1, "fees": "7.00"}', public._body('num') ->> 'delivery');
+select public._as(:mari, 'x', format('select to_jsonb(public.delete_my_business(%L, %L))', :'ws', 'Fonda 0152')) as borrada \gset
 select public.chk('7.3 and goes with its kitchen', :'borrada' = 'ok' and not exists (select 1 from servicio.order_delivery) and not exists (select 1 from servicio.delivery_setting));
 
 -- ---- the report ------------------------------------------------------------------------
@@ -243,8 +263,8 @@ begin
   if v_failed > 0 then
     raise exception '% behavioural check(s) FAILED — see the table above', v_failed;
   end if;
-  if (select count(*) from public._verify) <> 37 then
-    raise exception 'expected 37 checks, % recorded — one was lost, not passed',
+  if (select count(*) from public._verify) <> 40 then
+    raise exception 'expected 40 checks, % recorded — one was lost, not passed',
       (select count(*) from public._verify);
   end if;
   raise notice 'all % checks passed', (select count(*) from public._verify);

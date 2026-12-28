@@ -212,7 +212,7 @@ export function enPromo(carro: Carro, promo: Promo, en: Date): Carro {
   return carro.map((r) => (cuenta(promo, r.platillo, en) ? { ...r, enPromo: true } : r));
 }
 
-export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null; readonly envio?: EnvioNuevo | null }): PedidoNuevo {
+export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string; readonly folio: string | null; readonly en: Date; readonly promo?: Promo | null; readonly mesa?: MesaDePedido | null; readonly lugar?: string | null; readonly envio?: EnvioNuevo | null }): PedidoNuevo {
   const nombre = como.nombre.trim();
   return {
     id: con.id,
@@ -225,11 +225,19 @@ export function pedidoDe(carro: Carro, como: ComoVa, con: { readonly id: string;
     en: con.en.toISOString(),
     ...(con.mesa ? { mesa: con.mesa } : null),
     ...(!con.mesa && como.tipo === 'domicilio' && con.envio ? { envio: con.envio } : null),
+    ...(con.lugar ? { lugar: con.lugar } : null),
     ...(con.promo
       ? { renglones: enPromo(carro, con.promo, con.en), promo: { id: con.promo.id, nombre: con.promo.nombre, regla: { tipo: con.promo.tipo, valor: con.promo.valor } } }
       : { renglones: carro }),
   };
 }
+
+/**
+ * Whether what is charged whole now is handed over with it, and leaves *Por entregar* by itself: eaten or taken away there and then, in a
+ * kitchen with no *Comandas*. ⚠️ By telephone, by an app, or with a name to call, it is cooked after it is charged: that list is how she knows.
+ */
+export const seEntregaAlCobrar = (como: Pick<ComoVa, 'tipo' | 'nombre'>, usaComandas: boolean): boolean =>
+  !usaComandas && (como.tipo === 'llevar' || como.tipo === 'aqui') && como.nombre.trim() === '';
 
 /** The hour she turned the wheels to: today's, or tomorrow's when today's is past. */
 export function aLas(hora: number, minuto: number, ahora: Date): Date {

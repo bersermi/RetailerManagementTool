@@ -19,6 +19,7 @@ import { useFestejos } from '@/lib/useFestejos';
 import { useAhora } from '@/lib/useAhora';
 import { useDondeEstaSuCocina } from '@/lib/useGoogle';
 import { EN_USO, pestanasPara } from '@/navigation/pestanas';
+import { DeCadaQuien } from '@/ui/DeCadaQuien';
 import { Pestanas } from '@/ui/Pestanas';
 
 // ============================================================================
@@ -78,14 +79,14 @@ export default function TabsDeCocina() {
   useLlavesDeSello(kitchen?.id ?? null);
   const servicios = useServicios(kitchen?.id ?? null);
   const lleva = useLleva(kitchen?.id ?? null);
-  useFestejos(kitchen?.id ?? null, apartados.data?.reservas, veSusNumeros(servicios.data, lleva?.numeros === true));
+  useFestejos(kitchen?.id ?? null, apartados.data?.todas, veSusNumeros(servicios.data, lleva?.numeros === true));
   const listings = useListings(kitchen?.id ?? null);
   useAvisosDelTelefono((listings.data?.length ?? 0) > 0);
   // Card 153: the tabs of her post.
   const visibles = pestanasPara(usePoderes(kitchen?.id ?? null));
   return (
     <RecordatorioProvider kitchenId={kitchen?.id ?? null}>
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <Pestanas {...props} cuentas={cuentas} visibles={visibles} />}>
+      <Tabs screenOptions={{ headerShown: false }} screenLayout={({ children }) => <DeCadaQuien>{children}</DeCadaQuien>} tabBar={(props) => <Pestanas {...props} cuentas={cuentas} visibles={visibles} />}>
         {EN_USO.map((pestana) => (
           <Tabs.Screen key={pestana.ruta} name={pestana.ruta} options={{ title: pestana.label }} />
         ))}

@@ -117,7 +117,7 @@ $$;
 
 -- ---- 1. the wall and the switch --------------------------------------------------------
 select concat_ws(' ', public._save(:mari, 'x', :'ws', jsonb_build_array(public._sup(1, 'Masa'))), public._read(:cook, 'nada', :'ws')) as t11 \gset
-select public.chk('1.1 off, nothing is saved, and it is read as not offered', :'t11' = 'TD024 ok' and public._body('nada') = '{"offered": false, "changes": false, "supplies": []}', :'t11' || public._body('nada')::text);
+select public.chk('1.1 off, nothing is saved, and it is read as not offered', :'t11' = 'TD024 ok' and public._body('nada') = '{"offered": false, "changes": false, "buys": false, "supplies": []}', :'t11' || public._body('nada')::text);
 update servicio.feature_switch set is_on = true where name = 'insumos';
 select concat_ws(' ', public._save(:mari, 'x', :'ws', jsonb_build_array(public._sup(1, 'Masa'), public._sup(2, 'Servilletas'))), public._save(:cook, 'x', :'ws', '[]'), public._save(:tere, 'x', :'ws', '[]'), public._save(:tendera, 'x', :'ws_t', '[]'),
   public._read(:tere, 'x', :'ws'), public._mark(:tere, 'x', :'ws', :'loc', 90, 1, public._hay('hay')), public._mark(:cook, 'x', :'ws', :'loc2', 91, 1, public._hay('hay')),

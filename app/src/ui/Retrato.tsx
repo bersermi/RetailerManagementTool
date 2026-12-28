@@ -23,7 +23,7 @@ import type { Picture } from '@/api/photos';
 import { Foto } from '@/ui/Foto';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX } from '@/theme/density';
 
 export function Retrato({
   name,
@@ -57,6 +57,7 @@ export function Retrato({
       }}
     >
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         style={{
           fontSize: small ? scale.bodySize : scale.titleSize,
           fontWeight: '700',

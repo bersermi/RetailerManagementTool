@@ -35,6 +35,17 @@ the family-shell page's *Ayudante*. No migration: `my_role` (`0001`), the owner'
   the app (*Invitar a alguien* on the owner's phone, *Unirme a una cocina* on hers — the section *Joining*). ⚠️ **Tap *Deshacer* in the same
   command as *Quitar***: reading a screenshot between the two outlasts the toast's 8 seconds (the first walk's miss).
 
+## What each post sees and may do (`0121`, `0149`)
+
+The coordinator's list of 2026-12-27, to be shown to the owner: each post sees what it needs, and several add up.
+
+- **One list decides**: `servicio.post_powers` answers `my_powers`; the screens ask `leToca` (what is drawn on *Hoy* and in the menu) and `sePuede`, both in
+  `@/api/poderes`. ⚠️ With no posts, unread, or with the team not offered, everything is drawn as before there were posts.
+- `publicar` is the post *Ofertas*' and `insumos` the cook's and the buyer's (`0149`): publishing, taking off, changing how many, marking supplies and writing waste are
+  refused by the database too (`servicio.must`). The owner lets a cook publish by giving her *Ofertas* as well. Selling was refused already.
+- ⚠️ A repeated send of what was kept is answered before the post is asked, so taking a post away loses nothing that waits on a phone.
+- A room a post has no use for sends her to *Hoy*, however she reached it. A database that does not name the two new powers yet is read as a yes (`NUEVAS`).
+
 ## Joining — a helper's code (`10.9b-iii`)
 
 The owner's ruling of 2026-11-18 (*"Agree with your recommendation."*): **a code for one person, good for 24 hours, sixteen characters
@@ -66,3 +77,33 @@ owner removes her from *Quién trabaja aquí*. G18: inviting is the owner's. `00
 - **To see it on the emulator**: two logins on two phones, or one phone signed in as each in turn — the owner's *Invitar a alguien*, then
   the helper's *Unirme a una cocina* with the code read off the owner's screen (or `invite_helper` called as the owner through the local
   API, the contract check's way). To SCAN it there, the next section.
+
+## La computadora del mostrador (`0139`, tarjeta wera-mx/pendientes#52)
+
+- It signs in with nobody's account, shows six digits (`(auth)/mostrador.tsx`) and becomes a helper of the kitchen when the owner
+  or an Encargado types them (*Mi cocina* › *Abrir una computadora*, `(cocina)/computadora.tsx`). Wera Tienda's, over the same
+  functions; the contract is `api/computadoras.ts`.
+- ⚠️ **One opening is one login**, closed for good from either's phone (no *Deshacer*). ⚠️ The rows are `ui/useFilasDeComputadoras`' and every
+  *Mi cocina* draws them, the owner's with a team too: nowhere else closes a lost one. What it left unsent stays on it: while closed
+  the queue does not take the database's refusal as final (`api/cola`'s `esMostrador`), and the next opening AT THAT KITCHEN sends it
+  (`adoptar`). A person's login never takes it.
+- It is a row of its own in the list, never one of the people (`sinComputadoras`), and it has no account to leave or delete: its
+  *Mi cocina* only says whose it is.
+
+## ¿Quién eres? en el aparato del local (tarjeta wera-mx/pendientes#151)
+
+- A phone or a tablet can be the kitchen's device too: *Ya tengo cuenta* › *Es el aparato del local*, offered only where the server lets
+  a device in with nobody's account.
+- ⚠️ **It asks only on that device, and only with *Equipo* on and somebody with a PIN.** Otherwise it works as `0139` left it.
+- Two minutes with nobody touching it and it asks again (`api/turno`'s `SE_BLOQUEA_MS`), over what was open: the same person finds it as it
+  was, another starts at *Hoy*. The kitchen's screen (*Comandas*) and *Para tus clientes* are never covered.
+- ⚠️ **Every sheet is `@/ui/Encima`'s**, never React Native's `Modal`: that one is a window of its own and stays over the question.
+- With nobody to check her PIN she goes in by her name (`sin_revisar`): what her post does, never what needs a permission.
+- ⚠️ **A purchase or a waste taken off from its list is not the queue's**: it carries the turn of whoever is inside (`cancelPurchaseYa`,
+  `cancelWasteYa`), and the queue's own sends the one each was done in. What the last one could see of them is dropped (`useRelevo`).
+- ⚠️ A turn is sent before what was done in it, and closed only after the last of it: closed first, a refund still waiting is refused.
+- ⚠️ **What one leaves half done is hers alone.** Every screen is begun anew when another person enters (`@/ui/DeCadaQuien`, which each navigator
+  hands its screens to: **a new navigator needs it too**), and what is kept half done is kept by person (`@/lib/persona`, inside `@/lib/aMedias`).
+  The same one coming back finds it as it was. An import of a menu half read (`traer-menu`) is the kitchen's: whoever runs it may go on.
+- ⚠️ **What waits to be sent goes in the turn of who did it**, whoever is there by then, and waits for nobody to come back. On the screen it says
+  money only as a saved one would (`esDeOtra` in `@/lib/turno`; `soloCuales` for a till).

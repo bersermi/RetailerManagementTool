@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { diasTexto, horasDe, horaTexto, type Dia } from '@/lib/recordatorio';
@@ -9,6 +9,7 @@ import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
 import { BotonLleno } from '@/ui/BotonLleno';
+import { Modal } from '@/ui/Encima';
 import { Text } from '@/ui/Texto';
 
 // ============================================================================

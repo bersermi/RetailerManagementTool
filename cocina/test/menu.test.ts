@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LoQueUsa, Servicio } from '@/api/servicios';
-import { NADA_LLEVA } from '@/api/poderes';
+import { COSAS, NADA_LLEVA, type Cosa, type Poderes } from '@/api/poderes';
 import { AL_PIE, estaEn, esPestana, menuDe, sinMenu } from '@/navigation/menu';
 
 const usa = (desde: Partial<Record<Servicio, string>>): LoQueUsa => ({
@@ -43,6 +43,21 @@ describe('the menu', () => {
 
   it('shows a helper no page to change and only the card', () => {
     expect(rutas(false, usa({ tarjeta: '2026-12-01', numeros: '2026-12-02' }))).toEqual(['/', '/apartados', '/ofertas', '/tarjeta']);
+  });
+
+  it('`0149`: shows each post its own, and several add up', () => {
+    const con = (...suyo: Cosa[]) => Object.fromEntries(COSAS.map((c) => [c, suyo.includes(c) ? 'si' : 'no'])) as unknown as Poderes;
+    const todo = { ...usa({ tarjeta: '2026-12-01', pedidos: '2026-12-02', caja: '2026-12-03', insumos: '2026-12-04', mesas: '2026-12-05', comandas: '2026-12-06' }), ofrecidos: ['tarjeta', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'] } as LoQueUsa;
+    const ve = (poderes: Poderes, loQueUsa = todo) => menuDe(NADA_LLEVA, loQueUsa, true, poderes).map((f) => f.ruta);
+    const cocina: Cosa[] = ['comandas', 'agotar', 'insumos'];
+    expect(ve(con(...cocina))).toEqual(['/', '/apartados', '/platillos', '/insumos', '/comandas']);
+    expect(ve(con('pedir', 'cobrar', 'agotar'))).toEqual(['/', '/apartados', '/tarjeta', '/platillos', '/pedidos', '/mesas']);
+    expect(ve(con('compras', 'insumos'))).toEqual(['/', '/insumos']);
+    expect(ve(con(...cocina, 'publicar'))).toEqual(['/', '/apartados', '/ofertas', '/platillos', '/insumos', '/comandas']);
+    // With no kitchen's screen, who cooks reads the list of orders.
+    const sinComandas = { ...todo, elecciones: { ...todo.elecciones, comandas: undefined } } as LoQueUsa;
+    expect(ve(con(...cocina), sinComandas)).toContain('/pedidos');
+    expect(ve(con(...COSAS))).toEqual(menuDe(NADA_LLEVA, todo, true).map((f) => f.ruta));
   });
 
   it('says where she is from a room’s inner screens', () => {

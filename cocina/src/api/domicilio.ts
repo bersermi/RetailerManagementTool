@@ -1,5 +1,5 @@
 // ============================================================================
-// WHAT SHE CHARGES TO DELIVER, AS A CONTRACT WITH POSTGRES. Card 213 of the board, on `0138`. ⚠️ OFF FOR EVERYONE while
+// WHAT SHE CHARGES TO DELIVER, AS A CONTRACT WITH POSTGRES. Card 213 of the board, on `0152`. ⚠️ OFF FOR EVERYONE while
 // Wera's switch `domicilio` is off: `kitchen_delivery` then says `offered: false` and nothing of this is drawn.
 // ⚠️ It is saved whole, with the version she had before her, as her tables are. What it means is `@/lib/domicilio`'s;
 // nothing here talks (`@/api/calls` does). ⚠️ NOBODY'S ADDRESS IS HERE.
@@ -8,6 +8,7 @@
 import { apiErrorKey, apiErrorMessage } from '@/api/errors';
 import { centavosDe, pesosTexto } from '@/api/platillos';
 import { COMOS, type Como, type Domicilio, type Zona } from '@/lib/domicilio';
+import type { Donde } from '@/lib/sucursal';
 import { ES } from '@/strings';
 
 export const KITCHEN_DELIVERY = 'kitchen_delivery';
@@ -93,4 +94,14 @@ export function domicilioErrorMessage(thrown: unknown): string {
   if (code === 'TD024') return ES.domicilio.apagado;
   if (code === '42501' && typeof message === 'string' && !/permission denied|authenticated caller/.test(message)) return ES.domicilio.noPuedes;
   return apiErrorKey(thrown) === 'revisar' ? ES.domicilio.revisa : apiErrorMessage(thrown);
+}
+
+/** How the place this phone is at charges; `undefined`, not read yet or not known at which it is. */
+export function delLugar(todos: Domicilios | undefined, donde: Donde): Domicilio | undefined {
+  return donde.k === 'falta' ? undefined : deEseLugar(todos, donde.k === 'una' ? undefined : donde.sucursal.id);
+}
+
+/** ⚠️ An order is charged as its own place charges, whichever this phone is at. One that does not say whose it is, of the first. */
+export function deEseLugar(todos: Domicilios | undefined, lugar: string | undefined): Domicilio | undefined {
+  return lugar === undefined ? todos?.lugares[0] : todos?.lugares.find((l) => l.lugarId === lugar);
 }

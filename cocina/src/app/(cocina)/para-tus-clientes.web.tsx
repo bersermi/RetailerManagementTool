@@ -42,7 +42,7 @@ function Pantalla({ kitchen }: { kitchen: Kitchen }) {
   const ahora = useAhora(30_000);
   const page = usePage(kitchen.id).data ?? EMPTY_PAGE;
   const listings = useListings(kitchen.id).data ?? [];
-  const reservas = useApartados(kitchen.id).data?.reservas;
+  const reservas = useApartados(kitchen.id).data?.todas;
   const [conCodigo, setConCodigo] = useCodigoEnPantalla();
   const leida = useTarjeta(kitchen.id, { activa: seLee(useServicios(kitchen.id).data), vivo: conCodigo });
   const card = deHoy(leida.data, leida.data === undefined ? null : leida.dataUpdatedAt, ahora);

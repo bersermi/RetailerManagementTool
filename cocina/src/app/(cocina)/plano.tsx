@@ -2,7 +2,8 @@ import { Stack, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { useKitchen, useMesas, useSuRol } from '@/api/hooks';
+import { useKitchen, useMesas, usePoderes, useSuRol } from '@/api/hooks';
+import { llevaSuLugar } from '@/api/poderes';
 import { alVolver } from '@/lib/atras';
 import type { Plano } from '@/lib/plano';
 import { ES } from '@/strings';
@@ -29,6 +30,7 @@ export default function TusMesas() {
   const mesas = useMesas(kitchenId);
   const suRol = useSuRol(kitchenId);
   const rol = suRol.data;
+  const poderes = usePoderes(kitchenId);
   const [sucio, setSucio] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
   const [base, setBase] = useState<Plano | null>(null);
@@ -49,7 +51,7 @@ export default function TusMesas() {
 
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const banda = <Banda titulo={t.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: t.volver, onPress: volver }} />;
-  const lleva = rol === 'owner' || rol === 'manager';
+  const lleva = llevaSuLugar(rol, poderes, 'menu');
   const sinLeer = (mesas.isError && mesas.data === undefined) || (suRol.isError && rol === undefined);
 
   return (

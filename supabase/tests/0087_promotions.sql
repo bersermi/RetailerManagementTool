@@ -166,9 +166,9 @@ select public.chk('1.2 an offer gains promotion_id, none by default, NULL again 
   and (select confdeltype = 'n' from pg_constraint
         where conrelid = 'public.listing'::regclass and contype = 'f'
           and confrelid = 'servicio.promotion'::regclass));
-select public.chk('1.3 publish_listing is ONE function, its sixth argument p_promotion_id defaulted (never an overload)',
+select public.chk('1.3 publish_listing is ONE function, its sixth argument p_promotion_id and its seventh p_turn defaulted (never an overload)',
   (select count(*) from pg_proc where proname = 'publish_listing' and pronamespace = 'public'::regnamespace) = 1
-  and (select pronargs = 6 and pronargdefaults = 1 and proargnames[6] = 'p_promotion_id'
+  and (select pronargs = 7 and pronargdefaults = 2 and proargnames[6] = 'p_promotion_id' and proargnames[7] = 'p_turn'
          from pg_proc where proname = 'publish_listing' and pronamespace = 'public'::regnamespace));
 select public.chk('1.4 the four functions the app calls answer a signed-in person and nobody signed out',
   has_function_privilege('authenticated', 'public.kitchen_promotions(uuid)', 'execute')
@@ -177,7 +177,7 @@ select public.chk('1.4 the four functions the app calls answer a signed-in perso
   and has_function_privilege('authenticated', 'public.undo_promotion(uuid, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.kitchen_promotions(uuid)', 'execute')
   and not has_function_privilege('anon', 'public.create_promotion(uuid, uuid, text, text, text, text, integer[], date, text, integer, integer)', 'execute')
-  and not has_function_privilege('anon', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid)', 'execute'));
+  and not has_function_privilege('anon', 'public.publish_listing(uuid, uuid, timestamptz, timestamptz, jsonb, uuid, uuid)', 'execute'));
 
 
 -- ---- 2. Reading them ---------------------------------------------------------------------

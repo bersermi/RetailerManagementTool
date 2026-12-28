@@ -4,15 +4,16 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { conDomicilio, domicilioErrorMessage, domicilioFrom, domicilioGuardadoFrom, domicilioPayload, domiciliosFrom } from '@/api/domicilio';
+import { conDomicilio, deEseLugar, delLugar, domicilioErrorMessage, domicilioFrom, domicilioGuardadoFrom, domicilioPayload, domiciliosFrom } from '@/api/domicilio';
 import type { LoQueUsa, Servicio } from '@/api/servicios';
+import type { Sucursal } from '@/api/sucursales';
 import { COLONIA_HASTA, COMOS, ZONAS_HASTA, borradorDe, cambio, conRenglon, kilometros, ofreceGratis, revisar, type Borrador } from '@/lib/domicilio';
 import { conMosaico, detalleDe, elegibles, filasDe, mosaicosDe } from '@/lib/loQueUsas';
 import { menuDe } from '@/navigation/menu';
 import { ES } from '@/strings';
 
 // ============================================================================
-// WHAT SHE CHARGES TO DELIVER. Card 213 of the board, on `0138`.
+// WHAT SHE CHARGES TO DELIVER. Card 213 of the board, on `0152`.
 // ============================================================================
 
 const MIGRATIONS = fileURLToPath(new URL('../../supabase/migrations', import.meta.url));
@@ -135,6 +136,16 @@ describe('the contract, as the migration writes it', () => {
     expect(g).toMatchObject({ guardado: false, domicilio: { version: 'v2' } });
     const todos = domiciliosFrom({ offered: true, places: [dicho] });
     expect(g === undefined ? null : conDomicilio(todos, g.domicilio)?.lugares[0]?.version).toBe('v2');
+  });
+  it('⚠️ each place charges its own: this phone’s when it is taken, the order’s when it is said again', () => {
+    const todos = domiciliosFrom({ offered: true, places: [dicho, { ...dicho, location_id: 'm', how: 'gratis' }] });
+    const s = { id: 'm', nombre: 'Sur', direccion: null, cerradaEn: null } as unknown as Sucursal;
+    expect(delLugar(todos, { k: 'una' })?.lugarId).toBe('l');
+    expect(delLugar(todos, { k: 'aqui', sucursal: s })?.como).toBe('gratis');
+    expect(delLugar(todos, { k: 'aqui', sucursal: { ...s, id: 'x' } })).toBeUndefined();
+    expect(delLugar(todos, { k: 'falta' })).toBeUndefined();
+    expect(deEseLugar(todos, 'm')?.lugarId).toBe('m');
+    expect(deEseLugar(todos, undefined)?.lugarId).toBe('l');
   });
   it('a refusal, said', () => {
     expect(domicilioErrorMessage({ code: 'TD024' })).toBe(ES.domicilio.apagado);

@@ -41,7 +41,7 @@ function read(name, r, reader) {
 
 const dia = (dias) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
 const [DESDE, HASTA] = [dia(-2), dia(1)];
-const historia = (kitchen, token, { desde = DESDE, hasta = HASTA, persona = null, sigue = null } = {}) => rpc(H.KITCHEN_HISTORY, H.historyArgs(kitchen, desde, hasta, persona, sigue), token);
+const historia = (kitchen, token, { desde = DESDE, hasta = HASTA, persona = null, sigue = null } = {}) => rpc(H.KITCHEN_HISTORY, H.historyArgs(kitchen, desde, hasta, persona, sigue, null), token);
 
 if (state !== undefined) {
   // ⚠️ The neighbour, made a helper of that kitchen by the shell: what was done there is not hers to read.
@@ -84,7 +84,7 @@ await hazlo(C.COUNT_TILL, C.countTillArgs(kitchen, caja.id, { id: corte, contado
 
 const suyo = (o) => { const x = o.order ?? o; return { id: x.id, folio: x.folio, dia: x.day }; };
 const [pa, pb] = [suyo(deA), suyo(deB)];
-const linea = (que, id, monto, porque, detalle, pedido) => ({ que, id, en: t[que], monto, porque, detalle, quien: 'fonda', cuenta: 'fonda', sinRevisar: false, permitio: null, pedido, deApartado: false });
+const linea = (que, id, monto, porque, detalle, pedido) => ({ que, id, en: t[que], monto, porque, detalle, quien: 'fonda', cuenta: 'fonda', sinRevisar: false, permitio: null, pedido, deApartado: false, lugar: place });
 const espera = [
   linea('corte', corte, -1000, 'Falta un vale', 'Caja', null),
   linea('retiro', retiro, 2000, 'Compras', 'Caja', null),

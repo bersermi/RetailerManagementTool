@@ -5,7 +5,9 @@ import type { RenglonNuevo } from '@/api/pedidos';
 import { A_MEDIAS, guardarAMedias, leerAMedias, olvidarAMedias } from '@/lib/aMedias';
 import { SIN_CONTAR, algoContado, contandoOf } from '@/lib/caja';
 import { enCurso, guardarEnCurso, type EnCurso } from '@/lib/carro';
+import { EN_BLANCO, borradorDe, guardarBorrador } from '@/lib/compras';
 import { nombreDeArchivo } from '@/lib/nombreDeArchivo';
+import { ponerDeQuienEs } from '@/lib/persona';
 import type { DeviceStore } from '@/lib/store';
 import { COMO_VA } from '@/lib/vender';
 
@@ -27,6 +29,27 @@ describe('the order she was making', () => {
     expect(enCurso('u/k/otro', las(13), store)).toEqual(nada);
     guardarEnCurso('u/k/', nada, las(13), store);
     expect(m.size).toBe(0);
+  });
+
+  it('⚠️ on the kitchen’s own device each person has her own: the next one finds none of it, and she finds hers on coming back', () => {
+    const { store } = telefono();
+    const compra = { ...EN_BLANCO, renglones: [{ id: 'r1', insumo: 'i1', nombre: 'Jitomate', cuanto: '60', unidad: 'pza' as const, medida: 'pza' as const, bultos: null, pagado: '33' }] };
+    try {
+      ponerDeQuienEs('mari');
+      guardarBorrador('pc/k', compra, las(12), store);
+      guardarEnCurso('pc/k/', suyo, las(12), store);
+      guardarAMedias('conteo:t1', { ...SIN_CONTAR, total: '500' }, las(12), store);
+      ponerDeQuienEs('beto');
+      expect([borradorDe('pc/k', las(12), store), enCurso('pc/k/', las(12), store), leerAMedias('conteo:t1', las(12), store)]).toEqual([EN_BLANCO, nada, null]);
+      // Beto sends and empties his: Mari's stays.
+      guardarBorrador('pc/k', { ...compra, proveedor: 'Don Beto' }, las(12), store);
+      guardarBorrador('pc/k', EN_BLANCO, las(12), store);
+      ponerDeQuienEs('mari');
+      expect([borradorDe('pc/k', las(13), store), enCurso('pc/k/', las(13), store)]).toEqual([compra, suyo]);
+    } finally {
+      ponerDeQuienEs('');
+    }
+    expect(borradorDe('pc/k', las(13), store)).toEqual(EN_BLANCO);
   });
 
   it('an hour already past is no hour; tomorrow it is gone, and so with a clock set back', () => {

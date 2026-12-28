@@ -1,6 +1,7 @@
 // ============================================================================
 // WHO DID WHAT WITH THE MONEY — A CONTRACT WITH POSTGRES. Card 154 of the board, on `0125`: what was cancelled, taken off,
-// given back, discounted, moved in or out of a till, counted with a difference, or done against a post.
+// given back, discounted, moved in or out of a till, counted with a difference, or done against a post; and, since `0149`,
+// who published, took an offer down or changed the menu.
 //
 // ⚠️ ONLY WHOEVER RUNS THE KITCHEN READS IT (`42501` to anybody else), and nothing here can change it: it is read from
 // what happened. ⚠️ IT IS NEVER KEPT ON THE PHONE (`@/api/persist` does not list it): it names people.
@@ -12,17 +13,19 @@
 /** `0125`'s read: the owner and her manager. */
 export const KITCHEN_HISTORY = 'kitchen_history';
 
-export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'fuera_de_puesto'] as const;
+export const QUE_HIZO = ['cancelado', 'quitado', 'devuelto', 'descuento', 'entrada', 'retiro', 'corte', 'caja_junta', 'caja_separa', 'publico', 'bajo_oferta', 'menu', 'fuera_de_puesto'] as const;
 export type QueHizo = (typeof QUE_HIZO)[number];
 
 export interface Hecho {
   readonly que: QueHizo;
   readonly id: string;
   readonly en: Date;
-  /** In centavos. ⚠️ Of a `corte`, how far off it was: below nothing, it was short. */
+  /** In centavos. ⚠️ Of a `corte`, how far off it was: below nothing, it was short. Of two tills joined or taken apart, what the two floats said over
+   * what the drawer started with. */
   readonly monto: number | null;
   readonly porque: string | null;
-  /** The dish taken off, how it was given back, the till's name, or what was done against a post. */
+  /** The dish taken off, how it was given back, the till's name, what was done against a post, or the first dishes
+   * published, taken down or changed. */
   readonly detalle: string | null;
   readonly quien: string | null;
   /** Whose account the phone was signed in with. */
@@ -32,6 +35,8 @@ export interface Hecho {
   readonly permitio: string | null;
   readonly pedido: { readonly id: string; readonly folio: string; readonly dia: string } | null;
   readonly deApartado: boolean;
+  /** Where it was done. */
+  readonly lugar: string | null;
 }
 
 /** Where a page was left: the database's own words of its last row, sent back as they came. */
@@ -56,14 +61,17 @@ export interface HistoryArgs {
   readonly p_to: string;
   readonly p_person?: string;
   readonly p_after?: HastaDonde;
+  /** `0146`. */
+  readonly p_location_id?: string;
 }
-export function historyArgs(kitchenId: string, desde: string, hasta: string, persona: string | null, sigue: HastaDonde | null): HistoryArgs {
-  return { p_workspace_id: kitchenId, p_from: desde, p_to: hasta, ...(persona === null ? null : { p_person: persona }), ...(sigue === null ? null : { p_after: sigue }) };
+export function historyArgs(kitchenId: string, desde: string, hasta: string, persona: string | null, sigue: HastaDonde | null, lugar: string | null): HistoryArgs {
+  return { p_workspace_id: kitchenId, p_from: desde, p_to: hasta, ...(persona === null ? null : { p_person: persona }), ...(sigue === null ? null : { p_after: sigue }), ...(lugar === null ? null : { p_location_id: lugar }) };
 }
 
+export const HISTORIAL_KEY = ['cocina', 'quien-hizo-que'] as const;
 /** Its key: `null` for everybody. */
-export const historialKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, persona: string | null) =>
-  ['cocina', 'quien-hizo-que', userId, kitchenId, desde, hasta, persona] as const;
+export const historialKey = (userId: string | null, kitchenId: string | null, desde: string, hasta: string, persona: string | null, lugar: string | null) =>
+  [...HISTORIAL_KEY, userId, kitchenId, desde, hasta, persona, lugar] as const;
 
 // ---- what is answered ----
 
@@ -110,6 +118,7 @@ function hecho(v: unknown): Hecho | null {
     permitio: dicho(h.allowed_by),
     pedido: h.order_id === null ? null : { id: texto(h.order_id), folio: texto(h.folio), dia: texto(h.day) },
     deApartado: dicho(h.reservation_id) !== null,
+    lugar: dicho(h.location_id),
   };
 }
 

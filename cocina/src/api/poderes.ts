@@ -16,23 +16,29 @@ import { apiErrorKey, apiErrorMessage } from '@/api/errors';
 import { pesosText } from '@/api/listing';
 import type { Rol } from '@/api/equipo';
 import type { Equipo, Miembro, Reglas } from '@/api/personas';
+import type { Servicio } from '@/api/servicios';
 import { ES } from '@/strings';
 
 export const ALLOW_ONCE = 'allow_once';
 
 /** What a post may do or not (`servicio.post_powers`). */
-export const COSAS = ['pedir', 'cobrar', 'devolver', 'descuento', 'comandas', 'agotar', 'caja', 'movimiento', 'cajon', 'compras', 'ver_esperado', 'historial'] as const;
+export const COSAS = ['pedir', 'cobrar', 'devolver', 'descuento', 'comandas', 'agotar', 'caja', 'movimiento', 'cajon', 'compras', 'publicar', 'insumos', 'ver_esperado', 'historial', 'menu'] as const;
 export type Cosa = (typeof COSAS)[number];
 
 /** `pin`: with permission. `domicilio`: only of an order to be delivered. `turno`: her turn has not arrived yet. */
 export type Puede = 'si' | 'pin' | 'domicilio' | 'no' | 'turno';
-export type Poderes = Readonly<Record<Cosa, Puede>>;
+export type Poderes = Readonly<Record<Cosa, Puede>> & {
+  /** The team is offered: only then is a yes an answer, and not what everybody gets. */
+  readonly seOfrece?: boolean;
+};
 
 export const PODERES_KEY = ['cocina', 'poderes'] as const;
 export function poderesKey(userId: string | null, kitchenId: string | null, turno: string | null = null): readonly unknown[] {
   return [...PODERES_KEY, userId ?? '', kitchenId ?? '', turno ?? ''];
 }
 
+/** `0149`'s: a database that does not name them asks nobody. */
+const NUEVAS: readonly Cosa[] = ['publicar', 'insumos'];
 const PUEDEN: readonly unknown[] = ['si', 'pin', 'domicilio', 'no', 'turno'];
 
 /** `my_powers`' answer, or `undefined`: one not understood is not a yes. A thing it does not name is a no. */
@@ -40,7 +46,16 @@ export function poderesFrom(data: unknown): Poderes | undefined {
   const powers = typeof data === 'object' && data !== null ? (data as { powers?: unknown }).powers : undefined;
   if (typeof powers !== 'object' || powers === null || Array.isArray(powers)) return undefined;
   const dice = powers as Record<string, unknown>;
-  return Object.fromEntries(COSAS.map((c) => [c, PUEDEN.includes(dice[c]) ? dice[c] : 'no'])) as unknown as Poderes;
+  const cosas = Object.fromEntries(COSAS.map((c) => [c, PUEDEN.includes(dice[c]) ? dice[c] : NUEVAS.includes(c) && !(c in dice) ? 'si' : 'no'])) as unknown as Poderes;
+  return (data as { offered?: unknown }).offered === true ? { ...cosas, seOfrece: true } : cosas;
+}
+
+/**
+ * Whether she runs the kitchen, or the place where she works: her role; or, for a manager of some places alone — whom the shared
+ * rule counts among the staff (`0144`) —, what `my_powers` says while the team is offered.
+ */
+export function llevaSuLugar(rol: Rol | null | undefined, poderes: Poderes | undefined, cosa: 'historial' | 'menu'): boolean {
+  return rol === 'owner' || rol === 'manager' || (rol === 'staff' && poderes?.seOfrece === true && poderes[cosa] === 'si');
 }
 
 /** The owner's: every one, asked of nobody. */
@@ -55,6 +70,33 @@ export function seDibuja(poderes: Poderes | undefined, cosa: Cosa, aDomicilio = 
 /** Whether to offer it. ⚠️ Not read, it is offered: the database decides, and what it refuses is said. */
 export function sePuede(poderes: Poderes | undefined, cosa: Cosa, aDomicilio = false): boolean {
   return poderes === undefined || seDibuja(poderes, cosa, aDomicilio);
+}
+
+/**
+ * Whether her post works with it: only that is drawn for her, on *Hoy* and in the menu, and several posts add up. ⚠️ With no posts, or
+ * unread, all of it. `usaComandas`: the kitchen's screen is in use, so who cooks needs no list of orders beside it.
+ */
+export function leToca(poderes: Poderes | undefined, que: Servicio | 'ofertas', usaComandas: boolean): boolean {
+  switch (que) {
+    case 'ofertas':
+      return sePuede(poderes, 'publicar');
+    case 'tarjeta':
+      return sePuede(poderes, 'cobrar');
+    case 'pedidos':
+      return sePuede(poderes, 'pedir') || sePuede(poderes, 'cobrar', true) || (!usaComandas && sePuede(poderes, 'comandas'));
+    case 'caja':
+      return sePuede(poderes, 'caja');
+    case 'insumos':
+      return sePuede(poderes, 'insumos');
+    case 'mesas':
+      return sePuede(poderes, 'pedir');
+    case 'comandas':
+      return sePuede(poderes, 'comandas');
+    case 'menu':
+      return sePuede(poderes, 'agotar');
+    default:
+      return true;
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -98,7 +140,7 @@ export interface Permiso {
 
 export type RespuestaDePermiso =
   | { readonly si: true; readonly por: string }
-  | { readonly si: false; readonly porQue: 'no_puede' | 'sin_pin' | 'cerrado' | 'pin'; readonly quedan: number | null };
+  | { readonly si: false; readonly porQue: 'no_puede' | 'sin_pin' | 'cerrado' | 'otra_sucursal' | 'pin'; readonly quedan: number | null };
 
 export function pidePin(thrown: unknown): boolean {
   return typeof thrown === 'object' && thrown !== null && (thrown as { code?: unknown }).code === PIDE_PIN;
@@ -113,7 +155,7 @@ export function respuestaFrom(data: unknown): RespuestaDePermiso | undefined {
   const r = data as { allowed?: unknown; by?: unknown; why?: unknown; tries_left?: unknown };
   if (r.allowed === true) return { si: true, por: typeof r.by === 'string' ? r.by : '' };
   if (r.allowed !== false) return undefined;
-  const porQue = r.why === 'no_puede' || r.why === 'sin_pin' || r.why === 'cerrado' ? r.why : 'pin';
+  const porQue = r.why === 'no_puede' || r.why === 'sin_pin' || r.why === 'cerrado' || r.why === 'otra_sucursal' ? r.why : 'pin';
   return { si: false, porQue, quedan: typeof r.tries_left === 'number' ? r.tries_left : null };
 }
 
@@ -123,6 +165,7 @@ export function porQueNo(r: Extract<RespuestaDePermiso, { si: false }>, nombre: 
   if (r.porQue === 'no_puede') return t.noPuede(nombre);
   if (r.porQue === 'sin_pin') return t.sinPin(nombre);
   if (r.porQue === 'cerrado') return t.cerrado(nombre);
+  if (r.porQue === 'otra_sucursal') return t.otraSucursal(nombre);
   return r.quedan === null || 2 < r.quedan ? t.pinMal : t.quedan(r.quedan);
 }
 

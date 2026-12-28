@@ -95,8 +95,15 @@ export function savePromoArgs(kitchenId: string, p: Omit<Promo, 'terminada'>): S
 export interface AppFeesArgs extends KitchenPromosArgs {
   readonly p_from: string;
   readonly p_to: string;
+  /** `0146`. */
+  readonly p_location_id?: string;
 }
-export const appFeesArgs = (kitchenId: string, desde: string, hasta: string): AppFeesArgs => ({ p_workspace_id: kitchenId, p_from: desde, p_to: hasta });
+export const appFeesArgs = (kitchenId: string, desde: string, hasta: string, lugar: string | null): AppFeesArgs => ({
+  p_workspace_id: kitchenId,
+  p_from: desde,
+  p_to: hasta,
+  ...(lugar === null ? null : { p_location_id: lugar }),
+});
 
 export interface SetAppCommissionArgs extends KitchenPromosArgs {
   readonly p_app: string;
@@ -127,6 +134,8 @@ export interface PedidoDeApp {
 }
 
 export interface Comisiones {
+  /** She may say what an app keeps: every place's, so not a manager of some alone (`0146`; before it, whoever reads this). */
+  readonly cambia: boolean;
   /** What each app keeps of an order, by its word in the database. */
   readonly porcientos: Readonly<Record<string, number>>;
   readonly pedidos: readonly PedidoDeApp[];
@@ -213,6 +222,7 @@ export function comisionesFrom(data: unknown): Comisiones | undefined {
   return leido(() => {
     const o = objeto(data);
     return {
+      cambia: o.changes !== false,
       porcientos: Object.fromEntries(Object.entries(objeto(o.percents)).map(([app, p]) => [app, Number(texto(p))])),
       pedidos: lista(o.orders).map((w) => {
         const p = objeto(w);
@@ -238,6 +248,6 @@ export function promosKey(userId: string | null, kitchenId: string | null): read
 }
 export const COMISIONES_KEY = ['cocina', 'comisiones'] as const;
 /** ⚠️ Never kept on the phone. */
-export function comisionesKey(userId: string | null, kitchenId: string | null, desde: string, hasta: string): readonly unknown[] {
-  return [...COMISIONES_KEY, userId ?? '', kitchenId ?? '', desde, hasta];
+export function comisionesKey(userId: string | null, kitchenId: string | null, desde: string, hasta: string, lugar: string | null): readonly unknown[] {
+  return [...COMISIONES_KEY, userId ?? '', kitchenId ?? '', desde, hasta, lugar];
 }

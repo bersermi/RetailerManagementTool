@@ -13,11 +13,14 @@ import { groupOf } from '@/auth/guard';
 import { useCola } from '@/lib/cola';
 import { useInstalar } from '@/lib/instalar.web';
 import { useDetenida } from '@/lib/useDetenida';
+import { useMostrador } from '@/lib/useMostrador';
 import { MarcoAncho } from '@/navigation/MarcoAncho';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { PARA_CLIENTES } from '@/theme/ventanaAncha';
 import { Detenida } from '@/ui/Detenida';
+import { PieDelMostrador } from '@/ui/PieDelMostrador';
+import { ConQuien } from '@/ui/QuienEres';
 import { Text } from '@/ui/Texto';
 
 export function Marco({ children }: { children: ReactNode }) {
@@ -25,6 +28,8 @@ export function Marco({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const detencion = useDetenida();
   const detenida = detencion !== null && detencion !== undefined && group === 'cocina' && ruta !== PARA_CLIENTES;
+  const conCola = detencion !== undefined && detencion !== 'otra-ventana';
+  const mostrador = useMostrador(conCola);
   const debajo = useRef<View>(null);
   useEffect(() => {
     (debajo.current as unknown as HTMLElement | null)?.toggleAttribute('inert', detenida);
@@ -35,7 +40,11 @@ export function Marco({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1 }}>
       <View ref={debajo} style={{ flex: 1 }}>
-        <MarcoAncho alPie={<Instalar />}>{children}</MarcoAncho>
+        <ConQuien lista={conCola}>
+          <MarcoAncho alPie={<Instalar />} enVezDeMiCocina={mostrador === null ? null : <PieDelMostrador estado={mostrador.estado} />}>
+            {children}
+          </MarcoAncho>
+        </ConQuien>
       </View>
       {detenida ? <Detenida por={detencion} /> : null}
     </View>

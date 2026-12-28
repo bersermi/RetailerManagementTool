@@ -26,13 +26,13 @@
 
 import { Icono } from '@/ui/Icono';
 import { useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { releaseCommits, releaseTaps } from '@/cart/commit';
 import { ES } from '@/strings';
 import { useDensity } from '@/theme/DensityProvider';
 import { PALETTE } from '@/theme/palette';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 
 export function CierreCarrito({
   onEmpty,
@@ -58,15 +58,24 @@ export function CierreCarrito({
   cobro?: { readonly abierto: boolean; readonly onAbrir: () => void; readonly onRegresar: () => void; readonly confirmar?: string } | null;
 }) {
   const { scale } = useDensity();
+  // ⚠️ At an iPhone's largest letters *Vaciar carrito* left the slide no room to slide in: there
+  // it goes above, and the slide has the whole width.
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.space }}>
+    <View
+      style={{
+        flexDirection: letraEnorme ? 'column' : 'row',
+        alignItems: letraEnorme ? 'stretch' : 'center',
+        gap: letraEnorme ? 0 : scale.space,
+      }}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={ES.counter.cart.empty}
         onPress={onEmpty}
         style={{ minHeight: scale.tapTarget, justifyContent: 'center' }}
       >
-        <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
           {ES.counter.cart.empty}
         </Text>
       </Pressable>
@@ -74,9 +83,11 @@ export function CierreCarrito({
       {/* ⚠️ `flex: 1` GIVES THE TRACK EVERY POINT `Vaciar carrito` DOES NOT USE —
           the short track by construction, which keeps it honest at `Letra grande`. */}
       {canCommit ? (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: letraEnorme ? undefined : 1 }}>
           <Deslizador compact={compact} word={word} label={label} onCommit={onCommit} onTap={onTap} />
         </View>
+      ) : letraEnorme ? (
+        <View style={{ flexDirection: 'row' }}>{blocked}</View>
       ) : (
         blocked
       )}
@@ -346,6 +357,7 @@ function Deslizador({
       >
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={LETRA_MAX}
           style={{
             textAlign: 'center',
             fontSize: compact ? scale.bodySize * 0.9 : scale.bodySize,

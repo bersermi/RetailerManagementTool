@@ -1,6 +1,6 @@
 import { Icono } from '@/ui/Icono';
 import { Tabs } from 'expo-router/js-tabs';
-import { Image, Text, View, type ColorValue } from 'react-native';
+import { Image, Text, View, useWindowDimensions, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { emblemaDe } from '@/api/emblema';
@@ -10,6 +10,7 @@ import { DIBUJOS } from '@/marca/dibujos';
 import { TABS } from '@/navigation/tabs';
 import { currentTabGuard } from '@/navigation/salida';
 import { useDensity } from '@/theme/DensityProvider';
+import { LETRA_MAX, letraHasta } from '@/theme/density';
 import { PALETTE } from '@/theme/palette';
 import { useAncha } from '@/theme/useAncha';
 import { letraTitulo } from '@/theme/letra';
@@ -38,6 +39,9 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   // On a computer the menu stands at the left (`@/navigation/Marco`), and the bar would be a second one.
   const ancha = useAncha();
+  // A tab's word stops where the four of them would touch, and the bar grows with it.
+  const tope = letraHasta(scale);
+  const crece = Math.min(Math.max(useWindowDimensions().fontScale, 1), tope) - 1;
 
   return (
     <Tabs
@@ -55,7 +59,7 @@ export default function TabsLayout() {
         // (the design system's *Inicio*), stated rather than left to the theme.
         tabBarStyle: {
           display: ancha ? 'none' : 'flex',
-          height: scale.tabBarHeight + insets.bottom,
+          height: scale.tabBarHeight + scale.tabLabelSize * 1.2 * crece + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: scale.rowGap / 2,
           backgroundColor: PALETTE.superficie,
@@ -98,7 +102,7 @@ export default function TabsLayout() {
             // marker's stroke under it, in the same colour (`Trazo`).
             tabBarLabel: ({ focused, color }) => (
               <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: scale.tabLabelSize, fontWeight: focused ? '700' : '500', color }}>{tab.label}</Text>
+                <Text maxFontSizeMultiplier={tope} style={{ fontSize: scale.tabLabelSize, fontWeight: focused ? '700' : '500', color }}>{tab.label}</Text>
                 <Trazo on={focused} color={color} />
               </View>
             ),
@@ -212,6 +216,7 @@ function Banda({ title }: { title: string }) {
         />
       )}
       <Text
+        maxFontSizeMultiplier={LETRA_MAX}
         accessibilityRole="header"
         numberOfLines={1}
         style={{ ...letraTitulo(scale), color: PALETTE.tinta }}
@@ -220,6 +225,7 @@ function Banda({ title }: { title: string }) {
       </Text>
       {workspace === null ? null : (
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={1}
           style={{
             fontSize: scale.smallSize,

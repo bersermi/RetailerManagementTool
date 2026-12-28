@@ -82,12 +82,15 @@ export function Boton({
   onPress,
   inRow = false,
   lleno = false,
+  letraHasta,
 }: {
   label: string;
   tone: string;
   onPress: () => void;
   inRow?: boolean;
   lleno?: boolean;
+  /** How far its letters grow with the phone's, where the room does not (`LETRA_MAX`). */
+  letraHasta?: number;
 }) {
   const { scale } = useDensity();
   return (
@@ -106,7 +109,7 @@ export function Boton({
         backgroundColor: lleno ? tone : undefined,
       }}
     >
-      <Text style={{ fontSize: scale.bodySize, fontWeight: '700', color: lleno ? PALETTE.superficie : tone }}>
+      <Text maxFontSizeMultiplier={letraHasta} style={{ fontSize: scale.bodySize, fontWeight: '700', color: lleno ? PALETTE.superficie : tone }}>
         {label}
       </Text>
     </Pressable>

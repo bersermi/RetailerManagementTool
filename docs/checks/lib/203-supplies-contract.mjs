@@ -59,7 +59,7 @@ const de = (i) => { const l = i?.lugares[0]; return [l?.estado, l?.cantidad, l?.
 const cuanto = (que, cantidad, unidad, porque = null) => ({ que, cantidad, unidad, porque });
 
 const nada = await suyos();
-if (nada) same(nada, { seOfrece: true, cambia: true, insumos: [] }) ? ok('none yet: read by the app, empty, offered, and hers to change') : fail(`none yet read ${JSON.stringify(nada)}`);
+if (nada) same(nada, { seOfrece: true, cambia: true, compras: false, insumos: [] }) ? ok('none yet: read by the app, empty, offered, and hers to change') : fail(`none yet read ${JSON.stringify(nada)}`);
 
 const aceite = { id: randomUUID(), nombre: 'Aceite', unidad: null, porCantidad: false, guardado: false };
 const jitomate = { id: randomUUID(), nombre: 'Jitomate', unidad: 'kg', porCantidad: true, guardado: false };
@@ -83,7 +83,7 @@ if (sale) same(de(sale), ['poco', 1.25, 1.25, 1.5, false, null]) ? ok('what went
 const bajo = await dos(jitomate.id, cuanto('salida', 2, 'kg'), hace(15));
 if (bajo) same(de(bajo), ['no_hay', 0, -0.75, 1.5, true, null]) ? ok('⚠️ below nothing it reads 0, says what it came to and asks for a count') : fail(`below nothing read ${JSON.stringify(bajo)}`);
 const entra = await dos(jitomate.id, cuanto('entrada', 4, 'kg', 'Compra'), hace(10));
-if (entra) same(de(entra), ['hay', 3.25, 3.25, 1.5, false, null]) ? ok('what came in, over what it really came to') : fail(`what came in read ${JSON.stringify(entra)}`);
+if (entra) same(de(entra), ['hay', 4, 4, 1.5, false, null]) ? ok('what came in after that is all there, never less') : fail(`what came in read ${JSON.stringify(entra)}`);
 
 // ⚠️ Two hours fast, tapped before all of the above but the count.
 const adelantado = await dos(jitomate.id, cuanto('conteo', 9, 'kg'), new Date(primero.getTime() + 100 + 7_200_000), new Date(Date.now() + 7_200_000));

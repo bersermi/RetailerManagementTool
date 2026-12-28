@@ -171,7 +171,7 @@ signed_in (proname) as (values
   ('my_managed_workspaces'), ('my_recorded'), ('remembered_costs'), ('usual_purchases'),
   -- the till (`0124`): any member of the kitchen, and each asks what her post may; what should be
   -- in it is answered only to whoever runs the kitchen
-  ('open_till'), ('move_till'), ('count_till'), ('my_tills'),
+  ('open_till'), ('move_till'), ('count_till'), ('my_tills'), ('join_tills'), ('split_tills'), ('offer_dishes'),
   -- who did what with the money (`0125`): whoever runs the kitchen
   ('kitchen_history'),
   -- what was charged, by whom and how (`0126`): whoever may see what should be in a till
@@ -183,6 +183,18 @@ signed_in (proname) as (values
   ('kitchen_supplies'), ('save_supplies'), ('mark_supply'), ('supply_marks'),
   -- what each dish takes of them (`0137`): whoever runs the kitchen
   ('kitchen_recipes'), ('save_recipes'),
+  -- what a kitchen buys (`0141`): any member reads what was bought where she works, as her post may she
+  -- writes it, and the amounts are told to the numbers' readers and to who wrote it, that day
+  ('kitchen_purchases'), ('save_purchase'), ('cancel_purchase'), ('save_supplier'),
+  -- what a kitchen throws away (`0142`): any member writes it where she works and reads her own of that
+  -- day; whoever runs the kitchen, all of it
+  ('kitchen_waste'), ('save_waste'), ('cancel_waste'),
+  -- the places of a kitchen (`0144`): any member reads where she works; the owner alone makes and closes one
+  ('kitchen_places'), ('save_place'),
+  -- the menu of each place (`0145`): the owner and a manager put its prices
+  ('save_place_prices'),
+  -- what a dish costs and leaves (`0143`): the numbers' readers alone
+  ('supply_prices'), ('kitchen_margin'),
   -- promotions that take money off, and what an app keeps (`0127`): any member reads the first and
   -- takes one off an order; whoever runs the kitchen makes them; the numbers' readers, the rest
   ('kitchen_promos'), ('save_promo'), ('end_promo'), ('promo_on_order'),
@@ -196,7 +208,17 @@ signed_in (proname) as (values
   ('kitchen_sitting'), ('seat_order'),
   -- the kitchen's screen (`0136`): any member reads it and marks, as her post may; the stations are of whoever runs the kitchen
   ('kitchen_tickets'), ('mark_lines'), ('save_stations'),
-  -- what it costs to deliver (`0138`): any member reads it and says an order's, as her post may; how it charges is of whoever runs the kitchen
+  -- accounts with no data (`0138`, card wera-mx/pendientes#12): an anonymous sign-in IS a
+  -- signed-in person here, and every name on this list was read for what one may do with it
+  -- (that file's header) — refused inside `onboard_workspace` and `reserve_plate`, and by the
+  -- membership trigger for every other way into a business. Her three, keyed on her own id:
+  -- the wall's days, a one-time token of an account with no data, and that account joined
+  -- into the saved one that holds the token
+  ('my_wall'), ('make_join_token'), ('join_my_account'),
+  -- the counter's computer (`0139`, card wera-mx/pendientes#50): the first two keyed on the
+  -- computer's own id; the other three ask `has_role(…, 'manager')`
+  ('ask_counter_number'), ('my_counter'), ('open_counter'), ('counters_of'), ('close_counter'),
+  -- what it costs to deliver (`0152`): any member reads it and says an order's, as her post may; how it charges is of whoever runs the kitchen
   ('kitchen_delivery'), ('set_order_delivery'), ('save_delivery'),
   -- what a policy, a check or a computed column runs as the caller
   ('catalog_image_path'), ('has_role'), ('merma_path_ok'), ('my_locations'),

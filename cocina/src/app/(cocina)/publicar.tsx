@@ -1,13 +1,13 @@
 import type { NombreIcono } from '@/marca/glifos';
 import { Icono } from '@/ui/Icono';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { estrellasDe } from '@/api/calificaciones';
 import { newPicturePath } from '@/api/fotos';
-import { useAjustes, useCalificaciones, useElecciones, useKitchen, useListings, usePage, usePlace, usePromociones, usePublish, useServicios } from '@/api/hooks';
+import { useAjustes, useCalificaciones, useDelMenu, useElecciones, useKitchen, useListings, usePage, usePlace, usePoderes, usePromociones, usePublish, useServicios } from '@/api/hooks';
 import type { Kitchen } from '@/api/kitchen';
 import {
   MAX_LINES,
@@ -27,11 +27,13 @@ import {
 import { EMPTY_PAGE, colorOf, defaultsFor } from '@/api/pagina';
 import { activasEl } from '@/api/promociones';
 import type { Place } from '@/api/place';
+import { sePuede } from '@/api/poderes';
 import { promocionVistaDe } from '@/lib/comoLaVen';
 import { eleccionDe, recordarEleccion } from '@/lib/eleccion';
 import { cambiarMemoria, leerMemoria, ofertaFestejada, ofertaDeEstreno } from '@/lib/empujones';
 import { elegirFoto, fotoSoltada, tomarFoto } from '@/lib/foto';
 import { choicesDe, conLoRepetido, listasParaElegir, revisarElige } from '@/lib/guisados';
+import { conPlatilloRepetido, conSuPlatillo } from '@/lib/ofertaDelMenu';
 import { nombreDe } from '@/lib/hoy';
 import { newId } from '@/lib/ids';
 import { useNota } from '@/lib/NotaProvider';
@@ -112,7 +114,12 @@ import { TarjetaPlatillo } from '@/vecinos/ui/TarjetaPlatillo';
 // ended meanwhile — is said in words, and her promotions are read again (`usePublish`).
 // ============================================================================
 
+/** Hers only if her post publishes (`0149`). */
 export default function Publicar() {
+  return sePuede(usePoderes(useKitchen()?.id ?? null), 'publicar') ? <Formato /> : <Redirect href="/" />;
+}
+
+function Formato() {
   const { repetir } = useLocalSearchParams<{ repetir?: string }>();
   const kitchen = useKitchen();
   const place = usePlace(kitchen?.id ?? null);
@@ -122,9 +129,12 @@ export default function Publicar() {
   // ⚠️ `10.5b-iv-c`: *Repetir* narrows each dish to her kitchen's ways — wait for them, unless the read failed.
   // Card 133: ⚠️ and for what each dish asked, or it would publish without asking.
   const guisados = useElecciones(kitchen?.id ?? null);
+  // Card 208: and for which dish of her menu each was.
+  const delMenu = useDelMenu(kitchen?.id ?? null);
   const waiting =
     (repetir !== undefined && guisados.porLeer && !guisados.noSeLeyo) ||
     (repetir !== undefined && guisados.activa && guisados.elecciones === undefined && !guisados.isError) ||
+    (repetir !== undefined && delMenu.porLeer) ||
     (repetir !== undefined && listings.data === undefined && !listings.isError) ||
     (repetir !== undefined && ajustes.data === undefined && !ajustes.isError);
 
@@ -173,8 +183,10 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
   // Card 133: the lists of her menu a neighbour may choose from; none, and nothing of it is drawn.
   const guisados = useElecciones(kitchen.id);
   const listas = listasParaElegir(guisados.menu, guisados.elecciones);
+  // Card 208: `null` unless she keeps supplies.
+  const delMenu = useDelMenu(kitchen.id);
   const [lines, setLines] = useState<LineDraft[]>(() =>
-    source === null || start === null ? [emptyLine(newId(), eleccion)] : conLoRepetido(start.lines, source, guisados.elecciones, guisados.menu),
+    source === null || start === null ? [emptyLine(newId(), eleccion)] : conPlatilloRepetido(conLoRepetido(start.lines, source, guisados.elecciones, guisados.menu), source, delMenu.dichos),
   );
   const [ventana, setVentana] = useState<Ventana>(() => start?.ventana ?? firstVentana(new Date()));
   // `10.9o`: which hour's wheels are open over the screen.
@@ -228,7 +240,7 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
     if (sinElegir >= 0) return setProblem(ES.publicar.errores.enRenglon(ES.publicar.renglon(false, sinElegir + 1), revisarElige(lines[sinElegir]) ?? ''));
     const late = checkVentana(ventana, new Date());
     if (late !== null) return setProblem(ES.publicar.errores.ventana[late]);
-    const body = publishBody(placeId, lines, ventana, ajustes, promoElegida, choicesDe(lines));
+    const body = publishBody(placeId, conSuPlatillo(lines, delMenu.menu), ventana, ajustes, promoElegida, choicesDe(lines));
     attempt.current = attemptFor(attempt.current, body, newId);
     const id = attempt.current.id;
     // ⚠️ `10.9a-iii`: HER FIRST OFFER, READ BEFORE IT IS SENT — never published, never celebrated on this phone.
@@ -278,6 +290,7 @@ function Form({ kitchen, place, source }: { kitchen: Kitchen; place: Place; sour
           onSoltar={(uri) => void soltar(line.key, uri)}
           cocina={ajustes}
           listas={listas}
+          delMenu={delMenu.menu}
           hoy={guisados.menu?.hoy}
         />
       ))}

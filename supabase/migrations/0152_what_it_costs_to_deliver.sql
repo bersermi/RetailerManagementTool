@@ -1,5 +1,5 @@
 -- ============================================================================
--- 0138 — what it costs to deliver
+-- 0152 — what it costs to deliver
 -- ============================================================================
 -- The first card of `E6-1` of delivery 6 (a domicilio) of Wera Cocina.
 --
@@ -99,12 +99,12 @@ create table servicio.order_delivery (
 );
 create index order_delivery_order on servicio.order_delivery (workspace_id, order_id, set_at desc, created_at desc, id desc);
 
-comment on table servicio.delivery_setting is 'How a place charges for delivering, its least order and from how much it is free. 0138.';
+comment on table servicio.delivery_setting is 'How a place charges for delivering, its least order and from how much it is free. 0152.';
 comment on table servicio.delivery_area is
-  'What a neighbourhood or a step of distance costs; no fee, to be quoted. Replaced whole when it is saved: no order names one. 0138.';
+  'What a neighbourhood or a step of distance costs; no fee, to be quoted. Replaced whole when it is saved: no order names one. 0152.';
 comment on table servicio.order_delivery is
   'What an order was charged for delivering it, each time it was said: the latest counts. No fee, still to be quoted. No '
-  'address. Never edited nor deleted. 0138.';
+  'address. Never edited nor deleted. 0152.';
 revoke all on servicio.delivery_setting, servicio.delivery_area, servicio.order_delivery from public, anon, authenticated;
 
 create function servicio.order_delivery_is_kept()
@@ -125,30 +125,13 @@ begin
   raise exception 'what a delivery was charged stays written' using errcode = '42501';
 end;
 $$;
-comment on function servicio.order_delivery_is_kept() is 'No fee of an order is edited nor deleted. Granted to nobody. 0138.';
+comment on function servicio.order_delivery_is_kept() is 'No fee of an order is edited nor deleted. Granted to nobody. 0152.';
 revoke all on function servicio.order_delivery_is_kept() from public, anon, authenticated;
 create trigger order_delivery_kept before update or delete on servicio.order_delivery for each row execute function servicio.order_delivery_is_kept();
 create trigger order_delivery_signed before insert on servicio.order_delivery for each row execute function servicio.sign_row();
 create trigger announced after insert on servicio.order_delivery for each row execute function servicio.announce_change('pedidos');
 create trigger announced after insert or update on servicio.delivery_setting for each row execute function servicio.announce_change('menu');
 
--- `0133`'s, with the one of here.
-create or replace function servicio.signatures()
-returns table (signed text, slot text, login text)
-language sql
-immutable
-set search_path = ''
-as $$
-  values ('kitchen_order', 'by', 'by_user'), ('kitchen_order', 'cancelled_by', 'cancelled_by'),
-         ('kitchen_order', 'state_by', 'state_by_user'),
-         ('kitchen_order_line', 'by', 'by_user'), ('kitchen_order_line', 'cancelled_by', 'cancelled_by'),
-         ('kitchen_order_discount', 'by', 'by_user'), ('kitchen_order_discount', 'cancelled_by', 'cancelled_by'),
-         ('kitchen_payment', 'by', 'by_user'), ('apartado_handover', 'by', 'by_user'),
-         ('till', 'by', 'by_user'), ('till_movement', 'by', 'by_user'), ('till_count', 'by', 'by_user'),
-         ('supply_mark', 'by', 'by_user'),
-         ('sitting', 'by', 'by_user'), ('sitting_event', 'by', 'by_user'),
-         ('order_delivery', 'by', 'by_user')
-$$;
 
 
 -- ----------------------------------------------------------------------------
@@ -166,7 +149,7 @@ as $$
    order by d.set_at desc, d.created_at desc, d.id desc limit 1
 $$;
 comment on function servicio.order_delivery_now(servicio.kitchen_order) is
-  'The delivery of an order as it was last said; no row, none was. Granted to nobody. 0138.';
+  'The delivery of an order as it was last said; no row, none was. Granted to nobody. 0152.';
 revoke all on function servicio.order_delivery_now(servicio.kitchen_order) from public, anon, authenticated;
 
 -- What its dishes come to, with the promotion and the discounts off: `0127`'s total, as it was.
@@ -182,7 +165,7 @@ as $$
          )::numeric(12,2)
 $$;
 comment on function servicio.order_dishes(servicio.kitchen_order) is
-  'What the dishes of an order come to, its promotion and its discounts off. Granted to nobody. 0138.';
+  'What the dishes of an order come to, its promotion and its discounts off. Granted to nobody. 0152.';
 revoke all on function servicio.order_dishes(servicio.kitchen_order) from public, anon, authenticated;
 
 create or replace function servicio.order_total(p_order servicio.kitchen_order)
@@ -195,195 +178,8 @@ as $$
             then coalesce((select d.fee from servicio.order_delivery_now(p_order) d), 0) else 0 end)::numeric(12,2)
 $$;
 comment on function servicio.order_total(servicio.kitchen_order) is
-  'What an order comes to: servicio.order_dishes and what it was charged for delivering it; 0 cancelled. Granted to nobody. 0117, 0127, 0138.';
+  'What an order comes to: servicio.order_dishes and what it was charged for delivering it; 0 cancelled. Granted to nobody. 0117, 0127, 0152.';
 
--- `0134`'s, with its delivery.
-create or replace function servicio.order_answer(p_order servicio.kitchen_order)
-returns jsonb
-language sql
-stable
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'id', p_order.id, 'location_id', p_order.location_id, 'day', p_order.day, 'folio', p_order.folio,
-    'sitting_id', p_order.sitting_id,
-    'sitting_tables', (select jsonb_agg(d.name order by d.position, d.name) from servicio.sitting s
-                         join servicio.dining_table d on d.workspace_id = s.workspace_id and d.id = any (s.tables)
-                        where s.workspace_id = p_order.workspace_id and s.id = p_order.sitting_id),
-    'channel', p_order.channel, 'eat', p_order.eat, 'label', p_order.label, 'note', p_order.note,
-    'state', servicio.order_state(p_order),
-    'due_at', p_order.due_at, 'taken_at', p_order.taken_at, 'preparing_at', p_order.preparing_at,
-    'ready_at', p_order.ready_at, 'delivered_at', p_order.delivered_at,
-    -- A name while she is on the team or was; never the login's id.
-    'taken_by', servicio.signed(p_order.workspace_id, p_order.by_user, p_order.by_person),
-    'taken_how', servicio.signed_how(p_order.workspace_id, p_order.by_user, p_order.by_turn),
-    'state_by', servicio.signed(p_order.workspace_id, p_order.state_by_user, p_order.state_by_person),
-    'state_how', servicio.signed_how(p_order.workspace_id, p_order.state_by_user, p_order.state_by_turn),
-    'cancelled_at', p_order.cancelled_at, 'cancel_reason', p_order.cancel_reason,
-    'cancelled_by', servicio.signed(p_order.workspace_id, p_order.cancelled_by, p_order.cancelled_by_person),
-    'cancelled_how', servicio.signed_how(p_order.workspace_id, p_order.cancelled_by, p_order.cancelled_by_turn),
-    'subtotal', servicio.order_subtotal(p_order)::text,
-    'promo', (select jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind, 'value', m.value::text,
-                                        'off', servicio.promo_off(p_order)::text)
-                from servicio.order_promo m where m.workspace_id = p_order.workspace_id and m.id = p_order.promo_id),
-    'delivery', (select jsonb_build_object('fee', d.fee::text, 'area', d.area, 'at', d.set_at,
-                                           'by', servicio.signed(d.workspace_id, d.by_user, d.by_person),
-                                           'how', servicio.signed_how(d.workspace_id, d.by_user, d.by_turn))
-                   from servicio.order_delivery_now(p_order) d),
-    'total', servicio.order_total(p_order)::text,
-    'paid', servicio.order_paid(p_order)::text,
-    'due', (servicio.order_total(p_order) - servicio.order_paid(p_order))::numeric(12,2)::text,
-    'discounts', (select coalesce(jsonb_agg(jsonb_build_object(
-                           'id', d.id, 'amount', d.amount::text, 'reason', d.reason, 'at', d.given_at,
-                           'by', servicio.signed(d.workspace_id, d.by_user, d.by_person),
-                           'how', servicio.signed_how(d.workspace_id, d.by_user, d.by_turn),
-                           'cancelled_at', d.cancelled_at, 'cancelled_by', servicio.signed(d.workspace_id, d.cancelled_by, d.cancelled_by_person),
-                           'cancelled_how', servicio.signed_how(d.workspace_id, d.cancelled_by, d.cancelled_by_turn))
-                         order by d.given_at, d.created_at, d.id), '[]'::jsonb)
-                    from servicio.kitchen_order_discount d
-                   where d.workspace_id = p_order.workspace_id and d.order_id = p_order.id),
-    'payments', (select coalesce(jsonb_agg(jsonb_build_object(
-                          'id', y.id, 'kind', y.kind, 'method', y.method, 'amount', y.amount::text, 'tip', y.tip::text,
-                          'tendered', y.tendered::text, 'change', (y.tendered - y.amount - y.tip)::text,
-                          'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', c.line_id, 'quantity', c.quantity) order by c.line_id), '[]'::jsonb)
-                                      from servicio.kitchen_payment_line c where c.workspace_id = y.workspace_id and c.payment_id = y.id),
-                          'refund_of', y.refund_of, 'reason', y.reason, 'day', y.day, 'at', y.taken_at,
-                          'by', servicio.signed(y.workspace_id, y.by_user, y.by_person), 'how', servicio.signed_how(y.workspace_id, y.by_user, y.by_turn))
-                        order by y.taken_at, y.created_at, y.kind desc, y.id), '[]'::jsonb)
-                   from servicio.kitchen_payment y
-                  where y.workspace_id = p_order.workspace_id and y.order_id = p_order.id),
-    'lines', (select coalesce(jsonb_agg(jsonb_build_object(
-                       'id', l.id, 'dish_id', l.dish_id, 'size_id', l.size_id, 'name', l.name, 'size', l.size_name,
-                       'price', l.unit_price::text, 'quantity', l.quantity, 'note', l.note,
-                       'total', servicio.order_line_total(l)::text,
-                       'covered', case when l.cancelled_at is null then servicio.line_covered(l.workspace_id, l.id, l.quantity) else 0 end,
-                       'round', l.round, 'in_promo', l.in_promo, 'added_at', l.added_at,
-                       'added_by', servicio.signed(l.workspace_id, l.by_user, l.by_person),
-                       'added_how', servicio.signed_how(l.workspace_id, l.by_user, l.by_turn),
-                       'cancelled_at', l.cancelled_at, 'cancel_reason', l.cancel_reason, 'replaced_by', l.replaced_by,
-                       'cancelled_by', servicio.signed(l.workspace_id, l.cancelled_by, l.cancelled_by_person),
-                       'cancelled_how', servicio.signed_how(l.workspace_id, l.cancelled_by, l.cancelled_by_turn),
-                       'choices', (select coalesce(jsonb_agg(jsonb_build_object(
-                                            'option_id', c.option_id, 'group', c.group_name, 'name', c.name,
-                                            'extra_price', c.extra_price::text)
-                                          order by c.position), '[]'::jsonb)
-                                     from servicio.kitchen_order_choice c
-                                    where c.workspace_id = l.workspace_id and c.line_id = l.id))
-                     order by l.position), '[]'::jsonb)
-                from servicio.kitchen_order_line l
-               where l.workspace_id = p_order.workspace_id and l.order_id = p_order.id))
-$$;
-
--- `0134`'s: an *apartado* has every key of an order.
-create or replace function servicio.apartado_answer(p_id uuid)
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'source', 'apartado', 'apartado', s.state,
-    'id', r.id, 'location_id', r.location_id, 'day', r.pickup_day, 'folio', r.code::text,
-    'sitting_id', null, 'sitting_tables', null, 'channel', 'wera', 'eat', r.eat, 'label', null, 'note', null,
-    'state', case s.state when 'apartado' then 'tomado' when 'recogido' then 'entregado' else 'cancelado' end,
-    'due_at', r.pickup_at, 'taken_at', r.created_at, 'preparing_at', null, 'ready_at', null,
-    'delivered_at', coalesce(r.handed_over_at, r.picked_up_at), 'taken_by', null, 'taken_how', null,
-    'state_by', servicio.signed(r.workspace_id, r.handed_over_by, h.by_person),
-    'state_how', servicio.signed_how(r.workspace_id, r.handed_over_by, h.by_turn),
-    'cancelled_at', case when s.state = 'liberado' then r.held_until
-                         when s.state <> 'recogido' then r.cancelled_at end,
-    'cancel_reason', r.cancel_reason,
-    'cancelled_by', servicio.order_who(r.workspace_id, r.cancelled_by),
-    'cancelled_how', servicio.signed_how(r.workspace_id, r.cancelled_by, null),
-    'promo', null, 'delivery', null, 'subtotal', t.total::text, 'total', t.total::text, 'paid', p.paid::text,
-    'due', (case when s.state = 'apartado' or (s.state = 'recogido' and r.handed_over_at is null)
-                 then t.total else 0 end)::numeric(12,2)::text,
-    'discounts', '[]'::jsonb,
-    'payments', (select coalesce(jsonb_agg(jsonb_build_object(
-                          'id', y.id, 'kind', y.kind, 'method', y.method, 'amount', y.amount::text, 'tip', y.tip::text,
-                          'tendered', y.tendered::text, 'change', null, 'lines', '[]'::jsonb, 'refund_of', y.refund_of, 'reason', y.reason,
-                          'day', y.day, 'at', y.taken_at, 'by', servicio.signed(y.workspace_id, y.by_user, y.by_person), 'how', servicio.signed_how(y.workspace_id, y.by_user, y.by_turn))
-                        order by y.taken_at, y.created_at, y.kind desc, y.id), '[]'::jsonb)
-                   from servicio.kitchen_payment y where y.workspace_id = r.workspace_id and y.reservation_id = r.id),
-    'lines', (select coalesce(jsonb_agg(jsonb_build_object(
-                       'id', rl.listing_line_id, 'dish_id', null, 'size_id', null, 'name', ll.name, 'size', null,
-                       'price', rl.unit_price::text, 'container_price', rl.container_price::text,
-                       'quantity', trim_scale(rl.quantity), 'note', null,
-                       'total', (rl.quantity * (rl.unit_price + coalesce(rl.container_price, 0)))::numeric(12,2)::text,
-                       'covered', 0, 'round', 1, 'in_promo', false, 'added_at', r.created_at, 'added_by', null, 'added_how', null, 'cancelled_at', null,
-                       'cancel_reason', null, 'cancelled_by', null, 'cancelled_how', null, 'replaced_by', null, 'choices', '[]'::jsonb)
-                     order by rl.line_no), '[]'::jsonb)
-                from public.reservation_line rl join public.listing_line ll on ll.id = rl.listing_line_id
-               where rl.reservation_id = r.id))
-    from public.reservation r
-    left join servicio.apartado_handover h on h.workspace_id = r.workspace_id and h.id = r.id
-   cross join lateral (select public.reservation_state(r.cancelled_at, r.handed_over_at, r.picked_up_at,
-                                                       r.held_until, r.pickup_at, r.cancelled_by) as state) s
-   cross join lateral (select case when s.state in ('apartado', 'recogido') then servicio.apartado_total(r.id)
-                                   else 0::numeric(12,2) end as total) t
-   cross join lateral (select coalesce(sum(case when y.kind = 'devolucion' then - y.amount else y.amount end), 0)::numeric(12,2) as paid
-                         from servicio.kitchen_payment y where y.workspace_id = r.workspace_id and y.reservation_id = r.id) p
-   where r.id = p_id
-$$;
-
--- `0127`'s, with its delivery. ⚠️ THE SAME SUM AS `servicio.order_total`, over all of them at once.
-create or replace function public.kitchen_orders_owed(p_workspace_id uuid)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-begin
-  if auth.uid() is null then
-    raise exception 'kitchen_orders_owed requires an authenticated caller' using errcode = '42501';
-  end if;
-  if p_workspace_id is null or p_workspace_id not in (select public.my_workspaces()) then
-    raise exception 'kitchen_orders_owed: that kitchen is not one of yours' using errcode = '42501';
-  end if;
-
-  return (
-    with extra as (
-      select c.line_id, sum(c.extra_price) as each
-        from servicio.kitchen_order_choice c where c.workspace_id = p_workspace_id group by c.line_id
-    ), asked as (
-      select l.order_id, sum(l.quantity * (l.unit_price + coalesce(x.each, 0))) as amount
-        from servicio.kitchen_order_line l left join extra x on x.line_id = l.id
-       where l.workspace_id = p_workspace_id and l.cancelled_at is null group by l.order_id
-    ), off as (
-      select d.order_id, sum(d.amount) as amount from servicio.kitchen_order_discount d
-       where d.workspace_id = p_workspace_id and d.cancelled_at is null group by d.order_id
-    ), paid as (
-      select y.order_id, sum(case when y.kind = 'devolucion' then - y.amount else y.amount end) as amount
-        from servicio.kitchen_payment y where y.workspace_id = p_workspace_id group by y.order_id
-    ), sent as (
-      select distinct on (d.order_id) d.order_id, d.fee from servicio.order_delivery d
-       where d.workspace_id = p_workspace_id order by d.order_id, d.set_at desc, d.created_at desc, d.id desc
-    ), owed as (
-      select o.id, o.taken_at,
-             case when o.cancelled_at is not null then 0
-                  else greatest(0, coalesce(a.amount, 0) - case when o.promo_id is null then 0 else servicio.promo_off(o) end - coalesce(f.amount, 0))
-                       + case when o.eat = 'domicilio' then coalesce(z.fee, 0) else 0 end end - coalesce(p.amount, 0) as due
-        from servicio.kitchen_order o
-        left join asked a on a.order_id = o.id
-        left join off   f on f.order_id = o.id
-        left join paid  p on p.order_id = o.id
-        left join sent  z on z.order_id = o.id
-       where o.workspace_id = p_workspace_id and o.location_id in (select public.my_locations())
-    ), open as (
-      select w.*, row_number() over (order by w.taken_at desc, w.id) as n from owed w where w.due <> 0
-    )
-    select jsonb_build_object(
-             'count', count(*),
-             'owed',      coalesce(sum(w.due) filter (where w.due > 0), 0)::numeric(14,2)::text,
-             'to_return', coalesce(- sum(w.due) filter (where w.due < 0), 0)::numeric(14,2)::text,
-             'orders', (select coalesce(jsonb_agg(servicio.order_answer(o) order by n.n), '[]'::jsonb)
-                          from open n join servicio.kitchen_order o on o.workspace_id = p_workspace_id and o.id = n.id
-                         where n.n <= 200))
-      from open w);
-end;
-$$;
 
 
 -- ----------------------------------------------------------------------------
@@ -406,7 +202,7 @@ as $$
         from servicio.delivery_setting s where s.location_id = p_location_id) x on true
 $$;
 comment on function servicio.delivery_said(uuid) is
-  'How a place charges for delivering, as the app is told it, with what it is known whether somebody else changed it. Granted to nobody. 0138.';
+  'How a place charges for delivering, as the app is told it, with what it is known whether somebody else changed it. Granted to nobody. 0152.';
 revoke all on function servicio.delivery_said(uuid) from public, anon, authenticated;
 
 -- What it costs there now. ⚠️ Nobody outside is asked. No amount: to be quoted.
@@ -425,7 +221,7 @@ as $$
             from servicio.delivery_setting s where s.location_id = p_location_id) f
 $$;
 comment on function servicio.delivery_fee(uuid, uuid, numeric) is
-  'What a place charges to deliver dishes that come to so much, to one of its areas; null: to be quoted. Granted to nobody. 0138.';
+  'What a place charges to deliver dishes that come to so much, to one of its areas; null: to be quoted. Granted to nobody. 0152.';
 revoke all on function servicio.delivery_fee(uuid, uuid, numeric) from public, anon, authenticated;
 
 create function public.save_delivery(p_workspace_id uuid, p_delivery jsonb, p_turn uuid default null)
@@ -581,7 +377,7 @@ end;
 $$;
 comment on function servicio.put_delivery(servicio.kitchen_order, jsonb, timestamptz) is
   'Writes what an order is charged for delivering it: {id, fee, area_id, area, at}. With no fee said it is counted by '
-  'servicio.delivery_fee; fee null is to be quoted. Granted to nobody. 0138.';
+  'servicio.delivery_fee; fee null is to be quoted. Granted to nobody. 0152.';
 revoke all on function servicio.put_delivery(servicio.kitchen_order, jsonb, timestamptz) from public, anon, authenticated;
 
 create function public.set_order_delivery(p_workspace_id uuid, p_order_id uuid, p_delivery jsonb, p_turn uuid default null)
@@ -600,63 +396,86 @@ begin
 end;
 $$;
 
--- `0134`'s, with its delivery.
-create or replace function public.take_order(p_workspace_id uuid, p_order jsonb, p_turn uuid default null)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
+-- Said again as the database holds them, whatever migration wrote them last, with what is named here changed and nothing else.
+do $do$
 declare
-  v_new    boolean := false;
-  v_mark   boolean := false;
-  v_o      servicio.kitchen_order%rowtype;
-  v_answer jsonb;
+  v_one  record;
+  v_def  text;
+  v_said text;
 begin
-  perform servicio.sign_as(p_turn);
-  perform servicio.seat_read(p_order -> 'sitting');
-  if not exists (select 1 from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id::text = lower(p_order ->> 'id')) then
-    v_new  := true;
-    v_mark := servicio.sale_to_mark(p_workspace_id, p_turn, 'pedir', p_order ->> 'taken_at' is not null);
-  end if;
-  -- What puts it in reads every other key, and refuses one it does not know.
-  v_answer := servicio.take_order(p_workspace_id, case when jsonb_typeof(p_order) = 'object' then p_order - 'promo_id' - 'sitting' - 'delivery' else p_order end);
-  if v_new and coalesce(jsonb_typeof(p_order -> 'promo_id'), 'null') <> 'null' then
-    v_answer := servicio.put_promo(p_workspace_id, (v_answer ->> 'id')::uuid, servicio.menu_id(p_order -> 'promo_id', 'its promotion'));
-  end if;
-  if v_new and coalesce(jsonb_typeof(p_order -> 'sitting'), 'null') <> 'null' then
-    select o.* into v_o from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = (v_answer ->> 'id')::uuid;
-    v_answer := servicio.order_answer(servicio.seat_at(v_o, p_order -> 'sitting', v_o.taken_at));
-  end if;
-  -- After its promotion: free from so much is counted on what the dishes come to.
+  for v_one in
+    select * from (values
+      ('servicio', 'signatures', $a$('till_count', 'by', 'by_user')$a$, $a$('till_count', 'by', 'by_user'), ('order_delivery', 'by', 'by_user')$a$),
+      ('servicio', 'order_answer', $a$    'total', servicio.order_total(p_order)::text,$a$, $a$    'delivery', (select jsonb_build_object('fee', d.fee::text, 'area', d.area, 'at', d.set_at,
+                                           'by', servicio.signed(d.workspace_id, d.by_user, d.by_person),
+                                           'how', servicio.signed_how(d.workspace_id, d.by_user, d.by_turn))
+                   from servicio.order_delivery_now(p_order) d),
+    'total', servicio.order_total(p_order)::text,$a$),
+      ('servicio', 'order_answer', $a$    'sitting_id', p_order.sitting_id, $a$, $a$    'sitting_id', p_order.sitting_id,
+    'sitting_tables', (select jsonb_agg(d.name order by d.position, d.name) from servicio.sitting s
+                         join servicio.dining_table d on d.workspace_id = s.workspace_id and d.id = any (s.tables)
+                        where s.workspace_id = p_order.workspace_id and s.id = p_order.sitting_id),
+    $a$),
+      -- An *apartado* has every key of an order.
+      ('servicio', 'apartado_answer', $a$'promo', null,$a$, $a$'promo', null, 'delivery', null,$a$),
+      ('servicio', 'apartado_answer', $a$'sitting_id', null, $a$, $a$'sitting_id', null, 'sitting_tables', null, $a$),
+      -- ⚠️ THE SAME SUM AS `servicio.order_total`, over all of them at once.
+      ('public', 'kitchen_orders_owed', $a$    ), owed as ($a$, $a$    ), sent as (
+      select distinct on (d.order_id) d.order_id, d.fee from servicio.order_delivery d
+       where d.workspace_id = p_workspace_id order by d.order_id, d.set_at desc, d.created_at desc, d.id desc
+    ), owed as ($a$),
+      ('public', 'kitchen_orders_owed', $a$- coalesce(f.amount, 0)) end - coalesce(p.amount, 0) as due$a$, $a$- coalesce(f.amount, 0))
+                       + case when o.eat = 'domicilio' then coalesce(z.fee, 0) else 0 end end - coalesce(p.amount, 0) as due$a$),
+      ('public', 'kitchen_orders_owed', $a$        left join paid  p on p.order_id = o.id
+$a$, $a$        left join paid  p on p.order_id = o.id
+        left join sent  z on z.order_id = o.id
+$a$),
+      ('public', 'take_order', $a$p_order - 'promo_id' - 'sitting' else$a$, $a$p_order - 'promo_id' - 'sitting' - 'delivery' else$a$),
+      ('public', 'take_order', $a$  if v_mark then
+$a$, $a$  -- After its promotion: free from so much is counted on what the dishes come to.
   if v_new and coalesce(jsonb_typeof(p_order -> 'delivery'), 'null') <> 'null' then
     select o.* into v_o from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = (v_answer ->> 'id')::uuid;
     v_answer := servicio.put_delivery(v_o, p_order -> 'delivery', v_o.taken_at);
   end if;
   if v_mark then
-    insert into servicio.against_post (workspace_id, what, target_id, order_id, by_user, by_turn, happened_at)
-    select o.workspace_id, 'pedido', o.id, o.id, auth.uid(), p_turn, o.taken_at
-      from servicio.kitchen_order o where o.workspace_id = p_workspace_id and o.id = (v_answer ->> 'id')::uuid
-    on conflict do nothing;
-  end if;
-  return v_answer;
+$a$),
+      -- ⚠️ What was asked for delivering, paid or not: it is no part of `days` nor of `hours`.
+      ('public', 'kitchen_sales_detail', $a$    platillos as (
+$a$, $a$    envios as (
+      select d.fee from servicio.kitchen_order o cross join lateral servicio.order_delivery_now(o) d
+       where o.workspace_id = p_workspace_id and o.day between p_from and p_to and o.eat = 'domicilio' and o.cancelled_at is null and d.fee > 0
+         and o.location_id in (select servicio.places_read(p_location_id))),
+    platillos as (
+$a$),
+      ('public', 'kitchen_sales_detail', $a$      'dishes', (select$a$, $a$      'delivery', (select jsonb_build_object('orders', count(*), 'fees', coalesce(sum(e.fee), 0)::numeric(12,2)::text) from envios e),
+      'dishes', (select$a$)
+    ) as x (s, f, before, after)
+  loop
+    select pg_get_functiondef(p.oid) into strict v_def
+      from pg_proc p where p.pronamespace = v_one.s::regnamespace and p.proname = v_one.f;
+    v_said := replace(v_def, v_one.before, v_one.after);
+    if (length(v_said) - length(v_def)) is distinct from (length(v_one.after) - length(v_one.before)) then
+      raise exception '0152: % does not say once what is changed in it', v_one.f;
+    end if;
+    execute v_said;
+  end loop;
 end;
-$$;
+$do$;
 
 comment on function public.kitchen_delivery(uuid) is
   'Any member: {offered, places: [{location_id, version, how: gratis, fijo, colonia, distancia, cotizar or null, never said; fee, '
-  'least_order, free_from, areas: [{id, name or up_to_km, fee (null: to be quoted)}]}]}, of the places where she works. 42501. 0138.';
+  'least_order, free_from, areas: [{id, name or up_to_km, fee (null: to be quoted)}]}]}, of the places where she works. 42501. 0152.';
 comment on function public.save_delivery(uuid, jsonb, uuid) is
   'Whoever runs the kitchen says how a place charges for delivering, whole: p_delivery is {location_id, version: of what she had '
   'before her, how, fee, least_order, free_from, areas}, as kitchen_delivery tells them. Answers {saved: true, delivery} or '
-  '{saved: false, why: cambio, delivery} when somebody else changed it. 42501, TD013, TD024, 22023. 0138.';
+  '{saved: false, why: cambio, delivery} when somebody else changed it. 42501, TD013, TD024, 22023. 0152.';
 comment on function public.set_order_delivery(uuid, uuid, jsonb, uuid) is
   'Any member who works at its place and may take orders says what an order is charged for delivering it: p_delivery is {id, fee '
   '(null: to be quoted; not said: counted here, by area_id), area, at}. The latest counts. Answers the order. 42501, TD036, TD039, '
-  'TD040, 22023. 0138.';
+  'TD040, 22023. 0152.';
 comment on function public.take_order(uuid, jsonb, uuid) is
   'As 0134 left it, and an order for delivery may say its fee: delivery, as set_order_delivery takes it, optional. What else it '
-  'answers and refuses is on servicio.take_order. 0138.';
+  'answers and refuses is on servicio.take_order. 0152.';
 revoke all on function public.kitchen_delivery(uuid)                      from public, anon;
 revoke all on function public.save_delivery(uuid, jsonb, uuid)            from public, anon;
 revoke all on function public.set_order_delivery(uuid, uuid, jsonb, uuid) from public, anon;
@@ -664,83 +483,11 @@ grant execute on function public.kitchen_delivery(uuid)                      to 
 grant execute on function public.save_delivery(uuid, jsonb, uuid)            to authenticated;
 grant execute on function public.set_order_delivery(uuid, uuid, jsonb, uuid) to authenticated;
 
--- `0130`'s, with what was asked for delivering, apart. ⚠️ Asked for, paid or not: it is no part of `days` nor of `hours`.
-create or replace function public.kitchen_sales_detail(p_workspace_id uuid, p_from date, p_to date, p_turn uuid default null)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_zone text;
-begin
-  if not servicio.may_run(p_workspace_id, p_turn, 'numeros') then
-    raise exception 'kitchen_sales_detail: whoever may see the numbers' using errcode = '42501';
-  end if;
-  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 31 then
-    raise exception 'kitchen_sales_detail: from a day to another, a month at most' using errcode = '22023';
-  end if;
-  v_zone := servicio.kitchen_zone(p_workspace_id);
-  return (
-    with pagos as (
-      select coalesce(y.order_id, y.reservation_id) as sale, y.day, y.taken_at, y.kind,
-             extract(hour from coalesce(suyo.taken_at, y.taken_at) at time zone v_zone)::integer as hour,
-             case y.kind when 'pago' then y.amount else - y.amount end as amount,
-             case y.kind when 'pago' then y.tip else - y.tip end as tip
-        from servicio.kitchen_payment y
-        left join servicio.kitchen_payment suyo on suyo.workspace_id = y.workspace_id and suyo.id = y.refund_of
-        left join servicio.kitchen_order o on o.workspace_id = y.workspace_id and o.id = y.order_id
-        left join public.reservation r on r.workspace_id = y.workspace_id and r.id = y.reservation_id
-       where y.workspace_id = p_workspace_id and y.day between p_from and p_to
-         and coalesce(o.location_id, r.location_id) in (select public.my_locations())),
-    ventas as (
-      select p.sale, (array_agg(p.day order by p.taken_at, p.day))[1] as day, (array_agg(p.hour order by p.taken_at, p.day))[1] as hour
-        from pagos p where p.kind = 'pago'
-         and (select sum(q.amount) from pagos q where q.sale = p.sale) > 0
-       group by p.sale),
-    dias as (select p.day, sum(p.amount) as charged, sum(p.tip) as tips from pagos p group by 1),
-    horas as (select p.hour, sum(p.amount) as charged from pagos p group by 1),
-    vendido as (
-      select l.dish_id, coalesce(m.name, l.name) as name, l.quantity::numeric as quantity
-        from servicio.kitchen_order o
-        join servicio.kitchen_order_line l on l.workspace_id = o.workspace_id and l.order_id = o.id and l.cancelled_at is null
-        left join servicio.menu_item m on m.workspace_id = l.workspace_id and m.id = l.dish_id
-       where o.workspace_id = p_workspace_id and o.day between p_from and p_to and o.cancelled_at is null
-         and o.location_id in (select public.my_locations())
-      union all
-      select null, ll.name, rl.quantity
-        from public.reservation r
-        join public.reservation_line rl on rl.reservation_id = r.id
-        join public.listing_line ll on ll.id = rl.listing_line_id
-       where r.workspace_id = p_workspace_id and r.pickup_day between p_from and p_to
-         and r.location_id in (select public.my_locations())
-         and public.reservation_state(r.cancelled_at, r.handed_over_at, r.picked_up_at, r.held_until, r.pickup_at, r.cancelled_by) = 'recogido'),
-    envios as (
-      select d.fee from servicio.kitchen_order o cross join lateral servicio.order_delivery_now(o) d
-       where o.workspace_id = p_workspace_id and o.day between p_from and p_to and o.eat = 'domicilio' and o.cancelled_at is null and d.fee > 0
-         and o.location_id in (select public.my_locations())),
-    platillos as (
-      select (array_agg(v.dish_id) filter (where v.dish_id is not null))[1] as dish_id,
-             coalesce(min(v.name) filter (where v.dish_id is not null), min(v.name)) as name, sum(v.quantity) as quantity
-        from vendido v group by lower(btrim(v.name)))
-    select jsonb_build_object(
-      'from', to_char(p_from, 'YYYY-MM-DD'), 'to', to_char(p_to, 'YYYY-MM-DD'),
-      'sales', (select count(*) from ventas),
-      'days', (select coalesce(jsonb_agg(jsonb_build_object('day', to_char(d.day, 'YYYY-MM-DD'), 'charged', d.charged::numeric(12,2)::text,
-                        'tips', d.tips::numeric(12,2)::text, 'sales', (select count(*) from ventas v where v.day = d.day)) order by d.day), '[]'::jsonb) from dias d),
-      'hours', (select coalesce(jsonb_agg(jsonb_build_object('hour', h.hour, 'charged', h.charged::numeric(12,2)::text,
-                        'sales', (select count(*) from ventas v where v.hour = h.hour)) order by h.hour), '[]'::jsonb) from horas h),
-      'delivery', (select jsonb_build_object('orders', count(*), 'fees', coalesce(sum(e.fee), 0)::numeric(12,2)::text) from envios e),
-      'dishes', (select coalesce(jsonb_agg(jsonb_build_object('dish_id', p.dish_id, 'name', p.name, 'quantity', trim_scale(p.quantity)::text)
-                        order by p.quantity desc, p.name), '[]'::jsonb) from platillos p)));
-end;
-$$;
-comment on function public.kitchen_sales_detail(uuid, date, date, uuid) is
+comment on function public.kitchen_sales_detail(uuid, date, date, uuid, uuid) is
   'Whoever may see the numbers: {from, to, sales: how many, days: [{day, charged, tips, sales}], hours: [{hour, charged, sales}], '
   'delivery: {orders, fees} of the orders of those days with a fee, not cancelled, paid or not, dishes: [{dish_id (null: not in her '
   'menu), name, quantity}], the most sold first}, between two days of the kitchen, a month at most. charged has what was given back '
-  'off, and comes to what kitchen_sales says. 42501, 22023. 0130, 0138.';
+  'off, and comes to what kitchen_sales says. Of p_location_id alone, or of every place of hers. 42501, 22023. 0130, 0146, 0152.';
 
 
 -- ----------------------------------------------------------------------------
@@ -790,7 +537,7 @@ comment on function public.my_kitchen_features(uuid) is
   'Any member of a kitchen: {features: [{feature, state, since}] — her choices, in the '
   'fixed order tarjeta, promociones, numeros, menu, pedidos, caja, insumos, mesas, comandas, domicilio —, available: the features Wera '
   'offers now, proximamente: whether every Próximamente shows, menu_requests: how many times '
-  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0131, 0133, 0136, 0138.';
+  'she told us about the menu}. 42501 when it is not one of hers. 0081, plan 10.9a-i; 0114, 0124, 0131, 0133, 0136, 0152.';
 
 create or replace function public.set_kitchen_features(p_workspace_id uuid, p_choices jsonb)
 returns jsonb
@@ -886,5 +633,5 @@ comment on function public.set_kitchen_features(uuid, jsonb) is
   'before any is written; a retry keeps the moment. A feature becoming interesada (Me '
   'interesa) queues a Discord line naming nobody. Answers my_kitchen_features. 42501 not the '
   'owner, TD013 a shop, 22023 an unknown feature or state, TD024 on while Wera has it '
-  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0131, 0133, 0136, 0138.';
+  'switched off. 0081, plan 10.9a-i; 0114, 0124, 0131, 0133, 0136, 0152.';
 

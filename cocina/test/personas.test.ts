@@ -21,6 +21,7 @@ import {
   conPuesto,
   facil,
   hayEquipo,
+  trabajanVarios,
   llevaElEquipo,
   miembroFrom,
   personaErrorMessage,
@@ -71,7 +72,7 @@ describe('the names, as the migrations write them', () => {
   });
 
   it('the posts and the owner’s three rules are theirs, and so is a name’s length', () => {
-    expect(migracion('0120_')).toContain(`array[${PUESTOS.map((p) => `'${p}'`).join(', ')}]`);
+    expect(migracion('0149_')).toContain(`array[${PUESTOS.map((p) => `'${p}'`).join(', ')}]`);
     expect(migracion('0121_')).toContain(`array[${REGLAS.map((r) => `'${r}'`).join(', ')}]`);
     expect(migracion('0120_')).toContain(`servicio.menu_words(p_person, 'name', ${NOMBRE_HASTA}, false)`);
   });
@@ -113,6 +114,8 @@ describe('the team, read', () => {
     expect(hayEquipo(undefined)).toBe(false);
     expect(hayEquipo(teamFrom({ offered: true, people: [mari] }))).toBe(false);
     expect(hayEquipo({ ...todos, seOfrece: false })).toBe(false);
+    // *Quién hizo qué* asks only whether there is a second person, whatever Wera offers.
+    expect([trabajanVarios(undefined), trabajanVarios(teamFrom({ offered: true, people: [mari] })), trabajanVarios({ ...todos, seOfrece: false })]).toEqual([false, false, true]);
     expect(hayEquipo(todos)).toBe(true);
   });
 });

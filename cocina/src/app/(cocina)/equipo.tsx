@@ -173,7 +173,7 @@ export default function SuEquipo() {
       lista={
         <>
           {lista}
-          {abierta?.miembro != null && tieneHistorial(rol, servicios.data) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
+          {abierta?.miembro != null && tieneHistorial(rol, servicios.data, undefined) && <LoQueHizo key={abierta.miembro.id} kitchenId={kitchen.id} persona={abierta.miembro} />}
         </>
       }
       sobre={agregar}

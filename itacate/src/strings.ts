@@ -142,6 +142,8 @@ export const ES = {
     /** Outside Wera Cocina's search zone (`ZONA_DE_BUSQUEDA`): Mexico since `10.5b-vi-g` (his word of 2026-12-08; Mexico City and the State of Mexico from his ruling of 2026-11-04, night). */
     fueraDeZona: 'Wera aún no llega a tu zona.',
     fueraDeZonaDetalle: 'Por ahora está solo en México.',
+    /** From outside Mexico, one tap instead of a postal code nobody abroad knows (`@/lib/ubicacion`'s `CODIGO_DE_MUESTRA`). */
+    verEnCiudadDeMexico: 'Ver cocinas en Ciudad de México',
     otroCodigo: 'Si quieres ver otro lugar, escribe su código postal.',
     /** Her way back to her location, under the box: asks again, or opens Itacate in Settings. */
     usarUbicacion: 'Usar mi ubicación',

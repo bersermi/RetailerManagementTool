@@ -6,7 +6,7 @@ import { escapar } from '@/lib/cartel';
 import { comisionDe, porApp } from '@/lib/comisiones';
 import { cifra } from '@/lib/numeros';
 import { canalTexto, fecha } from '@/lib/pedidos';
-import { conSigno, diaCorto, horaTexto, notaDeCobros, porCanal, porMetodo, promedio, totalDeVentas, type Parte } from '@/lib/ventas';
+import { conSigno, diaCorto, horaTexto, notaDeCobros, porCanal, porMetodo, porSucursal, promedio, totalDeVentas, type Parte } from '@/lib/ventas';
 import { clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { PALETTE } from '@/theme/palette';
@@ -50,6 +50,10 @@ export interface DatosDelEstado {
   readonly direccion: string | null;
   readonly mes: MesDeCocina;
   readonly ventas: readonly Venta[];
+  readonly lugares: Ventas['lugares'];
+  /** Card 228: what each place is called, `null` with one alone; and the one this is of, or all of them. */
+  readonly sucursal: (lugar: string) => string | null;
+  readonly de: string | null;
   readonly cajas: Ventas['cajas'];
   readonly detalle: DetalleDeVentas;
   readonly comisiones: Comisiones;
@@ -178,12 +182,12 @@ function vendido(titulo: string, platillos: DetalleDeVentas['platillos'], nota?:
 }
 
 /** Each till closed, the first of the month first. ⚠️ One whose count said nothing of what should be there says so with a dash. */
-function cortes(cajas: readonly Caja[]): Tabla {
+function cortes({ cajas, sucursal, de }: DatosDelEstado): Tabla {
   const c = ES.estado.columnas;
   const filas = [...cajas].reverse().flatMap((caja): readonly Fila[] => {
     const cierre = cierreDe(caja);
     if (cierre === null) return [];
-    const nombre = caja.nombre === ES.caja.titulo ? '' : ` · ${caja.nombre}`;
+    const nombre = [de === null ? sucursal(caja.lugar) : null, caja.nombre === ES.caja.titulo ? null : caja.nombre].flatMap((x) => (x === null ? [] : [` · ${x}`])).join('');
     return [{ celdas: [`${diaCorto(fecha(cierre.en))}, ${clockOf(cierre.en)}${nombre}`, cierre.debia === null ? ES.estado.nada : conSigno(cierre.debia), formatMXN(cierre.contado), cierre.diferencia === null ? ES.estado.nada : cierre.diferencia === 0 ? ES.ventas.diferencia.cuadra : conSigno(cierre.diferencia)] }];
   });
   return {
@@ -225,11 +229,12 @@ function primera(d: DatosDelEstado): string {
     [t.hecho, ES.fechas.delAnio(ES.fechas.delMes(d.hecho.getDate(), ES.fechas.meses[d.hecho.getMonth()] ?? ''), d.hecho.getFullYear())],
     ...(mejor === null ? [] : [[t.mejorDia, `${ES.fechas.delMes(Number(mejor.dia.slice(8, 10)), mes)}, ${formatMXN(mejor.cobrado)}`] as const]),
   ];
+  const donde = [d.de === null ? null : d.sucursal(d.de), d.direccion].filter((x) => x !== null).join(' · ');
   const tarjeta = (titulo: string, monto: number, dice: string): string => `<div class="tarjeta"><h3>${escapar(titulo)}</h3><strong>${escapar(conSigno(monto))}</strong><p>${escapar(dice)}</p></div>`;
   const tablas = deLaPrimera(d.ventas, d.detalle.ventas);
   const circulo = d.logo !== null && DATA_URI.test(d.logo) ? `<img class="logo" src="${d.logo}" alt="">` : `<div class="logo">${escapar(d.iniciales)}</div>`;
   return (
-    `<header class="cocina">${circulo}<div class="quien"><h1>${escapar(d.nombre)}</h1>${d.direccion === null ? '' : `<p>${escapar(d.direccion)}</p>`}</div></header>` +
+    `<header class="cocina">${circulo}<div class="quien"><h1>${escapar(d.nombre)}</h1>${donde === '' ? '' : `<p>${escapar(donde)}</p>`}</div></header>` +
     `<div class="tit"><div><b>${escapar(t.titulo)}</b><span>${escapar(nombreDelMes(d.mes))}</span></div><dl>${datos.map(([k, v]) => `<dt>${escapar(k)}</dt><dd>${escapar(v)}</dd>`).join('')}</dl></div>` +
     `<div class="tarjetas">${tarjeta(ES.ventas.cobrado, total.monto, cadaUna === null ? ES.ventas.ventas(d.detalle.ventas) : ES.ventas.enPromedio(ES.ventas.ventas(d.detalle.ventas), formatMXN(cadaUna)))}` +
     `${tarjeta(t.propinas, total.propina, t.propinasAparte)}${tarjeta(t.devuelto, total.devuelto, t.yaRestado)}</div>` +
@@ -244,18 +249,20 @@ function primera(d: DatosDelEstado): string {
 
 export function estadoHtml(d: DatosDelEstado): string {
   const t = ES.estado;
+  const sucursales = porSucursal(d.lugares, d.sucursal);
   const tablas = [
+    ...(sucursales.length > 0 ? [partes(ES.ventas.porSucursal, t.columnas.sucursal, sucursales)] : []),
     dias(d),
     horas(d),
     // ⚠️ Whole only when the first sheet did not have it whole.
     ...(d.detalle.platillos.length > cuantosCaben(deLaPrimera(d.ventas, d.detalle.ventas)) ? [vendido(t.todoLoVendido, d.detalle.platillos, t.enPiezas)] : []),
-    cortes(d.cajas),
+    cortes(d),
     comisiones(d.comisiones),
   ].filter((x) => x.filas.length > 0);
   const dentro = reparte(tablas);
   const hojas = dentro.length + 1;
   const pie = (n: number): string => `<footer><span>${escapar(t.hechoCon)}</span><span>${escapar(t.noEsFactura)}</span><span>${escapar(t.hoja(n, hojas))}</span></footer>`;
-  const corrida = `<header class="corrida"><b>${escapar(d.nombre)}</b><span>${escapar(`${t.titulo} · ${nombreDelMes(d.mes)}`)}</span></header>`;
+  const corrida = `<header class="corrida"><b>${escapar([d.nombre, d.de === null ? null : d.sucursal(d.de)].filter((x) => x !== null).join(' · '))}</b><span>${escapar(`${t.titulo} · ${nombreDelMes(d.mes)}`)}</span></header>`;
   return (
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapar(`${t.titulo}, ${nombreDelMes(d.mes)} · ${d.nombre}`)}</title>` +
     `<style>${estilo(HEX.test(d.color) ? d.color : PALETTE.accion)}</style></head><body><div class="pg p1">${primera(d)}${pie(1)}</div>` +

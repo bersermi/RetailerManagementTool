@@ -138,6 +138,7 @@ describe('the rooms she is sent back from', () => {
       '/solicitudes',
       '/hola',
       '/entrar',
+      '/mostrador',
       '/bienvenida',
       '/auth/callback',
     ]);

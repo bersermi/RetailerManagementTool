@@ -27,6 +27,11 @@ export function esAncha(ventana: number): boolean {
 /** A tablet's shorter side, Android's own line between a phone and a tablet. */
 const TABLETA_DESDE = 600;
 
+/** A tablet, standing or lying down. */
+export function esTableta(ancho: number, alto: number): boolean {
+  return Math.min(ancho, alto) >= TABLETA_DESDE;
+}
+
 /** On a device: wide, and not a phone lying down. */
 export function tabletaAncha(ancho: number, alto: number): boolean {
   return esAncha(ancho) && alto >= TABLETA_DESDE;
@@ -69,6 +74,8 @@ const MOSTRADOR: readonly string[] = [
   '/caja',
   '/equipo',
   '/insumos',
+  '/compras',
+  '/merma',
   '/que-lleva',
   '/plano',
   '/mesas',
@@ -80,6 +87,8 @@ const MOSTRADOR: readonly string[] = [
   '/sellar',
   '/cartel',
   '/mi-cocina',
+  '/como-se-usa',
+  '/mostrador',
   '/ubicacion',
   '/registro',
   '/ventas',

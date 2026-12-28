@@ -317,7 +317,7 @@ function banco(responde: (llamada: Llamada, n: number) => unknown | Promise<unkn
 }
 
 const quien = (l: Llamada) =>
-  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : 'p_till_id' in l.args ? l.args.p_till_id : 'p_till' in l.args ? l.args.p_till.id : 'p_sitting' in l.args ? l.args.p_sitting.id : 'p_sitting_id' in l.args ? l.args.p_change.id : 'p_mark' in l.args ? l.args.p_mark.id : l.args.p_order.id}`;
+  `${l.tipo}:${'p_id' in l.args ? l.args.p_id : 'p_reservation_id' in l.args ? l.args.p_reservation_id : 'p_order_id' in l.args ? l.args.p_order_id : 'p_payment_id' in l.args ? l.args.p_payment_id : 'p_code' in l.args ? l.args.p_code : 'p_till_id' in l.args ? l.args.p_till_id : 'p_till' in l.args ? l.args.p_till.id : 'p_sitting' in l.args ? l.args.p_sitting.id : 'p_sitting_id' in l.args ? l.args.p_change.id : 'p_mark' in l.args ? l.args.p_mark.id : 'p_purchase' in l.args ? l.args.p_purchase.id : 'p_waste' in l.args ? l.args.p_waste.id : 'p_purchase_id' in l.args ? l.args.p_purchase_id : 'p_waste_id' in l.args ? l.args.p_waste_id : l.args.p_order.id}`;
 
 describe('the drain', () => {
   it('sends in the order she made them and empties the queue — `drained`', async () => {
@@ -452,13 +452,13 @@ describe('the wiring — what no node suite can run, held by its text', () => {
   const code = (path: string) => readFileSync(join(SRC, path), 'utf8');
 
   it('a write is on the phone before the screen moves: enqueued synchronously, then the signal told', () => {
-    expect(code('lib/cola.ts')).toMatch(/export function encolarEnvio\(nuevo: Nuevo\): void \{\s*escribir\(encolar\(actual\(\), nuevo\)\);\s*queued\(\);/);
+    expect(code('lib/cola.ts')).toMatch(/export function encolarEnvio\(nuevo: Nuevo\): void \{\s*(?:\/\/.*\s*)?const turno = turnoAhora\(\);\s*escribir\(encolar\(actual\(\), turno === null \|\| turno\.cocina !== nuevo\.cocina \? nuevo : \{ \.\.\.nuevo, turno: turno\.id \}\)\);\s*queued\(\);/);
     expect(code('api/hooks.ts')).toMatch(/encolarEnvio\(\{ tipo: 'entrega', usuario: userId, cocina: kitchenId, reserva: id, en: new Date\(\), \.\.\.\(caja === undefined \? null : \{ caja \}\) \}\)/);
   });
 
   it('a landed send is drawn into the cached read and the cache saved, before the drain removes it', () => {
     const provider = code('lib/ColaProvider.tsx');
-    expect(provider).toMatch(/await dibujarLlegada\(client, envio, respuesta\);\s*guardarYa\(\);/);
+    expect(provider).toMatch(/await dibujarLlegada\(client, envio, respuesta, esDeOtra\(envio\.turno\)\);\s*guardarYa\(\);/);
     expect(code('api/cola.ts')).toMatch(/await puertos\.llego\(envio, respuesta\);/);
     expect(code('lib/cola.ts')).toMatch(/llego: \(envio, respuesta\) => alLlegar\?\.\(envio, respuesta\)/);
     // Until the provider is mounted, nothing is sent — the queue keeps it.

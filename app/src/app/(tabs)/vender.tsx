@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -70,7 +71,7 @@ import { TotalCarrito } from '@/ui/TotalCarrito';
 import { Vacio } from '@/ui/Vacio';
 import { Corrigiendo } from '@/ui/Corrigiendo';
 import { VaciarCarrito } from '@/ui/VaciarCarrito';
-import { ESQUINA } from '@/theme/density';
+import { ESQUINA, LETRA_ENORME, LETRA_MAX, esLetraEnorme } from '@/theme/density';
 import { letraNumero } from '@/theme/letra';
 import { useAncha, useColumnas, useLugarDelCarrito } from '@/theme/useAncha';
 import { Pasillos } from '@/ui/Pasillos';
@@ -945,17 +946,19 @@ function Barra({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: scale.space,
           paddingHorizontal: scale.space,
           paddingVertical: scale.space,
         }}
       >
         <View style={{ gap: scale.rowGap / 4 }}>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tinta }}>
             {ES.counter.total}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale.rowGap / 4 }}>
             <Text
+              maxFontSizeMultiplier={LETRA_MAX}
               style={{
                 fontSize: scale.smallSize,
                 fontWeight: live ? '600' : '400',
@@ -979,11 +982,11 @@ function Barra({
         <View style={{ alignItems: 'flex-end', gap: scale.rowGap / 4 }}>
           {/* ⚠️ THE FIGURE IS WITHHELD RATHER THAN GUESSED while the shop is
               unknown — C3.12's character, on C3.12's reasoning. See `Vender`. */}
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
             {basket === null ? ES.catalog.noPrice : formatMXN(basket.centavos)}
           </Text>
           {basket !== null && !basket.complete ? (
-            <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+            <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
               {ES.sell.someUnpriced}
             </Text>
           ) : null}
@@ -1178,6 +1181,8 @@ function Renglon({
   onPad: (entry: CatalogEntry) => void;
 }) {
   const { scale } = useDensity();
+  // At an iPhone's largest letters the amount took the name's room and left the screen: it goes under.
+  const letraEnorme = useWindowDimensions().fontScale > LETRA_ENORME;
   const remove = useCartStore((state) => state.remove);
   const gone = entry === undefined;
   // ⚠️ `8g`: A CORRECTED LINE KEEPS THE PRICE IT WAS SOLD AT, so its chip says
@@ -1210,11 +1215,12 @@ function Renglon({
           and the figure the customer is checking it against, on one line; the
           unit price under the name, so the arithmetic is on the paper. The
           family line went with the row's (*"we don't need a description"*). */}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.space }}>
+      <View style={{ flexDirection: letraEnorme ? 'column' : 'row', alignItems: letraEnorme ? 'stretch' : 'baseline', gap: letraEnorme ? 0 : scale.space }}>
         <Text
+          maxFontSizeMultiplier={LETRA_MAX}
           numberOfLines={2}
           style={{
-            flex: 1,
+            flex: letraEnorme ? undefined : 1,
             fontSize: scale.bodySize,
             fontWeight: '600',
             color: gone ? PALETTE.tintaApagada : PALETTE.tinta,
@@ -1222,7 +1228,7 @@ function Renglon({
         >
           {row.name ?? ES.counter.cart.goneName}
         </Text>
-        <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta }}>
           {row.centavos === null ? ES.catalog.noPrice : formatMXN(row.centavos)}
         </Text>
       </View>
@@ -1230,14 +1236,14 @@ function Renglon({
       {/* ⚠️ `R11`: the state never travels as a colour alone. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: scale.rowGap }}>
         {gone ? (
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>
             {ES.counter.cart.gone}
           </Text>
         ) : (
           <Unitario entry={entry} onPrice={kept === null ? onPrice : null} kept={kept} />
         )}
         {unpriced ? (
-          <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>
             {ES.sell.noPrice}
           </Text>
         ) : null}
@@ -1246,6 +1252,7 @@ function Renglon({
             basket can be committed at all, and §2.8 makes this one advisory. */}
         {big === '' || unpriced ? null : (
           <Text
+            maxFontSizeMultiplier={LETRA_MAX}
             numberOfLines={1}
             style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}
           >
@@ -1255,7 +1262,7 @@ function Renglon({
       </View>
 
       {/* The controls, on their own line — see this component's header. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         {gone ? <View /> : <Cantidad entry={entry} base={row.base} factors={factors} scope="sell" onPad={() => onPad(entry)} />}
 
         {/* ⚠️ A WORD AND NOT A GLYPH, and the width is the reason as much as the
@@ -1273,7 +1280,7 @@ function Renglon({
             paddingHorizontal: scale.rowGap,
           }}
         >
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.error }}>
             {ES.counter.cart.remove}
           </Text>
         </Pressable>
@@ -1302,7 +1309,7 @@ function Unitario({
   const { scale } = useDensity();
   const shown = kept ?? entry.centavos;
   const words = (
-    <Text style={{ fontSize: scale.smallSize, color: onPrice === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
+    <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: onPrice === null ? PALETTE.tintaApagada : PALETTE.tinta }}>
       {shown === null
         ? ES.catalog.noPrice
         : `${formatMXN(shown)} ${ES.sell.per(ES.units[entry.priceUnit as keyof typeof ES.units] ?? entry.priceUnit)}`}
@@ -1422,6 +1429,7 @@ function BasculaVenta({
   bare?: boolean;
 }) {
   const { scale } = useDensity();
+  const letraEnorme = esLetraEnorme(scale, useWindowDimensions().fontScale);
   const unit = shownUnitOf(entry);
   const teclado = tecladoDe(unit);
   const word = ES.units[unit as keyof typeof ES.units] ?? unit;
@@ -1461,10 +1469,10 @@ function BasculaVenta({
       entry={entry}
       detalle={
         <>
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{unitPrice}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{unitPrice}</Text>
           {onPrice === null ? null : (
             <Pressable accessibilityRole="button" hitSlop={scale.rowGap} onPress={() => onPrice(entry)}>
-              <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}>
+              <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.accion }}>
                 {ES.counter.pad.changePrice}
               </Text>
             </Pressable>
@@ -1508,22 +1516,30 @@ function BasculaVenta({
         accessible
         accessibilityLabel={`${ES.counter.pad.title(entry.name)}: ${figure} ${word}`}
         style={{
-          flexDirection: 'row',
-          alignItems: 'flex-end',
+          // The largest letters give the amount a line of its own from the first key.
+          flexDirection: letraEnorme ? 'column' : 'row',
+          alignItems: letraEnorme ? 'stretch' : 'flex-end',
           justifyContent: 'space-between',
-          gap: scale.space,
+          flexWrap: letraEnorme ? 'nowrap' : 'wrap',
+          gap: letraEnorme ? 0 : scale.space,
           paddingBottom: scale.rowGap / 2,
           borderBottomWidth: 1,
           borderBottomColor: PALETTE.linea,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: scale.rowGap / 2, flexShrink: 1 }}>
-          <Text style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
-          <Text style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ ...letraNumero(scale), color: empty ? PALETTE.tintaApagada : PALETTE.tinta }}>{figure}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.bodySize, fontWeight: '600', color: PALETTE.tintaApagada }}>{word}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.pad.total}</Text>
-          <Text style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta, fontVariant: ['tabular-nums'] }}>
+        <View
+          style={
+            letraEnorme
+              ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' }
+              : { alignItems: 'flex-end' }
+          }
+        >
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, color: PALETTE.tintaApagada }}>{ES.counter.pad.total}</Text>
+          <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.moneySize, fontWeight: '700', color: PALETTE.tinta, fontVariant: ['tabular-nums'] }}>
             {centavos === null ? ES.catalog.noPrice : formatMXN(centavos)}
           </Text>
         </View>
@@ -1531,7 +1547,7 @@ function BasculaVenta({
 
       {/* ⚠️ `R11`: the amber never travels alone — it is a sentence. */}
       {big === '' ? null : (
-        <Text style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
+        <Text maxFontSizeMultiplier={LETRA_MAX} style={{ fontSize: scale.smallSize, fontWeight: '600', color: PALETTE.atencion }}>{big}</Text>
       )}
     </Bascula>
   );
