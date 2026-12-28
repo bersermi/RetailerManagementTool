@@ -57,3 +57,11 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   until it, up to an hour (`dumpsys alarm` on the emulator: 9:45, 10:00 and 10:15 with windows of 5, 16 and 28 minutes); the
   exact-alarm permission is native (`10.8`). **`TD014` has its sentence** on *Eliminar mi cuenta* (`deleteErrorMessage`): a plate
   still to hand over at a kitchen that would go with her account.
+
+## Her kitchen says it is ready (card `wera-mx/pendientes#145`, `0155`)
+
+Off until `servicio.notification_kind`'s `listo` is on (Wera Cocina's `docs/guias/cocina/apartados.md`, *Ya está listo*).
+`my_reservations` answers `ready_at` once the kitchen's minute to take it back passed: her ticket then says *ya está lista* beside her hour
+and *Tu pedido está listo desde las 14:20. La cocina lo guarda hasta las 16:00.* under it (`notaTexto`). The message arrives on the
+channel of her reminders (`apartados`, *Tus apartados*), reads her reservations again and opens them; its switch appears in
+*Notificaciones* by itself. ⚠️ Her reminder 15 minutes before her hour stays as it is: it is her phone's own.

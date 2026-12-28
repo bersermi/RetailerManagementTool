@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { countCampaignTap, countNotificationTap, registerPushToken } from '@/api/calls';
+import { APARTADOS_KEY } from '@/api/apartados';
 import { COCINAS_KEY } from '@/api/cocinas';
 import { useAvisos } from '@/api/hooks';
 import { registerArgs, type Aviso } from '@/api/push';
@@ -107,6 +108,7 @@ export function AvisosDelTelefono() {
     const leerOtraVez = (abre: string | null) => {
       const que = queLeerOtraVez(abre);
       if (que === 'tarjetas') void queries.invalidateQueries({ queryKey: TARJETAS_KEY });
+      if (que === 'apartados') void queries.invalidateQueries({ queryKey: APARTADOS_KEY });
       if (que === 'cocinas') {
         void queries.invalidateQueries({ queryKey: COCINAS_KEY });
         void queries.invalidateQueries({ queryKey: SIGUIENDO_KEY });
@@ -115,7 +117,7 @@ export function AvisosDelTelefono() {
     const dejarDeOir = alLlegarUnAviso(leerOtraVez);
     const dejarDeTocar = alTocarUnAviso((destino, kind, envio) => {
       if (destino !== null) {
-        leerOtraVez(destino.pathname === '/cocina/[id]' ? 'cocina' : null);
+        leerOtraVez(destino.pathname === '/cocina/[id]' ? 'cocina' : destino.pathname === '/apartados' ? 'apartados' : null);
         router.navigate(destino as Parameters<typeof router.navigate>[0]);
       }
       if (envio !== null) countCampaignTap(envio).catch(() => {});

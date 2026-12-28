@@ -79,7 +79,10 @@ import {
 } from '@/api/account';
 import {
   HAND_OVER_RESERVATION,
+  MARK_RESERVATION_READY,
+  NADA_LISTO,
   RATE_NEIGHBOUR,
+  RESERVATIONS_READY,
   RESERVATION_COLUMNS,
   RESERVATION_DAY_COLUMN,
   RESERVATION_HISTORY_ORDER,
@@ -90,13 +93,19 @@ import {
   RESERVATION_OWNER_COLUMN,
   RESERVATION_TABLE,
   entregadoFrom,
+  listoFrom,
+  listosFrom,
   neighboursArgs,
   pulgarDadoFrom,
   reservasFrom,
   vecinosFrom,
   type HandOverArgs,
+  type Listo,
+  type Listos,
+  type MarkReadyArgs,
   type Pulgar,
   type RateNeighbourArgs,
+  type ReadyListArgs,
   type Reserva,
   type SobreElVecino,
 } from '@/api/apartados';
@@ -648,6 +657,27 @@ export async function handOverReservation(args: HandOverArgs): Promise<void> {
   const { data, error } = await supabase.rpc(HAND_OVER_RESERVATION, args);
   if (error) throw error;
   entregadoFrom(data);
+}
+
+/**
+ * Card 145: what is marked ready, and whether it is offered. ⚠️ REFUSED BY THE DATABASE — one that does not have it yet, the
+ * first — it is not offered, and her orders are read as they always were.
+ */
+export async function reservationsReady(kitchenId: string): Promise<Listos> {
+  const args: ReadyListArgs = { p_workspace_id: kitchenId };
+  const { data, error } = await supabase.rpc(RESERVATIONS_READY, args);
+  if (error) {
+    if (error.code) return NADA_LISTO;
+    throw error;
+  }
+  return listosFrom(data);
+}
+
+/** Card 145: marked ready, or taken back. Answers how it stands, `null` when it is not marked. */
+export async function markReservationReady(args: MarkReadyArgs): Promise<Listo | null> {
+  const { data, error } = await supabase.rpc(MARK_RESERVATION_READY, await deTurno(args));
+  if (error) throw error;
+  return listoFrom(data);
 }
 
 /** `10.5b-iv-a`: the fonda's thumb on one order (`0080`). A retry of the same thumb answers it. */

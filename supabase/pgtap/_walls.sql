@@ -155,6 +155,8 @@ signed_in (proname) as (values
   ('kitchen_orders_owed'), ('describe_order'),
   -- orders and apartados in one list (`0119`)
   ('kitchen_day'),
+  -- an apartado marked ready, and what is marked (`0155`): any member's who works at its place
+  ('mark_reservation_ready'), ('reservations_ready'),
   -- the people of a business (`0120`): read by every member, added and changed by its owner or a
   -- manager (never a manager by a manager); a turn is opened by any member with that person's PIN
   ('my_team'), ('save_person'), ('remove_person'), ('set_person_pin'), ('link_person'),

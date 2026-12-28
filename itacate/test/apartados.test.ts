@@ -37,6 +37,7 @@ import {
   cambioDePlanesTexto,
   cocinaDe,
   comoLlegarDelApartado,
+  estaListo,
   faltaTexto,
   hayPendientes,
   notaTexto,
@@ -52,6 +53,7 @@ import {
 } from '@/lib/apartados';
 import { abreSuBoleto, sinSenalTexto } from '@/lib/apartados';
 import { DESLIZAR_HASTA, alSoltarConfirma, avanceDe } from '@/lib/deslizar';
+import { destinoDelToque, queLeerOtraVez } from '@/lib/avisosPush';
 import { ES } from '@/strings';
 
 // ============================================================================
@@ -155,7 +157,8 @@ describe('the seven functions, by their names — every one in the migrations’
   });
 
   it('every key read is one the functions write, quoted', () => {
-    const lista = definicion(MY_RESERVATIONS);
+    // `0155` patches it where it stands: its key is in that file's text.
+    const lista = definicion(MY_RESERVATIONS) + readFileSync(join(MIGRATIONS, '0155_your_order_is_ready.sql'), 'utf8').replaceAll("''", "'");
     for (const iface of ['ReservationRow', 'ReservationKitchenRow', 'ReservationAddressRow', 'ReservationPageRow', 'ReservationLineRow', 'MyRatingRow']) {
       const nombres = campos(iface);
       expect(nombres.length, iface).toBeGreaterThan(0);
@@ -432,6 +435,35 @@ describe('Ya lo tengo is a swipe — Wera’s answer to how far is far enough', 
     const swipe = read('ui/Deslizar.tsx');
     expect(swipe).toMatch(/const listo = useRef\(onListo\);\s*listo\.current = onListo;/);
     expect(swipe).toMatch(/accessibilityActions=\{\[\{ name: 'activate', label: accion \}\]\}/);
+  });
+});
+
+describe('*Tu pedido está listo* on her ticket (card 145, `0155`)', () => {
+  const LISTA = uno({ ready_at: '2026-11-10T20:20:00.5+00:00' });
+
+  it('since when, and until when it is kept, in place of *estará lista*', () => {
+    expect(estaListo(LISTA)).toBe(true);
+    expect(notaTexto(LISTA)).toBe('Tu pedido está listo desde las 14:20. La cocina lo guarda hasta las 16:00.');
+    expect(notaTexto(uno({ ready_at: '2026-11-10T19:05:00+00:00', eat: 'aqui' }))).toBe('Tu pedido está listo desde las 13:05. La cocina lo guarda hasta las 16:00.');
+    expect(notaTexto(uno({ ready_at: '2026-11-10T07:05:00+00:00' }))).toMatch(/desde la 1:05\./);
+  });
+
+  it('⚠️ not marked, a database without it yet, or one she has already: as before', () => {
+    for (const row of [uno({ ready_at: null }), uno(), uno({ ready_at: 'ayer' })]) {
+      expect(estaListo(row)).toBe(false);
+      expect(notaTexto(row)).toMatch(/^Tu comida estará lista/);
+    }
+    expect(estaListo(uno({ ready_at: '2026-11-10T20:20:00+00:00', state: 'recogido' }))).toBe(false);
+  });
+
+  it('its ticket says it, and its message reads her reservations again and opens them', () => {
+    expect(read('ui/BoletoApartado.tsx')).toMatch(/listo \? ES\.apartados\.yaEstaLista : faltaTexto/);
+    expect(queLeerOtraVez('apartados')).toBe('apartados');
+    expect(destinoDelToque({ kind: 'listo', opens: 'apartados' })).toEqual({ pathname: '/apartados' });
+    // ⚠️ The channel is the one her reminders made, with its name, or a second one would appear in her phone's settings.
+    const kind = readFileSync(join(MIGRATIONS, '0155_your_order_is_ready.sql'), 'utf8');
+    expect(kind).toContain(`('listo', 'itacate', 'servicio', 'apartados', '${ES.recordatorio.canal}', 'alta',`);
+    expect(kind).toMatch(/true, false, 'apartados', 1\);/);
   });
 });
 

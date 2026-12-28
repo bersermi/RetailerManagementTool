@@ -22,6 +22,7 @@ import { Llega } from '@/ui/Llega';
 import { Segmento } from '@/ui/Segmento';
 import { SinSenal } from '@/ui/SinSenal';
 import { TarjetaOrden } from '@/ui/TarjetaOrden';
+import { YaEstaListo } from '@/ui/YaEstaListo';
 import { Text } from '@/ui/Texto';
 
 // ============================================================================
@@ -96,6 +97,7 @@ function ApartadosDe({ kitchen }: { kitchen: Kitchen }) {
         orden={orden}
         ahora={ahora}
         problema={falla === null ? null : ES.apartados.fallas[falla]}
+        antes={<YaEstaListo orden={orden} kitchenId={kitchen.id} />}
         onAbrir={() => abrir(orden)}
         onEntregar={() => router.push('/entregar')}
         onCalificar={() => abrir(orden)}

@@ -603,6 +603,8 @@ export const ES = {
     faltanMin: (min: number) => `faltan ${min} min`,
     faltanHoras: (horas: number, min: number) => (min === 0 ? `faltan ${horas} h` : `faltan ${horas} h ${min} min`),
     yaEstaLista: 'ya está lista',
+    /** Card 145: her kitchen marked it ready — *a las 14:20*, *hasta las 16:00*. */
+    listo: (aLas: string, hasta: string) => `Tu pedido está listo desde ${aLas.replace(/^a /, '')}. La cocina lo guarda ${hasta}.`,
     notaLlevar: (hasta: string) => `Tu comida estará lista y empacada a esa hora. La cocina la guarda ${hasta}.`,
     notaAqui: (hasta: string) => `Te la sirven al llegar, para comer ahí. La cocina la guarda ${hasta}.`,
     paga: {

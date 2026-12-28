@@ -1,4 +1,5 @@
 import { Icono } from '@/ui/Icono';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
@@ -46,6 +47,7 @@ export function TarjetaOrden({
   orden,
   ahora,
   problema = null,
+  antes = null,
   onAbrir,
   onEntregar,
   onCalificar,
@@ -60,6 +62,8 @@ export function TarjetaOrden({
    * buttons never do; a refusal comes back here.
    */
   problema?: string | null;
+  /** Card 145: what comes before *Entregar* on the stub (`@/ui/YaEstaListo`). */
+  antes?: ReactNode;
   onAbrir: () => void;
   onEntregar: () => void;
   onCalificar: () => void;
@@ -139,6 +143,7 @@ export function TarjetaOrden({
       talon={
         acciones === null ? null : (
           <View style={{ gap: 6 }}>
+            {porEntregar && antes}
             {acciones}
             {pie}
           </View>

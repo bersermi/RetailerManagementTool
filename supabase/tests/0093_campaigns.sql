@@ -261,13 +261,13 @@ select u, 'itacate', p, true, 'itacate-hoja-1'
 insert into servicio.campaign_tester (user_id) values (:yo);
 
 -- `0094`'s Itacate kinds (`10.9h-i`) — the bell, ¡Ganaste!, the reminder, the card's changes, a
--- promotion's alert — are its own suite's.
+-- promotion's alert, and `0155`'s — are their own suites'.
 select public.chk('2.7 the dark kind is offered to nobody but his test account, whose is_on is his answer; Ana is offered none of Itacate''s promotion kinds',
   not exists (select 1 from jsonb_array_elements(servicio.kinds_of(:ana, 'itacate')) k where k ->> 'class' = 'promocion')
   and (select (k ->> 'is_on')::boolean and k ->> 'class' = 'promocion'
          from jsonb_array_elements(servicio.kinds_of(:yo, 'itacate')) k where k ->> 'kind' = 'ofertas')
   and (select count(*) from jsonb_array_elements(servicio.kinds_of(:yo, 'itacate')) k
-        where k ->> 'kind' not in ('publico', 'promocion_cocina', 'premio', 'sellos', 'tarjeta_cambio')) = 1
+        where k ->> 'kind' not in ('publico', 'promocion_cocina', 'premio', 'sellos', 'tarjeta_cambio', 'listo')) = 1
   and (select (k ->> 'is_on')::boolean = false
          from jsonb_array_elements(servicio.kinds_of(:yo, 'cocina')) k where k ->> 'kind' = 'novedades'),
   servicio.kinds_of(:yo, 'itacate')::text);

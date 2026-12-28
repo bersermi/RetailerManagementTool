@@ -9,6 +9,7 @@ import {
   cambioDePlanesTexto,
   cocinaDe,
   comoLlegarDelApartado,
+  estaListo,
   faltaTexto,
   notaTexto,
   pagoTexto,
@@ -74,6 +75,7 @@ export function BoletoApartado({
   const cocina = cocinaDe(apartado, puerta);
   const calle = calleDe(apartado.cocina.direccion);
   const llegar = comoLlegarDelApartado(apartado, puerta);
+  const listo = estaListo(apartado);
   const transferencia = apartado.pago === 'transferencia';
 
   // ⚠️ `11.8-i`: A TICKET (`@/ui/Mostrador`'s `Boleto`) — everything for the counter on its body, and *Ya lo tengo*
@@ -113,9 +115,11 @@ export function BoletoApartado({
           <View style={{ gap: SIZE.rowGap / 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SIZE.rowGap }}>
               <Text style={{ flexShrink: 1, fontSize: SIZE.titleSize - 4, ...TITULO, color: PALETTE.tinta }}>{pasaTexto(apartado.hora, ahora)}</Text>
-              <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{faltaTexto(apartado.hora, ahora)}</Text>
+              <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{listo ? ES.apartados.yaEstaLista : faltaTexto(apartado.hora, ahora)}</Text>
             </View>
-            <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{notaTexto(apartado)}</Text>
+            <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, fontWeight: listo ? '700' : '400', color: listo ? PALETTE.accion : PALETTE.tintaApagada }}>
+              {notaTexto(apartado)}
+            </Text>
           </View>
 
           <View style={{ gap: SIZE.rowGap / 2, padding: SIZE.space, borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.accionSuave }}>

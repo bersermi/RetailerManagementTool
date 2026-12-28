@@ -37,6 +37,7 @@ import { CalificarVecino } from '@/ui/CalificarVecino';
 import { Llega } from '@/ui/Llega';
 import { Accion, Calificacion, Marca } from '@/ui/TarjetaOrden';
 import { Text } from '@/ui/Texto';
+import { YaEstaListo } from '@/ui/YaEstaListo';
 
 // ============================================================================
 // ⚠️ SINCE card wera-mx/pendientes#54 IT IS DRAWN IN TWO PLACES: the phone's screen
@@ -150,6 +151,7 @@ export function ApartadoDetalle({ orden, kitchen, ahora, onIrse }: { orden: Orde
       </Llega>
 
       <Llega i={2} style={{ gap: SIZE.space }}>
+        {porEntregar && <YaEstaListo orden={orden} kitchenId={kitchen.id} conQuien />}
         {porEntregar && <Accion label={ES.apartados.entregar} tipo="ir" onPress={() => router.push('/entregar')} />}
 
         {panel && (

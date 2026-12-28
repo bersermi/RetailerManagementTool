@@ -198,6 +198,8 @@ export interface ReservationRow {
   readonly cancel_reason: string | null;
   /** `0080`: until when she may rate it — a plate she collected, until the day after its window; else `null`. */
   readonly rate_until: string | null;
+  /** `0155` (card 145): since when her kitchen has it ready; else `null`. */
+  readonly ready_at: string | null;
   /** `0080`: her own stars about it, when she gave them. */
   readonly my_rating: MyRatingRow | null;
   readonly kitchen: ReservationKitchenRow | null;
@@ -367,6 +369,8 @@ export interface Apartado {
   readonly razon: Razon | null;
   /** Until when she may rate it, or `null` — the database's moment (`rate_until`). */
   readonly calificarHasta: Date | null;
+  /** Card 145: since when it is ready, once her kitchen said so — else `null`. */
+  readonly listoDesde: Date | null;
   /** Her stars, when she gave them. */
   readonly miCalificacion: { readonly estrellas: number; readonly etiquetas: readonly EtiquetaDeCocina[] } | null;
   readonly cocina: CocinaDelApartado;
@@ -469,6 +473,7 @@ export function apartadoOf(value: unknown): Apartado {
     comer: r.eat,
     razon: isOneOf(RAZONES, r.cancel_reason) ? r.cancel_reason : null,
     calificarHasta: momentoOrNull(r.rate_until),
+    listoDesde: momentoOrNull(r.ready_at),
     miCalificacion: miCalificacionOf(r.my_rating),
     cocina: {
       id: text(k.id),

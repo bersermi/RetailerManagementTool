@@ -99,6 +99,15 @@ export const HAND_OVER_RESERVATION = 'hand_over_reservation';
 /** `0080`: the fonda's thumb. */
 export const RATE_NEIGHBOUR = 'rate_neighbour';
 
+/** `0155` (card 145): *Ya está listo* — who reserved it is told, once, a minute later; until then it is taken back. */
+export const MARK_RESERVATION_READY = 'mark_reservation_ready';
+/** `0155`: what is marked ready at her places, and whether Wera has it on. */
+export const RESERVATIONS_READY = 'reservations_ready';
+/** ⚠️ Cached apart from her reservations, whose reads are kept on the phone: a mark is told only with signal. */
+export function listosKey(userId: string | null, kitchenId: string | null): readonly unknown[] {
+  return ['cocina', 'listos', userId ?? '', kitchenId ?? ''];
+}
+
 /** The prefix every read of her reservations is cached under — what a write invalidates. */
 export const APARTADOS_KEY = ['cocina', 'apartados'] as const;
 
@@ -158,6 +167,17 @@ export interface RateNeighbourArgs {
   readonly p_up: boolean;
   readonly p_labels: readonly Etiqueta[];
   readonly p_at: string;
+}
+
+/** `mark_reservation_ready`'s arguments: ready, or taken back. */
+export interface MarkReadyArgs {
+  readonly p_id: string;
+  readonly p_ready: boolean;
+}
+
+/** `reservations_ready`'s one argument. */
+export interface ReadyListArgs {
+  readonly p_workspace_id: string;
 }
 
 export function neighboursArgs(kitchenId: string): NeighboursArgs {
@@ -262,6 +282,21 @@ export interface RatedNeighbourRow {
   readonly labels: readonly string[];
   readonly given_at: string;
   readonly change_until: string;
+}
+
+/** `reservations_ready`'s answer. */
+export interface ReadyListRow {
+  readonly offered: boolean;
+  readonly ready: readonly ReadyRow[];
+}
+
+/** An order marked ready — `mark_reservation_ready`'s answer too, `null` when it is not marked. */
+export interface ReadyRow {
+  readonly id: string;
+  readonly ready_at: string;
+  /** Until when it is taken back, and when who reserved it is told. */
+  readonly undo_until: string;
+  readonly by: string | null;
 }
 
 /** A reservation's state, read from its moments (`reservation_state`, `0079`, `0080`). */
@@ -621,4 +656,51 @@ export function fallaDe(error: unknown): Falla {
   const message = (error as { message?: unknown }).message;
   if (esSinSenal(message) || (typeof message === 'string' && /aborted|timed out/i.test(message))) return 'sinSenal';
   return 'otra';
+}
+
+// ----------------------------------------------------------------------------
+// *Ya está listo* (card wera-mx/pendientes#145, `0155`)
+// ----------------------------------------------------------------------------
+
+/** An order she marked ready. */
+export interface Listo {
+  readonly id: string;
+  readonly desde: Date;
+  /** Until then she takes it back and nobody was told. */
+  readonly deshacerHasta: Date;
+  /** Who marked it, or `null`. */
+  readonly quien: string | null;
+}
+
+export interface Listos {
+  /** ⚠️ Whether Wera has it on: off, no screen draws it. */
+  readonly seOfrece: boolean;
+  readonly listos: readonly Listo[];
+}
+
+export const NADA_LISTO: Listos = { seOfrece: false, listos: [] };
+
+/** One of them, or `null`: not marked, or an answer this build cannot read. */
+export function listoFrom(data: unknown): Listo | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const r = data as Partial<Record<keyof ReadyRow, unknown>>;
+  const desde = new Date(typeof r.ready_at === 'string' ? r.ready_at : NaN);
+  const deshacerHasta = new Date(typeof r.undo_until === 'string' ? r.undo_until : NaN);
+  if (typeof r.id !== 'string' || Number.isNaN(desde.getTime()) || Number.isNaN(deshacerHasta.getTime())) return null;
+  return { id: r.id, desde, deshacerHasta, quien: typeof r.by === 'string' && r.by.trim() !== '' ? r.by.trim() : null };
+}
+
+/** What it cannot read is not offered. */
+export function listosFrom(data: unknown): Listos {
+  if (typeof data !== 'object' || data === null) return NADA_LISTO;
+  const r = data as Partial<Record<keyof ReadyListRow, unknown>>;
+  if (r.offered !== true) return NADA_LISTO;
+  return { seOfrece: true, listos: (Array.isArray(r.ready) ? r.ready : []).map(listoFrom).filter((l): l is Listo => l !== null) };
+}
+
+/** The list with one order as the database answered it: marked, or not. */
+export function conListo(antes: Listos | undefined, id: string, listo: Listo | null): Listos | undefined {
+  if (antes === undefined) return undefined;
+  const otros = antes.listos.filter((l) => l.id !== id);
+  return { ...antes, listos: listo === null ? otros : [...otros, listo] };
 }
