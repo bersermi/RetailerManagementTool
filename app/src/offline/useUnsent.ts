@@ -48,8 +48,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { isoDay } from '@/api/catalog';
 import type { DocumentKind, ShopDocument } from '@/api/documents';
-import { useCatalog, useProviders, useToday, useUnitFactors } from '@/api/hooks';
-import type { QueuedWrite } from '@/api/outbox';
+import { useCatalog, useProviders, useToday, useUnitFactors, useWorkspace } from '@/api/hooks';
+import { deLaTienda, type QueuedWrite } from '@/api/outbox';
 import { subscribe } from '@/lib/connectivityMonitor';
 import { drop, outboxDb, readQueue } from '@/lib/outboxDb';
 import { takingsWithUnsent, type Takings } from '@/api/today';
@@ -81,6 +81,7 @@ export function useUnsent(
   readonly remove: (id: string) => boolean;
 } {
   const pathname = usePathname();
+  const tienda = useWorkspace()?.id ?? null;
   const factors = useUnitFactors();
   // ⚠️ ONE CATALOG READ, AND IT IS FOR THE NAMES ALONE. It is `CATALOG_KEY` —
   // the same round trip Productos, La Familia and `Costos` already make — so
@@ -112,7 +113,7 @@ export function useUnsent(
     // the six inputs are fresh objects out of TanStack on each pass — `factors`
     // is built by `unitFactorsFrom` every time — so a `useMemo` over them would
     // never hit and would only hide that. `DOCUMENTS_LIMIT` is 60 documents.
-    documents: unsentDocuments({ queue, kind, factors, entries, providers, landed }),
+    documents: unsentDocuments({ queue: deLaTienda(queue, tienda), kind, factors, entries, providers, landed }),
     remove: (id: string) => {
       const done = drop(outboxDb(), id);
       reread();

@@ -174,6 +174,16 @@ export function normalizeUuid(value: string): string | null {
   return UUID.test(lower) ? lower : null;
 }
 
+/**
+ * The writes of one shop. ⚠️ THE QUEUE IS THE PHONE'S AND NOT THE SHOP'S: whoever signs in next finds
+ * the last shop's rows in it, and *una operación no se guardó*, with its money, was shown to a shop
+ * it never belonged to (2026-12-27). So every screen that draws the queue passes through here, and
+ * with no shop known it draws nothing.
+ */
+export function deLaTienda(queue: readonly QueuedWrite[], workspaceId: string | null): readonly QueuedWrite[] {
+  return workspaceId === null ? [] : queue.filter((write) => write.workspaceId === workspaceId);
+}
+
 /** Is this a kind `0024` would accept? Narrows, so callers need no cast. */
 export function isWriteKind(value: unknown): value is WriteKind {
   return typeof value === 'string' && (WRITE_KINDS as readonly string[]).includes(value);

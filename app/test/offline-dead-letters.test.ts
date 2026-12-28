@@ -27,9 +27,11 @@
 // pretends otherwise.
 // ============================================================================
 
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import type { QueuedWrite, WriteKind, WritePayload } from '@/api/outbox';
+import { deLaTienda, type QueuedWrite, type WriteKind, type WritePayload } from '@/api/outbox';
 import {
   NOTHING_DEAD,
   NO_UNIT_FACTORS,
@@ -107,6 +109,21 @@ describe('which rows the banner counts', () => {
       write('sale', doc([sold('0.073000', '250.000', 'g')]), 'dead'),
     ];
     expect(deadLetters(queue).map((w) => w.state)).toEqual(['dead']);
+  });
+
+  // ⚠️⚠️ THE QUEUE IS THE PHONE'S. A new shop on the same iPhone read the last shop's lost sale, money and
+  // all (2026-12-27).
+  it('shows a shop only its own, and nothing before the shop is known', () => {
+    const suya = write('sale', doc([sold('0.073000', '250.000', 'g')]));
+    const ajena = { ...suya, id: uuid(), workspaceId: '22222222-2222-4222-8222-222222222222' };
+    expect(deLaTienda([ajena, suya], suya.workspaceId)).toEqual([suya]);
+    expect(deLaTienda([ajena, suya], null)).toEqual([]);
+  });
+
+  it('is asked of every screen that reads the queue', () => {
+    for (const file of ['DeadLetterBanner.tsx', 'useUnsent.ts']) {
+      expect(readFileSync(`src/offline/${file}`, 'utf8')).toContain('deLaTienda(');
+    }
   });
 
   // ⚠️ THE POINT OF THE RULE: being offline all morning is the pilot shop's
