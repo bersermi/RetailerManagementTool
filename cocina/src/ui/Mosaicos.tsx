@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import type { Servicio } from '@/api/servicios';
+import type { SinMosaico } from '@/lib/loQueUsas';
 import { ICONO_DE, type Mosaico } from '@/lib/loQueUsas';
 import { ES } from '@/strings';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -27,7 +28,7 @@ import { Text } from '@/ui/Texto';
 // ============================================================================
 
 /** A service's, or since card 129 her menu's. */
-type UnMosaico = Mosaico<Servicio>;
+type UnMosaico = Mosaico<Exclude<Servicio, SinMosaico>>;
 
 /** From here *Promociones* breaks in the middle of half a phone's width: each takes its row. */
 const UNA_POR_FILA = 1.7;

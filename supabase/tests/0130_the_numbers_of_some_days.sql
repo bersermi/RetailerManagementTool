@@ -203,7 +203,7 @@ $$;
 select concat_ws(' ', public._detail(:mari, 'x', :'ws', 0, 0), public._detail(:otro, 'x', :'ws', 0, 0), public._detail(:cook, 'x', :'ws', 0, 0), public._detail(:tere, 'x', :'ws', 0, 0)) as t11 \gset
 select public.chk('1.1 the owner; not a helper, nor another kitchen, nor her manager with the team off, whom nobody let see them', :'t11' = 'ok 42501 42501 42501', :'t11');
 select concat_ws(' ', public._detail(:mari, 'x', :'ws', 0, -1), public._detail(:mari, 'x', :'ws', -32, 0), public._detail(:mari, 'nada', :'ws', -31, 0)) as t12 \gset
-select public.chk('1.2 a month at most, never backwards; nothing sold is empty lists', :'t12' = '22023 22023 ok' and (public._body('nada') - 'from' - 'to') = '{"sales": 0, "days": [], "hours": [], "dishes": []}', :'t12' || public._body('nada')::text);
+select public.chk('1.2 a month at most, never backwards; nothing sold is empty lists', :'t12' = '22023 22023 ok' and (public._body('nada') - 'from' - 'to' - 'delivery') = '{"sales": 0, "days": [], "hours": [], "dishes": []}', :'t12' || public._body('nada')::text);
 
 -- ---- 2. when ---------------------------------------------------------------------------
 -- Three days ago: 9:00, one of 40 in two parts, the second at 13:00; 13:00, one of 20 with a tip, given back whole two days ago at 18:00;

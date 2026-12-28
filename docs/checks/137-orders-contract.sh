@@ -15,7 +15,8 @@
 #      signed-out caller read nothing.
 #   6. Cards 140 to 143: a sale, a payment and a cancel by the app's own calls, each sent twice counted once; what is still
 #      to charge, read before and after the cancel.
-#   7. Wera's switch off: she still reads hers, told they are not offered, and still hands one over.
+#   7. What delivering costs: taken with the order, then said again, each sent twice counted once.
+#   8. Wera's switch off: she still reads hers, told they are not offered, and still hands one over.
 #
 # ⚠️ WHAT IT DOES NOT ASSERT: who may do what, midnight, refunds and discounts (`supabase/tests/0114_…` to `0118_…`).
 # ⚠️ IT TURNS WERA'S SWITCH `pedidos` ON AND OFF, and back to what it was. ⚠️ TWO ACCOUNTS A RUN.

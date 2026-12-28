@@ -7,6 +7,7 @@ import {
   type CambioDePedido,
   type DescuentoNuevo,
   type DevolucionNueva,
+  type EnvioDePedido,
   type EstadoDePedido,
   type Metodo,
   type PagoDePedido,
@@ -56,6 +57,11 @@ export function ayerDe(hoy: string): string {
   return new Date(Date.parse(`${hoy}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Card 213: she charges for delivering, and this build can. */
+export function usaDomicilio(loQueUsa: LoQueUsa | undefined, hechos: readonly Elegible[] = construidos()): boolean {
+  return loQueUsa !== undefined && hechos.includes('domicilio') && enUso(loQueUsa).includes('domicilio');
+}
+
 /** Her kitchen uses them AND this build carries them — unread, no. */
 export function usaPedidos(loQueUsa: LoQueUsa | undefined, hechos: readonly Elegible[] = construidos()): boolean {
   return loQueUsa !== undefined && hechos.includes('pedidos') && enUso(loQueUsa).includes('pedidos');
@@ -95,6 +101,7 @@ function conEnvio(p: Pedido, e: DeUnPedido): Pedido {
   if (e.tipo === 'cambia') return conCambio(p, e.cambio);
   if (e.tipo === 'descuenta') return conDescuento(p, e.descuento);
   if (e.tipo === 'devuelve') return conDevolucion(p, e.devolucion);
+  if (e.tipo === 'domicilio') return conEnvioDicho(p, e.envio);
   return p;
 }
 
@@ -125,6 +132,7 @@ export function pedidoTomado(n: PedidoNuevo): Pedido {
     pagos: [],
     descuentos: [],
     promo: n.promo === undefined ? null : { ...n.promo, quita: 0 },
+    envio: n.envio === undefined ? null : { costo: n.envio.costo, zona: n.envio.zona },
     renglones: n.renglones.map(renglonTomado),
   });
 }
@@ -137,12 +145,24 @@ const suma = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 function recontado(p: Pedido): Pedido {
   if (p.estado === 'cancelado') return p;
   const promo = p.promo?.regla ? { ...p.promo, quita: quitaDe(p.promo.regla, p.renglones.filter((r) => r.enPromo === true && !r.cancelado)) } : (p.promo ?? null);
-  const total = Math.max(0, subtotalDe(p) - (promo?.quita ?? 0) - suma(p.descuentos.filter((d) => !d.quitado).map((d) => d.monto)));
+  // ⚠️ Its delivery is over that, never in it: no promotion and no discount touches it.
+  const total = Math.max(0, subtotalDe(p) - (promo?.quita ?? 0) - suma(p.descuentos.filter((d) => !d.quitado).map((d) => d.monto))) + (p.envio?.costo ?? 0);
   return { ...p, promo, total, debe: p.debe === null ? null : p.debe + total - p.total };
 }
 
 /** Its lines alone, before any discount. */
 export const subtotalDe = (p: Pedido): number => suma(p.renglones.filter((r) => !r.cancelado).map((r) => r.total));
+
+/** What its dishes come to, with what is off them: its total without its delivery. */
+export const platillosDe = (p: Pedido): number => (p.estado === 'cancelado' ? 0 : p.total - (p.envio?.costo ?? 0));
+
+/** Whether what it costs to deliver is said here: the kitchen itself delivers it. An app says its own. */
+export const seLleva = (p: Pick<Pedido, 'canal' | 'comer'>): boolean => p.comer === 'domicilio' && !APPS.includes(p.canal);
+
+/** Said again, as `set_order_delivery` does: the latest counts. */
+export function conEnvioDicho(p: Pedido, { costo, zona }: EnvioDePedido): Pedido {
+  return p.estado === 'cancelado' ? p : recontado({ ...p, envio: { costo, zona } });
+}
 
 /** Lines added and taken off, as `change_order` does. ⚠️ What is added and takes no other's place was not cooked: one ready or handed over is being made again. */
 export function conCambio(p: Pedido, c: CambioDePedido): Pedido {

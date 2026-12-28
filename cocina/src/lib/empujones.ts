@@ -107,8 +107,8 @@ const esDia = (v: unknown): v is string => typeof v === 'string' && DIA.test(v);
 const dias = (v: unknown): string[] => (Array.isArray(v) ? v.filter(esDia) : []);
 const primera = (v: unknown): Primera | null => (v === 'cero' || v === 'hecha' ? v : null);
 const PENDIENTES_DE_PAGINA: readonly Pendiente[] = ['nombreGiro', 'direccion', 'frase', 'oferta', 'portada'];
-const ELEGIBLES: readonly Elegible[] = ['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas'];
-const CON_ASI_FUNCIONA: readonly ConAsiFunciona[] = [...ELEGIBLES, 'menu', 'equipo', 'ventas', 'compras'];
+const ELEGIBLES: readonly Elegible[] = ['tarjeta', 'promociones', 'numeros', 'pedidos', 'caja', 'insumos', 'mesas', 'comandas', 'domicilio'];
+const CON_ASI_FUNCIONA: readonly ConAsiFunciona[] = [...ELEGIBLES.filter((s) => s !== 'domicilio'), 'menu', 'equipo', 'ventas', 'compras'];
 
 /** A record read back — anything it cannot read is left out, never an error. */
 export function memoriaDe(texto: string | null): Memoria {

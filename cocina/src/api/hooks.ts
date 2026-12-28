@@ -78,7 +78,9 @@ import {
   type Rol,
 } from '@/api/equipo';
 import { comandasConCola, comandasKey, estacionesErrorMessage, type Comandas } from '@/api/comandas';
+import { conDomicilio, domicilioErrorMessage, domicilioKey, type Domicilios } from '@/api/domicilio';
 import type { Estacion, Marca } from '@/lib/comandas';
+import type { Domicilio } from '@/lib/domicilio';
 import { conPlano, mesasConCola, mesasKey, planoErrorMessage, type Mesas } from '@/api/mesas';
 import type { Plano } from '@/lib/plano';
 import {
@@ -119,7 +121,7 @@ import { COSTOS_KEY, NO_VE_LOS_NUMEROS, kitchenMarginArgs, margenKey, preciosKey
 import { cancelWasteArgs, kitchenWasteArgs, MERMA_KEY, mermaDe, mermaKey, type MermaNueva, type PaginaDeMerma } from '@/api/merma';
 import { ANOTADO_KEY, INSUMOS_KEY, YA_HAY_UNO, anotadoKey, insumosKey, saveSuppliesArgs, supplyMarksArgs, type CambiosDeInsumos, type Dicho, type Insumos, type PaginaDeAnotado } from '@/api/insumos';
 import { CAJA_KEY, cajaKey, hojaDeCajaKey, joinTillsArgs, juntasKey, splitTillsArgs, salesArgs, sheetArgs, sinLoQueDebe, soloCuales, ventasKey, detalleDeVentasKey, type Caja, type Cajas, type ConteoNuevo, type MovimientoNuevo } from '@/api/caja';
-import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
+import { POR_COBRAR, pedidosKey, type CambioDePedido, type DescuentoNuevo, type DevolucionNueva, type EnvioDePedido, type EstadoDePedido, type PagoNuevo, type Pedidos, type MesaDePedido } from '@/api/pedidos';
 import { CAMBIO_EN_OTRO, platillosKey, type Guardado, type Platillos, type PrecioDeLugar, type QueNoHay } from '@/api/platillos';
 import { seguidoresKey } from '@/api/seguidores';
 import { NUMEROS_KEY, numerosKey } from '@/api/numeros';
@@ -161,8 +163,10 @@ import {
   setManagerRule,
   allowOnce,
   myPowers,
+  kitchenDelivery,
   kitchenTables,
   kitchenTickets,
+  saveDelivery,
   saveStations,
   savePerson,
   saveTables,
@@ -900,11 +904,11 @@ export function useVender(kitchenId: string | null) {
     };
     return {
       /** `puesta`: the account she saw, with a promotion on it. ⚠️ Taken at the moment she saw it, or its hours could be over by now. */
-      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null, mesa: MesaDePedido | null = null): string {
+      tomar(carro: Carro, como: ComoVa, puesta: { readonly promo: Promo; readonly en: Date; readonly descuento: number } | null, mesa: MesaDePedido | null = null, llevado: EnvioDePedido | null = null): string {
         const en = puesta?.en ?? new Date();
         const id = newId();
         const folio = online() === false ? folioSinSenal(deviceStore(), fecha(en)) : null;
-        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa, lugar: aqui }) });
+        encolarEnvio({ ...base, tipo: 'toma', reserva: id, en, nuevo: pedidoDe(carro, como, { id, folio, en, promo: puesta?.promo ?? null, mesa, lugar: aqui, envio: llevado === null ? null : { id: newId(), costo: llevado.costo, zona: llevado.zona } }) });
         const monto = puesta?.descuento ?? cuentasDe(carro, como, [], en).descuento;
         if (como.descuento !== null && monto > 0) descontar(id, { id: newId(), monto, porque: como.descuento.porque, quita: false, visto: 0 });
         return id;
@@ -917,6 +921,11 @@ export function useVender(kitchenId: string | null) {
         encolarEnvio({ ...base, tipo: 'cambia', reserva: `${pedido}:cambia:${newId()}`, en: new Date(), pedido, cambio });
       },
       descontar,
+      /** Card 214: what it is charged for delivering it, said or said again. */
+      llevar(pedido: string, envio: EnvioDePedido): void {
+        const id = newId();
+        encolarEnvio({ ...base, tipo: 'domicilio', reserva: `${pedido}:domicilio:${id}`, en: new Date(), pedido, envio: { id, costo: envio.costo, zona: envio.zona } });
+      },
       devolver(pedido: string, devolucion: DevolucionNueva): void {
         const caja = devolucion.metodo === 'efectivo' ? cajaDeAqui() : undefined;
         encolarEnvio({ ...base, tipo: 'devuelve', reserva: `${pedido}:devuelve:${devolucion.id}`, en: new Date(), pedido, devolucion, ...(caja === undefined ? null : { caja }) });
@@ -3382,6 +3391,43 @@ export function useComandas(kitchenId: string | null, { activa = true }: { activ
     [userId, kitchenId],
   );
   return { ...lectura, data: comandas, porEnviar, marcar };
+}
+
+/** Card 213: what she charges to deliver, and whether Wera offers it. ⚠️ `undefined` is *not read*, never *she has not said*. */
+export function useDomicilio(kitchenId: string | null) {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  return useQuery<Domicilios>({
+    queryKey: domicilioKey(userId, kitchenId),
+    queryFn: () => kitchenDelivery(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null,
+  });
+}
+
+/** Saved whole. ⚠️ Somebody else changed it meanwhile: nothing is written, and theirs comes back. */
+export function useGuardarDomicilio(kitchenId: string | null) {
+  const queries = useQueryClient();
+  const { session } = useAuth();
+  const key = domicilioKey(session?.user.id ?? null, kitchenId);
+  const poner = (d: Domicilio) => queries.setQueryData<Domicilios>(key, (todos) => conDomicilio(todos, d));
+  const envio = useMutation({
+    mutationFn: (d: Domicilio) => saveDelivery(kitchenId as string, d),
+    onSuccess: ({ guardado, domicilio }) => {
+      if (guardado) poner(domicilio);
+    },
+  });
+  return {
+    busy: envio.isPending,
+    poner,
+    async guardar(d: Domicilio): Promise<{ kind: 'guardado' } | { kind: 'cambio'; domicilio: Domicilio } | { kind: 'fallo'; problema: string }> {
+      try {
+        const r = await envio.mutateAsync(d);
+        return r.guardado ? { kind: 'guardado' } : { kind: 'cambio', domicilio: r.domicilio };
+      } catch (thrown) {
+        return { kind: 'fallo', problema: domicilioErrorMessage(thrown) };
+      }
+    },
+  };
 }
 
 /** Her stations, saved whole. */
