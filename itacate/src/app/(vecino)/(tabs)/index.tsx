@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { SIN_DISTANCIAS, usePonerDistancias } from '@/lib/DistanciasProvider';
 import { distanciaTexto } from '@/lib/distancia';
 import { useDondeBuscar } from '@/lib/DondeBuscarProvider';
+import { husoDelTelefono } from '@/lib/huso';
 import { ORDEN_INICIAL, distanciasDe, tarjetasDe, type Orden, type Tarjeta } from '@/lib/lista';
 import {
   NIVEL_INICIAL,
@@ -22,7 +23,16 @@ import {
   type Nivel,
 } from '@/lib/mapa';
 import { fijadoDe } from '@/lib/misCocinas';
-import { centroDeBusqueda, motivoDe, origenDe, puntoDeOrigen, type Codigo, type Origen } from '@/lib/ubicacion';
+import {
+  CODIGO_DE_MUESTRA,
+  centroDeBusqueda,
+  motivoDe,
+  ofreceMuestra,
+  origenDe,
+  puntoDeOrigen,
+  type Codigo,
+  type Origen,
+} from '@/lib/ubicacion';
 import { useAhora } from '@/lib/useAhora';
 import { marcaDeCocina, porCocina } from '@/lib/tarjeta';
 import { usePuntosBuscados } from '@/lib/useGoogle';
@@ -142,6 +152,8 @@ export default function Cerca() {
   // pick — and where SHE is, her dot, which a zone never moves.
   const origen = origenDe(donde, codigo, zona);
   const mide = puntoDeOrigen(origen);
+  // From abroad, one tap to where there are kitchens; a neighbour in Mexico is never offered it.
+  const deMuestra = ofreceMuestra(origen, husoDelTelefono());
   const desde = puntoDeOrigen(origenDe(donde, codigo));
   // Every card, near or far — the list shows those within 3 km (`partir`), a pin she taps its own.
   const tarjetas = useMemo(
@@ -306,6 +318,7 @@ export default function Cerca() {
                     </Text>
                   </View>
                 )}
+                {deMuestra && <VerEnCiudadDeMexico onPress={() => enCodigo(CODIGO_DE_MUESTRA)} />}
                 <CodigoPostal
                   motivo={origen.kind === 'fuera' ? ES.cerca.otroCodigo : motivoDe(origen.porque)}
                   onLugar={enCodigo}
@@ -352,7 +365,10 @@ export default function Cerca() {
                     ) : cocinas.isError ? (
                       <Aviso texto={apiErrorMessage(cocinas.error)} />
                     ) : (
-                      <Aviso texto={tarjetas.length === 0 ? ES.cerca.vacio : ES.mapa.nadaAqui} dibujo="mapa" />
+                      <>
+                        <Aviso texto={tarjetas.length === 0 ? ES.cerca.vacio : ES.mapa.nadaAqui} dibujo="mapa" />
+                        {deMuestra && <VerEnCiudadDeMexico onPress={() => enCodigo(CODIGO_DE_MUESTRA)} />}
+                      </>
                     )}
                   </Llega>
                 )
@@ -377,6 +393,11 @@ export default function Cerca() {
       )}
     </View>
   );
+}
+
+/** *Ver cocinas en Ciudad de México* — a code is kept nowhere, so from abroad it was typed at every opening. */
+function VerEnCiudadDeMexico({ onPress }: { onPress: () => void }) {
+  return <BotonLleno label={ES.cerca.verEnCiudadDeMexico} icon="magnify" variante="principal" onPress={onPress} />;
 }
 
 /**

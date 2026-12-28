@@ -46,7 +46,8 @@ Moved word for word from `itacate/CLAUDE.md` on 2026-12-25; that file says when 
   **Declined or approximate** — read from the permission: an iPhone's `reduced`, Android's `coarse` —
   **her postal code**, typed (`@/ui/CodigoPostal`, the ruling of 2026-11-03), asked of Google by her phone
   and held in memory only. **Outside Wera Cocina's search zone** (`@/lib/zona`, held to Wera Cocina's
-  constant): *Itacate aún no llega a tu zona*. Apple's form needs nothing; Play's declares *Approximate
+  constant): *Itacate aún no llega a tu zona* — and there, or wherever the phone's clock is not one of Mexico's
+  (`@/lib/huso`), *Ver cocinas en Ciudad de México*, one tap to 04510 (`ofreceMuestra`). Apple's form needs nothing; Play's declares *Approximate
   location* for the postal code (`store/cocina-itacate.md`); the aviso's section 10 says all of it.
 - **The list is proposal B's, as drawn** (`10.5-iv-a-i`, `(vecino)/(tabs)/index` — *Cerca*, since `10.5-v-b`, the
   first tab — `@/lib/lista`): a card per dish on

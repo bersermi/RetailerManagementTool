@@ -60,6 +60,14 @@ export interface Codigo {
   readonly punto: Punto;
 }
 
+/**
+ * ⚠️ WHERE SOMEBODY OUTSIDE MEXICO LOOKS WITH ONE TAP: Ciudad Universitaria's code, where the
+ * demo kitchen stands (`docs/runbooks/cocina-demo.mjs`, whose point this is — `test/donde.test.ts`
+ * holds the two together). Its point is written here, so the tap asks Google nothing. It behaves as a code she typed: *Cambiar*
+ * lets it go, and it is kept nowhere.
+ */
+export const CODIGO_DE_MUESTRA: Codigo = { cp: '04510', punto: { latitude: 19.33038, longitude: -99.189196 } };
+
 /** Where the list is measured from, or why there is no list yet. */
 export type Origen =
   | { readonly kind: 'buscando' }
@@ -91,6 +99,18 @@ export function origenDe(donde: DondeEstoy, codigo: Codigo | null, zona: Punto |
   if (donde.kind === 'aqui') return enLaZona(donde.punto) ? { kind: 'aqui', punto: donde.punto } : { kind: 'fuera' };
   if (donde.kind === 'buscando') return { kind: 'buscando' };
   return { kind: 'pide-codigo', porque: donde.kind };
+}
+
+/**
+ * Whether *Ver cocinas en Ciudad de México* is offered where there is no list: outside the zone, or
+ * on a phone whose clock is not one of Mexico's. ⚠️ THE CLOCK TOO, because the zone is a box that
+ * also holds Guatemala, Belize, Houston and San Diego (`@/lib/zona`): there she reads *no hay cocinas
+ * cerca*. `huso` is `@/lib/huso`'s — `null` for a phone abroad. Never while it already looks there.
+ */
+export function ofreceMuestra(origen: Origen, huso: string | null): boolean {
+  if (origen.kind === 'fuera') return true;
+  if (huso !== null || origen.kind === 'buscando' || origen.kind === 'zona') return false;
+  return origen.kind !== 'codigo' || origen.cp !== CODIGO_DE_MUESTRA.cp;
 }
 
 /** The point the list is measured from, or `null` while there is none — a zone outside Itacate's has none. */
