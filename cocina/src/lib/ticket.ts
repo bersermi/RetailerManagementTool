@@ -69,42 +69,75 @@ export function ticketDe(cocina: string, p: Pedido, sucursal: string | null = nu
 
 // ---- how it is laid out ----
 
-/** Points across. WhatsApp keeps up to 1,600 on the long side of a picture, and the letters are large for that. */
-const ANCHO = 900;
-const MARGEN = 60;
-const CABE = ANCHO - MARGEN * 2;
-/** Between a dish and its amount. */
-const AIRE = 30;
+type Tallas = Readonly<Record<Exclude<Renglon['k'], 'raya'>, { readonly corte: Corte; readonly talla: number; readonly alto: number; readonly fuerza: number }>>;
 
-const TALLA: Readonly<Record<Exclude<Renglon['k'], 'raya'>, { readonly corte: Corte; readonly talla: number; readonly alto: number; readonly fuerza: number }>> = {
-  titulo: { corte: 'titulo', talla: 64, alto: 74, fuerza: TINTA },
-  centro: { corte: 'texto', talla: 40, alto: 52, fuerza: 11 },
-  fila: { corte: 'texto', talla: 48, alto: 58, fuerza: TINTA },
-  debajo: { corte: 'texto', talla: 38, alto: 46, fuerza: 11 },
-  chica: { corte: 'texto', talla: 42, alto: 58, fuerza: TINTA },
-  total: { corte: 'texto', talla: 76, alto: 96, fuerza: TINTA },
+/** A sheet's measures, in points. */
+export interface Hoja {
+  readonly ancho: number;
+  readonly margen: number;
+  /** Between a dish and its amount. */
+  readonly aire: number;
+  readonly raya: { readonly alto: number; readonly grueso: number; readonly fuerza: number };
+  readonly tallas: Tallas;
+}
+
+/** The picture she sends. WhatsApp keeps up to 1,600 on the long side of one, and the letters are large for that. */
+const PARA_ENVIAR: Hoja = {
+  ancho: 900,
+  margen: 60,
+  aire: 30,
+  raya: { alto: 46, grueso: 3, fuerza: 6 },
+  tallas: {
+    titulo: { corte: 'titulo', talla: 64, alto: 74, fuerza: TINTA },
+    centro: { corte: 'texto', talla: 40, alto: 52, fuerza: 11 },
+    fila: { corte: 'texto', talla: 48, alto: 58, fuerza: TINTA },
+    debajo: { corte: 'texto', talla: 38, alto: 46, fuerza: 11 },
+    chica: { corte: 'texto', talla: 42, alto: 58, fuerza: TINTA },
+    total: { corte: 'texto', talla: 76, alto: 96, fuerza: TINTA },
+  },
 };
 
-export function dibujaTicket(renglones: readonly Renglon[]): Lienzo {
+/**
+ * What a 58 mm printer puts on paper: 384 points, eight to the millimetre. ⚠️ A point is burnt or it is not, so
+ * everything is full ink: a grey letter would lose its thin strokes.
+ */
+export const PAPEL_58: Hoja = {
+  ancho: 384,
+  margen: 4,
+  aire: 12,
+  raya: { alto: 22, grueso: 2, fuerza: TINTA },
+  tallas: {
+    titulo: { corte: 'titulo', talla: 34, alto: 40, fuerza: TINTA },
+    centro: { corte: 'texto', talla: 23, alto: 30, fuerza: TINTA },
+    fila: { corte: 'texto', talla: 26, alto: 32, fuerza: TINTA },
+    debajo: { corte: 'texto', talla: 22, alto: 28, fuerza: TINTA },
+    chica: { corte: 'texto', talla: 24, alto: 32, fuerza: TINTA },
+    total: { corte: 'texto', talla: 42, alto: 54, fuerza: TINTA },
+  },
+};
+
+export function dibujaTicket(renglones: readonly Renglon[], hoja: Hoja = PARA_ENVIAR): Lienzo {
+  const { ancho, margen, aire, tallas } = hoja;
+  const mide = ancho - margen * 2;
   const puestos = renglones.map((r) => {
-    if (r.k === 'raya') return { r, lineas: [], monto: '', alto: 46 };
-    const { corte, talla, alto } = TALLA[r.k];
+    if (r.k === 'raya') return { r, lineas: [], monto: '', alto: hoja.raya.alto };
+    const { corte, talla, alto } = tallas[r.k];
     const monto = 'monto' in r ? seEscribe(r.monto, corte) : '';
-    const cabe = monto === '' ? CABE : CABE - AIRE - anchoDe(monto, corte, talla);
+    const cabe = monto === '' ? mide : mide - aire - anchoDe(monto, corte, talla);
     const lineas = enLineas(seEscribe(r.texto, corte), corte, talla, cabe);
     // An amount keeps its line even when nothing of its name can be written.
     return { r, lineas, monto, alto: Math.max(monto === '' ? 0 : 1, lineas.length) * alto };
   });
-  const l = lienzo(ANCHO, puestos.reduce((suma, x) => suma + x.alto, MARGEN * 2));
-  let y = MARGEN;
+  const l = lienzo(ancho, puestos.reduce((suma, x) => suma + x.alto, margen * 2));
+  let y = margen;
   for (const { r, lineas, monto, alto } of puestos) {
-    if (r.k === 'raya') raya(l, MARGEN, y + alto / 2 - 1, CABE, 3, 6);
+    if (r.k === 'raya') raya(l, margen, y + alto / 2 - 1, mide, hoja.raya.grueso, hoja.raya.fuerza);
     else {
-      const como = TALLA[r.k];
+      const como = tallas[r.k];
       const base = (i: number) => y + como.alto * i + Math.round(como.alto * 0.5 + como.talla * 0.345);
       const alCentro = r.k === 'titulo' || r.k === 'centro';
-      lineas.forEach((linea, i) => escribe(l, linea, como.corte, como.talla, alCentro ? (ANCHO - anchoDe(linea, como.corte, como.talla)) / 2 : MARGEN, base(i), como.fuerza));
-      if (monto !== '') escribe(l, monto, como.corte, como.talla, ANCHO - MARGEN - anchoDe(monto, como.corte, como.talla), base(0), como.fuerza);
+      lineas.forEach((linea, i) => escribe(l, linea, como.corte, como.talla, alCentro ? (ancho - anchoDe(linea, como.corte, como.talla)) / 2 : margen, base(i), como.fuerza));
+      if (monto !== '') escribe(l, monto, como.corte, como.talla, ancho - margen - anchoDe(monto, como.corte, como.talla), base(0), como.fuerza);
     }
     y += alto;
   }

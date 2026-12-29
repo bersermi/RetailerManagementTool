@@ -28,6 +28,7 @@ The rest is one page per subject. **Read the page before editing what it covers,
 | Reservations, the handover, and the counter with no signal | [`docs/guias/cocina/apartados.md`](../docs/guias/cocina/apartados.md) |
 | *Pedidos*: her orders at the counter, by telephone and from the apps | [`docs/guias/cocina/pedidos.md`](../docs/guias/cocina/pedidos.md) |
 | *Caja*: her cash, opened, moved and counted; *Quién hizo qué* | [`docs/guias/cocina/caja.md`](../docs/guias/cocina/caja.md) |
+| *Impresora de tickets*: the ticket on paper, by Bluetooth | [`docs/guias/cocina/impresora.md`](../docs/guias/cocina/impresora.md) |
 | *Insumos*: what there is in the kitchen, counting it, and the list of what is missing | [`docs/guias/cocina/insumos.md`](../docs/guias/cocina/insumos.md) |
 | *Sucursales*: more than one place, which one the phone is at, each one's prices, and what was not kept | [`docs/guias/cocina/sucursales.md`](../docs/guias/cocina/sucursales.md) |
 | Her settings, her offers' − and +, her choices and the nudges | [`docs/guias/cocina/ajustes.md`](../docs/guias/cocina/ajustes.md) |

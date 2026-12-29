@@ -51,6 +51,7 @@ import { Banda } from '@/ui/Banda';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { FilaComoSeUsa } from '@/ui/ComoSeUsa';
 import { FilaDeSucursales } from '@/ui/EligeSucursal';
+import { FilaDeImpresora } from '@/ui/FilaDeImpresora';
 import { Fila } from '@/ui/Fila';
 import { Formulario } from '@/ui/Formulario';
 import { Grupo } from '@/ui/Grupo';
@@ -342,6 +343,7 @@ function MiCocinaDe({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | null | unde
               />
               {usaPedidos(servicios.data) && lleva === true && <Fila icono="tag-outline" titulo={ES.promos.titulo} detalle={ES.promos.detalle} onPress={() => router.push('/descuentos')} />}
               <FilaDeSucursales kitchenId={kitchen.id} />
+              <FilaDeImpresora kitchenId={kitchen.id} />
               {tieneHistorial(rol, servicios.data, undefined) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
@@ -424,6 +426,7 @@ function MiCocinaDelMostrador({ kitchen }: { kitchen: Kitchen }) {
         <Grupo>
           <Fila icono="cash-register" titulo={DEL_LOCAL.nombre} detalle={turno === null ? ES.mostrador.aNombre : ES.quienEres.aSuNombre} />
           <Fila icono="storefront-outline" titulo={kitchen.displayName} detalle={ayudasAqui(servicios.data)} />
+          <FilaDeImpresora kitchenId={kitchen.id} />
         </Grupo>
         <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tintaApagada }}>{ES.mostrador.seCierra}</Text>
       </View>
@@ -465,6 +468,7 @@ function MiCocinaDeAyudante({ kitchen, rol }: { kitchen: Kitchen; rol: Rol | nul
                 <Fila icono="truck-delivery-outline" titulo={ES.domicilio.titulo} detalle={ES.domicilio.detalle} onPress={() => router.push('/domicilio')} />
               )}
               <FilaDeSucursales kitchenId={kitchen.id} />
+              <FilaDeImpresora kitchenId={kitchen.id} />
               {tieneHistorial(rol, servicios.data, poderes) && (
                 <>
                   <Fila icono="cash" titulo={ES.ventas.titulo} detalle={ES.ventas.detalle} onPress={() => router.push('/ventas')} />
