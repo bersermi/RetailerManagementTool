@@ -99,7 +99,7 @@ describe('the card’s kitchen and offer', () => {
     const ventana = { start: new Date('2026-11-07T23:00:00Z'), end: new Date('2026-11-08T01:00:00Z') };
     const previa = previaDe({ kitchen, place: null, page: EMPTY_PAGE, lines: [line(), line({ key: 'k2', surprise: true })], ventana, now: new Date('2026-11-07T22:00:00Z') });
     expect(previa.cocina).toMatchObject({ id: kitchen.id, name: 'Fonda Doña Mari', giro: 'giro-fonda', offers: [] });
-    expect(previa.oferta).toEqual({ id: OFERTA_PREVIA, start: ventana.start, end: ventana.end, dishes: previa.platillos, desechableCentavos: null, promocion: null });
+    expect(previa.oferta).toEqual({ id: OFERTA_PREVIA, start: ventana.start, end: ventana.end, dishes: previa.platillos, desechableCentavos: null, promocion: null, lugar: null });
     expect(previa.platillos.map((p) => p.lineNo)).toEqual([1, 2]);
     expect(previa.cocina.promociones).toEqual([]);
   });

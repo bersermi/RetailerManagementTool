@@ -8,7 +8,7 @@ import type { Dish, Kitchen, Offer, Punto } from '@/api/cocinas';
 import { EMPTY_PAGE } from '@/api/pagina';
 import { metrosEntre } from '@/lib/distancia';
 import { HASTA_METROS, tarjetasDe } from '@/lib/lista';
-import {
+import { cuantasCocinas,
   BUSCAR_DESDE_M,
   CENTRO_DE_LA_CIUDAD,
   DIAMETRO,
@@ -71,7 +71,7 @@ function plato(lineNo: number): Dish {
   return { lineNo, name: `Plato ${lineNo}`, description: null, tags: [], priceCentavos: 5500, count: 3, surprise: false, usualCentavos: 9000, photo: null, llevar: true, aqui: false };
 }
 function oferta(id: string, desde: Date, hasta: Date): Offer {
-  return { id, start: desde, end: hasta, dishes: [plato(1)], desechableCentavos: null, promocion: null };
+  return { id, start: desde, end: hasta, dishes: [plato(1)], desechableCentavos: null, promocion: null, lugar: null };
 }
 function cocina(id: string, point: Punto | null, offers: Offer[], giro: string | null = 'giro-fonda'): Kitchen {
   return {
@@ -94,7 +94,7 @@ function cocina(id: string, point: Punto | null, offers: Offer[], giro: string |
   };
 }
 function pin(id: string, punto: Punto, enOferta = true): Pin {
-  return { id, nombre: id, punto, enOferta, color: 'chile', dibujo: 'cazuela' };
+  return { id, cocina: id, nombre: id, punto, enOferta, color: 'chile', dibujo: 'cazuela' };
 }
 
 /** About ZOOM_CERCA on a phone 400 points wide: the width shows ~1.7 km. */
@@ -393,12 +393,40 @@ describe('the wiring — Google’s map on both phones, and nothing of hers to G
 
   it('a marker stops redrawing once its picture is in, and a changed look is a new marker', () => {
     expect((mapa.match(/tracksViewChanges=\{!quieto\}/g) ?? []).length).toBe(3);
-    expect(mapa).toMatch(/key=\{`\$\{marca\.key\}:\$\{elegidas\.has\(marca\.pin\.id\) \? 'e' : 'n'\}`\}/);
+    expect(mapa).toMatch(/key=\{`\$\{marca\.key\}:\$\{elegidas\.has\(marca\.pin\.cocina\) \? 'e' : 'n'\}`\}/);
   });
 
   it('the gestures’ root wraps the app, and only the sheet — and, since `10.5b-iii-a`, *Ya lo tengo*’s swipe — listen to a drag', () => {
     expect(code('app/_layout.tsx')).toMatch(/<GestureHandlerRootView style=\{\{ flex: 1 \}\}>/);
     const gestos = files.filter((f) => /from 'react-native-gesture-handler'/.test(f.text)).map((f) => f.name);
     expect(gestos.sort()).toEqual(['app/_layout.tsx', 'ui/Deslizar.tsx', 'ui/HojaDeLista.tsx']);
+  });
+});
+
+describe('card 249: another of her places is on the map while something is picked up there', () => {
+  const deCentro: Offer = {
+    ...oferta('o-centro', hora(-1), hora(2)),
+    lugar: { id: 'l-centro', address: { street: '', number: '', colonia: '', city: '', postalCode: '' }, directions: null, point: { ...ESPIGA, source: 'pin' } },
+  };
+
+  it('⚠️ its own pin, on offer; her kitchen’s fades with nothing of its own, and both are hers to a tap', () => {
+    const pines = pinesDe([cocina('a', DONA_MARI, [deCentro])], new Map(), AHORA);
+    expect(pines.map((p) => [p.id, p.cocina, p.enOferta])).toEqual([['a', 'a', false], ['l-centro', 'a', true]]);
+    expect(pines[1].punto).toEqual(ESPIGA);
+  });
+
+  it('with its window over, or its point unknown, it is not on the map', () => {
+    expect(pinesDe([cocina('a', DONA_MARI, [{ ...deCentro, end: hora(-1), start: hora(-3) }])], new Map(), AHORA).map((p) => p.id)).toEqual(['a']);
+    expect(pinesDe([cocina('a', DONA_MARI, [{ ...deCentro, lugar: { ...deCentro.lugar!, point: null } }])], new Map(), AHORA).map((p) => p.id)).toEqual(['a']);
+  });
+
+  it('two places of one kitchen side by side are one pin, and a group counts kitchens', () => {
+    const a = pin('a', DONA_MARI, false);
+    const otro = { ...pin('l-2', ANA), cocina: 'a' };
+    const marcas = agrupar([a, otro], DELTA_CERCA * 20, ANCHO);
+    expect(marcas).toHaveLength(1);
+    expect(marcas[0]).toMatchObject({ kind: 'pin', pin: { id: 'l-2' } });
+    expect(cuantasCocinas([a, otro, pin('b', ESPIGA)])).toBe(2);
+    expect(alTocarGrupo([{ ...a, punto: ANA }, otro, pin('b', ANA)])).toEqual({ kind: 'elegir', ids: ['a', 'b'] });
   });
 });

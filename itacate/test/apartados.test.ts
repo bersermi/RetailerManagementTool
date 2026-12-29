@@ -418,6 +418,16 @@ describe('her ticket, word for word (Mexico City)', () => {
     expect(comoLlegarDelApartado(a, puerta({ latitude: 19.45, longitude: -99.16, source: 'google' }))).toBe(porDireccion);
     expect(comoLlegarDelApartado(a, undefined)).toBe(porDireccion);
   });
+
+  it('⚠️ card 249: reserved at another of its places, never the kitchen’s pin — that place’s own when it says it', () => {
+    const otra = { ...cocinaDe(a, undefined).address, street: 'Madero', number: '2' };
+    const enOtra = { ...a, cocina: { ...a.cocina, direccion: otra } };
+    const puerta: Kitchen = { ...cocinaDe(a, undefined), point: { latitude: 19.45, longitude: -99.16, source: 'pin' } };
+    expect(comoLlegarDelApartado(enOtra, puerta)).toContain('destination=Madero+2');
+    const lugar = { id: 'l-2', address: otra, directions: null, point: { latitude: 19.43, longitude: -99.13, source: 'pin' as const } };
+    const conOferta: Kitchen = { ...puerta, offers: [{ id: 'o', start: ahora, end: ahora, dishes: [], desechableCentavos: null, promocion: null, lugar }] };
+    expect(comoLlegarDelApartado(enOtra, conOferta)).toContain('destination=19.43%2C-99.13');
+  });
 });
 
 describe('Ya lo tengo is a swipe — Wera’s answer to how far is far enough', () => {

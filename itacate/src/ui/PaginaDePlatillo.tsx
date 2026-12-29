@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Dish, Kitchen, Offer } from '@/api/cocinas';
 import { colorOf, defaultsFor } from '@/api/pagina';
 import { ventanaTexto } from '@/lib/lista';
-import { alergiaDe, bandaVistaDe, calleDe, comerTexto, comoLlegarUrl, etiquetasDe, pagosTexto, promocionDe } from '@/lib/paginas';
+import { alergiaDe, bandaVistaDe, calleDe, cocinaEn, comerTexto, comoLlegarUrl, etiquetasDe, pagosTexto, promocionDe } from '@/lib/paginas';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
 import { letraTitulo } from '@/theme/letra';
@@ -74,8 +74,10 @@ export function PaginaDePlatillo({
   const color = colorOf(cocina.page, cocina.giro);
   const etiquetas = etiquetasDe(platillo);
   const alergia = alergiaDe(platillo);
-  const calle = calleDe(cocina.address);
-  const llegar = comoLlegarUrl(cocina);
+  // Card 249: where this offer is picked up.
+  const donde = cocinaEn(cocina, oferta);
+  const calle = calleDe(donde.address);
+  const llegar = comoLlegarUrl(donde);
   const comer = comerTexto(platillo);
   const promocion = promocionDe(cocina, oferta);
   const banda = promocion === null ? null : bandaVistaDe(promocion, ahora);
@@ -188,11 +190,11 @@ export function PaginaDePlatillo({
               <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{ES.platillo.pagasEnLaCocina}</Text>
               <Text style={{ fontSize: SIZE.smallSize, lineHeight: 20, color: PALETTE.tintaApagada }}>{pagosTexto(cocina)}</Text>
             </Renglon>
-            {(calle !== null || cocina.directions !== null) && (
+            {(calle !== null || donde.directions !== null) && (
               <Renglon icono="map-marker-outline">
                 {calle !== null && <Text style={{ fontSize: SIZE.bodySize, color: PALETTE.tinta }}>{calle}</Text>}
-                {cocina.directions !== null && (
-                  <Text style={{ fontSize: SIZE.smallSize, lineHeight: 20, color: PALETTE.tintaApagada }}>{cocina.directions}</Text>
+                {donde.directions !== null && (
+                  <Text style={{ fontSize: SIZE.smallSize, lineHeight: 20, color: PALETTE.tintaApagada }}>{donde.directions}</Text>
                 )}
               </Renglon>
             )}

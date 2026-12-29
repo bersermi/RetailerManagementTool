@@ -75,6 +75,7 @@ const oferta = (start: Date, end: Date, over: Partial<Offer> = {}): Offer => ({
   dishes: [plato()],
   desechableCentavos: 500,
   promocion: null,
+  lugar: null,
   ...over,
 });
 function cocina(over: Partial<Kitchen> = {}): Kitchen {

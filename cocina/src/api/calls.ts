@@ -536,6 +536,15 @@ export async function firstPlace(kitchenId: string, lugar: string | null = null)
   return rows.length === 0 ? null : toPlace(rows[0]);
 }
 
+/** Card 249: every place of hers in use, the first-made first — with several, where each offer is picked up. */
+export async function allPlaces(kitchenId: string): Promise<Place[]> {
+  let query = supabase.from(PLACE_TABLE).select(PLACE_COLUMNS).eq(PLACE_OWNER_COLUMN, kitchenId).eq(PLACE_ACTIVE_COLUMN, true);
+  for (const column of PLACE_ORDER.split(',')) query = query.order(column);
+  const { data, error } = await query;
+  if (error) throw error;
+  return ((data ?? []) as unknown as PlaceRow[]).map(toPlace);
+}
+
 /** Her address, through `set_store_address` (`0069`). */
 export async function setPlaceAddress(args: SetStoreAddressArgs): Promise<void> {
   const { error } = await supabase.rpc(SET_STORE_ADDRESS, args);

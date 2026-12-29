@@ -50,8 +50,6 @@ export default function PaginaDelPlatillo() {
   const cocinaId = parametro(params.cocina);
   const cocinas = useCocinas();
   const ahora = useAhora(CADA_MINUTO);
-  const metros = useDistancia(cocinaId);
-  const distancia = metros === null ? null : distanciaTexto(metros);
   const apartados = useApartados();
   const posicion = usePosicion();
   const [apartando, setApartando] = useState(false);
@@ -59,6 +57,10 @@ export default function PaginaDelPlatillo() {
   const [abierta, setAbierta] = useState<{ readonly cocina: Kitchen; readonly oferta: Offer; readonly platillo: Dish } | null>(null);
 
   const estado = platilloDe(cocinas.data, cocinaId, parametro(params.oferta), lineaDe(parametro(params.linea)), ahora);
+  // Card 249: to where the dish is picked up — the one on the page, else the one the sheet opened on.
+  const laOferta = estado.kind === 'terminado' ? abierta?.oferta : estado.oferta;
+  const metros = useDistancia(laOferta == null || laOferta.lugar === null ? cocinaId : laOferta.id);
+  const distancia = metros === null ? null : distanciaTexto(metros);
   // Card 133: read as the page opens, so the sheet has it when she taps *Apartar*.
   const elige = useSeElige(estado.kind === 'terminado' ? null : estado.oferta.id);
   const abrirCocina = (id: string) => router.push({ pathname: '/cocina/[id]', params: { id } });

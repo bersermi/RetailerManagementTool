@@ -13,11 +13,11 @@
 // ============================================================================
 
 import type { Apartado } from '@/api/apartados';
-import type { Kitchen } from '@/api/cocinas';
+import type { Address, Kitchen } from '@/api/cocinas';
 import { EMPTY_PAGE } from '@/api/pagina';
 import { formatMXN } from '@/format/mxn';
 import { preguntaDeSuDireccion } from '@/lib/google';
-import { DIRECCIONES_URL, comoLlegarUrl, consulta } from '@/lib/paginas';
+import { DIRECCIONES_URL, cocinaEn, comoLlegarUrl, consulta } from '@/lib/paginas';
 import { clockOf, dayOf, daysFrom } from '@/lib/ventana';
 import { ES } from '@/strings';
 
@@ -203,7 +203,11 @@ export function razonTexto(apartado: Apartado): string | null {
  * never sends a point, and Google's copy is never a destination.
  */
 export function comoLlegarDelApartado(apartado: Apartado, puerta: Kitchen | undefined): string | null {
-  if (puerta !== undefined) return comoLlegarUrl(puerta);
+  // Card 249: the door's point only for the address she reserved at — another of its places, or hers as she wrote it.
+  const { direccion } = apartado.cocina;
+  const misma = (otra: Address) => (Object.keys(direccion) as (keyof Address)[]).every((parte) => otra[parte] === direccion[parte]);
+  const donde = puerta === undefined ? undefined : [puerta, ...puerta.offers.map((oferta) => cocinaEn(puerta, oferta))].find((c) => misma(c.address));
+  if (donde !== undefined) return comoLlegarUrl(donde);
   const destino = preguntaDeSuDireccion(apartado.cocina.direccion);
   return destino === null ? null : `${DIRECCIONES_URL}?${consulta({ api: '1', destination: destino })}`;
 }

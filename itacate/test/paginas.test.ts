@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { Dish, Kitchen, Offer, Summary } from '@/api/cocinas';
 import { EMPTY_PAGE, mapsLinkOk } from '@/api/pagina';
-import {
+import { cocinaEn, seRecogeEn,
   DIRECCIONES_URL,
   alergiaDe,
   calleDe,
@@ -67,7 +67,7 @@ function plato(lineNo: number, over: Partial<Dish> = {}): Dish {
   };
 }
 
-const oferta = (id: string, start: Date, end: Date, dishes: Dish[]): Offer => ({ id, start, end, dishes, desechableCentavos: null, promocion: null });
+const oferta = (id: string, start: Date, end: Date, dishes: Dish[]): Offer => ({ id, start, end, dishes, desechableCentavos: null, promocion: null, lugar: null });
 
 const SIN_RESUMEN: Summary = { weekdays: [0, 0, 0, 0, 0, 0, 0], usualHour: null, lastDay: null, repeats: [] };
 
@@ -316,5 +316,24 @@ describe('the clock keeps its own room over a kitchen’s page and a dish’s (c
     const texto = readFileSync(new URL(`../src/ui/${nombre}.tsx`, import.meta.url), 'utf8');
     expect(texto).toMatch(/<View style=\{\{ flex: 1, backgroundColor: PALETTE\.fondo, paddingTop: insets\.top \}\}>(\s*<ScrollView|\{pagina\})/);
     expect(texto.match(/insets\.top/g)).toHaveLength(1);
+  });
+});
+
+describe('card 249: an offer of another of her places', () => {
+  const lugar = { id: 'l-2', address: { street: 'Madero', number: '2', colonia: 'Centro', city: 'CDMX', postalCode: '06000' }, directions: 'Puerta azul', point: null };
+  const suya = oferta('o-1', new Date(0), new Date(1), []);
+
+  it('⚠️ its address, its directions and its way there — never her kitchen’s pin', () => {
+    const k = cocina({ point: { latitude: 19.45, longitude: -99.16, source: 'pin' } });
+    const donde = cocinaEn(k, { ...suya, lugar });
+    expect(donde).toMatchObject({ id: k.id, name: k.name, address: lugar.address, directions: 'Puerta azul', point: null });
+    expect(comoLlegarUrl(donde)).toContain('destination=Madero+2');
+    expect(cocinaEn(k, suya)).toBe(k);
+  });
+
+  it('her page says where only when it is not her kitchen’s address, and nothing with no address', () => {
+    expect(seRecogeEn(suya)).toBeNull();
+    expect(seRecogeEn({ ...suya, lugar })).toBe('Se recoge en Madero 2, Centro');
+    expect(seRecogeEn({ ...suya, lugar: { ...lugar, address: { street: '', number: '', colonia: '', city: '', postalCode: '' } } })).toBeNull();
   });
 });
