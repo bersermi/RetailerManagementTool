@@ -59,7 +59,7 @@ export function menuDeAqui(menu: Platillos, aqui: string | null): Platillos {
   }, menu);
 }
 
-/** Card 227: the menu as it is charged at the place this phone is at. ⚠️ For selling alone: saved from here, one place's price would be everybody's. */
+/** Card 227: the menu as it is charged at the place this phone is at. ⚠️ For selling and for reading alone: saved from here, one place's price would be everybody's. */
 export function menuParaVender(menu: Platillos, aqui: string | null): Platillos {
   const suyos = new Map((aqui === null ? [] : (menu.lugares ?? [])).flatMap((d) => (d.lugar === aqui && d.precio !== null ? [[`${d.que}:${d.id}`, d.precio] as const] : [])));
   if (suyos.size === 0) return menu;
