@@ -991,7 +991,9 @@ describe('the phone’s own geocoder is asked by nothing, and still asks for no 
 
   it('nothing in the app asks it', () => {
     const askers = sources().filter((path) => /Geocodificador|requireOptionalNativeModule/.test(code(path.slice(SRC.length + 1))));
-    expect(askers).toEqual([]);
+    // Card 175: the printer's file asks for a module of the app's own too, and for that one alone.
+    expect(askers.map((path) => path.slice(SRC.length + 1))).toEqual(['lib/impresora.ts']);
+    expect(code('lib/impresora.ts')).not.toMatch(/Geocodificador/);
   });
 
   it('it is still the one module, under its one name', () => {
