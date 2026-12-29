@@ -10,7 +10,7 @@ import type { Grupo as Lista, Platillo, Platillos, QueNoHay } from '@/api/platil
 import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
-import { hoyDe, porqueNoHay } from '@/lib/agotados';
+import { hoyDe, menuParaVender, porqueNoHay } from '@/lib/agotados';
 import { useCola } from '@/lib/cola';
 import { useEnVivo } from '@/lib/enVivo';
 import { useNota } from '@/lib/NotaProvider';
@@ -148,6 +148,8 @@ export default function Menu() {
   const hoy = hoyDe(menu, ahora);
   // ⚠️ Her page shows her dishes once one is sold, and the text she wrote before only until then.
   const losVen = menu.platillos.some((p) => p.activo);
+  // ⚠️ Who changes no price reads what is charged where this phone is; who does, the menu's own, and which places charge another.
+  const comoSeCobra = puede ? menu : menuParaVender(menu, donde.k === 'aqui' ? donde.sucursal.id : null);
   const lista = (
     <>
       {senal === false && (
@@ -160,7 +162,7 @@ export default function Menu() {
           <Text style={texto}>{ES.platillos.vacio}</Text>
         </>
       ) : (
-        partesDe(menu).map((parte) => (
+        partesDe(comoSeCobra).map((parte) => (
           <View key={parte.id ?? 'sin'} style={{ gap: SIZE.rowGap }}>
             {parte.nombre !== null && (
               <Text accessibilityRole="header" style={{ ...letraEncabezado(SIZE), color: PALETTE.tinta }}>
@@ -169,7 +171,7 @@ export default function Menu() {
             )}
             <Grupo sinIconos>
               {parte.platillos.map((p) => (
-                <Renglon key={p.id} menu={menu} platillo={p} otros={dondeCuestaOtro(p, menu, abiertas)} hoy={hoy} onHay={onHay} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
+                <Renglon key={p.id} menu={menu} platillo={p} otros={puede ? dondeCuestaOtro(p, menu, abiertas) : []} hoy={hoy} onHay={onHay} elegido={ancha && abierto?.platillo?.id === p.id} onPress={puede ? () => abrir(p) : undefined} />
               ))}
             </Grupo>
           </View>
@@ -188,7 +190,7 @@ export default function Menu() {
           </Grupo>
         </View>
       )}
-      {conTexto && losVen && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.losVen}</Text>}
+      {conTexto && losVen && comoSeCobra === menu && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.losVen}</Text>}
       {rol !== undefined && !puede && <Text style={{ fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada }}>{ES.platillos.soloMirar}</Text>}
       {puede && (
         <Grupo>

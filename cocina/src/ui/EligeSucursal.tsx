@@ -41,12 +41,13 @@ export function EligeSucursal() {
   );
 }
 
-/** On *Hoy*: where it is, and the way to another. */
+/** On *Hoy*: where it is, and the way to another. ⚠️ Who works at one of several is told which, with no other to go to. */
 export function EstasEn({ kitchenId }: { kitchenId: string }) {
   const { data } = useSucursales(kitchenId);
   const { donde } = useDondeEsta(kitchenId);
   const grande = useLetraGrande();
-  if (donde.k !== 'aqui' || data === undefined || data.lugares.length < 2) return null;
+  if (donde.k !== 'aqui' || data === undefined) return null;
+  const hayOtra = 1 < data.lugares.length;
   return (
     <View
       style={{
@@ -54,12 +55,13 @@ export function EstasEn({ kitchenId }: { kitchenId: string }) {
         alignItems: grande ? 'flex-start' : 'center',
         columnGap: SIZE.space,
         paddingHorizontal: SIZE.space,
+        paddingVertical: hayOtra ? 0 : SIZE.rowGap,
         borderRadius: ESQUINA.hoja,
         backgroundColor: PALETTE.superficie,
       }}
     >
-      <Text style={{ flex: grande ? undefined : 1, paddingTop: grande ? SIZE.rowGap : 0, fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.sucursales.estasEn(donde.sucursal.nombre)}</Text>
-      <Enlace texto={ES.sucursales.cambiar} ayuda={ES.sucursales.cambiarAyuda} onPress={() => router.push('/sucursales')} />
+      <Text style={{ flex: grande ? undefined : 1, paddingTop: grande && hayOtra ? SIZE.rowGap : 0, fontSize: SIZE.bodySize, fontWeight: '600', color: PALETTE.tinta }}>{ES.sucursales.estasEn(donde.sucursal.nombre)}</Text>
+      {hayOtra && <Enlace texto={ES.sucursales.cambiar} ayuda={ES.sucursales.cambiarAyuda} onPress={() => router.push('/sucursales')} />}
     </View>
   );
 }
