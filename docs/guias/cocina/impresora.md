@@ -16,3 +16,11 @@ kitchen's *comandas* and the cash drawer are not here.
 - ⚠️ **The app does not pair.** Android's settings do. So it asks for *Dispositivos cercanos* alone, never to search and never a location.
 - ⚠️ **It says *se mandó*, never *se imprimió***: most of these printers answer nothing. One that is off, or that stops taking the ticket
   because it has no paper, is told apart after 15 seconds.
+
+## The module (`cocina/modules/impresora`)
+
+- It lists what is paired and sends bytes; the permission and what the bytes say are JavaScript's. `test/impresora.test.ts` holds the names both halves use.
+- ⚠️ A printer with no paper blocks the send for ever, so each step has a watch that closes the line, which is what makes it fail.
+- It tries the ciphered line first and the plain one after: some cheap printers refuse the first.
+- ⚠️ The permission alone would hide the app in Play from a device with no Bluetooth; the manifest says it is not required.
+- **For Wera Tienda**: copy the folder with the Kotlin package renamed, and name the twin in both headers. It has no ticket of its own yet.
