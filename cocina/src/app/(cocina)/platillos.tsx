@@ -4,9 +4,10 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { agotadosEnCola, deLaCocina } from '@/api/cola';
 import { guardada } from '@/api/fotos';
-import { useKitchen, useMarcarAgotado, usePlatillos, useServicios, useSuRol, useDondeEsta, useSucursales } from '@/api/hooks';
+import { useKitchen, useMarcarAgotado, usePlatillos, usePoderes, useServicios, useSuRol, useDondeEsta, useSucursales } from '@/api/hooks';
 import { seOfrece } from '@/api/menu';
 import type { Grupo as Lista, Platillo, Platillos, QueNoHay } from '@/api/platillos';
+import { sePuede } from '@/api/poderes';
 import { useAuth } from '@/auth/AuthProvider';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
@@ -71,6 +72,7 @@ export default function Menu() {
   const kitchenId = kitchen?.id ?? null;
   const platillos = usePlatillos(kitchenId);
   const rol = useSuRol(kitchenId).data;
+  const poderes = usePoderes(kitchenId);
   // Card 227: with several places, which one what she marks is of.
   const abiertas = abiertasDe(useSucursales(kitchenId).data);
   const { donde } = useDondeEsta(kitchenId);
@@ -97,7 +99,8 @@ export default function Menu() {
   const ahora = useAhora(60_000);
   const marcar = useMarcarAgotado(kitchenId);
   const onHay = (que: QueNoHay, id: string, hay: boolean) => marcar(que, id, !hay);
-  const puede = rol === 'owner' || rol === 'manager';
+  // Her PIN on the owner's own phone: the login is the owner's, the dishes are not hers to write.
+  const puede = (rol === 'owner' || rol === 'manager') && sePuede(poderes, 'menu');
   const texto = { fontSize: SIZE.bodySize, lineHeight: 22, color: PALETTE.tinta } as const;
   const salir = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
