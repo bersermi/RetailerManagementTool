@@ -1,5 +1,5 @@
 import { Icono } from '@/ui/Icono';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import {
   usePromociones,
   useSeguidores,
   useLleva,
+  useServicios,
 } from '@/api/hooks';
 import { CONDICIONES_MAX, DIAS, LO_QUE_MAX, MAS_MAX, createArgs, type Dia, type Tipo } from '@/api/promociones';
 import { avisarDespues, detalleDelAviso } from '@/lib/avisoDePromocion';
@@ -37,6 +38,7 @@ import {
   hoyDe,
   marcaDe,
   revisar,
+  seLeen,
   sonTodos,
   temporadaDe,
   tiposDe,
@@ -103,6 +105,7 @@ export default function NuevaPromocion() {
   const kitchenId = kitchen?.id ?? null;
   const place = usePlace(kitchenId);
   const lleva = useLleva(kitchenId)?.promociones;
+  const servicios = useServicios(kitchenId);
   const promociones = usePromociones(kitchenId);
   const { crear, busy } = useCrearPromocion(kitchenId);
   const deshacer = useDeshacerPromocion();
@@ -138,6 +141,9 @@ export default function NuevaPromocion() {
       volver={{ label: ES.nuevaPromocion.volver, onPress: () => !busy && volver() }}
     />
   );
+
+  // Not opened by its address while her kitchen does not use them, or Wera has them off (card 242).
+  if (servicios.data !== undefined && !seLeen(servicios.data)) return <Redirect href="/" />;
 
   if (kitchen === null || borrador === null || row === undefined || place.data === undefined || lleva === undefined) {
     const fallo = promociones.isError || promociones.fetchStatus === 'paused';

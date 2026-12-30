@@ -454,7 +454,8 @@ describe('the wiring, read as text', () => {
 
   it('the owner’s (G18): a helper reaching the screen is sent to Hoy, and the form says it is not hers', () => {
     const pantalla = code('app/(cocina)/promociones.tsx');
-    expect(pantalla).toContain("if (lleva === false) return <Redirect href=\"/\" />;");
+    expect(pantalla).toContain("if (lleva === false || (servicios.data !== undefined && !seLeen(servicios.data))) return <Redirect href=\"/\" />;");
+    expect(code('app/(cocina)/nueva-promocion.tsx')).toContain("if (servicios.data !== undefined && !seLeen(servicios.data)) return <Redirect href=\"/\" />;");
     expect(pantalla).toContain('usePromociones(kitchenId, { activa: lleva === true && seLeen(servicios.data) })');
     expect(code('app/(cocina)/nueva-promocion.tsx')).toContain('if (!lleva) {');
   });

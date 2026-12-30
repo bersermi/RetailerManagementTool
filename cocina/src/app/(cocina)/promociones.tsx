@@ -65,7 +65,8 @@ export default function Promociones() {
     if (hecha) usado();
   }, [hecha, usado]);
   // A helper's: never hers to make or end (G18). After every hook.
-  if (lleva === false) return <Redirect href="/" />;
+  // Nor opened by its address while her kitchen does not use them, or Wera has them off (card 242).
+  if (lleva === false || (servicios.data !== undefined && !seLeen(servicios.data))) return <Redirect href="/" />;
 
   const sinLeer = promociones.isError || promociones.fetchStatus === 'paused';
   const promocion = row?.promotions.find((p) => p.id === abierta) ?? null;
