@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { APPS_DE_REPARTO, totalDeRenglon } from '@/api/pedidos';
+import { diaConMes } from '@/format/dia';
 import { formatMXN } from '@/format/mxn';
 import { pideTexto } from '@/lib/pedidos';
 import { SIN_DECIR, type Domicilio } from '@/lib/domicilio';
-import { TIPOS_DE_VENTA, aLas, esDeLejos, type Carro, type ComoVa, type Cuentas } from '@/lib/vender';
+import { DIAS_ADELANTE, TIPOS_DE_VENTA, aCuantosDias, diasParaElegir, elDiaALas, esDeLejos, type Carro, type ComoVa, type Cuentas } from '@/lib/vender';
 import { CUARTOS, HORAS, clockOf } from '@/lib/ventana';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
@@ -33,7 +34,8 @@ import { Text } from '@/ui/Texto';
 
 export function horaDe(paraLas: Date | null, ahora: Date): string {
   if (paraLas === null) return ES.vender.loAntesPosible;
-  return paraLas.getDate() === ahora.getDate() ? clockOf(paraLas) : ES.vender.manana(clockOf(paraLas));
+  const dias = aCuantosDias(paraLas, ahora);
+  return dias === 0 ? clockOf(paraLas) : dias === 1 ? ES.vender.manana(clockOf(paraLas)) : ES.vender.otroDia(diaConMes(paraLas), clockOf(paraLas));
 }
 
 export function Cuenta({
@@ -129,7 +131,7 @@ export function Cuenta({
                 {r.nota !== null && <Text style={{ ...quieto, color: PALETTE.tinta }}>{`«${r.nota}»`}</Text>}
               </Pressable>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: SIZE.rowGap }}>
-                <Cuantos cantidad={r.cantidad} nombre={r.nombre} onMenos={() => onSumar(r.id, -1)} onMas={() => onSumar(r.id, 1)} />
+                <Cuantos cantidad={r.cantidad} nombre={r.nombre} onMenos={() => onSumar(r.id, -1)} onMas={() => onSumar(r.id, 1)} onEscribir={(n) => onSumar(r.id, n - r.cantidad)} />
                 <Text style={{ fontSize: SIZE.bodySize, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>{formatMXN(totalDeRenglon(r))}</Text>
               </View>
             </View>
@@ -229,15 +231,18 @@ function Mas({ que, cuanto }: { que: string; cuanto: number | null }) {
   );
 }
 
-/** The hour somebody will come for it: any of the day, today's or, once past, tomorrow's. */
-export function HojaHora({ paraLas, ahora, onCerrar, onListo }: { paraLas: Date | null; ahora: Date; onCerrar: () => void; onListo: (paraLas: Date | null) => void }) {
+/** The day and the hour somebody will come for it. ⚠️ Today at an hour already past is tomorrow, and the line over the wheels says so. */
+export function HojaHora({ paraLas, ahora: yaMismo, onCerrar, onListo }: { paraLas: Date | null; ahora: Date; onCerrar: () => void; onListo: (paraLas: Date | null) => void }) {
+  // ⚠️ The days are counted from when it opened: one that turns while she chooses would move them all.
+  const [ahora] = useState(yaMismo);
+  const [dias, setDias] = useState(() => (paraLas === null ? 0 : Math.min(DIAS_ADELANTE, Math.max(0, aCuantosDias(paraLas, ahora)))));
   // It starts at the next quarter an hour from now.
   const [minuto, setMinuto] = useState(() => {
     const at = paraLas ?? new Date(ahora.getTime() + 60 * 60_000);
     return (Math.ceil((at.getHours() * 60 + at.getMinutes()) / 15) * 15) % (24 * 60);
   });
   const hora = Math.floor(minuto / 60);
-  const queda = aLas(hora, minuto % 60, ahora);
+  const queda = elDiaALas(dias, hora, minuto % 60, ahora);
   return (
     <HojaRueda
       titulo={ES.vender.paraCuando}
@@ -249,10 +254,12 @@ export function HojaHora({ paraLas, ahora, onCerrar, onListo }: { paraLas: Date 
     >
       <Ruedas
         titulos={[
+          { texto: ES.vender.dia, ancho: 2.2 },
           { texto: ES.vender.hora, ancho: 1 },
           { texto: ES.vender.minutos, ancho: 1 },
         ]}
       >
+        <Rueda etiqueta={ES.vender.dia} ancho={2.2} opciones={diasParaElegir(ahora).map((texto) => ({ texto }))} indice={dias} onCambio={setDias} />
         <Rueda etiqueta={ES.vender.hora} daLaVuelta opciones={HORAS.map((h) => ({ texto: String(h) }))} indice={hora} onCambio={(h) => setMinuto((m) => h * 60 + (m % 60))} />
         <Rueda
           etiqueta={ES.vender.minutos}

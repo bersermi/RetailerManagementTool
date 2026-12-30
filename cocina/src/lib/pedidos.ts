@@ -19,6 +19,7 @@ import {
   type RenglonNuevo,
 } from '@/api/pedidos';
 import { enUso, type LoQueUsa } from '@/api/servicios';
+import { diaConMes } from '@/format/dia';
 import { formatMXN } from '@/format/mxn';
 import { POR_ENTREGAR, coloresDe, horaTexto, marcaDe, marcaTexto, type Orden } from '@/lib/apartados';
 import { construidos, type Elegible, type EnVivo } from '@/lib/loQueUsas';
@@ -428,7 +429,8 @@ export function cuandoTexto(p: Pedido, hoy: string, mesa: string | null = null):
     p.dia === hoy ? hora : ES.fechas.momento(diaCorto(p.dia, hoy), hora),
     p.nombre === null ? null : (mesa ?? canalTexto(p.canal)),
     comer ?? null,
-    p.paraLas === null ? null : ES.pedidos.paraLas(clockOf(p.paraLas)),
+    // ⚠️ One for another day says which: *para las 09:00* alone was read as today's.
+    p.paraLas === null ? null : fecha(p.paraLas) === hoy ? ES.pedidos.paraLas(clockOf(p.paraLas)) : ES.pedidos.paraElDia(diaConMes(p.paraLas), clockOf(p.paraLas)),
   ]
     .filter((x) => x !== null)
     .join(' · ');

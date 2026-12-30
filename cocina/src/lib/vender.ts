@@ -4,6 +4,7 @@ import { totalDeRenglon, type AppDeReparto, type EnvioNuevo, type MesaDePedido, 
 import type { Promo } from '@/api/promos';
 import type { Grupo, Opcion, Platillo, Platillos, Tamano } from '@/api/platillos';
 import type { DePedido } from '@/lib/dividir';
+import { diaConMes } from '@/format/dia';
 import { formatMXN } from '@/format/mxn';
 import { hoyDe, porqueNoHay } from '@/lib/agotados';
 import { SIN_DECIR, envioDe, type Domicilio, type EnvioDicho, type Llevar } from '@/lib/domicilio';
@@ -113,7 +114,8 @@ export function renglonDe(menu: Platillos, p: Platillo, e: Eleccion, id: string)
 // ---- the order being made ----
 
 const igual = (r: RenglonNuevo): string => JSON.stringify([r.platillo, r.tamanoId, r.nombre, r.precio, r.nota, r.elecciones]);
-const CABEN = 999;
+/** The most of one line, as the database takes it (`0114`). */
+export const CABEN = 999;
 
 /** One more line, or more of the one that asks for the very same. */
 export function agregar(carro: Carro, r: RenglonNuevo): Carro {
@@ -243,6 +245,34 @@ export const seEntregaAlCobrar = (como: Pick<ComoVa, 'tipo' | 'nombre'>, usaComa
 export function aLas(hora: number, minuto: number, ahora: Date): Date {
   const at = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), hora, minuto);
   return at.getTime() >= ahora.getTime() - 60_000 ? at : new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, hora, minuto);
+}
+
+/** How far ahead an order may be asked for: a rosca, a cake or a weekend's bread is ordered days before. */
+export const DIAS_ADELANTE = 60;
+
+/** How many days from `ahora` that moment is, by the calendar: 0 today, 1 tomorrow. */
+export function aCuantosDias(at: Date, ahora: Date): number {
+  return Math.round((Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) - Date.UTC(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())) / 86_400_000);
+}
+
+/** The day and the hour she turned the wheels to. ⚠️ Today at an hour already past is tomorrow, as it always was (`aLas`). */
+export function elDiaALas(dias: number, hora: number, minuto: number, ahora: Date): Date {
+  if (dias === 0) return aLas(hora, minuto, ahora);
+  return new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + dias, hora, minuto);
+}
+
+/** The days she may turn to: *Hoy*, *Mañana*, *Mié 6 de enero*. */
+export function diasParaElegir(ahora: Date): readonly string[] {
+  return Array.from({ length: DIAS_ADELANTE + 1 }, (_, n) =>
+    n === 0 ? ES.fechas.hoy : n === 1 ? ES.fechas.manana : diaConMes(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + n)),
+  );
+}
+
+/** What she typed as how many, or `null`: nothing yet, or not a number of things. ⚠️ Past what fits, what fits. */
+export function cuantosDice(escrito: string): number | null {
+  if (!/^\d{1,6}$/.test(escrito)) return null;
+  const n = Number(escrito);
+  return n === 0 ? null : Math.min(CABEN, n);
 }
 
 // ---- charging ----

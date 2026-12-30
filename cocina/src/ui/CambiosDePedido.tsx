@@ -131,7 +131,7 @@ export function Quitar({
       </View>
       {r !== undefined && r.cantidad > 1 && (
         <Parte titulo={ES.pedidos.quitarCuantos}>
-          <Cuantos cantidad={van} nombre={r.nombre} onMenos={() => setCuantos(Math.max(1, van - 1))} onMas={() => setCuantos(Math.min(r.cantidad, van + 1))} />
+          <Cuantos cantidad={van} nombre={r.nombre} onMenos={() => setCuantos(Math.max(1, van - 1))} onMas={() => setCuantos(Math.min(r.cantidad, van + 1))} hasta={r.cantidad} onEscribir={setCuantos} />
         </Parte>
       )}
       <Parte titulo={ES.pedidos.quitarPorque}>

@@ -36,11 +36,11 @@ describe('card 210: what the kitchen has to make', () => {
     const c = comanda('a', [linea('1')], { paraLas: min(60) });
     const reloj = relojDe(c, c.lineas, min(30));
     expect(reloj.prisa).toBe('bien');
-    expect(relojTexto(c, reloj)).toMatch(/^\d{1,2}:00$/);
+    expect(relojTexto(c, reloj, min(0))).toMatch(/^\d{1,2}:00$/);
     expect(relojDe(c, c.lineas, min(56)).prisa).toBe('pronto');
     expect(relojDe(c, c.lineas, min(60)).prisa).toBe('tarde');
     const luego = comanda('a', [linea('1', { agregadaEn: min(70) })], { paraLas: min(60) });
-    expect(relojTexto(luego, relojDe(luego, luego.lineas, min(72)))).toBe('2 min');
+    expect(relojTexto(luego, relojDe(luego, luego.lineas, min(72)), min(72))).toBe('2 min');
     expect(ids(tablero([c, comanda('b', [linea('9', { agregadaEn: min(30) })])], null, [], min(31)))).toBe('ba');
   });
 

@@ -11,7 +11,7 @@ import type { Grupo, Platillo, Platillos } from '@/api/platillos';
 import { losPorCobrar, metodosDe, pagoTexto, pedidosConCola } from '@/lib/pedidos';
 import type { DeviceStore } from '@/lib/store';
 import {
-  COMO_VA, aLas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, noSeCobra, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe, seEntregaAlCobrar,
+  CABEN, COMO_VA, DIAS_ADELANTE, aCuantosDias, aLas, cuantosDice, diasParaElegir, elDiaALas, agregar, billetesPara, cambiar, cobradoTexto, cobroDe, noSeCobra, otraCantidadDe, conOpcion, cuantosDe, cuantosVan, descuentoDe, eleccionDe, eleccionNueva, faltaElegir, gruposDe, losQueVende, pedidoDe, cuentasDe, porqueNoSeVende, propinaDe, seEntregaAlCobrar,
   renglonDe, renglonSuelto, seVendeDeUnToque, sumar, totalDe,
 } from '@/lib/vender';
 
@@ -115,6 +115,28 @@ describe('the account', () => {
 
   it('an hour already past is tomorrow’s', () => {
     expect([aLas(14, 30, las(13)), aLas(14, 30, las(14, 30)), aLas(9, 0, las(13))]).toEqual([las(14, 30), las(14, 30), las(9, 0, 28)]);
+  });
+});
+
+describe('an order for another day, and many of one thing', () => {
+  it('is for the day she turned to, across the month and the year; today past its hour is still tomorrow', () => {
+    const ahora = las(13, 0, 30);
+    expect(elDiaALas(7, 9, 0, ahora)).toEqual(new Date(2027, 0, 6, 9, 0));
+    expect(elDiaALas(0, 9, 0, ahora)).toEqual(las(9, 0, 31));
+    expect(elDiaALas(1, 9, 0, ahora)).toEqual(las(9, 0, 31));
+    expect([aCuantosDias(las(23, 59, 30), ahora), aCuantosDias(las(0, 0, 31), ahora), aCuantosDias(new Date(2027, 0, 6, 1), ahora)]).toEqual([0, 1, 7]);
+  });
+
+  it('names each day whole, and each reads back as the same day', () => {
+    const ahora = las(13, 0, 30);
+    const dias = diasParaElegir(ahora);
+    expect([dias.length, dias[0], dias[1], dias[7]]).toEqual([DIAS_ADELANTE + 1, 'Hoy', 'Mañana', 'Mié 6 de enero']);
+    expect(dias.every((_, n) => n === 0 || aCuantosDias(elDiaALas(n, 9, 0, ahora), ahora) === n)).toBe(true);
+  });
+
+  it('⚠️ how many is typed: nothing written or a zero changes nothing, and never past what the database takes', () => {
+    expect(['200', '', '0', '12a', '99999'].map(cuantosDice)).toEqual([200, null, null, null, CABEN]);
+    expect(sql('0114_a_kitchens_orders.sql')).toContain(`check (quantity between 1 and ${CABEN})`);
   });
 });
 

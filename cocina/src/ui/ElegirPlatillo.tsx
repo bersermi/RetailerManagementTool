@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 
 import { LO_MAS } from '@/api/caja';
 import { parsePesos } from '@/api/listing';
@@ -9,7 +9,7 @@ import { formatMXN } from '@/format/mxn';
 import { hoyDe } from '@/lib/agotados';
 import { conEnter } from '@/lib/conEnter';
 import { newId } from '@/lib/ids';
-import { conOpcion, eleccionDe, eleccionNueva, faltaElegir, gruposDe, renglonDe, renglonSuelto, type Eleccion } from '@/lib/vender';
+import { CABEN, conOpcion, cuantosDice, eleccionDe, eleccionNueva, faltaElegir, gruposDe, renglonDe, renglonSuelto, type Eleccion } from '@/lib/vender';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { PALETTE, SIZE } from '@/theme/palette';
@@ -29,8 +29,14 @@ import { Text } from '@/ui/Texto';
 
 const quieto = { fontSize: SIZE.smallSize, lineHeight: 19, color: PALETTE.tintaApagada } as const;
 
-/** − how many + */
-export function Cuantos({ cantidad, nombre, onMenos, onMas }: { cantidad: number; nombre: string; onMenos: () => void; onMas: () => void }) {
+/**
+ * − how many +, and the number itself is a box: two hundred bolillos are typed, not tapped two hundred times.
+ * ⚠️ Each number she types counts at once, so *Cobrar* with the keyboard still up charges what she sees; an empty box changes nothing,
+ * and goes back to the number there was when she leaves it.
+ */
+export function Cuantos({ cantidad, nombre, hasta = CABEN, onMenos, onMas, onEscribir }: { cantidad: number; nombre: string; hasta?: number; onMenos: () => void; onMas: () => void; onEscribir: (n: number) => void }) {
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const [enFoco, setEnFoco] = useState(false);
   const boton = (icono: 'minus' | 'plus', que: string, onPress: () => void) => (
     <Pressable
       accessibilityRole="button"
@@ -53,9 +59,44 @@ export function Cuantos({ cantidad, nombre, onMenos, onMas }: { cantidad: number
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap }}>
       {boton('minus', ES.vender.uno, onMenos)}
-      <Text accessibilityLiveRegion="polite" style={{ minWidth: 28, textAlign: 'center', fontSize: SIZE.bodySize + 2, fontWeight: '700', fontVariant: ['tabular-nums'], color: PALETTE.tinta }}>
-        {cantidad}
-      </Text>
+      <TextInput
+        accessibilityLabel={`${ES.vender.cuantos}: ${nombre}`}
+        value={escrito ?? String(cantidad)}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={3}
+        selectTextOnFocus
+        returnKeyType="done"
+        inputAccessoryViewButtonLabel={ES.publicar.listo}
+        onFocus={() => setEnFoco(true)}
+        onBlur={() => {
+          setEnFoco(false);
+          setEscrito(null);
+        }}
+        onChangeText={(nuevo) => {
+          const solo = nuevo.replace(/\D/g, '');
+          setEscrito(solo);
+          const n = cuantosDice(solo);
+          if (n !== null) onEscribir(Math.min(hasta, n));
+        }}
+        style={{
+          minWidth: SIZE.tapTarget + SIZE.rowGap,
+          minHeight: SIZE.tapTarget,
+          paddingVertical: 0,
+          paddingHorizontal: SIZE.rowGap / 2,
+          textAlign: 'center',
+          fontSize: SIZE.bodySize + 2,
+          fontWeight: '700',
+          fontVariant: ['tabular-nums'],
+          color: PALETTE.tinta,
+          borderRadius: ESQUINA.campo,
+          borderWidth: 1,
+          borderColor: enFoco ? PALETTE.accion : PALETTE.linea,
+          backgroundColor: PALETTE.superficie,
+          // A browser gives a box the width of twenty letters.
+          ...(Platform.OS === 'web' ? { width: SIZE.tapTarget + SIZE.space } : null),
+        }}
+      />
       {boton('plus', ES.vender.otro, onMas)}
     </View>
   );
@@ -124,7 +165,7 @@ export function ElegirPlatillo({
       ))}
       <View style={{ gap: SIZE.rowGap }}>
         <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.cuantos}</Text>
-        <Cuantos cantidad={e.cantidad} nombre={p.nombre} onMenos={() => poner({ ...e, cantidad: Math.max(1, e.cantidad - 1) })} onMas={() => poner({ ...e, cantidad: Math.min(99, e.cantidad + 1) })} />
+        <Cuantos cantidad={e.cantidad} nombre={p.nombre} onMenos={() => poner({ ...e, cantidad: Math.max(1, e.cantidad - 1) })} onMas={() => poner({ ...e, cantidad: Math.min(CABEN, e.cantidad + 1) })} onEscribir={(cantidad) => poner({ ...e, cantidad })} />
       </View>
       <Campo label={ES.vender.nota} placeholder={ES.vender.notaEjemplo} value={e.nota} maxLength={200} onChangeText={(nota) => poner({ ...e, nota })} />
     </View>
@@ -205,7 +246,7 @@ export function AlgoSuelto({ onListo, onAtras, marco }: { onListo: (r: RenglonNu
       <Campo label={ES.vender.sueltoCuanto} value={precio} keyboardType="decimal-pad" inputMode="decimal" autoComplete="off" onSubmitEditing={conEnter(listo)} onChangeText={setPrecio} />
       <View style={{ gap: SIZE.rowGap }}>
         <Text style={{ ...quieto, fontWeight: '600' }}>{ES.vender.cuantos}</Text>
-        <Cuantos cantidad={cantidad} nombre={nombre} onMenos={() => setCantidad(Math.max(1, cantidad - 1))} onMas={() => setCantidad(Math.min(99, cantidad + 1))} />
+        <Cuantos cantidad={cantidad} nombre={nombre} onMenos={() => setCantidad(Math.max(1, cantidad - 1))} onMas={() => setCantidad(Math.min(CABEN, cantidad + 1))} onEscribir={setCantidad} />
       </View>
     </View>
   );
