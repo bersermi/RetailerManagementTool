@@ -132,6 +132,8 @@ const EN_PARTE: Readonly<Record<string, { readonly de: string; readonly bloques:
       'export interface Address {',
       'export interface Dish {',
       'export interface Offer {',
+      // Card 249: where an offer of another of her places is picked up (`0158`).
+      'export interface Lugar {',
       'export interface Repeat {',
       'export interface Summary {',
       'export interface Kitchen {',

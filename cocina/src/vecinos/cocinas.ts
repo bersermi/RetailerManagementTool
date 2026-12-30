@@ -94,6 +94,16 @@ export interface Offer {
   readonly desechableCentavos: number | null;
   /** `0087`: the promotion it joined — its mark — while that promotion is among her kitchen's; else `null`. */
   readonly promocion: string | null;
+  /** Card 249: where it is picked up, when it is not her kitchen's own address (`cocinaEn`) — else `null`. */
+  readonly lugar: Lugar | null;
+}
+
+/** Card 249: another of her kitchen's places (`0158`). */
+export interface Lugar {
+  readonly id: string;
+  readonly address: Address;
+  readonly directions: string | null;
+  readonly point: Point | null;
 }
 
 /** `0087`: one promotion a neighbour sees now — her page's band, the mark on the offers that joined it. */

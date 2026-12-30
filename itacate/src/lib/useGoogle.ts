@@ -90,10 +90,11 @@ async function geocodificar(url: string, signal?: AbortSignal): Promise<Respuest
 export function usePuntosBuscados(cocinas: readonly Kitchen[] | undefined): ReadonlyMap<string, Punto> {
   const porBuscar = useMemo(
     () =>
-      (cocinas ?? []).flatMap((cocina) => {
-        if (cocina.point !== null) return [];
-        const pregunta = preguntaDeSuDireccion(cocina.address);
-        return pregunta === null ? [] : [{ id: cocina.id, pregunta }];
+      // Card 249: her kitchen, and each other place an offer is picked up at — once each.
+      [...new Map((cocinas ?? []).flatMap((c) => [c, ...c.offers.flatMap((o) => (o.lugar === null ? [] : [o.lugar]))]).map((s) => [s.id, s])).values()].flatMap((sitio) => {
+        if (sitio.point !== null) return [];
+        const pregunta = preguntaDeSuDireccion(sitio.address);
+        return pregunta === null ? [] : [{ id: sitio.id, pregunta }];
       }),
     [cocinas],
   );

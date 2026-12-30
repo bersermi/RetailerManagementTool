@@ -4,7 +4,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
 import type { Punto } from '@/api/cocinas';
-import { agrupar, alTocarGrupo, camaraDe, DIAMETRO, DIAMETRO_ELEGIDO, ofreceBuscarAqui, type Marca, type Pin } from '@/lib/mapa';
+import { agrupar, alTocarGrupo, camaraDe, cuantasCocinas, DIAMETRO, DIAMETRO_ELEGIDO, ofreceBuscarAqui, type Marca, type Pin } from '@/lib/mapa';
 import { ES } from '@/strings';
 import { HUES } from '@/theme/colores';
 import { PIN } from '@/theme/pines';
@@ -207,12 +207,12 @@ export function MapaDeCocinas({
         {marcas.map((marca) =>
           marca.kind === 'pin' ? (
             <PinDeCocina
-              key={`${marca.key}:${elegidas.has(marca.pin.id) ? 'e' : 'n'}`}
+              key={`${marca.key}:${elegidas.has(marca.pin.cocina) ? 'e' : 'n'}`}
               pin={marca.pin}
-              elegido={elegidas.has(marca.pin.id)}
+              elegido={elegidas.has(marca.pin.cocina)}
               onPress={() => {
                 marcador();
-                onElegir([marca.pin.id]);
+                onElegir([marca.pin.cocina]);
               }}
             />
           ) : (
@@ -333,12 +333,12 @@ function Grupo({ marca, onPress }: { marca: Extract<Marca, { kind: 'grupo' }>; o
       tracksViewChanges={!quieto}
       zIndex={marca.enOferta ? 2 : 1}
       onPress={onPress}
-      accessibilityLabel={ES.mapa.grupo(marca.pines.length)}
+      accessibilityLabel={ES.mapa.grupo(cuantasCocinas(marca.pines))}
     >
       <Circulo d={d} color={PALETTE.tintaApagada} desvanecido={!marca.enOferta}>
         {/* Its circle is the map's size, so the number grows only as far as it: *3* was cut at the largest letters. */}
         <Text maxFontSizeMultiplier={1.3} style={{ color: PALETTE.superficie, fontSize: SIZE.bodySize, fontWeight: '800' }}>
-          {marca.pines.length}
+          {cuantasCocinas(marca.pines)}
         </Text>
       </Circulo>
     </Marker>

@@ -110,7 +110,7 @@ describe('the door, by its name', () => {
     const file = read('api/cocinas.ts');
     const door = laPuerta().texto;
     expect(laPuerta().archivo >= '0080').toBe(true);
-    const names = ['KitchenRow', 'AddressRow', 'PointRow', 'PageRow', 'OfferRow', 'LineRow', 'SummaryRow', 'RepeatRow'].flatMap((iface) => {
+    const names = ['KitchenRow', 'AddressRow', 'PointRow', 'PageRow', 'OfferRow', 'PlaceRow', 'LineRow', 'SummaryRow', 'RepeatRow'].flatMap((iface) => {
       const body = new RegExp(`export interface ${iface} \\{([\\s\\S]*?)\\n\\}`).exec(file)?.[1] ?? '';
       const fields = [...body.matchAll(/^\s+readonly ([a-z_]+)\??:/gm)].map((m) => m[1]);
       expect(fields.length, iface).toBeGreaterThan(0);
@@ -387,5 +387,24 @@ describe('her trade’s name — `kitchen_giros()`, read beside the door (`10.5-
     expect(girosKey('u-1')).toEqual(['itacate', 'giros', 'u-1']);
     expect(girosKey(null)).toEqual(['itacate', 'giros', '']);
     expect(girosKey('u-1')[0]).toBe(COCINAS_KEY[0]);
+  });
+});
+
+describe('card 249: where each offer is picked up (`0158`)', () => {
+  const conLugar = (place: unknown) => {
+    const row = cocina() as unknown as { on_offer: Record<string, unknown>[] };
+    return kitchensFrom([{ ...row, on_offer: [{ ...row.on_offer[0], place }] } as never])[0].offers[0].lugar;
+  };
+  it('another of her places, read whole; none, for her kitchen’s own and from a database before it', () => {
+    expect(
+      conLugar({ id: 'l-2', address: { street: 'Madero', street_number: '2', colonia: null, city: 'CDMX', postal_code: '06000' }, directions: ' ', point: { lat: 19.43, lng: -99.13, source: 'pin' } }),
+    ).toEqual({
+      id: 'l-2',
+      address: { street: 'Madero', number: '2', colonia: '', city: 'CDMX', postalCode: '06000' },
+      directions: null,
+      point: { latitude: 19.43, longitude: -99.13, source: 'pin' },
+    });
+    expect(conLugar(null)).toBeNull();
+    expect(conLugar(undefined)).toBeNull();
   });
 });

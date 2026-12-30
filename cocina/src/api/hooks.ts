@@ -155,6 +155,7 @@ import {
   deleteMyAccount,
   deleteMyBusiness,
   direccionCalls,
+  allPlaces,
   firstPlace,
   kitchenPlaces,
   savePlace,
@@ -307,7 +308,7 @@ import {
 } from '@/api/pagina';
 import { SUCURSALES_KEY, conSucursal, savePlaceArgs, sucursalesKey, type Sucursal, type Sucursales } from '@/api/sucursales';
 import { cajasDe, deEstaSucursal, dondeEsta, escuchar, guardarSucursal, leerSucursal, sucursalErrorMessage } from '@/lib/sucursal';
-import { PLACES_KEY, placeKey, type SetGooglePointArgs, type SetStorePinArgs } from '@/api/place';
+import { PLACES_KEY, placeKey, type Place, type SetGooglePointArgs, type SetStorePinArgs } from '@/api/place';
 import { makeKitchen, withKitchen, type Draft } from '@/api/registro';
 import { useAuth } from '@/auth/AuthProvider';
 import { releaseStep } from '@/auth/apple';
@@ -447,6 +448,24 @@ export function usePlace(kitchenId: string | null) {
     queryFn: () => firstPlace(kitchenId as string, aqui),
     enabled: ready && userId !== null && kitchenId !== null,
   });
+}
+
+/** Card 249: all her places when they are several, as the door orders them (`0158`: those closed last) — none with one, and none while unread. */
+export function useLugares(kitchenId: string | null): readonly Place[] {
+  const { session, ready } = useAuth();
+  const userId = session?.user.id ?? null;
+  const suyas = useSucursales(kitchenId).data?.lugares;
+  const varias = (suyas?.length ?? 0) > 1;
+  const { data } = useQuery({
+    queryKey: [...placeKey(userId, kitchenId), 'todos'],
+    queryFn: () => allPlaces(kitchenId as string),
+    enabled: ready && userId !== null && kitchenId !== null && varias,
+  });
+  return useMemo(() => {
+    if (!varias || data === undefined) return [];
+    const cerrada = (p: Place) => suyas?.some((s) => s.id === p.id && s.cerradaEn !== null) === true;
+    return [...data].sort((a, b) => Number(cerrada(a)) - Number(cerrada(b)));
+  }, [data, suyas, varias]);
 }
 
 /**

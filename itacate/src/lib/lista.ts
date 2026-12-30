@@ -62,7 +62,10 @@ export type Tarjeta =
       readonly cocina: Kitchen;
       readonly oferta: Offer;
       readonly platillo: Dish;
+      /** To where it is picked up. */
       readonly metros: number | null;
+      /** Card 249: to her kitchen's own address, for her page — the same, but in an offer of another place. */
+      readonly aSuCocina: number | null;
       /** Its place among its kitchen's cards — her publications' order, then her lines'. */
       readonly posicion: number;
     }
@@ -77,6 +80,11 @@ export type Tarjeta =
 /** Where a kitchen is: the door's point, else what her phone found for its address. */
 export function puntoDe(cocina: Kitchen, buscados: ReadonlyMap<string, Punto>): Punto | null {
   return cocina.point ?? buscados.get(cocina.id) ?? null;
+}
+
+/** Card 249: where an offer is picked up — its own place's point, else its kitchen's. Never one for the other. */
+export function puntoDeOferta(cocina: Kitchen, oferta: Offer, buscados: ReadonlyMap<string, Punto>): Punto | null {
+  return oferta.lugar === null ? puntoDe(cocina, buscados) : (oferta.lugar.point ?? buscados.get(oferta.lugar.id) ?? null);
 }
 
 /** What she has on offer at `ahora`, the earliest window first: the door's answer, less what ended since. */
@@ -170,8 +178,8 @@ export function tarjetasDe(
 ): Tarjeta[] {
   const tarjetas: Tarjeta[] = [];
   for (const cocina of cocinas) {
-    const punto = puntoDe(cocina, buscados);
-    const metros = desde !== null && punto !== null ? metrosEntre(desde, punto) : null;
+    const hasta = (punto: Punto | null) => (desde !== null && punto !== null ? metrosEntre(desde, punto) : null);
+    const metros = hasta(puntoDe(cocina, buscados));
     const ofertas = vigentes(cocina, ahora);
     if (ofertas.length === 0) {
       tarjetas.push({ kind: 'cocina', key: `cocina:${cocina.id}`, cocina, metros, posicion: 0 });
@@ -179,6 +187,7 @@ export function tarjetasDe(
     }
     let posicion = 0;
     for (const oferta of ofertas) {
+      const aLaOferta = oferta.lugar === null ? metros : hasta(puntoDeOferta(cocina, oferta, buscados));
       for (const platillo of oferta.dishes) {
         tarjetas.push({
           kind: 'platillo',
@@ -186,7 +195,8 @@ export function tarjetasDe(
           cocina,
           oferta,
           platillo,
-          metros,
+          metros: aLaOferta,
+          aSuCocina: metros,
           posicion: posicion++,
         });
       }
@@ -307,11 +317,15 @@ export function cuandoPublica(resumen: Summary, ahora: Date): string | null {
  * Each kitchen's distance, as the list measured it — a number per kitchen, the only
  * thing of where she is that leaves the list (`@/lib/DistanciasProvider`): her two
  * pages show it, and work out nothing. A kitchen whose distance is not known is not
- * in it.
+ * in it. ⚠️ Card 249: an offer of another of her places has its own, under the offer's id.
  */
 export function distanciasDe(tarjetas: readonly Tarjeta[]): ReadonlyMap<string, number> {
   const mapa = new Map<string, number>();
-  for (const tarjeta of tarjetas) if (tarjeta.metros !== null) mapa.set(tarjeta.cocina.id, tarjeta.metros);
+  for (const tarjeta of tarjetas) {
+    const suya = tarjeta.kind === 'platillo' ? tarjeta.aSuCocina : tarjeta.metros;
+    if (suya !== null) mapa.set(tarjeta.cocina.id, suya);
+    if (tarjeta.kind === 'platillo' && tarjeta.oferta.lugar !== null && tarjeta.metros !== null) mapa.set(tarjeta.oferta.id, tarjeta.metros);
+  }
   return mapa;
 }
 

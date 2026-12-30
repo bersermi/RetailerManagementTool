@@ -54,7 +54,7 @@ import type { Page } from '@/api/pagina';
 import { toMilliseconds, type Place } from '@/api/place';
 import { horasDe, type PromotionRow, type PromotionsRow } from '@/api/promociones';
 import { claveDePlato } from '@/lib/apartados';
-import type { Dish, Estrellas, Kitchen, Offer, Point, Promocion, Repeat, ServicioVisto, Summary } from '@/vecinos/cocinas';
+import type { Dish, Estrellas, Kitchen, Lugar, Offer, Point, Promocion, Repeat, ServicioVisto, Summary } from '@/vecinos/cocinas';
 
 const DIA_MS = 86_400_000;
 
@@ -151,6 +151,7 @@ export function ofertasDe(listings: readonly Listing[], now: Date, tomados: Toma
       // ⚠️ `?? null`: a copy kept by the build before `10.5b-iv-c` has none, and the page formats a number.
       desechableCentavos: listing.desechableCentavos ?? null,
       promocion: listing.promocion ?? null,
+      lugar: null,
     }));
 }
 
@@ -177,6 +178,11 @@ export function puntoDe(place: Place | null, now: Date): Point | null {
   const at = Date.parse(toMilliseconds(place.google.at));
   if (!Number.isFinite(at) || at <= now.getTime() - DIAS_DEL_PUNTO_DE_GOOGLE * DIA_MS) return null;
   return { latitude: place.google.pin.latitude, longitude: place.google.pin.longitude, source: 'google' };
+}
+
+/** Card 249: another of her places as the door sends it beside an offer (`0158`); `null` for her kitchen's own. */
+function lugarDe(place: Place | undefined, now: Date): Lugar | null {
+  return place === undefined ? null : { id: place.id, address: place.address, directions: place.directions, point: puntoDe(place, now) };
 }
 
 /** `normalize_name` (`0002`): lower case, the ends trimmed, every run of spaces one space. */
@@ -286,14 +292,20 @@ export function cocinaComoLaVen(input: {
   readonly servicios?: readonly ServicioVisto[];
   /** `10.9g-iii`: her promotions a neighbour sees now (`promocionesVistas`) — none while unread. */
   readonly promociones?: readonly Promocion[];
+  /** Card 249: all her places when they are several, the door's first first — none while unread or with one. */
+  readonly lugares?: readonly Place[];
 }): Kitchen {
-  const { kitchen, place, page, listings, now } = input;
+  const { kitchen, page, listings, now } = input;
+  const lugares = input.lugares ?? [];
+  // Card 249: with several places her kitchen's address is the first's (`0158`), whichever this phone is at.
+  const place = lugares[0] ?? input.place;
+  const deOtro = new Map(listings.flatMap((l) => (l.placeId === place?.id ? [] : lugares.filter((p) => p.id === l.placeId).map((p) => [l.id, p] as const))));
   const ajustes = input.ajustes ?? null;
   const tomados = input.tomados ?? null;
   const promociones = input.promociones ?? [];
   // The door's rule (`'promotion_id', (select p.id … and servicio.promotion_shown(p))`): a mark only while it is shown.
   const ofertas = ofertasDe(listings, now, tomados).map((o) =>
-    o.promocion === null || promociones.some((p) => p.id === o.promocion) ? o : { ...o, promocion: null },
+    ({ ...o, promocion: promociones.some((p) => p.id === o.promocion) ? o.promocion : null, lugar: lugarDe(deOtro.get(o.id), now) }),
   );
   return {
     id: kitchen.id,

@@ -14,6 +14,7 @@ import { comeresDe, faltaGuisado, guisadoVigente, horasDe, horaVigente, inicialD
 import { pedirPermiso } from '@/lib/avisos';
 import { nuevoId } from '@/lib/ids';
 import { ventanaTexto } from '@/lib/lista';
+import { seRecogeEn } from '@/lib/paginas';
 import { ANTES_MS } from '@/lib/recordatorio';
 import { ES } from '@/strings';
 import { TITULO } from '@/theme/letra';
@@ -82,6 +83,7 @@ export function HojaApartar({
   const { height } = useWindowDimensions();
   // Very large letters: what stands side by side goes one under the other.
   const grande = useLetraGrande();
+  const recoge = seRecogeEn(oferta);
   const { apartar, busy } = useApartar();
   const { darSi, busy: dandoSi } = useDarMiSi();
   const apartados = useApartados();
@@ -222,6 +224,7 @@ export function HojaApartar({
                 <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>
                   {distancia === null ? ventanaTexto(oferta, ahora) : `${ventanaTexto(oferta, ahora)} · ${distancia}`}
                 </Text>
+                {recoge !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{recoge}</Text>}
               </View>
               <Text style={{ fontSize: SIZE.bodySize + 2, ...TITULO, color: PALETTE.tinta }}>{formatMXN(platillo.priceCentavos)}</Text>
             </View>

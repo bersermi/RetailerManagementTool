@@ -4434,6 +4434,8 @@ export const VECINOS = {
     vecesYPrecio: (veces: string, precio: string) => `${veces} · normalmente a ${precio}`,
     /** ⚠️ Wera Cocina's words for her link, in her preview (`cocina/src/strings.ts`, `ES.pagina.verEnMaps`). */
     verEnMaps: 'Ver en Google Maps ›',
+    /** Card 249: under a dish handed over at another of her places. */
+    seRecogeEn: (donde: string) => `Se recoge en ${donde}`,
     comoLlegar: 'Cómo llegar ›',
     /** What a screen reader says for the two links, which open Google Maps. */
     comoLlegarAyuda: 'Cómo llegar, en Google Maps',

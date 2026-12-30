@@ -38,7 +38,7 @@
 import type { Kitchen, Punto } from '@/api/cocinas';
 import { colorOf, defaultsFor, type ColorCode, type Dibujo } from '@/api/pagina';
 import { metrosEntre } from '@/lib/distancia';
-import { cercanas, puntoDe, vigentes, type Tarjeta } from '@/lib/lista';
+import { cercanas, puntoDe, puntoDeOferta, vigentes, type Tarjeta } from '@/lib/lista';
 import type { Origen } from '@/lib/ubicacion';
 
 // ----------------------------------------------------------------------------
@@ -47,7 +47,10 @@ import type { Origen } from '@/lib/ubicacion';
 
 /** A kitchen on the map. */
 export interface Pin {
+  /** Her kitchen's id — or, card 249, that of another of her places with something on offer. */
   readonly id: string;
+  /** Her kitchen's id: what a tap picks, and whose cards it brings. */
+  readonly cocina: string;
   readonly nombre: string;
   readonly punto: Punto;
   /** Something on offer now — else the pin is faded, as her card is. */
@@ -61,16 +64,23 @@ export interface Pin {
 export function pinesDe(cocinas: readonly Kitchen[], buscados: ReadonlyMap<string, Punto>, ahora: Date): Pin[] {
   const pines: Pin[] = [];
   for (const cocina of cocinas) {
-    const punto = puntoDe(cocina, buscados);
-    if (punto === null) continue;
-    pines.push({
-      id: cocina.id,
-      nombre: cocina.name,
-      punto: { latitude: punto.latitude, longitude: punto.longitude },
-      enOferta: vigentes(cocina, ahora).length > 0,
-      color: colorOf(cocina.page, cocina.giro),
-      dibujo: defaultsFor(cocina.giro).dibujo,
-    });
+    const ofertas = vigentes(cocina, ahora);
+    const poner = (id: string, punto: Punto | null, enOferta: boolean) => {
+      if (punto === null) return;
+      pines.push({
+        id,
+        cocina: cocina.id,
+        nombre: cocina.name,
+        punto: { latitude: punto.latitude, longitude: punto.longitude },
+        enOferta,
+        color: colorOf(cocina.page, cocina.giro),
+        dibujo: defaultsFor(cocina.giro).dibujo,
+      });
+    };
+    poner(cocina.id, puntoDe(cocina, buscados), ofertas.some((oferta) => oferta.lugar === null));
+    // Card 249: another of her places is on the map while something is picked up there.
+    const lugares = new Map(ofertas.flatMap((oferta) => (oferta.lugar === null ? [] : [[oferta.lugar.id, oferta] as const])));
+    for (const [id, oferta] of lugares) poner(id, puntoDeOferta(cocina, oferta, buscados), true);
   }
   return pines.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
@@ -101,6 +111,11 @@ export type Marca =
       /** Something on offer in one of them at least — else the circle is faded too. */
       readonly enOferta: boolean;
     };
+
+/** How many kitchens these pins are: two places of one are one. */
+export function cuantasCocinas(pines: readonly Pin[]): number {
+  return new Set(pines.map((pin) => pin.cocina)).size;
+}
 
 /** Mercator's y, in radians — the map Google draws. */
 function mercatorY(latitud: number): number {
@@ -137,9 +152,9 @@ export function agrupar(
 ): Marca[] {
   const solos = (lista: readonly Pin[]): Marca[] => lista.map((pin) => ({ kind: 'pin', key: `pin:${pin.id}`, pin }));
   if (longitudeDelta === null || !(longitudeDelta > 0) || !(anchoDelMapa > 0)) return solos(pines);
-  const marcas: Marca[] = solos(pines.filter((pin) => aparte.has(pin.id)));
+  const marcas: Marca[] = solos(pines.filter((pin) => aparte.has(pin.cocina)));
   const sueltos = pines
-    .filter((pin) => !aparte.has(pin.id))
+    .filter((pin) => !aparte.has(pin.cocina))
     .sort((a, b) => Number(b.enOferta) - Number(a.enOferta) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const tomados = new Set<string>();
   for (const semilla of sueltos) {
@@ -150,7 +165,8 @@ export function agrupar(
         (otro.id === semilla.id || separacionEnPantalla(semilla.punto, otro.punto, anchoDelMapa, longitudeDelta) < JUNTOS),
     );
     for (const pin of juntos) tomados.add(pin.id);
-    if (juntos.length === 1) {
+    // Two places of one kitchen are one pin until she comes closer: a group counts kitchens.
+    if (cuantasCocinas(juntos) === 1) {
       marcas.push({ kind: 'pin', key: `pin:${semilla.id}`, pin: semilla });
       continue;
     }
@@ -179,7 +195,7 @@ export function alTocarGrupo(
 ): { readonly kind: 'acercar'; readonly puntos: readonly Punto[] } | { readonly kind: 'elegir'; readonly ids: readonly string[] } {
   let lejos = 0;
   for (const a of pines) for (const b of pines) lejos = Math.max(lejos, metrosEntre(a.punto, b.punto));
-  if (lejos <= MISMO_LUGAR_M) return { kind: 'elegir', ids: pines.map((pin) => pin.id) };
+  if (lejos <= MISMO_LUGAR_M) return { kind: 'elegir', ids: [...new Set(pines.map((pin) => pin.cocina))] };
   return { kind: 'acercar', puntos: pines.map((pin) => pin.punto) };
 }
 

@@ -39,3 +39,8 @@ A kitchen with more than one place. Cards 226, 227 and 228 of the board, on `014
   never sees the door.
 - The names are held by `docs/checks/226-places-contract.sh` and its falsifier (`db.yml`, `kitchen-dishes`); who sees what, by
   `supabase/tests/0144_…` and `0145_…`; the rest by `test/sucursales.test.ts`, `test/noQuedo.test.ts`, `test/menuDeLugar.test.ts` and `test/ventas.test.ts`.
+- **What a neighbour sees** (card 249, `0158`): her page keeps the address of the first place still open; an offer of another carries its own
+  (`Offer.lugar`), and `cocinaEn(cocina, oferta)` is the one answer to *where is this picked up* — address, directions, *Cómo llegar*. Her page and
+  the reserving sheet say *Se recoge en …* (`seRecogeEn`); the distance is to that place, and it has its own pin while something is picked up
+  there (`Pin.cocina`: a tap picks the kitchen). *Ver como la ven* and *Así la ven* say the same whichever place the phone is at (`useLugares`).
+  ⚠️ Never one place's point for another: with its own unknown, no distance and no pin. ⚠️ Nothing says at which places there still is some.
