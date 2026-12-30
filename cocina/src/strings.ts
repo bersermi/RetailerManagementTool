@@ -1502,6 +1502,8 @@ export const ES = {
     app: { web: 'Tu página', uber_eats: 'Uber Eats', rappi: 'Rappi', didi: 'DiDi' },
     prisa: { bien: 'A tiempo', pronto: 'Ya casi', tarde: 'Tarde' },
     paraLas: (hora: string) => `Para las ${hora}`,
+    paraElDia: (diaYHora: string) => `Para el ${diaYHora}`,
+    elDia: (dia: string, hora: string) => `${dia}, ${hora}`,
     lleva: (tiempo: string) => `Lleva ${tiempo}`,
     acaba: 'Acaba de llegar',
     listo: 'Listo',
@@ -2985,6 +2987,8 @@ export const ES = {
     /** The first three letters of each day, Sunday first — `Date.getDay()`'s order. */
     dias: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
     dia: (abreviatura: string, numero: number) => `${abreviatura} ${numero}`,
+    /** After `dia`: *Mié 6 de enero*. */
+    deSuMes: (mes: string) => ` de ${mes}`,
     momento: (dia: string, hora: string) => `${dia} ${hora}`,
     horario: (dia: string, desde: string, hasta: string) => `${dia} · ${desde} a ${hasta}`,
     /** `10.9e-ii`: *18 de diciembre* — a card's last day, a reward's — `Date.getMonth()`'s order. */
@@ -3054,6 +3058,7 @@ export const ES = {
     otroCanal: 'Otro',
     comer: { aqui: 'para comer aquí', llevar: 'para llevar', domicilio: 'a domicilio' },
     paraLas: (hora: string) => `para las ${hora}`,
+    paraElDia: (dia: string, hora: string) => `para el ${dia}, ${hora}`,
     estado: { tomado: 'Nuevo', preparando: 'Preparando', listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado' },
     /** The step it takes next, on its button. */
     paso: { tomado: 'Regresar a nuevo', preparando: 'Empezar a preparar', listo: 'Ya está listo', entregado: 'Ya lo entregué' },
@@ -3981,9 +3986,11 @@ export const ES = {
     nombreDeApp: 'Número o nombre (si quieres)',
     nombre: 'A nombre de (si quieres)',
     nombreEjemplo: 'Ana',
-    paraCuando: '¿Para qué hora?',
+    paraCuando: '¿Para cuándo?',
     loAntesPosible: 'Lo antes posible',
     manana: (hora: string) => `Mañana a las ${hora}`,
+    otroDia: (dia: string, hora: string) => `${dia} a las ${hora}`,
+    dia: 'Día',
     estaraListo: 'Se entrega',
     hora: 'Hora',
     minutos: 'Minutos',

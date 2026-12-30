@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { deQuien, detalleDe, hechas, porHacer, relojTexto, type EnPantalla, type LineaDeComanda } from '@/lib/comandas';
+import { deQuien, detalleDe, esOtroDia, hechas, porHacer, relojTexto, type EnPantalla, type LineaDeComanda } from '@/lib/comandas';
 import { ES } from '@/strings';
 import { ESQUINA } from '@/theme/density';
 import { letraEncabezado } from '@/theme/letra';
@@ -27,9 +27,11 @@ export function TarjetaDeComanda({ en, onMarcar }: { en: EnPantalla; onMarcar: (
   const quien = deQuien(comanda);
   const faltan = porHacer(lineas);
   const terminada = faltan.length === 0;
-  const tiempo = relojTexto(comanda, reloj);
+  const ahora = new Date();
+  const tiempo = relojTexto(comanda, reloj, ahora);
+  const otroDia = esOtroDia(comanda, ahora);
   const aSuHora = comanda.paraLas !== null && comanda.paraLas.getTime() === reloj.limite.getTime();
-  const cuando = aSuHora ? t.paraLas(tiempo) : reloj.minutos < 1 ? t.acaba : t.lleva(tiempo);
+  const cuando = aSuHora ? (otroDia ? t.paraElDia(tiempo) : t.paraLas(tiempo)) : reloj.minutos < 1 ? t.acaba : t.lleva(tiempo);
   const blanco = PALETTE.sobreAccion;
   return (
     <View style={{ borderRadius: ESQUINA.hoja, backgroundColor: PALETTE.superficie, overflow: 'hidden' }}>
@@ -56,7 +58,7 @@ export function TarjetaDeComanda({ en, onMarcar }: { en: EnPantalla; onMarcar: (
           !terminada && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: SIZE.rowGap / 2 }}>
               {(aSuHora || reloj.prisa === 'tarde') && <Icono name="clock-outline" size={20} color={blanco} />}
-              <Text style={{ fontSize: SIZE.titleSize, fontWeight: '700', color: blanco, fontVariant: ['tabular-nums'] }}>{tiempo}</Text>
+              <Text style={{ fontSize: otroDia ? SIZE.bodySize : SIZE.titleSize, fontWeight: '700', color: blanco, fontVariant: ['tabular-nums'] }}>{tiempo}</Text>
             </View>
           )
         )}

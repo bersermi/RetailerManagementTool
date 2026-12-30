@@ -189,6 +189,8 @@ describe('the words', () => {
     expect(cuandoTexto(p, HOY)).toBe('13:05 · Teléfono · para llevar · para las 14:30');
     expect(cuandoTexto({ ...p, nombre: null, paraLas: null }, '2026-12-28')).toBe('Ayer 13:05 · para llevar');
     expect(cuandoTexto({ ...p, nombre: null, paraLas: null }, '2026-12-30')).toBe('Dom 27 13:05 · para llevar');
+    // ⚠️ For another day it says which: a rosca for the 6th is not today's at nine.
+    expect(cuandoTexto({ ...p, nombre: 'Ana', paraLas: new Date(2027, 0, 6, 9, 0) }, p.dia)).toContain('para el Mié 6 de enero, 9:00');
     expect(resumenDePedido(p)).toBe('2 Chilaquiles');
     expect(pideTexto(p.renglones[0]!)).toBe('Grande · Verdes · Huevo + $12');
     expect(pideTexto({ ...p.renglones[0]!, tamano: null, elecciones: [] })).toBeNull();

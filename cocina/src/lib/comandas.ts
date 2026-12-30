@@ -9,6 +9,7 @@
 
 import type { Comandas } from '@/api/comandas';
 import type { EnVivo } from '@/lib/loQueUsas';
+import { diaConMes } from '@/format/dia';
 import { clockOf } from '@/lib/ventana';
 import { mesaDicha } from '@/lib/plano';
 import { ES } from '@/strings';
@@ -168,6 +169,9 @@ export function conMarcas(comandas: readonly Comanda[], marcas: readonly { reado
 
 // ---- the words ----
 
+/** Asked for, for a day after this one. */
+export const esOtroDia = (c: Pick<Comanda, 'paraLas'>, ahora: Date): boolean => c.paraLas !== null && c.paraLas.getTime() > ahora.getTime() && c.paraLas.toDateString() !== ahora.toDateString();
+
 /** *Mesa 4*, *Para llevar*, *Recoger*; with whose it is. */
 export function deQuien(c: Comanda): string {
   const t = ES.comandas;
@@ -176,9 +180,9 @@ export function deQuien(c: Comanda): string {
   return [donde, c.etiqueta, app].filter((x) => x !== null && x !== undefined && x !== '').join(' · ');
 }
 
-/** *12 min*, or *14:15* for one with its hour. */
-export function relojTexto(c: Comanda, reloj: Reloj): string {
-  if (c.paraLas !== null && c.paraLas.getTime() === reloj.limite.getTime()) return clockOf(c.paraLas);
+/** *12 min*, or *14:15* for one with its hour; ⚠️ one for another day says which, *Mié 6 de enero, 9:00*, or it would be made today. */
+export function relojTexto(c: Comanda, reloj: Reloj, ahora: Date): string {
+  if (c.paraLas !== null && c.paraLas.getTime() === reloj.limite.getTime()) return esOtroDia(c, ahora) ? ES.comandas.elDia(diaConMes(c.paraLas), clockOf(c.paraLas)) : clockOf(c.paraLas);
   if (reloj.minutos < 1) return ES.sala.ahora;
   return reloj.minutos < 60 ? ES.sala.minutos(reloj.minutos) : ES.sala.horas(Math.floor(reloj.minutos / 60), String(reloj.minutos % 60).padStart(2, '0'));
 }
