@@ -26,6 +26,8 @@ const A_LA_VISTA = 5;
 const VUELTAS = 3;
 /** How long without a movement is still. */
 const QUIETA_MS = 120;
+/** How large the name over a wheel grows: past it, *Minutos* beside a wheel of days broke in two in the middle of the word. */
+const ENCABEZADO_HASTA = 1.4;
 /** How near its row is on it: a phone's pixels do not divide evenly. */
 const HOLGURA = 1.5;
 
@@ -42,7 +44,7 @@ export function Ruedas({ titulos = null, children }: { titulos?: readonly { read
       {titulos !== null && (
         <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {titulos.map((t) => (
-            <Text key={t.texto} style={{ flex: t.ancho, textAlign: 'center', fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>
+            <Text key={t.texto} maxFontSizeMultiplier={ENCABEZADO_HASTA} style={{ flex: t.ancho, textAlign: 'center', fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>
               {t.texto}
             </Text>
           ))}

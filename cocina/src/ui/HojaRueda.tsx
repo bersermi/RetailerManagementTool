@@ -8,6 +8,7 @@ import { TITULO } from '@/theme/letra';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
 import { useHojaAncha } from '@/theme/useAncha';
+import { TITULO_HASTA } from '@/theme/useLetraGrande';
 import { BotonLleno } from '@/ui/BotonLleno';
 import { Text } from '@/ui/Texto';
 
@@ -18,6 +19,8 @@ import { Text } from '@/ui/Texto';
 // ⚠️ DRAWN OVER THE SCREEN, NOT IN A `Modal`, as *¿Cuántos días?* is (`@/ui/HojaDias`): one opens the other, and on
 // Android a `Modal` still closing keeps the number pad from coming up. So it is the LAST child of the screen's own view,
 // never inside a scroll. Mounted only while open: each opening starts from what she has.
+// ⚠️ IT DOES NOT SCROLL, a wheel inside a scroll fights it: so its texts grow only to `TITULO_HASTA`, or at an iPhone's
+// largest letters its question went out over the top of the screen.
 // ============================================================================
 
 export function HojaRueda({
@@ -80,15 +83,15 @@ export function HojaRueda({
         ]}
       >
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: ESQUINA.marca, backgroundColor: PALETTE.linea }} />
-        <Text accessibilityRole="header" style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={TITULO_HASTA} style={{ fontSize: SIZE.titleSize - 2, ...TITULO, color: PALETTE.tinta }}>
           {titulo}
         </Text>
         {arriba}
         {children}
         <View accessibilityLiveRegion="polite" style={{ gap: 4, minHeight: lineas * 22 + 22, alignItems: 'center' }}>
-          <Text style={{ fontSize: SIZE.bodySize, lineHeight: 22, textAlign: 'center', color: PALETTE.tinta }}>{vivo.linea}</Text>
+          <Text maxFontSizeMultiplier={TITULO_HASTA} style={{ fontSize: SIZE.bodySize, lineHeight: 22, textAlign: 'center', color: PALETTE.tinta }}>{vivo.linea}</Text>
           {vivo.nota !== null && (
-            <Text style={{ fontSize: SIZE.smallSize, lineHeight: 18, textAlign: 'center', color: PALETTE.tintaApagada }}>{vivo.nota}</Text>
+            <Text maxFontSizeMultiplier={TITULO_HASTA} style={{ fontSize: SIZE.smallSize, lineHeight: 18, textAlign: 'center', color: PALETTE.tintaApagada }}>{vivo.nota}</Text>
           )}
         </View>
         <BotonLleno variante="principal" label={ES.rueda.listo} onPress={onListo} />
@@ -99,7 +102,7 @@ export function HojaRueda({
             onPress={pie.onPress}
             style={{ minHeight: SIZE.tapTarget - 8, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', color: PALETTE.accion }}>{pie.texto}</Text>
+            <Text style={{ fontSize: SIZE.bodySize - 1, fontWeight: '600', textAlign: 'center', color: PALETTE.accion }}>{pie.texto}</Text>
           </Pressable>
         )}
       </View>
