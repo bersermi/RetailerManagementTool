@@ -63,6 +63,7 @@ for column in "$IMAGE_COLUMN" "$CATALOG_COLUMN"; do
 done
 ok "read from the app: buckets $SHOP_BUCKET and $CATALOG_BUCKET; the read asks for $IMAGE_COLUMN and $CATALOG_COLUMN"
 
+. docs/checks/lib/local-db.sh || exit 1
 STATUS="$(supabase status -o env 2>/dev/null)"
 API_URL="$(sed -n 's/^API_URL="\(.*\)"$/\1/p' <<< "$STATUS")"
 KEY="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' <<< "$STATUS")"
@@ -95,7 +96,7 @@ as_owner_of_db() { # sql -> runs it as the database owner
   if command -v psql > /dev/null; then
     psql "$DB_URL" -q -v ON_ERROR_STOP=1 -c "$1" > /dev/null
   else
-    docker exec -i "$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')" \
+    docker exec -i "$DB_CONTAINER" \
       psql -U postgres -q -v ON_ERROR_STOP=1 -c "$1" > /dev/null
   fi
 }

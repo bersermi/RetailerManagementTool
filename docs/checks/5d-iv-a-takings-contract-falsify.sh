@@ -37,11 +37,7 @@ SOURCE="app/src/api/today.ts"
 # ⚠️ THE CONTAINER NAME COMES FROM `supabase/config.toml`, NOT FROM THE
 # DIRECTORY — the coincidence `5b-ii-a`'s harness recorded. The owner's Mac has
 # no `psql` of its own, so `docker exec` is the only way in.
-DB_CONTAINER="supabase_db_$(sed -n 's/^project_id[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' supabase/config.toml | head -1)"
-if ! docker exec "$DB_CONTAINER" true 2>/dev/null; then
-  FOUND="$(docker ps --filter 'name=supabase_db_' --format '{{.Names}}' | head -1)"
-  [[ -n "$FOUND" ]] && DB_CONTAINER="$FOUND"
-fi
+. docs/checks/lib/local-db.sh || exit 1
 
 # ⚠️ READ OUT OF THE APPLIED CATALOG, never remembered: a harness carrying its own copy of a
 # policy does not fail when the policy moves, it quietly puts the old one back.

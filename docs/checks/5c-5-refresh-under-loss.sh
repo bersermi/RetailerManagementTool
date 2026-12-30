@@ -98,6 +98,7 @@ fail() { echo "FAIL: $*"; fails=$((fails+1)); }
 
 # --- 1. the stack, and what this reading is pinned to ----------------------
 note
+. docs/checks/lib/local-db.sh || exit 1
 STATUS="$(supabase status -o env 2>/dev/null)"
 API_URL="$(sed -n 's/^API_URL="\(.*\)"$/\1/p' <<< "$STATUS")"
 KEY="$(sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p' <<< "$STATUS")"
@@ -110,8 +111,8 @@ fi
 # taken with different credentials from the app's is not a reading about the app.
 case "$KEY" in sb_secret_*|eyJ*) echo "FAIL: that is not a publishable key"; exit 1 ;; esac
 
-AUTH_CTR="$(docker ps --filter name=supabase_auth --format '{{.Names}}' 2>/dev/null | head -1)"
-[[ -n "$AUTH_CTR" ]] || { echo "FAIL: no supabase auth container is running"; exit 1; }
+AUTH_CTR="supabase_auth_${DB_CONTAINER#supabase_db_}"
+[[ "$(docker inspect -f '{{.State.Running}}' "$AUTH_CTR" 2>/dev/null)" == true ]] || { echo "FAIL: $AUTH_CTR is not running"; exit 1; }
 GOTRUE_VER="$(curl -s "$API_URL/auth/v1/health" -H "apikey: $KEY" \
   | python3 -c "import sys,json;print(json.load(sys.stdin).get('version',''))" 2>/dev/null)"
 # ⚠️ READ FROM THE RUNNING CONTAINER, not from config.toml. A config file is a
