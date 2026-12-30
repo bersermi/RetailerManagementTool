@@ -18,6 +18,7 @@ import {
   resumenDe,
   subtituloDe,
   tarjetaDe,
+  veSusNumeros,
   type DelResumen,
   type Respuesta,
 } from '@/lib/numeros';
@@ -96,8 +97,8 @@ export default function TusNumeros() {
   const banda = <Banda titulo={ES.numeros.titulo} antetitulo={kitchen?.displayName ?? null} volver={{ label: ES.numeros.volver, onPress: volver }} />;
   const quiet = { fontSize: SIZE.bodySize, color: PALETTE.tintaApagada } as const;
 
-  // A helper's: never hers to read (G18).
-  if (lleva === false) return <Redirect href="/" />;
+  // A helper's: never hers to read (G18). Nor opened by its address while her kitchen does not use them, or Wera has them off (card 242).
+  if (lleva === false || (servicios.data !== undefined && !veSusNumeros(servicios.data, true))) return <Redirect href="/" />;
 
   async function dejar() {
     setProblema(null);

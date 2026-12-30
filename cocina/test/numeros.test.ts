@@ -532,7 +532,7 @@ describe('the wiring, read as text', () => {
   it('the screen asks only as whoever may see them, sends a helper to *Hoy*, and turns them off with one choice and *Deshacer*', () => {
     const pantalla = code('app/(cocina)/numeros.tsx');
     expect(pantalla).toContain('const numeros = useNumeros(kitchenId, { activa: lleva === true });');
-    expect(pantalla).toContain("if (lleva === false) return <Redirect href=\"/\" />;");
+    expect(pantalla).toContain("if (lleva === false || (servicios.data !== undefined && !veSusNumeros(servicios.data, true))) return <Redirect href=\"/\" />;");
     expect(pantalla).toContain("const fallo = await elegir({ numeros: 'off' });");
     expect(pantalla).toContain("avisar(ES.numeros.dejados, () => elegir({ numeros: 'on' }),");
     expect(pantalla).toContain('<AsiFunciona servicio="numeros" onCerrar={asi.cerrar} />');
