@@ -41,7 +41,7 @@ export function usePonerDistancias(): (distancias: ReadonlyMap<string, number>) 
   return useContext(Poner);
 }
 
-/** How far one kitchen is, in metres, as the list last measured it — `null` when it is not known. */
+/** How far one kitchen is, in metres, as the list last measured it — `null` when it is not known. An offer of another of her places, by its id. */
 export function useDistancia(cocinaId: string): number | null {
   return useContext(Distancias).get(cocinaId) ?? null;
 }

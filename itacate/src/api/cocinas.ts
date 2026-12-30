@@ -208,6 +208,16 @@ export interface OfferRow {
   readonly container_price: string | null;
   /** `0087`: the promotion it joined while that promotion is shown — its mark — else `null`. */
   readonly promotion_id: string | null;
+  /** `0158`: the place that hands it over when it is not the kitchen's own — else `null`; absent from a database before it. */
+  readonly place?: PlaceRow | null;
+}
+
+/** `0158`: another of a kitchen's places, in the kitchen's own shape. */
+export interface PlaceRow {
+  readonly id: string;
+  readonly address: AddressRow | null;
+  readonly directions: string | null;
+  readonly point: PointRow | null;
 }
 
 /** One dish or surprise bag of it. */
@@ -326,6 +336,16 @@ export interface Offer {
   readonly desechableCentavos: number | null;
   /** `0087`: the promotion it joined — its mark — while that promotion is among her kitchen's; else `null`. */
   readonly promocion: string | null;
+  /** Card 249: where it is picked up, when it is not her kitchen's own address (`cocinaEn`) — else `null`. */
+  readonly lugar: Lugar | null;
+}
+
+/** Card 249: another of her kitchen's places (`0158`). */
+export interface Lugar {
+  readonly id: string;
+  readonly address: Address;
+  readonly directions: string | null;
+  readonly point: Point | null;
 }
 
 /** `0087`: one promotion a neighbour sees now — her page's band, the mark on the offers that joined it. */
@@ -535,7 +555,15 @@ function offerOf(value: unknown): Offer | null {
     dishes: dishes.sort((a, b) => a.lineNo - b.lineNo),
     desechableCentavos: desechableOf(o.container_price),
     promocion: orNull(o.promotion_id),
+    lugar: lugarOf(o.place),
   };
+}
+
+/** Where an offer is picked up, as the door says it, or `null`: at her kitchen's own address. */
+function lugarOf(value: unknown): Lugar | null {
+  const l = object(value);
+  if (l === null || text(l.id) === '') return null;
+  return { id: text(l.id), address: addressOf(l.address), directions: orNull(l.directions), point: pointOf(l.point) };
 }
 
 /** One promotion as the door sends it, or `null` when this build cannot read it — a kind it does not know above all. */

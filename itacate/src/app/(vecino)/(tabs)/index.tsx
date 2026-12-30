@@ -180,7 +180,7 @@ export default function Cerca() {
   // A kitchen she tapped that the door no longer sends is let go.
   useEffect(() => {
     if (elegidas.size === 0) return;
-    const quedan = [...elegidas].filter((id) => pines.some((pin) => pin.id === id));
+    const quedan = [...elegidas].filter((id) => pines.some((pin) => pin.cocina === id));
     if (quedan.length !== elegidas.size) setElegidas(quedan.length === 0 ? NINGUNA : new Set(quedan));
   }, [pines, elegidas]);
 

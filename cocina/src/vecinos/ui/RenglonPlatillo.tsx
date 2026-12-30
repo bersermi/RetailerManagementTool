@@ -4,7 +4,7 @@ import { Text } from '@/ui/Texto';
 import type { Dish, Kitchen, Offer } from '@/vecinos/cocinas';
 import { colorOf, defaultsFor } from '@/api/pagina';
 import { ventanaTexto } from '@/vecinos/lista';
-import { marcaDeOferta } from '@/vecinos/paginas';
+import { marcaDeOferta, seRecogeEn } from '@/vecinos/paginas';
 import { HUES } from '@/theme/colores';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
@@ -43,6 +43,7 @@ export function RenglonPlatillo({
 }) {
   const color = colorOf(cocina.page, cocina.giro);
   const promocion = marcaDeOferta(cocina, oferta);
+  const recoge = seRecogeEn(oferta);
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,6 +66,7 @@ export function RenglonPlatillo({
           {promocion !== null && <MarcaPromocion icono={promocion.icono} texto={promocion.texto} chica />}
         </View>
         <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ventanaTexto(oferta, ahora)}</Text>
+        {recoge !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{recoge}</Text>}
         <Precio platillo={platillo} color={color} />
         <View style={{ flexDirection: 'row' }}>
           <Quedan platillo={platillo} />

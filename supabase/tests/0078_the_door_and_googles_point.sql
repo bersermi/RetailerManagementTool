@@ -378,8 +378,10 @@ select public.chk('6.1 the functions that name google_lat or google_lng are exac
   = array['forget_old_google_points', 'location_google_point_guard', 'on_offer_now', 'set_google_point']::text[],
   (select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'google_l(at|ng)' and p.proname !~ '^_'));
-select public.chk('6.2 ⚠️ in the door, google_lat and google_lng appear ONLY in the one point it hands out — never in a where, an order, a group or a count',
-  (select regexp_count(prosrc, 'google_l(at|ng)') from pg_proc where oid = 'public.on_offer_now()'::regprocedure) = 2
+select public.chk('6.2 ⚠️ in the door, google_lat and google_lng appear ONLY in the points it hands out, the kitchen''s and (0158) the place''s of an offer — never in a where, an order, a group or a count',
+  (select regexp_count(prosrc, 'google_l(at|ng)') from pg_proc where oid = 'public.on_offer_now()'::regprocedure) = 4
+  and (select prosrc like '%jsonb_build_object(''lat'', o.google_lat, ''lng'', o.google_lng, ''source'', ''google'')%'
+         from pg_proc where oid = 'public.on_offer_now()'::regprocedure)
   and (select prosrc like '%jsonb_build_object(''lat'', l.google_lat, ''lng'', l.google_lng, ''source'', ''google'') as google_point%'
          from pg_proc where oid = 'public.on_offer_now()'::regprocedure));
 select public.chk('6.3 no view, and no index, names Google''s point',

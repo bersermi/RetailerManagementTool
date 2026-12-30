@@ -27,7 +27,7 @@ import {
   seVeEnItacate,
 } from '@/lib/comoLaVen';
 import { claveDePlato } from '@/lib/apartados';
-import { hoyDe, comoLlegarUrl, repetidosDe } from '@/vecinos/paginas';
+import { cocinaEn, seRecogeEn, hoyDe, comoLlegarUrl, repetidosDe } from '@/vecinos/paginas';
 import { patronDe } from '@/vecinos/lista';
 
 // ============================================================================
@@ -424,6 +424,28 @@ describe('her kitchen, whole, through Itacate’s own rules', () => {
     expect(comoLlegarUrl(cocina)).toBe(
       'https://www.google.com/maps/dir/?api=1&destination=Sabino+12%2C+Santa+Mar%C3%ADa+la+Ribera%2C+Cuauht%C3%A9moc%2C+06400',
     );
+  });
+
+  it('⚠️ card 249: with several places her kitchen says the first’s address, whichever this phone is at, and an offer of another its own', () => {
+    const { body } = ultimaQueDefine('on_offer_now');
+    expect(body).toContain('order by exists (select 1 from servicio.place_closed pc where pc.location_id = loc.id), loc.created_at, loc.id');
+    expect(body).toContain('where o.id = li.location_id and o.id <> k.location_id');
+    const now = ahora();
+    const aqui = lugar();
+    const centro = lugar({ id: 'l-centro', directions: 'Puerta azul', address: { ...aqui.address, street: 'Madero', number: '2', colonia: 'Centro' } });
+    const una = pub(at(6, 12), at(6, 17), at(6, 19), [linea('Mole')]);
+    const suya = { ...una, id: 'o-suya', placeId: aqui.id };
+    const deCentro = { ...una, id: 'o-centro', placeId: 'l-centro' };
+    const k = cocinaComoLaVen({ kitchen: COCINA, place: centro, lugares: [aqui, centro], page: EMPTY_PAGE, listings: [suya, deCentro], now });
+    expect(k.address.street).toBe('Sabino');
+    const de = (id: string) => k.offers.find((o) => o.id === id)!;
+    expect(de('o-suya').lugar).toBeNull();
+    expect(de('o-centro').lugar).toMatchObject({ id: 'l-centro', directions: 'Puerta azul', point: null });
+    expect(seRecogeEn(de('o-centro'))).toBe('Se recoge en Madero 2, Centro');
+    expect(cocinaEn(k, de('o-centro')).address.street).toBe('Madero');
+    // With one place, or while they are unread: the place alone, and no offer says another.
+    const sola = cocinaComoLaVen({ kitchen: COCINA, place: aqui, page: EMPTY_PAGE, listings: [suya, deCentro], now });
+    expect(sola.offers.map((o) => o.lugar)).toEqual([null, null]);
   });
 
   it('no place yet: no address, no point — the page still draws', () => {

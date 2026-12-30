@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { Dish, Kitchen, Offer } from '@/api/cocinas';
 import { colorOf, defaultsFor } from '@/api/pagina';
 import { ventanaTexto } from '@/lib/lista';
-import { marcaDeOferta } from '@/lib/paginas';
+import { marcaDeOferta, seRecogeEn } from '@/lib/paginas';
 import { HUES } from '@/theme/colores';
 import { PALETTE, SIZE } from '@/theme/palette';
 import { ESQUINA } from '@/theme/density';
@@ -41,6 +41,7 @@ export function RenglonPlatillo({
 }) {
   const color = colorOf(cocina.page, cocina.giro);
   const promocion = marcaDeOferta(cocina, oferta);
+  const recoge = seRecogeEn(oferta);
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,6 +64,7 @@ export function RenglonPlatillo({
           {promocion !== null && <MarcaPromocion icono={promocion.icono} texto={promocion.texto} chica />}
         </View>
         <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{ventanaTexto(oferta, ahora)}</Text>
+        {recoge !== null && <Text style={{ fontSize: SIZE.smallSize, color: PALETTE.tintaApagada }}>{recoge}</Text>}
         <Precio platillo={platillo} color={color} />
         <View style={{ flexDirection: 'row' }}>
           <Quedan platillo={platillo} />

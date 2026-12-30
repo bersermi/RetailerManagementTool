@@ -1,7 +1,8 @@
 import { estrellasDe } from '@/api/calificaciones';
-import { useAjustes, useApartados, useCalificaciones, usePromociones, useServicios } from '@/api/hooks';
+import { useAjustes, useApartados, useCalificaciones, useLugares, usePromociones, useServicios } from '@/api/hooks';
 import { enLaPuerta } from '@/api/servicios';
 import type { Ajustes } from '@/api/ajustes';
+import type { Place } from '@/api/place';
 import { tomadosDe } from '@/lib/apartados';
 import { promocionesVistas, type Tomados } from '@/lib/comoLaVen';
 import { seLeen } from '@/lib/promociones';
@@ -16,6 +17,7 @@ import type { Estrellas, Promocion, ServicioVisto } from '@/vecinos/cocinas';
 // a fourth: what the door says she uses (`features`, `0081`) — none while unread, as the door says of a
 // kitchen that chose nothing. ⚠️ Since `10.9g-iii` a fifth: her promotions a neighbour sees now
 // (`promocionesVistas`), read only while she uses them (`seLeen`, as *Publicar* reads them) — none meanwhile.
+// ⚠️ Since card 249 a sixth: all her places when they are several, so each offer says where it is picked up.
 // ============================================================================
 
 export function useLoQueVen(kitchenId: string | null): {
@@ -24,11 +26,13 @@ export function useLoQueVen(kitchenId: string | null): {
   readonly tomados: Tomados;
   readonly servicios: readonly ServicioVisto[];
   readonly promociones: readonly Promocion[];
+  readonly lugares: readonly Place[];
 } {
   const ajustes = useAjustes(kitchenId);
   const calificaciones = useCalificaciones(kitchenId);
   const apartados = useApartados(kitchenId);
   const servicios = useServicios(kitchenId);
+  const lugares = useLugares(kitchenId);
   const usa = seLeen(servicios.data);
   const promociones = usePromociones(kitchenId, { activa: usa });
   return {
@@ -38,5 +42,6 @@ export function useLoQueVen(kitchenId: string | null): {
     servicios: enLaPuerta(servicios.data ?? null),
     // ⚠️ A query switched off still hands its last answer: once she stops using them, none — never a cached band.
     promociones: usa ? promocionesVistas(promociones.data) : [],
+    lugares,
   };
 }

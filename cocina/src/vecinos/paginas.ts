@@ -130,6 +130,20 @@ export function calleDe(direccion: Address): string | null {
   return `${direccion.street} ${direccion.number}`.replace(/\s+/g, ' ').trim();
 }
 
+/** Card 249: her kitchen as an offer finds it — with the address, the directions and the point of the place that hands it over. */
+export function cocinaEn(cocina: Kitchen, oferta: Offer): Kitchen {
+  const { lugar } = oferta;
+  return lugar === null ? cocina : { ...cocina, address: lugar.address, directions: lugar.directions, point: lugar.point };
+}
+
+/** *Se recoge en Madero 2, Centro* — an offer of another of her places, where her page says her kitchen's address; else `null`. */
+export function seRecogeEn(oferta: Offer): string | null {
+  if (oferta.lugar === null) return null;
+  const { address } = oferta.lugar;
+  const donde = [calleDe(address) ?? '', address.colonia].filter((parte) => parte !== '').join(', ');
+  return donde === '' ? null : ES.pagina.seRecogeEn(donde);
+}
+
 /** What a dish says it carries — Wera Cocina's six words for the tags, in the door's order. */
 export function etiquetasDe(platillo: Dish): readonly string[] {
   return platillo.tags.map((tag) => ES.platillo.etiqueta[tag]);

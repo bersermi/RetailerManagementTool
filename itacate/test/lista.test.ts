@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { Dish, Kitchen, Offer, Punto, Summary } from '@/api/cocinas';
 import { EMPTY_PAGE } from '@/api/pagina';
-import {
+import { puntoDeOferta,
   HASTA_METROS,
   ORDENES,
   ORDEN_INICIAL,
@@ -77,7 +77,7 @@ function plato(lineNo: number, over: Partial<Dish> = {}): Dish {
 }
 
 function oferta(id: string, start: Date, end: Date, dishes: Dish[]): Offer {
-  return { id, start, end, dishes, desechableCentavos: null, promocion: null };
+  return { id, start, end, dishes, desechableCentavos: null, promocion: null, lugar: null };
 }
 
 const SIN_RESUMEN: Summary = { weekdays: [0, 0, 0, 0, 0, 0, 0], usualHour: null, lastDay: null, repeats: [] };
@@ -477,5 +477,31 @@ describe('what the list hands her two pages — each kitchen’s distance (`10.5
     expect(mismasDistancias(new Map([['k-1', 350]]), new Map([['k-2', 350]]))).toBe(false);
     expect(mismasDistancias(new Map([['k-1', 350]]), new Map([['k-1', 350], ['k-2', 1]]))).toBe(false);
     expect(mismasDistancias(new Map(), new Map())).toBe(true);
+  });
+});
+
+describe('card 249: an offer of another of her places is as far as that place', () => {
+  const ahora = new Date('2026-11-07T14:00:00-06:00');
+  const ventana = [new Date('2026-11-07T13:00:00-06:00'), new Date('2026-11-07T17:00:00-06:00')] as const;
+  const direccion = { street: 'Madero', number: '2', colonia: 'Centro', city: 'CDMX', postalCode: '06000' };
+  const suya = oferta('o-suya', ...ventana, [plato(1)]);
+  const deCentro: Offer = { ...oferta('o-centro', ...ventana, [plato(1)]), lugar: { id: 'l-centro', address: direccion, directions: null, point: null } };
+  const k = cocina('k', 'Doña Mari', AQUI, [deCentro, suya]);
+
+  it('⚠️ never measured to her kitchen’s point when its own is not known', () => {
+    expect(puntoDeOferta(k, suya, new Map())).toMatchObject(AQUI);
+    expect(puntoDeOferta(k, deCentro, new Map())).toBeNull();
+    const mapa = distanciasDe(tarjetasDe([k], AQUI, new Map(), ahora));
+    expect(mapa.get('k')).toBe(0);
+    expect(mapa.has('o-centro')).toBe(false);
+  });
+
+  it('measured to its own once Google answered, the kitchen keeping hers for her page', () => {
+    const tarjetas = tarjetasDe([k], AQUI, new Map([['l-centro', NORTE_2]]), ahora);
+    const mapa = distanciasDe(tarjetas);
+    expect(mapa.get('k')).toBe(0);
+    expect(mapa.get('o-centro')).toBeGreaterThan(1000);
+    // The nearer dish first, though both are of one kitchen.
+    expect(tarjetas.map((t) => (t.kind === 'platillo' ? t.oferta.id : t.kind))).toEqual(['o-suya', 'o-centro']);
   });
 });

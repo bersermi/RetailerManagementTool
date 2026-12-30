@@ -116,7 +116,7 @@ export function previaDe(input: {
     // Her name, trade, colour, logo and stars — nothing else of it is drawn by the card.
     cocina: cocinaComoLaVen({ kitchen, place, page, listings: [], now, ajustes, estrellas: input.estrellas, promociones: promocion === null ? [] : [promocion] }),
     // ⚠️ The *desechable* her kitchen holds now, which publishing copies onto the offer; the promotion she picked.
-    oferta: { id: OFERTA_PREVIA, start: ventana.start, end: ventana.end, dishes: platillos, desechableCentavos, promocion: promocion?.id ?? null },
+    oferta: { id: OFERTA_PREVIA, start: ventana.start, end: ventana.end, dishes: platillos, desechableCentavos, promocion: promocion?.id ?? null, lugar: null },
     platillos,
   };
 }
