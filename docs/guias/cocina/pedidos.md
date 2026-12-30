@@ -46,7 +46,8 @@ What was asked for at her counter, by telephone or in an app. Cards 135 to 143 o
   another phone gave meanwhile is said on the card and the sheet (`otroDescuentoTexto`), read again as it opens. Two movements of a till may both
   be real: each has its own card, with its reason, and its own PIN.
   A button is hidden only when her post may never do it (`sePuede`); not read yet, it is drawn, and the database decides.
-- **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with an hour (one already past is tomorrow's). By telephone the
+- **How it goes** (card 141): *Para llevar*, *Comer aquí*, *Por teléfono* with a day and an hour, up to `DIAS_ADELANTE` days ahead (today at an hour already past is tomorrow). ⚠️ One for another day
+  says which wherever it is drawn (`cuandoTexto`, *Comandas*' clock), or it is made today. **How many is typed or tapped** (`Cuantos` in `@/ui/ElegirPlatillo`): each number counts as she types it. By telephone the
   button that stands out is *Anotar el pedido*. **To charge later**, the order is marked *Por cobrar* and *Pedidos* has that filter with its
   amount: today's orders and `kitchen_orders_owed`'s from any day before, each once (`losPorCobrar`).
 - **Handed over as it is charged** (`seEntregaAlCobrar`): with no *Comandas*, what *Vender* charges whole to take away or eat there is *Entregado* by
