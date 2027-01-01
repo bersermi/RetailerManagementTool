@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- To speak with a printer already paired in the phone's settings. From Android 12 the person is asked
+       (Dispositivos cercanos); before it, installing the app is enough. ⚠️ Never BLUETOOTH_SCAN nor a location: this
+       app searches for nothing. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <!-- ⚠️ Without this line Play would hide the app from every device with no Bluetooth: the permission implies it. -->
+  <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+</manifest>
